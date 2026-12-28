@@ -1,0 +1,120 @@
+# What the owner said
+
+Every requirement from the owner's messages of 28.12.2026, in their words or close to them, and where it is dealt with. **Check your work against this list at the end of every phase** (`docs/PHASES.md`). "Remember to not forget a single thing I said."
+
+State: `open`, `part` (say what is missing), `done` (say how it was checked), `later` (only if the owner agreed). Never delete a line. A newer sentence that changes an older one is noted in the older line.
+
+## The idea
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W01 | "I love hosting my own services but I hate having to go to a billion places to find it all" | `PRODUCT.md` | open |
+| W02 | One central web UI that can be expanded to include any web application | `docs/CONNECTORS.md`, `docs/CATALOGUE.md` | open |
+| W03 | "Do all the things I can do in the web apps' UI, just in my own uniform UI and style" | Coverage in `docs/CONNECTORS.md` | open |
+| W04 | Services run in their own containers or VMs, not inside this app | `docs/PROVISIONING.md` | open |
+| W05 | Ollama, Hermes, Paperless, NGINX, Proxmox, Nextcloud, Jellyfin, a VPN server "and everything" | `docs/services/` | open |
+| W06 | The list is "wildly incomplete", more will be suggested. All services from the long list come in "bit by bit" | `docs/CATALOGUE.md` | open |
+| W07 | "I don't have a homelab yet. I want this to work so I can get the homelab going" | `docs/FIRST-RUN.md`, `docs/PROVISIONING.md` | open |
+| W08 | "A standalone application for central integration of everything I could possibly want, ever" | `PRODUCT.md` | open |
+| W09 | "One can add Proxmox hosts and it spins up and manages containers and data and VMs all on its own" | `docs/PROVISIONING.md` | open |
+| W10 | "Just me, but let's assume millions down the line" | D04, D05 | open |
+
+## Quality
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W11 | "I do NOT want this to look vibecoded" | `DESIGN.md` section 2, `let-there-be-check` | open |
+| W12 | No half-assed project, "do not take any shortcuts in the slightest" | `CLAUDE.md` | open |
+| W13 | "It needs to be perfect from the start, extensive, well designed, modular, not a headache to modify" | `docs/ARCHITECTURE.md`, `docs/CONNECTORS.md` | open |
+| W14 | "UX and UI need to be forefront. I need this to feel good to use and I will not compromise on that" | `docs/UX.md` | open |
+| W15 | "I will not tolerate terrible UI or UX or colours or padding or anything" | `DESIGN.md`, twin test in phase 1 | open |
+| W16 | "Intuitive and beautiful, powerful and easy to use, but also allows for enough depth" | `docs/UX.md` sections 1 and 2 | open |
+| W17 | "Good and performant and beautiful and intuitive" | Speed limits in `docs/UX.md`, limits in `docs/ARCHITECTURE.md` | open |
+| W18 | "I don't mind it taking ages as long as it's as perfect as I need it to be" | D09 | open |
+| W19 | "Full functionality everywhere, no skipping corners" | Coverage | open |
+| W20 | Stages with a visible list of what is still missing: yes | Coverage | open |
+
+## Look
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W21 | "I like the design of the new Hermes agent UI, the blue tones, it looks quite clean" | `DESIGN.md` | open |
+| W22 | "As immeasurably close to Hermes as you can get" | `DESIGN.md`, `reference/hermes/`, twin test | open |
+| W23 | Accent like the screenshots | `DESIGN.md` section 3 | open |
+| W24 | Background art like theirs, "our own, make it look good like the inspo" | `DESIGN.md` section 9 | open |
+| W25 | Dark only | D13 | open |
+| W26 | Pixel style icons like Hermes, maybe | `DESIGN.md` section 8 | open |
+| W27 | "A central theme and vibe and buttons and text, to make it all be nice and central" | `DESIGN.md`, `docs/COPY.md` | open |
+| W28 | Home page: "just do something good looking" | `docs/SCREENS.md` section 3, `docs/CUSTOMISING.md` section 4 | open |
+
+## Name and words
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W29 | "Branding is Let There Be, in code and reference and the GitHub repo it will be let-there-be, and that needs to be consistent" | `docs/NAMING.md`, `scripts/check-name.sh` | open |
+| W30 | English and German, "no weird text that doesn't translate well" | `docs/COPY.md` | open |
+| W31 | English is the default. German with "du" and Swiss spelling | `docs/COPY.md` | open |
+
+## Use
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W32 | "A place where you can add apps and they show up in the sidebar" | `docs/SCREENS.md` | open |
+| W33 | "Make all kinds of settings directly in the central web UI" | App settings in `docs/SCREENS.md` section 6 | open |
+| W34 | "EVERYTHING should be adjustable and customisable without being overwhelming" | `docs/CUSTOMISING.md`, `docs/UX.md` section 2 | open |
+| W35 | Per person, with defaults | `docs/CUSTOMISING.md` section 1 | open |
+| W36 | "One search across all apps, and yes, hotkeys" | `docs/SCREENS.md` section 4, `DESIGN.md` section 12 | open |
+| W37 | "A wizard when it's first set up, to guide people through setting up their first account and app" | `docs/FIRST-RUN.md` section 1 | open |
+| W38 | "A tutorial on screen that shows them where what is, that has an option to be skipped" | `docs/FIRST-RUN.md` section 2 | open |
+| W39 | People can upload backgrounds | `docs/CUSTOMISING.md`, `docs/SECURITY.md` section 9 | open |
+| W40 | No phone use **yet** | `DESIGN.md` section 6 | open |
+| W41 | Alerts in the UI first, phone later | `docs/SCREENS.md` section 7 | open |
+| W42 | A chat page, and a helper with context | `docs/HELPER.md` | open |
+| W43 | Hermes may control the lab: "why not". Hermes is on all the time | `docs/HELPER.md` | open |
+
+## Technology and lab
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W44 | Plain NGINX, connected to this UI for management. In a container, a VM or on a host: "all of that", and certificates | `docs/AGENT.md`, `docs/services/nginx.md` | open |
+| W45 | OpenVPN and WireGuard and Tailscale | `docs/services/vpn.md` | open |
+| W46 | Both: connect apps and install them | `docs/PROVISIONING.md` | open |
+| W47 | No automatic search of the network for apps | D25 | open |
+| W48 | Apps without an API: "make them have a usable API" | Bridges in `docs/CONNECTORS.md` | open |
+| W49 | Add-ons by others, only approved ones | `docs/SECURITY.md` section 10 | open |
+| W50 | VM consoles | `docs/services/proxmox.md` | open |
+| W51 | One Proxmox host now, could be clustered later | `docs/services/proxmox.md` | open |
+| W52 | A domain and internal DNS exist or will. Assume nothing is set up | `docs/PROVISIONING.md`, `docs/services/nginx.md` | open |
+| W53 | Runs in its own small VM with Docker, Debian 13 | `docs/ARCHITECTURE.md` | open |
+| W54 | Updates of the UI: it tells you, you press, it backs up first | `docs/ARCHITECTURE.md` | open |
+
+## Users and safety
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W55 | "Its own user management and rights management, the whole kaboodle including MFA" | `docs/SECURITY.md` sections 3 and 4 | open |
+| W56 | MFA: "all of it" | `docs/SECURITY.md` section 3 | open |
+| W57 | Sign-in built in, "all kinds of stuff" | Single sign-on in `docs/SECURITY.md` section 3 | open |
+| W58 | Own account or shared, depending on a setting | `docs/SECURITY.md` section 4 | open |
+| W59 | Reachable from home, VPN, internet: "all of it, configurable" | `docs/SECURITY.md` section 2 | open |
+| W60 | Ask before risky actions | `docs/SECURITY.md` section 7 | open |
+| W61 | "Log it all" | `docs/SCREENS.md` section 8 | open |
+| W62 | People outside the home: possible, off by default | D46 | open |
+| W63 | This UI as sign-in for other apps: "maybe" | D40 | open |
+
+## How it is built
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W64 | Instructions so specific that they cannot be misinterpreted. Ask any question | All of these files, `let-there-be-start` | open |
+| W65 | The first run has the reference images or asks for them | `let-there-be-start` step 2 | open |
+| W66 | The setup script is incorporated, "I just want it to work" | `scripts/setup.sh` | open |
+| W67 | Stop only for questions. If it is sure, go ahead | `CLAUDE.md` | open |
+| W68 | "It's all testing while in development." A completely fresh Proxmox to test on | `docs/TESTLAB.md` | open |
+| W69 | The build machine is its own VM, separate from the owner's computer | `START-HERE.md` | open |
+| W70 | "Completely open source", MIT, clean either way, public repository | `docs/OPEN-SOURCE.md`, `LICENSE` | open |
+| W71 | "Figure it out" and "your picks" are decided with a reason, not skipped | `docs/DECISIONS.md`, OURS | open |
+
+## Said later
+
+New sentences from here on, with date.

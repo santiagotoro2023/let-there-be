@@ -1,0 +1,186 @@
+# Architecture
+
+## Shape
+
+```
+browser --HTTPS--> server (one container) --HTTPS--> Proxmox, Paperless, ...
+                     |  SQLite, encrypted credentials
+                     +--HTTPS, pinned--> let-there-be-agent
+                                         in each app VM: Docker, data, bridges
+                                         on the gateway: NGINX, certificates
+                                         on the VPN: WireGuard, OpenVPN
+```
+
+- The browser talks only to the server. It never gets a service's address with a credential, and never calls a service itself.
+- Installing and running apps is described in `docs/PROVISIONING.md`. The engine is part of the server; its steps are tasks in the database.
+- One process, one container, one SQLite file. No Redis, no queue, no microservices.
+- The only second program is `let-there-be-agent` (`docs/AGENT.md`), because Docker should not be opened to the network, and plain NGINX, WireGuard and OpenVPN have no management API.
+- Everything that can exist more than once (services, categories, widgets, alerts, rights, settings pages, search sources) is registered through one registry per kind. The core never names a service. A lint rule fails when a connector's ID appears outside its own folders, tests and the catalogue.
+
+## Versions
+
+Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compiles and ESLint runs with typed rules. The later additions (pdfjs-dist, sharp, ssh2, openid-client, nodemailer, dnd-kit, yaml, culori, the MCP SDK) were installed and loaded on the same Node version in a second test. A full build of the app was not part of either check. Use exactly these. If one no longer installs, take the nearest patch release and note it in `docs/STATUS.md`.
+
+| Part | Version |
+|---|---|
+| Node.js | 26.15.1 (LTS) |
+| pnpm | 12.31.0 |
+| Go (agent only, inside Docker) | 1.27.5 |
+| typescript | **6.0.3** |
+| react, react-dom | 19.3.1 |
+| vite / @vitejs/plugin-react | 8.4.6 / 6.4.0 |
+| @base-ui/react | 1.10.0 |
+| @tanstack/react-router, react-query, react-table, react-virtual | 1.172.1, 5.109.0, 9.3.8, 3.15.4 |
+| react-hook-form | 7.94.0 |
+| zod | 4.6.7 |
+| i18next / react-i18next | 27.2.17 / 18.0.5 |
+| uplot | 1.6.32 |
+| codemirror / @codemirror/legacy-modes | 6.0.2 / 6.5.5 |
+| react-markdown | 10.1.0 |
+| pixelarticons | 2.4.2 |
+| @dnd-kit/react | 0.5.4 |
+| pdfjs-dist | 6.5.438 |
+| @fontsource-variable/oswald, mona-sans, jetbrains-mono | 6.0.1 |
+| @simplewebauthn/browser, server | 14.2.0, 14.2.1 |
+| @novnc/novnc / @xterm/xterm | 1.7.0 / 6.0.0 |
+| fastify | 5.12.10 |
+| @fastify/static, helmet, rate-limit, websocket, multipart | 11.0.0, 13.2.1, 11.3.1, 11.3.8, 10.1.10 |
+| better-sqlite3 / drizzle-orm / drizzle-kit | 13.2.0 / 0.45.4 / 0.31.11 |
+| argon2 / otpauth | 0.45.3 / 9.6.0 |
+| openid-client / nodemailer | 6.9.1 / 11.4.1 |
+| sharp | 0.35.6 |
+| culori (custom accents) | 4.0.2 |
+| yaml | 2.9.1 |
+| ssh2 (setting up new VMs) | **1.17.0** |
+| @modelcontextprotocol/sdk | 1.32.3 |
+| undici / fast-xml-parser / pino | 8.14.1 / 5.12.2 / 10.4.0 |
+| vitest / @playwright/test / @axe-core/playwright / msw | 5.1.2 / 1.66.1 / 4.14.1 / 3.0.13 |
+| eslint / typescript-eslint / prettier | 10.17.0 / 8.77.0 / 3.10.3 |
+| stylelint / stylelint-config-standard / stylelint-declaration-strict-value | 18.3.0 / 41.1.0 / 1.13.0 |
+
+Known traps:
+
+- **Do not use TypeScript 7.** typescript-eslint 8.77 refuses to run with it.
+- Node 26 has no `corepack`. pnpm is installed with npm, as `scripts/setup.sh` does.
+- pnpm blocks install scripts. Allow them for `argon2` and `better-sqlite3` (and `esbuild` if drizzle-kit asks), in `pnpm-workspace.yaml`. Allow nothing else without asking.
+- `openapi-typescript` does not accept TypeScript 6 as a peer. Run it with `pnpm dlx openapi-typescript@7.13.0` when types are generated, and commit the result. Do not add it as a dependency.
+- `ssh2` 2.0.0 appeared on 18.12.2026 and its npm package is built differently from all earlier ones. Stay on 1.17.0 until a later release has settled and you have read what changed.
+- No Tailwind and no component kit such as shadcn/ui. Styling is CSS Modules plus tokens.
+
+## Folders
+
+```
+apps/
+  web/src/
+    app/            router, providers, shell (rail, list panel, stage, status bar)
+    ui/             components from DESIGN.md section 7, nothing service-specific
+    styles/         tokens.css, base.css, fonts.css
+    i18n/           en.ts, de.ts (typed, same keys, checked by the compiler)
+    pages/          home, apps, alerts, activity, settings, sign-in, setup
+    widgets/        Home widgets of the app itself
+    services/<id>/  pages of one service, its logo.svg
+    sample/         prototype data, deleted at the end of phase 2
+  server/src/
+    http/           routes, sessions, errors, security headers
+    core/           connections, vault, users, rights, zones, scheduler, events, engine,
+                    activity, alerts, preferences, catalogue, backup
+    connectors/<id>/  one folder per service
+    db/             schema, migrations
+packages/shared/src/  zod schemas and types used by both sides, brand.ts
+packages/catalogue/   one JSON file and logo per app (docs/CATALOGUE.md)
+agent/              Go program, systemd unit, installer
+fakes/<id>/         fake services for development and tests
+deploy/             Dockerfile, compose.yaml, .env.example
+scripts/            setup, checks, artwork/
+docs/  reference/
+```
+
+Boundaries, enforced with ESLint import rules: `ui` imports nothing from `pages` or `services`. One service never imports another. `connectors` never import from `http`. `web` and `server` meet only in `packages/shared`.
+
+`packages/shared/src/brand.ts` holds the product name in both spellings. All fixed names are in `docs/NAMING.md`. Tables and API paths carry no name.
+
+## Server API
+
+- Prefix `/api`. JSON. Every request and response has a zod schema in `packages/shared`. The server validates both directions; a response that does not match is an error in development and a logged warning in production.
+- Resource paths: `/api/connections`, `/api/connections/:id/machines`, `/api/connections/:id/actions/:action`.
+- Every route declares the right it needs. A route without one does not compile (`docs/SECURITY.md` section 4).
+- Every write needs a header `X-Requested-With: let-there-be` and an `Origin` that matches the app's own address.
+- Errors have one shape:
+
+```ts
+type ApiError = {
+  code: 'unreachable' | 'credential_rejected' | 'forbidden' | 'certificate_changed'
+      | 'not_found' | 'conflict' | 'invalid' | 'timeout' | 'unsupported_version' | 'internal'
+  connectionId?: string
+  permission?: string      // for 'forbidden', in the service's words
+  detail?: string          // the service's own message, cleaned of credentials
+  retryAfterMs?: number
+}
+```
+
+The browser turns `code` into text. The server never sends finished sentences.
+
+## Live data
+
+- The server polls services, not the browser. Each connector sets its intervals. Defaults: 10 seconds for status while a browser is connected, 60 seconds otherwise.
+- `GET /api/events` is one Server-Sent Events stream per browser tab, filtered by the person's rights. Events: `status`, `task`, `alert`, `invalidate` (with a query key). TanStack Query refetches what was invalidated.
+- After a failure: retry after 5, 10, 20, 40, then every 60 seconds, each with up to 20% random extra. One slow service never delays another.
+- Timeouts: 5 seconds to connect, 15 seconds for an answer, none for streams, which end after 60 seconds of silence unless the service file says otherwise.
+- Long jobs (backup, model download, document processing) are tasks. The server follows them and survives a restart, because the task's ID is in the database.
+
+## Database
+
+SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
+
+| Table | Holds |
+|---|---|
+| `users` | name, display name, password hash (empty for SSO only), state, language |
+| `groups`, `group_members` | |
+| `roles`, `grants` | role or group or person, app, area, action, optional object, `allow` or `never` |
+| `invitations` | hashed token, role, groups, expiry, used by |
+| `identity_providers`, `identities` | OpenID Connect settings, link between a person and the provider's subject |
+| `passkeys`, `totp_secrets`, `recovery_codes` | second factors. Codes hashed, secrets encrypted |
+| `sessions` | hashed token, user, created, last used, device, address, zone |
+| `preferences` | scope (`everyone` or a person), area, JSON document, schema version, previous document |
+| `uploads` | icons and backgrounds: owner, type, size, file name in `/data/uploads` |
+| `connections` | connector ID, name, icon, category, base address, pinned certificate fingerprint, account mode (shared or per person), settings |
+| `agents` | address, pinned certificate, hashed token, modules |
+| `credentials` | connection, person (empty if shared), field name, ciphertext, nonce, key version. Never leaves the server |
+| `status_samples` | connection, time, status, response time. 30 days |
+| `metric_samples` | connection, object, metric, time, value. Only where the service has no history of its own. 7 days |
+| `hosts` | Proxmox host or cluster, or Docker host: connection, node facts, reserve |
+| `guests` | VMs this app made: host, VM number, trust group, agent, address |
+| `installations` | app, recipe version, guest, state, answers, links to connection, site, certificate |
+| `libraries` | shared data folders and which app may use them how |
+| `backups`, `backup_tests` | what, where, when, size, result, last proven restore |
+| `tasks`, `task_steps` | running and finished jobs, each step with state, times, undo information, and the service's own ID |
+| `alerts`, `alert_mutes` | see `docs/SCREENS.md` section 7 |
+| `activity` | append-only, triggers block update; deletion only by the retention job (D43) |
+| `chats`, `chat_messages` | Ollama chats only. Hermes keeps its own |
+
+Migrations run at start, after an automatic backup of the file. A failed migration stops the start with a clear message and leaves the backup.
+
+## Deployment
+
+- Runs on its own VM (D49). `deploy/install.sh` prepares a fresh Debian 13 VM: Docker, folder `/srv/let-there-be`, master key with the right file mode, `compose.yaml`, start, then prints address and setup code. Running it again is safe.
+- Updates (D35): once a day, if switched on, it asks the repository for a newer release. `deploy/update.sh` makes a backup, pulls, starts, waits for `/healthz` and goes back to the old version if it does not come up. The button in the app creates a request file that a systemd path unit on the VM picks up, so the container never gets control over Docker.
+
+- One image, built in stages, `node:26-trixie-slim`, runs as a non-root user with a read-only file system, `cap_drop: ALL`, `no-new-privileges`. Writable: `/data` only.
+- It never mounts the Docker socket.
+- The server speaks HTTPS itself on port 8443. With no certificate provided it creates a self-signed one in `/data/tls`. Normal use goes through NGINX on the owner's domain. Port 8443 stays reachable in the home network as the emergency entrance when NGINX is broken, because this app manages NGINX and must not depend on it to repair it.
+- Configuration by environment: `LET_THERE_BE_ORIGIN` (the normal address, for example `https://home.example.ch`), `LET_THERE_BE_TRUSTED_PROXY` (NGINX's address; forwarded headers from anyone else are ignored), `LET_THERE_BE_MASTER_KEY_FILE`, `LET_THERE_BE_BACKUP_DIR`, `TZ`. The server refuses to start with an unknown or invalid value and says which one.
+- `GET /healthz` returns 200 when the database answers. It says nothing else.
+- Logs: JSON to standard output through pino, with a list of redacted fields and a test that proves the redaction.
+
+## Performance limits
+
+Checked in CI and at the end of each phase:
+
+- First load at most 250 KB of JavaScript, compressed. Each service's pages are their own bundle. noVNC, CodeMirror, xterm, pdf.js and uPlot load only on the pages that use them.
+- Home shows real data within 2 seconds in the home network with 12 connections, and works with 100.
+- Lists with 5,000 rows scroll without dropped frames.
+- Server memory below 300 MB with 12 connections.
+
+## Open source (D06)
+
+Write as if every line were public today: `docs/OPEN-SOURCE.md`.

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.review/
+data/
+secrets/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Screenshots of another product, never in this public repository.
+# SHA256SUMS and INDEX.md stay in git.
+reference/*.png
+.claude/settings.local.json
+CLAUDE.local.md
+.testlab.env

@@ -1,0 +1,148 @@
+# Security
+
+Whoever controls this app controls every machine and all data in the lab, and it may be reachable from the internet. Every rule here is a requirement with a test.
+
+## 1. What we defend against
+
+- Strangers on the internet, if internet access is on.
+- Someone on the home network who finds the address.
+- A person with an account who tries to do more than they may.
+- A malicious website open in the same browser.
+- A stolen backup or database file.
+- A compromised service that attacks through its answers.
+- An honest slip: the wrong VM, a broken NGINX file.
+
+Not defended: someone with root on the machine this app runs on. Say so in the README.
+
+## 2. Reachability
+
+Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges of the first two; everything else is Internet. The zone comes from the connection's address, or from `X-Forwarded-For` only if the request comes from `LET_THERE_BE_TRUSTED_PROXY`. A wrong proxy setting must fail towards Internet, never towards Home.
+
+| | Home | VPN | Internet |
+|---|---|---|---|
+| Default | on | on | **off** |
+| Second factor | as the role demands | as the role demands | always |
+| Session without use | 7 days | 7 days | 12 hours |
+| Level 3 and NGINX changes | yes | yes | off, can be switched on (D42) |
+| Administration pages | yes | yes | off, can be switched on |
+| Consoles (VM, container) | yes | yes | off, can be switched on |
+| Sign in as owner | yes | yes | only with a passkey |
+
+Each cell can be changed by the owner, except "second factor always" for Internet. Switching Internet on shows a checklist and refuses while one point fails: valid public certificate, every account has a second factor or is blocked for Internet, trusted proxy set and tested, backup younger than 26 hours. Port 8443 (emergency entrance) answers only Home and VPN.
+
+The README explains the three usual ways from outside, VPN, forwarded port and tunnel, and recommends the VPN.
+
+## 3. Accounts and sign-in
+
+- **Password:** at least 12 characters, checked against a bundled list of common ones. Argon2id, 64 MiB, 3 passes, parallelism 1.
+- **Second factors:** passkeys, one-time codes (TOTP, 30 seconds, one step tolerance, each code once), ten recovery codes (stored hashed, each once). A person can register several passkeys and name them.
+- A passkey with user verification replaces password and code together.
+- Owner and admins must have a second factor. A role can demand it for others (D37). Without it they can only reach the page that sets it up.
+- Passkeys belong to a domain name and need HTTPS. `LET_THERE_BE_ORIGIN` gives the relying party ID. When opened by IP address, the page offers password plus code and says why.
+- **Wrong attempts:** after 5 for one account wait 1 minute, doubling up to 15. Also 20 per address per hour. Never a permanent lock. The answer takes equally long for unknown names.
+- **Invitations:** an admin creates a link that is valid for 72 hours and once, with role and groups. The link is shown to copy; e-mail is optional and needs an SMTP server in the settings. There is no open registration.
+- **Single sign-on:** OpenID Connect with `openid-client`, authorization code flow with PKCE, several providers. Settings per provider: name, address, client ID and secret, which claim holds groups, and which group gets which role. New people: refuse (default) or create with a chosen role. Link an existing account only while signed in to it, never by matching e-mail addresses. An owner always keeps a local sign-in. LDAP, SAML and passwordless e-mail links are not planned: a provider such as Authentik translates them.
+- **Setup code:** 8 characters in the server log, valid until the first account exists.
+- **Way back in:** `node server.js reset-access <name>` inside the container.
+
+## 4. Roles and rights
+
+Every request is checked on the server. The browser only hides what would be refused.
+
+**Built-in roles**
+
+| Role | May |
+|---|---|
+| Owner | Everything. At least one must exist. Only an owner can appoint or remove owners, change zones for Internet and restore a backup |
+| Admin | Everything except that. Includes installing and removing apps |
+| Member | Use the apps given to them, levels 1 and 2 there. No administration |
+| Guest | See the apps given to them. Actions only if granted one by one |
+
+Admins can copy a role and change it.
+
+**A right** is `<app>:<area>:<action>`, for example `jellyfin-1:library:view` or `proxmox-1:guest:shutdown`. Each connector lists its areas and actions with a readable name, so the table of rights is built from the connectors and a new app brings its own.
+
+- Shortcuts: "See", "Use" (levels 1 and 2), "Manage" (everything including the app's settings) per app and per area.
+- Rights can be narrowed to single things: one VM, one tag, one folder, one library.
+- Rights come from role, groups and direct grants, added together. There is one exception, "never", which beats everything except the owner role.
+- Lists, search, counts, alerts, events and widgets are filtered by the same check. A person never learns from a number, a name or an error that something they may not see exists.
+- Nobody can give a right they do not have.
+- Changes to rights work at once in open sessions.
+- One table-driven test walks through every route and every action with every built-in role, no session, and a session whose rights were just removed. A new route without an entry in that table fails the build.
+
+**Accounts in the services** (D39), chosen per app:
+
+- *One per person:* each person enters their own credential under "My accounts in apps". The service's own rights apply on top. Default for Paperless-ngx, Jellyfin, Nextcloud and other apps with users.
+- *Shared:* one credential for all. Then only this app's rights protect the data, and the app settings say so in one sentence.
+
+## 5. Sessions
+
+- 256-bit random token, only its SHA-256 in the database.
+- Cookie `__Host-let-there-be`: `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`.
+- Ends as in section 2, after 30 days at the latest. People see and end their own sessions, admins everyone's.
+- New session token after signing in and after each change of rights or password. Changing the password ends all other sessions.
+- Actions marked "sign in again" need a sign-in younger than 10 minutes.
+- Writes need a matching `Origin` and the header `X-Requested-With: let-there-be`. WebSockets check `Origin` too, because cookies alone do not protect them.
+
+## 6. Credentials of services
+
+- AES-256-GCM, a fresh 96-bit nonce per value. Connection ID, field name and person go in as additional data, so a ciphertext cannot be moved.
+- The 256-bit master key is in the file `LET_THERE_BE_MASTER_KEY_FILE`, outside the data folder and the backup. The server does not start if others can read the file.
+- `key_version` allows a new key. A command re-encrypts everything.
+- After saving, a credential never goes to the browser again, not even masked.
+- The fewest rights that work. Each service file lists them. The connection test says if a credential can do more than needed.
+- One function removes credentials from logs, errors, activity and fixtures, with its own tests.
+
+## 7. Dangerous actions
+
+The server enforces the level. A confirmed action carries a token the server made for exactly this person, action and object, valid for 2 minutes and once.
+
+| Level | Behaviour | Examples |
+|---|---|---|
+| 1 | Runs at once, with Undo if possible | Start, tag, rename, mark, pause playback, enable a VPN client |
+| 2 | Dialog that names the object and the consequence | Shut down, restart, stop, change hardware, delete a snapshot, move to the trash, delete a model, disable a VPN client, cancel a task |
+| 3 | Dialog, type the object's name, sign in again if older than 10 minutes | Delete a VM, roll back a snapshot, restore over an existing VM, delete a backup, empty a trash, delete a VPN client, disconnect an app, delete a user, switch on Internet |
+| NGINX | Diff, test, apply, keep or roll back (`docs/AGENT.md`) | Every NGINX or VPN server configuration change |
+
+Several objects at once raise the level by one, up to 3.
+
+**Protected things**, marked per app: any action that stops or deletes one is level 3 and says what will stop working. The app proposes the VM it runs on, NGINX, VPN, DNS and the gateway. When a person comes through the VPN, stopping the VPN is refused. On the first connection to Proxmox the app asks which VM it runs on.
+
+## 8. Calling services
+
+- Only the configured base address of a connection. HTTPS where the service offers it. HTTP is allowed with a notice, because Ollama has nothing else.
+- Adding hosts and apps is for admins only. Loopback, link-local and cloud metadata addresses are refused after resolving the name, on every connection, so that a name cannot change its target.
+- Redirects to another host are errors.
+- **Self-signed certificates:** an admin confirms the SHA-256 fingerprint once, and only that certificate is accepted. Use a custom `connect` for undici that compares `getPeerCertificate().fingerprint256` before the first byte is written, with session reuse off, because a resumed session may carry no certificate. A changed certificate stops all calls and raises an alert. There is no "ignore certificate errors".
+- **Answers are untrusted.** Validate with zod, limit the size (10 MB, except streams), show text as text. Markdown goes through react-markdown without raw HTML. Links get `rel="noopener noreferrer"`.
+- **Files** reach the browser with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. Images are checked by their first bytes and shown with `<img>`. **PDFs are drawn by pdf.js** on a canvas, with `isEvalSupported: false` and scripting off. No browser frame for PDFs: Chromium does not show them in a sandboxed frame, and an unsandboxed one would run foreign content on our address. HTML and SVG from a service are never served on our address.
+- **Embedded apps** are framed from their own address, never through ours, with `sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"`. If the app has the same address as ours (host and port), embedding is refused.
+
+## 9. This app's own answers
+
+`Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; frame-src <embedded apps only>`. `frame-src` is built from the connections that are set to embed and visible to this person, otherwise `'none'`. If a library needs inline styles (CodeMirror does), use a nonce. Plus `Referrer-Policy: no-referrer`, `nosniff`, `Cross-Origin-Opener-Policy: same-origin`, and HSTS on the domain name only.
+
+Uploads (icons, backgrounds): at most 10 MB, PNG, JPEG, WebP or AVIF by content, re-encoded with sharp, metadata removed, random file name. SVG uploads are drawn to PNG on the server.
+
+## 10. Add-ons (D27)
+
+An add-on is a description file (`docs/CONNECTORS.md`, simple connector), never code. An admin sees its source, the address and the paths it will call, its actions with their levels, and approves this exact file by its SHA-256. A changed file must be approved again.
+
+## 11. Chat models inside the lab (D32)
+
+The helper acts only through the gate in `docs/HELPER.md`: it proposes, the person sees action, object and consequence, and confirms with their own rights. A model's answer can never confirm anything. Without a person, Hermes has a built-in role "Assistant": reading only, chosen apps, one revocable key, 60 requests a minute.
+
+## 12. What the app may do on hosts
+
+- The Proxmox token has the rights listed in `docs/services/proxmox.md`, limited to the pool `let-there-be`, the chosen storages and networks. Full administration of a host, for example its users or its network, is a second token that an owner adds on purpose.
+- The agent in an app VM controls Docker there, which means root in that VM. That is why apps from the internet get their own VM, and why the agent accepts only the calls in `docs/AGENT.md`, never a free command.
+- App VMs may talk to: their DNS server, the internet for images and updates, and apps they are linked with. Not to the Proxmox host, not to this app's administration, not to other VMs. Set with Proxmox's firewall on the VM and tested from inside a VM.
+- Recipes cannot ask for more than `docs/RECIPES.md` allows. The checker runs when a recipe is built **and** again before each installation.
+
+## 13. Supply chain
+
+Lockfile, exact versions, install scripts blocked except those listed, `pnpm audit` at the end of each phase. Images pinned by digest. Releases, the agent's binaries and the catalogue are signed (cosign or minisign), and the signature is checked before use. Nothing loaded from other servers at runtime.
+
+## 14. Backup of this app
+
+Every night with SQLite's backup function into `LET_THERE_BE_BACKUP_DIR`: 14 daily, 8 weekly, plus uploads. The master key is not in it. The app says so in one sentence and tells the owner to keep the key elsewhere. Restoring is tested in CI, and once by hand in phase 10.

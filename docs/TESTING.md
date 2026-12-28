@@ -1,0 +1,39 @@
+# Testing
+
+## Levels
+
+| Level | Tool | Covers |
+|---|---|---|
+| Unit | Vitest | Conversions, formats, permissions, credential removal, NGINX template, texts |
+| Contract | Vitest + msw | Each connector against recorded answers, including errors, timeouts, broken JSON, missing fields, wrong version |
+| Agent | Go tests + real NGINX, WireGuard, OpenVPN and Docker | The whole change procedure, with a crash forced after every step |
+| Engine | Vitest + Docker, later Proxmox | Every step of an installation: repeated, interrupted, undone |
+| Recipe | `pnpm recipe test` | `docs/RECIPES.md`, "Tested means" |
+| Look | Playwright, `/dev/twins` | Our twins of the reference screens against saved pictures of themselves |
+| End to end | Playwright | The flows in each phase's list, against the fake services, at 1024 and 1440px, in both languages, for each role |
+| Accessibility | axe in Playwright | Every page. No violations |
+| Real | Script and browser | Each connector against the real, installed app in the test lab (`docs/TESTLAB.md`) |
+| Walks | By hand, in the browser | `docs/UX.md` section 4, at the end of each phase |
+
+## Fakes
+
+`fakes/<id>` are small servers that behave like the real service: state changes, tasks that take time, errors on request (`POST /__fake/fail`). They are built from recorded answers, not from memory.
+
+Recording: a script calls the app in the test lab, which holds only our sample data, replaces addresses and tokens, and writes the fixtures. Never record from an installation with a person's real data.
+
+## Rules
+
+- A bug gets a failing test first, then the fix.
+- No test sleeps for a fixed time. Wait for a condition.
+- No snapshot tests of whole pages. Test what a person sees or does.
+- `pnpm check` and `pnpm e2e` never reach a real service. The run fails if a request leaves the machine. Tests against the lab are separate commands.
+- Security rules in `docs/SECURITY.md` each have a test, named after the section.
+- After a failure rerun only the failed tests while fixing, then the full set once before the commit.
+
+## Browser
+
+Playwright uses the installed Chromium at `/usr/bin/chromium` (`launchOptions.executablePath`), so it does not download its own. At the end of each phase also run once with Playwright's Firefox and WebKit.
+
+## At the end of a phase
+
+`pnpm check`, `pnpm e2e`, `pnpm build`, `pnpm audit`, size limits, then the `let-there-be-check` skill on every new page. Report real output, including what failed.

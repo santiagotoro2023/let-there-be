@@ -1,0 +1,105 @@
+# Screens
+
+What is on each screen, in order. Looks: `DESIGN.md`. Words: `docs/COPY.md`. What people can rearrange: `docs/CUSTOMISING.md`.
+
+## Sidebar
+
+The rail holds, from top to bottom: logo, Home, one button per group that has an app, pinned apps and pages, "Add app" (plus icon), then at the bottom Helper (`Ctrl J`, only if a model is connected), Alerts, Help and Settings.
+
+- **An added app appears at once** in its category's group (`docs/CATALOGUE.md`), without a reload and for everyone who may see it.
+- A group with one app opens that app. A group with several opens the list panel with one entry per app at the top, and the chosen app's own list below.
+- More entries than fit: the rail does not scroll. The last visible place becomes "More" with the rest in a menu.
+- With "Show names" the rail is 240px wide and groups can be unfolded in place.
+- Right-click or the menu key on an entry: Open in new tab, Open original, Rename, Change icon, Move to group, Pin, Hide, App settings.
+
+## 1. First start
+
+The wizard and the tour: `docs/FIRST-RUN.md`.
+
+## 2. Sign in
+
+Over the owner's default artwork, one card: logo, "Sign in with passkey" as primary, then name and password, then one button per SSO provider. Nothing else: no version, no app names, no list of accounts. Errors never say whether the name exists.
+
+## 3. Home
+
+Answers first: is anything wrong?
+
+The page title is the state: "Everything is running." or "2 services need attention." No greeting. Below it the widgets from `docs/CUSTOMISING.md` section 4. "Needs attention" shows one row per problem: service, what, since when, and the action that fixes it, sorted by severity, then age.
+
+Guests see only their apps and problems of those apps. No server data.
+
+## 4. Search (`Ctrl K`)
+
+A dialog, 640px wide, 96px from the top. One field, results grouped by app, at most five per group, only what the person may see.
+
+- Without input: the last six places and favourite actions.
+- With input: pages and actions at once, then objects as each service answers. New groups are added at the end, nothing jumps under the cursor. A slow service shows "Searching {name}".
+- `Enter` opens, `Ctrl Enter` opens the original. Actions still ask for confirmation.
+
+## 5. List and detail
+
+The page type most apps use, so that a new app feels known.
+
+- **List panel:** title, main action, search, filter, rows with status and one second value. The selection is part of the address.
+- **Detail page:** the thing's name as title, one line saying what and where it is. One visible main action, the rest in a menu. Tabs if there is more than one subject. Last entry in the menu: "Open in {service}".
+
+## 6. Apps
+
+As `reference/03`: tabs "Connected" and "Add app", search, groups by category.
+
+**Add app** lists the whole catalogue with logo, name, one sentence and level ("Full", "Basic", "Link only"). First entry: "Any web app" by address. Categories on the left, search on top, and three honest filters: "Can be installed", "Full pages", "Link only". Each app has its own page as in `docs/PROVISIONING.md` section 3, with "Install" and "I already have it".
+
+**"I already have it"** opens the connect sheet:
+
+1. Address. The app checks it and shows product and version.
+2. Certificate, only if it is not publicly trusted: fingerprint and issuer, "Trust this certificate".
+3. Credential fields with a short guide for a limited credential, written for this app, with commands to copy where that helps.
+4. "Test connection" lists each permission it needs: yes, no, and what will not work without it.
+5. Name, icon, group, and who may use it (admins only by default).
+6. "Add". Possible with missing permissions after a clear warning, never without an answer from the address.
+
+**An installed app** also has: Version and updates, Resources (memory, disk, what uses it), Data and backup (with "Restore"), Logs, Containers (state, restart, console), Address and certificate, "Remove app".
+
+**App settings**, the same page for every app: Connection, Certificate, Credential (the old one is never shown), Accounts (shared or one per person), Access (who may do what), Look (name, icon, group, tabs), Refresh, Protected things, Alerts, Coverage ("What this app can do here" and "Not yet"), Activity, "Disconnect". Below it the settings **of the service itself**, if its API offers them, as in `reference/04`, so that they are made here and not in the original.
+
+**Embedded apps** (D26) fill the stage under a 48px bar with name, reload and "Open in new tab". If the app refuses to be embedded, the page says so and offers the link. Detect it from its answer headers when connecting, not by showing an empty frame.
+
+## 6b. Lab
+
+Pages for the machines themselves, in the group Machines:
+
+- **Hosts:** one card per host with CPU, memory, disks, temperature if known, what runs on it, what is still free. "Add host" gives one line to paste in the Proxmox shell; the page waits and shows the host when it answers. Detail pages come from the Proxmox connector.
+- **Map:** one page that shows how things belong together: internet, gateway, addresses, apps, VMs, hosts, libraries. Built from real data, each box opens its page. Click on an app: only what it depends on stays bright, so that "what breaks if I stop this?" is answered at a glance. A tidy column layout, no floating bubbles.
+- **Libraries:** shared data, its size, which apps read or write it, whether it is backed up.
+- **Backup:** calendar of the last 30 days per app and VM, last proven restore, space left, "Back up now", "Restore".
+- **Updates:** all apps with a newer version, what changes (link to the project's notes), "Update" one or several.
+
+## 7. Alerts
+
+Newest first, tabs "Open" and "Resolved". An alert has a service, a sentence, a start and an end. It ends itself when the cause is gone. "Mute for" 1 hour, 1 day, 1 week. The bell shows a count.
+
+Built in: service not reachable for 2 minutes, credential rejected, certificate changed, certificate expires within 21 and 7 days or renewal failed, storage above 90%, a failed backup or task, an NGINX change that rolled back, five failed sign-ins, sign-in from a new device, this app's backup older than 26 hours.
+
+## 8. Activity
+
+Table: time, person, action, thing, service, from where, result. Filter by each. A row opens a sheet with details, for NGINX with the diff. Admins see all, others only their own. Entries cannot be changed. Export as CSV.
+
+## 9. Settings
+
+Groups and rows as `reference/04`, list of pages in the panel:
+
+- **You:** Profile, Password, Second factors, Recovery codes, Signed-in devices, My accounts in apps.
+- **Appearance** as `reference/05`: accent, background, density, rail names, language, clock.
+- **Sidebar and Home**, **Shortcuts**, **My alerts**, **Export and import**.
+- **Lab** (owner and admins): Hosts, Storage and libraries, Domain and certificates, DNS, Backup, Updates of apps, Agents.
+- **Administration** (owner and admins): Users, Groups, Roles, Invitations, Single sign-on, Networks and access, Defaults for everyone, Add-ons, Update Let There Be, Logs, About.
+
+**Users:** table with name, role, groups, second factor, last sign-in, state. A user's page: role, groups, effective rights as a readable list with the reason for each ("from group Family"), devices, activity, "Reset second factor", "Block", "Delete".
+**Roles:** a table of rights per app, see `docs/SECURITY.md` section 4. "View as this role" shows the app as that role sees it, without being able to act.
+**Networks and access:** the three zones with their ranges, what is allowed from each, and what the app sees right now: "You are coming from 10.0.0.5, zone Home."
+
+## 10. Error pages
+
+- Not found: "This page does not exist." with a link to Home. The same text if the person may not know that it exists.
+- App error: "This page crashed. The rest of the app still works." with "Reload page" and "Copy details" without credentials.
+- Server down: the page stays, the status bar says "No connection to the server. Trying again.", actions are disabled.

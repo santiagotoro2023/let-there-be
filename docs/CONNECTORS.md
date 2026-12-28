@@ -1,0 +1,118 @@
+# Connectors
+
+A connector is everything the app knows about one kind of service. Adding a service must not require a change outside its own folders, except one line in each of the two registries and its file in the catalogue.
+
+## Contract
+
+`apps/server/src/connectors/<id>/index.ts` exports one object. Refine the types in phase 2, but keep the ideas:
+
+```ts
+export interface Connector<Config, Client> {
+  id: string                       // 'proxmox'
+  name: string                     // 'Proxmox VE', as the project writes it
+  category: CategoryId             // docs/CATALOGUE.md, decides the group in the sidebar
+  accounts: Array<'shared' | 'perPerson'>             // which modes it supports, first is the default
+  areas: Area[]                    // for rights: id, label key, can it be narrowed to single objects
+  supported: { min: string; testedWith: string[] }
+
+  configSchema: z.ZodType<Config>  // non-secret settings
+  credentialFields: CredentialField[]   // label key, help key, kind
+  permissions: PermissionCheck[]   // each: id, label key, needed for, how to test
+
+  detect(http: Http): Promise<Detected | null>        // product and version, without credential if possible
+  createClient(ctx: ConnectionContext<Config>): Client
+  health(client: Client): Promise<Health>             // must be one cheap call
+  headline(client: Client): Promise<Reading | null>   // the one reading for Home
+  search?(client: Client, query: string, signal: AbortSignal): Promise<SearchHit[]>
+  polls: Poll<Client>[]            // name, interval while watched, interval otherwise, handler
+  actions: Action<Client, any>[]   // see below
+  settings?: SettingsSection<Client>[]                // settings of the service itself, shown in this app
+  alerts?: AlertRule<Client>[]
+  routes?(app: FastifyInstance, ctx: RouteContext<Client>): void  // reads and streams
+}
+
+export interface Action<Client, Input> {
+  id: string                       // 'guest.shutdown'
+  area: string                     // for rights, with the id: '<app>:guest:shutdown'
+  object?: (input: Input) => string                   // for rights on single objects
+  input: z.ZodType<Input>
+  level: 1 | 2 | 3 | 'nginx'       // docs/SECURITY.md section 6
+  protectedCheck?: (input: Input) => string | null    // ID of the object that may be protected
+  permission: string
+  run(client: Client, input: Input, ctx: ActionContext): Promise<ActionResult>  // done, or a task to follow
+}
+```
+
+Rules:
+
+- On the web side `apps/web/src/services/<id>/index.ts` exports routes, widgets and search icons in the same way.
+- Every write goes through an `Action`. The core checks session, zone, right, level, confirmation token and protection, runs it, and writes the activity entry, also when it fails. A connector cannot skip this because it never sees the raw request.
+- `Http` is the core's client with pinned certificates, timeouts, size limits and credential removal. Connectors never create their own, and never use `fetch`.
+- `health` returns `online`, `degraded` or `unreachable`, plus the version. It never throws.
+- Connectors translate the service's data into the shared types in `packages/shared` (`Machine`, `Site`, `Document`, `Task`, `Reading` and so on). A service's field names never reach the browser.
+- Lists return the object ID the rights are checked against. The core filters; a connector never decides who sees what.
+- Unsupported version: connect anyway, show a notice that names the tested versions, and turn off only what fails.
+
+## Tile
+
+Any address. Checks every 60 seconds with `GET`, follows redirects on the same host, and treats an expected status (default 200 to 399, also 401 and 403, because a login page is alive) as online. Settings: name, address, icon, category, expected status, interval, embed or link. Needs no code.
+
+## Simple connector
+
+A YAML file. The app brings some along; an admin can add more under Settings, Add-ons (`docs/SECURITY.md` section 10). Built in phase 11, after the full connectors have shown what is really common. First sketch:
+
+```yaml
+id: example-service
+name: Example service
+category: monitoring
+auth: { type: bearer }            # bearer, basic, header, query
+health: { get: /api/health, expect: { status: 200 } }
+headline: { get: /api/stats, value: $.jobs.failed, label: { en: Failed jobs, de: Fehlgeschlagene Jobs } }
+pages:
+  - title: { en: Jobs, de: Jobs }
+    table:
+      get: /api/jobs
+      rows: $.items
+      columns:
+        - { field: name, label: { en: Name, de: Name } }
+        - { field: updated_at, format: datetime, label: { en: Updated, de: Aktualisiert } }
+      actions:
+        - { id: retry, area: jobs, post: "/api/jobs/{id}/retry", level: 2, label: { en: Retry, de: Wiederholen } }
+```
+
+Limits: only the connection's own address, only the shared page types (table, detail, readings, chart, form), only levels 1 to 3 (deleting is at least 2), no scripts, no templates that can run code. JSON paths are a small, documented subset. An editor in the app checks the file while typing and shows the result against the real service.
+
+## Apps without a usable API: bridges (D26)
+
+The owner: "make them have a usable API". So where an app offers none, we build the missing piece. Go through this list from the top and take the first that works:
+
+1. An official API, also if it is marked experimental. Pin the version and test it on connecting.
+2. The app's own command line tool, run by the agent in the app's container with fixed arguments.
+3. Its configuration files, read and written by the agent with the change procedure from `docs/AGENT.md`: backup, write, let the app check it, reload, probe, roll back.
+4. The requests its own web interface makes. Only with recorded tests for the pinned version, because they change without notice.
+5. Its database, **reading only**, through a user that cannot write. Never write into another program's database: it is the quickest way to destroy someone's data.
+6. A missing function offered to the project itself as a contribution. Note it and ask the owner first, because it is public.
+
+Every bridge has a page in `docs/bridges/<app>.md`: which way, why not a better one, what breaks on updates. It runs against each new version of the app before the recipe offers that version.
+
+**Say plainly when it cannot be done well.** Reasons that count: the content is encrypted for the app only (Vaultwarden's vaults), the function is a live picture or sound that needs the app's own client, or only way 5 would allow a change. Then the original is embedded or linked, and the coverage list says why.
+
+## Coverage
+
+"Full functionality everywhere" (D09) needs a list, or it is a wish.
+
+Before the first page of a service, write `docs/coverage/<id>.md`: open the original interface of a test installation and its documentation, and list **every** function it has, menu by menu. One line each: function, needed API call, state.
+
+| State | Meaning |
+|---|---|
+| done | Works here, tested against the real service |
+| next | Planned in this phase |
+| missing | Planned later. Counts as open work |
+| impossible | No API, or the API refuses it for our kind of credential. With proof |
+| original only | Deliberately not here, with the owner's yes |
+
+A phase is done when nothing is left on `next`, and "missing" holds only what the phase in `docs/PHASES.md` allows. A script turns the files into data, and the app shows them under App settings, "Coverage", in both languages. A lint rule fails if a coverage file has a line without a state.
+
+## Adding a full connector
+
+Use the `let-there-be-service` skill. In short: service file, coverage list, fake, connector with contract tests, pages, visual check, test against the real service.

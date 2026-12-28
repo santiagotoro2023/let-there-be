@@ -1,0 +1,100 @@
+# Decisions
+
+The only place where decisions are recorded. Other files point here by number. `docs/OWNER-WORDS.md` holds the owner's own sentences and where each is dealt with.
+
+- **DECIDED**: the owner said so. Do not reopen.
+- **OURS**: the owner said "figure it out" or left it to us. The reason is given. Build with it. Change it only for a better reason, and note that.
+- **PICK**: a recommendation the owner has seen but not confirmed. Build with it.
+- **OPEN**: no sensible default. Ask before the phase named beside it.
+
+## The product
+
+| No. | Decision | Status |
+|---|---|---|
+| D01 | The name is **Let There Be**, `let-there-be` in code, references and the repository, the same everywhere (`docs/NAMING.md`) | DECIDED |
+| D02 | A standalone product: one central place that connects to **and** installs and runs self-hosted services. Add a Proxmox host, and it creates and manages VMs, containers and their data "all on its own" (`docs/PROVISIONING.md`) | DECIDED |
+| D03 | The owner has no homelab yet. All services are new installs. Assume nothing exists: no certificates, no DNS, no network zones, no VPN, no backup | DECIDED |
+| D04 | One owner today, "but let's assume millions down the line". Read as: many separate installations, not one service for millions | DECIDED, reading OURS |
+| D05 | Each installation is built and tested for 500 accounts, 100 apps and 20 hosts. SQLite is enough for that and keeps installing simple | OURS |
+| D06 | It must be modular, extensible, clean, easy to change. "Completely open source" | DECIDED |
+| D07 | Licence: **MIT**. Everything included must allow that: MIT, MIT-0, BSD, ISC, Apache-2.0, CC0, OFL (fonts). No GPL, AGPL or "non-commercial" code, no pictures without a clear licence. The three exceptions are in `docs/OPEN-SOURCE.md`. Apps that Let There Be installs keep their own licences and are not part of it | DECIDED |
+| D08 | Everything from the long list of services comes in, bit by bit, each in stages with a visible list of what is missing (`docs/CATALOGUE.md`) | DECIDED |
+| D09 | Full functionality everywhere. No skipping corners. Deadline: none, "I don't mind it taking ages as long as it's as perfect as I need it to be" | DECIDED |
+| D10 | Tools: "don't care, make it good and performant and beautiful". So TypeScript, React, Node.js, SQLite, and Go for the agent: widely known, fast enough, one language for both sides of the app | OURS |
+
+## Look and feel
+
+| No. | Decision | Status |
+|---|---|---|
+| D11 | UX and UI come first. "I need this to feel good to use and I will not compromise on that" (`docs/UX.md`) | DECIDED |
+| D12 | "As immeasurably close to Hermes as you can get" (`DESIGN.md`). It must not look vibecoded | DECIDED |
+| D13 | Dark only. Violet accent on navy as in the screenshots | DECIDED |
+| D14 | Background art like theirs, but our own. The licence of the Hermes pictures is unclear (`reference/hermes/SOURCE.md`) | DECIDED |
+| D15 | Pixel icons like Hermes, "maybe". So Pixelarticons, the set Hermes uses | DECIDED |
+| D16 | Everything can be adjusted without being overwhelming (`docs/CUSTOMISING.md`). Per person, with defaults | DECIDED |
+| D17 | People can upload backgrounds | DECIDED |
+| D18 | Home: "just do something good looking". So: state as the title, problems, favourite apps, server load, what is running | OURS |
+| D19 | One search across all apps, and keyboard shortcuts | DECIDED |
+| D20 | A wizard at the first start for the first account and the first app, and a tour on the screen that can be skipped (`docs/FIRST-RUN.md`) | DECIDED |
+| D21 | No phone use yet | DECIDED |
+| D22 | English and German. English is the default for new people. German with "du" and Swiss spelling, "no weird text that doesn't translate well" | DECIDED |
+
+## Apps
+
+| No. | Decision | Status |
+|---|---|---|
+| D23 | A place to add apps. They appear in the sidebar, and their settings are made here with the same look and words | DECIDED |
+| D24 | Connect existing apps and install new ones, both from the start | DECIDED |
+| D25 | Apps are not searched for in the network automatically | DECIDED |
+| D26 | An app without a usable API gets one from us: a bridge in the agent (`docs/CONNECTORS.md`). Where that cannot be done well, the app says so and embeds or links the original | DECIDED, way OURS |
+| D27 | Add-ons by others are possible, only after an administrator approves each. Description files, no code, because code from strangers would get control of the whole lab | DECIDED, way OURS |
+| D28 | NGINX is plain NGINX, managed from here, in a container, a VM or on a host. Handwritten files are never rewritten by the app itself | DECIDED, way OURS |
+| D29 | OpenVPN, WireGuard and Tailscale | DECIDED |
+| D30 | VM consoles | DECIDED |
+| D31 | One Proxmox host now, maybe a cluster later | DECIDED |
+| D32 | Hermes runs all the time. A chat page and a helper that knows the page you are on. It may control the lab: it proposes, a person confirms (`docs/HELPER.md`) | DECIDED, way OURS |
+| D33 | Order: Proxmox and installing, NGINX, Paperless-ngx, Ollama and Hermes, Jellyfin, Nextcloud, VPN, then the catalogue. "All of it, yes, make it good" | DECIDED |
+| D34 | App updates: "tell me" by default, by itself at night if switched on per app, always with a backup and a way back | OURS |
+| D35 | Updates of Let There Be: it tells you, you press, it makes a backup first | DECIDED |
+
+## Safety
+
+| No. | Decision | Status |
+|---|---|---|
+| D36 | Own users and rights, "the whole kaboodle". Roles: owner, admin, member, guest, own roles, plus rights per app, area, action and single object | DECIDED, roles OURS |
+| D37 | Second factor, "all of it": passkeys, authenticator apps, recovery codes. Required for owner and admins, and for everyone from the internet | DECIDED, duty OURS |
+| D38 | Single sign-on into this app with OpenID Connect | DECIDED |
+| D39 | Own account per person or a shared one, by a setting per app. Default: own account where the app has users | DECIDED, default OURS |
+| D40 | This app as sign-in for the other apps: "maybe". Not before `v1.0.0`. Until then a provider such as Pocket ID can be installed from the catalogue and connected | OURS |
+| D41 | Reachable from home, VPN and internet, all configurable. Internet is off until switched on | DECIDED, default OURS |
+| D42 | From the internet, dangerous actions, administration and consoles are off and can be switched on. Reason: a stolen session from outside must not be able to delete a lab | OURS |
+| D43 | Every action is logged and kept for one year | DECIDED, time OURS |
+| D44 | Risky actions ask first (`docs/SECURITY.md` section 7) | DECIDED |
+| D45 | Alerts in the app first, phone later | DECIDED |
+| D46 | People outside the home, such as friends with Jellyfin: possible, off by default | DECIDED |
+| D47 | What annoys most and must never happen: left to us, see `docs/UX.md` section 6 | OURS |
+
+## How it is built
+
+| No. | Decision | Status |
+|---|---|---|
+| D48 | The build machine is its own VM with Debian 13, separate from the owner's computer. It reaches the lab network | DECIDED |
+| D49 | Let There Be runs in its own small VM with Docker, Debian 13 | DECIDED |
+| D50 | Everything is a test environment during development | DECIDED |
+| D51 | There is a test machine with a completely fresh Proxmox. Everything on it may be created, changed and wiped. Nothing else in the network may be touched | DECIDED |
+| D52 | Claude Code stops once for the owner's approval, after the clickable design of the main screens (end of phase 1). Otherwise only if it has a question. If it is sure, it goes ahead | DECIDED, the one stop is a PICK |
+| D53 | The first run has the reference images or asks for them | DECIDED |
+| D54 | The setup script may be changed. "I just want it to work" | DECIDED |
+| D55 | The repository is `https://github.com/santiagotoro2023/let-there-be`. It is **public**, on purpose. Push finished work there. What must never be in it: `docs/OPEN-SOURCE.md` | DECIDED |
+
+## Still open
+
+| No. | Question | Until answered | Needed for |
+|---|---|---|---|
+| O2 | CPU, memory, disks and GPU of the test machine ("that we will see, it should be enough") | Read them from the Proxmox host first, before planning any test, and write them into `docs/STATUS.md`. Plan tests to fit: with less than 32 GB memory one large app at a time, without a GPU only small models | phase 3 |
+| O3 | Which domain, at which DNS provider? (The owner has a domain) | Everything is built and tested with names under `.test` and a test certificate authority | phase 4, real certificates |
+| O4 | How does the internet connection at home look: own public address, or shared by the provider (CGNAT)? | The app tests it itself and explains the result | phase 9 |
+
+## Added during the build
+
+New decisions from D56 on, with date, status and reason.

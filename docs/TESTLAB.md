@@ -1,0 +1,31 @@
+# A lab to test in
+
+The owner has no homelab yet, but a test machine with a completely fresh Proxmox VE (D51). Everything on that machine may be created, broken and wiped. **Nothing else in the network may be touched.**
+
+**First thing after connecting:** read CPU, memory, disks, storages, GPU and network from the host, write them into `docs/STATUS.md`, and plan the tests to fit. Its size is unknown (O2).
+
+## What works where
+
+| Work | Needs |
+|---|---|
+| Design, foundation, connectors, pages | Only the build machine. Fakes and the real apps in Docker |
+| Agent, NGINX, certificates (staging), VPN servers, recipes | Docker on the build machine, plus throwaway Debian systems in containers with systemd or in VMs |
+| Creating VMs, consoles, backup of VMs, first start on Proxmox | The Proxmox test machine. Until it is connected: Proxmox inside a VM |
+
+`scripts/preflight.sh` says whether this machine can run VMs (`/dev/kvm`).
+
+## Starting over
+
+The first start from a bare Proxmox is the most important thing to test, and it can only be tried on a host without traces. `scripts/testlab/wipe-host.sh`, written in phase 3, removes everything Let There Be made on the test host: pool, VMs, images, user, role, token. It lists what it will delete, checks the host's name against `.testlab.env`, and refuses on any other host. If the host itself has to be reinstalled, ask the owner.
+
+## Proxmox inside a VM
+
+Useful for automatic tests and before the test machine is connected. If `/dev/kvm` exists: `scripts/testlab/up.sh`, which phase 3 writes, installs Proxmox VE from its official ISO with an answer file (Proxmox's automated installation), 4 cores, 8 GB, 100 GB, in its own network. `down.sh` removes it, `reset.sh` returns to a clean snapshot. VMs inside VMs are slow but real. If the build machine is itself a VM on Proxmox, its CPU type must be `host` and nested virtualisation switched on in the host; say this to the owner with the two commands.
+
+If it does not exist and the test machine is not connected: go on with fakes and Docker hosts, build everything that can be built, and write on top of `docs/STATUS.md` which checks are still open because of it. **Do not call anything "working on Proxmox" that only ran against a fake.**
+
+## Real apps instead of fakes
+
+Because everything is new, there is no data to protect and every app can be installed from its recipe on the build machine. So connectors are developed against the real app, filled by a script with test data (`fakes/<id>/seed.ts`): enough to look real, a few thousand entries, long names, umlauts, broken files. The fakes stay for fast tests and for errors that a real app does not produce on request.
+
+Sample documents, photos and films: public domain only, sources in `docs/THIRD-PARTY.md`.
