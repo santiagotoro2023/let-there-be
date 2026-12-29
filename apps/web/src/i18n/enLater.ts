@@ -26,8 +26,9 @@ export const enLater = {
     look: { statue: 'Statue', cathedral: 'Cathedral', plain: 'Plain' },
     colours: 'Colour',
     accent: 'Accent',
-    accentText: 'For buttons, links and what is chosen.',
+    accentText: 'For buttons and links.',
     ownAccent: 'Own colour',
+    ownAccentCode: 'Own colour as a code',
     accents: {
       blue: 'Blue',
       violet: 'Violet',

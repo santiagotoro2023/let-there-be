@@ -58,3 +58,8 @@
   opacity: 0;
   cursor: pointer;
 }
+
+.code {
+  width: 88px;
+  margin-inline-start: var(--space-1);
+}

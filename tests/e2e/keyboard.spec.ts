@@ -116,7 +116,10 @@ const linksIn = (page: Page, part: string) =>
     .locator(`${part} a[href^="/"]`)
     .evaluateAll((all) => all.map((one) => one.getAttribute('href') ?? ''))
 
-test('Tab reaches everything that a mouse can press, and shows where it is', async ({ page }) => {
+test('Tab reaches everything that a mouse can press, and shows where it is', async ({
+  page,
+  browserName,
+}) => {
   test.setTimeout(180_000)
   await page.goto('/settings/appearance')
   await expect(title(page)).toHaveText('Appearance')
@@ -146,6 +149,10 @@ test('Tab reaches everything that a mouse can press, and shows where it is', asy
     const found = await walk(page)
     // They only scroll the pictures, for the mouse. With the keyboard the strip follows the focus.
     found.missed = found.missed.filter((one) => !/^button\[\] Move (back|forward)$/.test(one))
+    // Safari lets no keyboard into its own field for colours. The code beside it does the same.
+    if (browserName === 'webkit') {
+      found.missed = found.missed.filter((one) => one !== 'input[] Own colour')
+    }
     if (found.missed.length + found.unseen.length > 0 || found.steps < 5) wrong[path] = found
   }
   expect(wrong).toEqual({})

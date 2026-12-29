@@ -8,11 +8,15 @@ const rail = (page: Page) => page.getByRole('navigation', { name: 'Main navigati
 /** Nothing sticks out of the window, and the sidebar ends where the window ends. */
 async function fits(page: Page): Promise<void> {
   await expect(title(page)).toBeVisible()
-  const wide = await page.evaluate(() => {
-    const { scrollWidth, scrollHeight, clientWidth, clientHeight } = document.documentElement
-    return { over: scrollWidth - clientWidth, below: scrollHeight - clientHeight }
-  })
-  expect(wide).toEqual({ over: 0, below: 0 })
+  // While it is being built, a page may be higher for a moment. What counts is how it stays.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { scrollWidth, scrollHeight, clientWidth, clientHeight } = document.documentElement
+        return { over: scrollWidth - clientWidth, below: scrollHeight - clientHeight }
+      }),
+    )
+    .toEqual({ over: 0, below: 0 })
   const last = await rail(page).getByRole('link').last().boundingBox()
   expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0)
 }

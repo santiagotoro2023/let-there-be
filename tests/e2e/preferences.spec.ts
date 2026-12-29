@@ -95,3 +95,17 @@ test('settings go into a file and come back in another installation', async ({
   })
   await expect(there.getByRole('alert')).toContainText('This file holds no settings')
 })
+
+test('a colour of one’s own can be typed, and half a colour changes nothing', async ({ page }) => {
+  await page.goto('/settings/appearance')
+  const code = page.getByRole('textbox', { name: 'Own colour as a code' })
+  const before = await accentNow(page)
+  await code.fill('#2f8')
+  expect(await accentNow(page)).toBe(before)
+  await code.fill('2F8F6B')
+  await expect.poll(() => accentNow(page)).not.toBe(before)
+  await code.press('Tab')
+  await expect(code).toHaveValue('#2f8f6b')
+  await page.reload()
+  await expect(code).toHaveValue('#2f8f6b')
+})

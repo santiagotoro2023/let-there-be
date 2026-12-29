@@ -88,7 +88,7 @@ export function AccentChoice() {
         label: t(`appearance.accents.${value as keyof typeof accents}`),
         color: fill,
       }))}
-      own={{ label: t('appearance.ownAccent') }}
+      own={{ label: t('appearance.ownAccent'), code: t('appearance.ownAccentCode') }}
     />
   )
 }

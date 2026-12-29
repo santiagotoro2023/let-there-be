@@ -27,8 +27,9 @@ export const deLater: Later = {
     look: { statue: 'Statue', cathedral: 'Kathedrale', plain: 'Schlicht' },
     colours: 'Farbe',
     accent: 'Akzent',
-    accentText: 'Für Knöpfe, Links und alles Ausgewählte.',
+    accentText: 'Für Knöpfe und Links.',
     ownAccent: 'Eigene Farbe',
+    ownAccentCode: 'Eigene Farbe als Code',
     accents: {
       blue: 'Blau',
       violet: 'Violett',
