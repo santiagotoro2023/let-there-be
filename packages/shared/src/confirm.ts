@@ -11,6 +11,8 @@ export const ownConfirmable = [
   'internet.open',
   'task.undo',
   'app.remove',
+  'backup.remove',
+  'backup.restore',
 ] as const
 export type OwnConfirmable = (typeof ownConfirmable)[number]
 

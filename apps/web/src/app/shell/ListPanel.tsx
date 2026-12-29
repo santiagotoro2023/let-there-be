@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cx, Icon, IconButton, KeyHint, type IconName, rem, useSeam, within } from '../../ui'
 import { panelLimits, setPreferences, usePreferences } from '../preferences'
@@ -55,6 +56,12 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
   const [dragged, setDragged] = useState<number>()
   const open = narrow ? openedOver : !panelHidden
   const width = dragged ?? panelWidth
+  const list = useRef<HTMLDivElement>(null)
+  const path = useRouterState({ select: ({ location }) => location.pathname })
+  // Whoever comes from the search or an alert sees where they are.
+  useEffect(() => {
+    list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
+  }, [path, open])
 
   const show = (next: boolean) => {
     if (narrow) setOpenedOver(next)
@@ -112,7 +119,9 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
             {action.keys && <KeyHint keys={action.keys} />}
           </button>
         )}
-        <div className={styles.panelList}>{children}</div>
+        <div ref={list} className={styles.panelList}>
+          {children}
+        </div>
         <Seam
           width={width}
           onWidth={(next, done) => {

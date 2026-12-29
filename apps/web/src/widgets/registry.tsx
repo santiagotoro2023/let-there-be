@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Messages } from '../i18n/en'
+import type { Messages } from '../i18n/messages'
 import { Loaded } from '../app/Loaded'
 import { RecentActivity } from '../app/RecentActivity'
 import { useViewer } from '../app/session'

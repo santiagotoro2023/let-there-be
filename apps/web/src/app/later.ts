@@ -1,4 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { restOfTexts } from '../i18n'
 
 const waiting: (() => Promise<unknown>)[] = []
 
@@ -8,13 +9,22 @@ export function soon<Load extends () => Promise<unknown>>(load: Load): Load {
   return load
 }
 
+/** A part comes with the texts that the first page does not have. */
+export const withTexts =
+  <Part>(load: () => Promise<Part>): (() => Promise<Part>) =>
+  async () => {
+    const [part] = await Promise.all([load(), restOfTexts()])
+    return part
+  }
+
 /**
  * A part that is not needed for the first picture. Not for what has to answer a key at once: React
  * waits a third of a second before it shows something that came late.
  */
 export const laterOn = <Props>(
   load: () => Promise<ComponentType<Props>>,
-): LazyExoticComponent<ComponentType<Props>> => lazy(soon(async () => ({ default: await load() })))
+): LazyExoticComponent<ComponentType<Props>> =>
+  lazy(soon(withTexts(async () => ({ default: await load() }))))
 
 /** One by one, in the order in which they were asked for. */
 export function loadTheRest(): void {

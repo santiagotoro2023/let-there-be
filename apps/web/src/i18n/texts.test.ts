@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { de } from './de'
+import { deLater } from './deLater'
 import { en } from './en'
+import { enLater } from './enLater'
 
 interface Tree {
   readonly [key: string]: string | Tree
@@ -13,8 +15,8 @@ const flat = (tree: Tree, path = ''): [string, string][] =>
     typeof value === 'string' ? [[path + key, value]] : flat(value, `${path}${key}.`),
   )
 
-const english = flat(en)
-const german = flat(de)
+const english = flat({ ...en, ...enLater })
+const german = flat({ ...de, ...deLater })
 const placeholders = (text: string) => (text.match(/\{\{\w+\}\}/g) ?? []).sort()
 
 describe('texts', () => {
@@ -40,6 +42,29 @@ describe('texts', () => {
   it('nothing is empty, shouts or uses a banned phrase', () => {
     const banned = /!|Oops|Welcome back|Something went wrong|Are you sure|Successfully|Seamless|^$/i
     expect([...english, ...german].filter(([, text]) => banned.test(text))).toEqual([])
+  })
+
+  it('the first page asks for none that comes later', () => {
+    const seen = new Map<string, string>()
+    const follow = (file: string): void => {
+      if (seen.has(file)) return
+      const code = readFileSync(file, 'utf8')
+      seen.set(file, code)
+      for (const [, path = ''] of code.matchAll(
+        /^(?:import|export)\s(?!type\b)[^'"()]*?['"](\.[^'"]+)['"]/gm,
+      )) {
+        const base = join(dirname(file), path)
+        const found = [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find(
+          (one) => /\.tsx?$/.test(one) && existsSync(one),
+        )
+        if (found) follow(found)
+      }
+    }
+    follow(join(import.meta.dirname, '../main.tsx'))
+    // The first page itself has to be among them, or this looks at nothing.
+    expect([...seen.keys()].some((file) => file.endsWith('HomePage.tsx'))).toBe(true)
+    const later = new RegExp(`['\`"](?:${Object.keys(enLater).join('|')})\\.[\\w$]`)
+    expect([...seen].filter(([, code]) => later.test(code)).map(([file]) => file)).toEqual([])
   })
 
   it('none is left behind by a page that is gone', () => {

@@ -41,7 +41,7 @@ Passkeys are tested in Chromium with its virtual authenticator, not yet with a r
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** point 7, go through `docs/CUSTOMISING.md` section 6 and `docs/FIRST-RUN.md` section 4, then point 8. Point 8 has to put `/data/uploads` into the backup. The first page is 245 KB of 250: what it does not need at once goes through `laterOn` in `apps/web/src/app/later.ts`. New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`.
+**Next step:** point 8. Backup and restore are done, on the server, by command and on the page. Missing: the image, `deploy/`, updates with their page. Then point 9. New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. The first page is 245 KB of 250. Texts that it does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
 **What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10), `app/helper/`. Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
 
@@ -50,7 +50,6 @@ All apps of the catalogue have their pixel logo (D65). The ecosystem is planned 
 - Migrations: every change of the schema gets its own file (`npx drizzle-kit generate --name <what>` in `apps/server`). Old files are never made anew: there are databases with accounts in them, also `.dev/`. Do not delete `.dev/` without looking who is in it.
 - Docker can hide who calls: with its helper process, visitors appear as the bridge's own address, which would count as Home. Decide and test this in point 8, before anything is reachable from outside.
 - Opened from another machine, `pnpm dev` has no HTTPS. Sign-in works there, passkeys do not.
-- Sign-in from the internet cannot be switched on yet: its checklist wants a backup, and backups come in point 8 (`checkInternet` in `core/networks.ts`).
 - An ID of a removed app can be given again. Older lines in the activity log then carry the same ID.
 
 To look at it from another machine: `DEV_ORIGIN=http://<address>:5173 pnpm dev --host 0.0.0.0`, then that address. The first page asks for the setup code, which the server prints when it starts. Delete `.dev/` to begin again, which also deletes the accounts in it.
@@ -74,7 +73,7 @@ The walks of the prototype (installing, a machine, a log, a film, a document) co
 | Page change, data known | 45 ms | 100 ms |
 | Reaction to a shortcut | 28 ms | 100 ms |
 | Search, pages and actions | 14 ms | 150 ms |
-| JavaScript of the first page | 247 KB | 250 KB |
+| JavaScript of the first page | 245 KB | 250 KB |
 
 The size is tight. Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand; search and tour can follow into files of their own. A lint rule keeps zod out of the browser: values that both sides need are in `packages/shared/src/wire.ts`.
 

@@ -165,12 +165,18 @@ SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
 | `guests` | VMs this app made: host, VM number, trust group, agent, address |
 | `installations` | app, recipe version, guest, state, answers, links to connection, site, certificate |
 | `libraries` | shared data folders and which app may use them how |
-| `backups`, `backup_tests` | what, where, when, size, result, last proven restore |
+| `backups`, `backup_tests` | for apps (this app's own backups are only files): what, where, when, size, result, last proven restore |
 | `tasks`, `task_steps`, `task_log` | running and finished jobs, each step with state, times and what it gave back, for example the service's own ID. Up to 2000 lines of log each. Finished ones 90 days |
 | `jobs` | when what happens daily last worked |
 | `alerts`, `alert_mutes` | see `docs/SCREENS.md` section 7. Past ones 90 days. Mutes per person and cause |
 | `activity` | append-only, triggers block update; deletion only by the retention job (D43) |
 | `chats`, `chat_messages` | Ollama chats only. Hermes keeps its own |
+
+A backup is a folder in `LET_THERE_BE_BACKUP_DIR`, named by its time: `let-there-be.db` (made with SQLite's backup function while the app runs), `uploads/`, and `backup.json` with version, reason and a SHA-256 of every file. It is written under a name that begins with `.partial-`, read again and compared, then renamed, so half a backup never looks like one (`core/backup.ts`).
+
+A restore has two parts (`core/restore.ts`). `prepareRestore` builds everything in `/data/restoring` beside the running app: it compares the files, brings the database up to this version, checks that the master key fits, ends all sessions, marks tasks that were running as failed, and writes the file `ready` last. `finishRestore` runs at every start before the database is opened and exchanges the files. Each of its steps can be repeated, so a power cut in between does no harm.
+
+Commands in the container, with `node apps/server/src/main.ts`: `backup`, `backups`, `restore <ID|latest>`, `new-key` (both with the server stopped), `reset-access`.
 
 Migrations run at start, after an automatic backup of the file. A failed migration stops the start with a clear message and leaves the backup.
 

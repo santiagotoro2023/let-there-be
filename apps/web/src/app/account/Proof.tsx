@@ -1,7 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { onApi } from '../../server/api'
+import { withTexts } from '../later'
 
-const ProofDialog = lazy(async () => ({ default: (await import('./ProofDialog')).ProofDialog }))
+const ProofDialog = lazy(
+  withTexts(async () => ({ default: (await import('./ProofDialog')).ProofDialog })),
+)
 
 /**
  * "Sign in again" (docs/SECURITY.md section 7). Opens by itself when the server asks for it, and

@@ -47,3 +47,14 @@ export function durationIn(locale: string, minutes: number): string {
         : [Math.floor(minutes), 'minute']
   return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value)
 }
+
+/** "3.4 MB": for files and disks, in the units of whoever sells them. */
+export function sizeIn(locale: string, bytes: number): string {
+  const units = ['kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
+  const step = Math.min(units.length, Math.max(1, Math.floor(Math.log10(Math.max(bytes, 1)) / 3)))
+  const value = bytes / 1000 ** step
+  return new Intl.NumberFormat(locale, {
+    ...{ style: 'unit', unit: units[step - 1], unitDisplay: 'short' },
+    maximumFractionDigits: value < 10 ? 1 : 0,
+  }).format(value)
+}

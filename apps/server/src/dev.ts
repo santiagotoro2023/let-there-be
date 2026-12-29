@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readMasterKeys } from './config.ts'
 import { createLog } from './log.ts'
-import { start, stopOnSignal } from './start.ts'
+import { serve, stopOnSignal } from './start.ts'
 
 // `pnpm dev`: plain HTTP behind Vite, with its own database and key in .dev/. Delete that folder
 // to begin as on the first day. DEV_ORIGIN is for looking at it from another machine: links for
@@ -22,7 +22,7 @@ const config = {
   dataDir: dir,
 }
 stopOnSignal(
-  await start(config, createLog(undefined, 'debug'), {
+  await serve(config, createLog(undefined, 'debug'), {
     port: 8787,
     // Only for Vite on this machine, which passes everything on.
     host: '127.0.0.1',

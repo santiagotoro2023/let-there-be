@@ -4,7 +4,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { readMasterKeys } from '../apps/server/src/config.ts'
 import { createLog } from '../apps/server/src/log.ts'
-import { start, stopOnSignal } from '../apps/server/src/start.ts'
+import { serve, stopOnSignal } from '../apps/server/src/start.ts'
 
 // The real server with a fresh folder and the built pages, for tests/house.ts. Prints its address.
 const [dir, web, given] = process.argv.slice(2)
@@ -35,4 +35,4 @@ const config = {
   dataDir: dir,
 }
 const log = createLog(undefined, 'info')
-stopOnSignal(await start(config, log, { port, host: '127.0.0.1', secure: false, web }))
+stopOnSignal(await serve(config, log, { port, host: '127.0.0.1', secure: false, web }))

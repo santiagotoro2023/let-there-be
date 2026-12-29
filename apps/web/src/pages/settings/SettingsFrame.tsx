@@ -9,6 +9,7 @@ import { AboutPage } from './AboutPage'
 import { AccountPage } from './AccountPage'
 import { AlertsSettingsPage } from './AlertsSettingsPage'
 import { AppearancePage } from './AppearancePage'
+import { BackupPage } from './BackupPage'
 import { DefaultsPage } from './DefaultsPage'
 import { NetworksPage } from './NetworksPage'
 import { ProvidersPage } from './ProvidersPage'
@@ -33,6 +34,7 @@ const pages: Record<SettingsPage, ComponentType> = {
   providers: ProvidersPage,
   networks: NetworksPage,
   defaults: DefaultsPage,
+  backup: BackupPage,
   about: AboutPage,
 }
 

@@ -1,0 +1,219 @@
+import type { Task, TaskDetails } from '@let-there-be/shared'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { agoIn, minutesSince, useLocale } from '../../i18n/format'
+import { call, callConfirmed } from '../../server/api'
+import { askAgain, useServer } from '../../server/queries'
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  cx,
+  Disclosure,
+  EmptyState,
+  Icon,
+  LogView,
+  Row,
+  Sheet,
+  Status,
+  type IconName,
+  type Tone,
+} from '../../ui'
+import { Loaded } from '../Loaded'
+import { useProblems } from '../problems'
+import { closeTasks, openTasks, useTasksState } from './open'
+import styles from './tasks.module.css'
+
+/** What this version can do step by step. Apps bring theirs later. */
+type Kind = 'backup.own'
+type StepId = 'copy' | 'check' | 'tidy'
+
+const tones: Record<Task['state'], Tone> = {
+  waiting: 'idle',
+  running: 'ok',
+  undoing: 'warn',
+  done: 'idle',
+  failed: 'bad',
+  undone: 'idle',
+}
+
+const signs: Partial<Record<TaskDetails['steps'][number]['state'], IconName>> = {
+  done: 'check',
+  failed: 'close',
+  undone: 'undo',
+  running: 'arrow-right',
+}
+
+function useTaskWords() {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  return {
+    nameOf: ({ kind }: Task) => t(`tasks.kinds.${kind as Kind}`),
+    stateOf: ({ state }: Task) => t(`tasks.states.${state}`),
+    whenOf: ({ createdAt }: Task) => agoIn(locale, minutesSince(createdAt)),
+  }
+}
+
+/** One task: its steps, what went wrong, and what somebody can do about it. */
+function Details({ task }: { task: TaskDetails }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { attempt } = useProblems()
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { nameOf } = useTaskWords()
+  const { id, problem, steps, log, state, canUndo } = task
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'medium' })
+  const act = async (run: () => Promise<unknown>) => {
+    setBusy(true)
+    const worked = await attempt(t('tasks.notChanged'), async () => {
+      await run()
+      await askAgain('/tasks')
+    })
+    setBusy(false)
+    if (worked) setAsking(false)
+  }
+  return (
+    <>
+      {problem && (
+        <p className={styles.problem} role="alert">
+          {problem.detail === 'space' || problem.detail === 'damaged'
+            ? t(`tasks.problems.${problem.detail}`)
+            : problem.detail === 'restored'
+              ? t('tasks.problems.restored')
+              : t(`problems.${problem.code}`)}
+        </p>
+      )}
+      <ol className={styles.steps}>
+        {steps.map((step) => {
+          const sign = signs[step.state]
+          return (
+            <li
+              key={step.id}
+              className={cx(styles.step, step.state !== 'waiting' && styles.begun)}
+              {...(step.state === 'running' && { 'aria-current': 'step' as const })}
+            >
+              <span className={cx(styles.sign, step.state === 'failed' && styles.bad)}>
+                {sign && <Icon name={sign} size={16} />}
+              </span>
+              {t(`tasks.steps.${step.id as StepId}`)}
+              <span className="visuallyHidden">, {t(`tasks.stepStates.${step.state}`)}</span>
+            </li>
+          )
+        })}
+      </ol>
+      {(state === 'failed' || canUndo) && (
+        <div className={styles.actions}>
+          {state === 'failed' && (
+            <Button busy={busy} onClick={() => void act(() => call('POST', `/tasks/${id}/repeat`))}>
+              {t('tasks.again')}
+            </Button>
+          )}
+          {canUndo && (
+            <Button
+              onClick={() => {
+                setAsking(true)
+              }}
+            >
+              {t('ui.undo')}
+            </Button>
+          )}
+        </div>
+      )}
+      {log.length > 0 && (
+        <Disclosure label={t('tasks.log')} open={state === 'failed'}>
+          <LogView
+            label={t('tasks.log')}
+            height={200}
+            lines={log.map(({ at, text }, index) => ({
+              id: index,
+              time: time.format(new Date(at)),
+              text,
+            }))}
+          />
+        </Disclosure>
+      )}
+      <ConfirmDialog
+        open={asking}
+        onClose={() => {
+          setAsking(false)
+        }}
+        title={t('tasks.undoAsk', { name: nameOf(task) })}
+        description={t('tasks.undoText')}
+        confirm={t('ui.undo')}
+        busy={busy}
+        onConfirm={() =>
+          void act(() =>
+            callConfirmed({ action: 'task.undo', object: id }, 'DELETE', `/tasks/${id}`),
+          )
+        }
+      />
+    </>
+  )
+}
+
+function OneTask({ id }: { id: string }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div>
+        <Button
+          size="small"
+          icon="arrow-left"
+          onClick={() => {
+            openTasks()
+          }}
+        >
+          {t('tasks.all')}
+        </Button>
+      </div>
+      <Loaded from={useServer<TaskDetails>(`/tasks/${id}`)}>
+        {(task) => <Details task={task} />}
+      </Loaded>
+    </>
+  )
+}
+
+function AllTasks({ tasks }: { tasks: readonly Task[] }) {
+  const { t } = useTranslation()
+  const { nameOf, stateOf, whenOf } = useTaskWords()
+  if (tasks.length === 0) return <EmptyState title={t('status.noTasks')} text={t('tasks.none')} />
+  return (
+    <Card>
+      {tasks.map((task) => (
+        <Row
+          key={task.id}
+          title={nameOf(task)}
+          description={whenOf(task)}
+          end={<Status tone={tones[task.state]} word={stateOf(task)} />}
+          onClick={() => {
+            openTasks(task.id)
+          }}
+        />
+      ))}
+    </Card>
+  )
+}
+
+/** Everything that goes on without a browser, from the status bar. */
+export function TasksSheet() {
+  const { t } = useTranslation()
+  const { open, id } = useTasksState() ?? { open: false }
+  const all = useServer<{ tasks: Task[] }>('/tasks')
+  const { nameOf } = useTaskWords()
+  const one = id === undefined ? undefined : all.data?.tasks.find((task) => task.id === id)
+  return (
+    <Sheet
+      open={open}
+      onClose={closeTasks}
+      title={one ? nameOf(one) : t('tasks.title')}
+      description={one ? undefined : t('tasks.text')}
+    >
+      {id === undefined ? (
+        <Loaded from={all}>{({ tasks }) => <AllTasks tasks={tasks} />}</Loaded>
+      ) : (
+        <OneTask id={id} />
+      )}
+    </Sheet>
+  )
+}

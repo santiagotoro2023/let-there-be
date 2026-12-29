@@ -16,6 +16,7 @@ import type { Certificate } from './certificate.ts'
 import { activityRoutes } from './routes/activity.ts'
 import { alertRoutes } from './routes/alerts.ts'
 import { appRoutes } from './routes/apps.ts'
+import { backupRoutes, type Restorer } from './routes/backups.ts'
 import { catalogueRoutes } from './routes/catalogue.ts'
 import { confirmationRoutes } from './routes/confirmations.ts'
 import { liveRoute } from './routes/live.ts'
@@ -36,6 +37,7 @@ export interface AppOptions {
   core: Core
   tasks: Tasks
   apps: Apps
+  restorer: Restorer
   trustedProxies: readonly string[]
   /** Without one it speaks plain HTTP, and its cookies allow that: only for development. */
   certificate?: Certificate
@@ -59,6 +61,7 @@ export async function createApp({
   core,
   tasks,
   apps,
+  restorer,
   trustedProxies,
   certificate,
   web,
@@ -150,6 +153,7 @@ export async function createApp({
   confirmationRoutes(routes)
   liveRoute(routes)
   taskRoutes(routes, tasks)
+  backupRoutes(routes, tasks, restorer)
   alertRoutes(routes)
   catalogueRoutes(routes)
   appRoutes(routes, apps)

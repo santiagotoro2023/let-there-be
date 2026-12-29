@@ -101,7 +101,7 @@ Groups and rows as `reference/04`, list of pages in the panel:
 - **Appearance** as `reference/05`: accent, background, density, rail names, language, clock.
 - **Sidebar and Home**, **Shortcuts**, **My alerts**, **Export and import**.
 - **Lab** (owner and admins): Hosts, Storage and libraries, Domain and certificates, DNS, Backup, Updates of apps, Agents.
-- **Administration** (owner and admins): Users, Groups, Roles, Invitations, Single sign-on, Networks and access, Defaults for everyone, Add-ons, Update Let There Be, Logs, About.
+- **Administration** (owner and admins): Users, Groups, Roles, Invitations, Single sign-on, Networks and access, Defaults for everyone, Backup (of this app itself; it moves into the page under Lab when apps have backups too), Add-ons, Update Let There Be, Logs, About.
 
 The person at the foot of the rail opens a menu with their name and role, "Your account" and "Sign out" (D66).
 

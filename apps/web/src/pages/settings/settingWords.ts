@@ -20,7 +20,7 @@ export const fontNames = {
 type Kind = (typeof ownAlerts)[number]
 export const alertKinds = ['silent', 'certificate', 'task_failed'] as const satisfies Kind[]
 /** Only admins ever get these. */
-export const adminAlertKinds = ['job_failed'] as const satisfies Kind[]
+export const adminAlertKinds = ['job_failed', 'backup_old'] as const satisfies Kind[]
 
 /** Everything people can arrange, in the order in which it is shown. */
 export const settingKeys = [

@@ -14,14 +14,15 @@ import { HomePage } from '../pages/home/HomePage'
 import { AppShell } from './AppShell'
 import { forAdmins } from './forAdmins'
 import { detour } from './gate'
-import { soon } from './later'
+import { soon, withTexts } from './later'
 import { hasLeft, useSession } from './session'
 import { isUnfinished, setupSteps, useSetup } from '../pages/setup/state'
 
 /** A page that comes in its own file. */
 const lazily: typeof lazyRouteComponent = (load, name) => {
-  soon(load)
-  return lazyRouteComponent(load, name)
+  const whole = withTexts(load)
+  soon(whole)
+  return lazyRouteComponent(whole, name)
 }
 
 /** Whoever is not signed in sees the sign-in, whatever the address says. */
@@ -131,18 +132,27 @@ const setup = createRoute({
 const gallery = createRoute({
   getParentRoute: () => root,
   path: '/dev/gallery',
-  component: lazyRouteComponent(() => import('../dev/Gallery'), 'Gallery'),
+  component: lazyRouteComponent(
+    withTexts(() => import('../dev/Gallery')),
+    'Gallery',
+  ),
 })
 const firstTwin = createRoute({
   getParentRoute: () => root,
   path: '/dev/twins',
-  component: lazyRouteComponent(() => import('../dev/Twins'), 'Twins'),
+  component: lazyRouteComponent(
+    withTexts(() => import('../dev/Twins')),
+    'Twins',
+  ),
 })
 
 const twins = createRoute({
   getParentRoute: () => root,
   path: '/dev/twins/$number',
-  component: lazyRouteComponent(() => import('../dev/Twins'), 'Twins'),
+  component: lazyRouteComponent(
+    withTexts(() => import('../dev/Twins')),
+    'Twins',
+  ),
 })
 
 export const router = createRouter({

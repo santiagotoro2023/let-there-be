@@ -1,5 +1,5 @@
 import 'i18next'
-import type { Messages } from './en'
+import type { Messages } from './messages'
 
 declare module 'i18next' {
   interface CustomTypeOptions {

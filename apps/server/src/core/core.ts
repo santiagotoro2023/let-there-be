@@ -10,6 +10,7 @@ export interface Core {
   origin: URL
   /** Pictures that people have brought along. */
   uploadsDir: string
+  backupDir: string
   now: () => Date
   /** Lets the server call programs on this machine: fakes and tests. */
   allowLocal: boolean

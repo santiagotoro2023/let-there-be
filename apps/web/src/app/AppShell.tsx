@@ -1,4 +1,3 @@
-import { categories } from './categories'
 import { Link, Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +8,7 @@ import { useServer } from '../server/queries'
 import { OfflineContext, SearchKeysContext } from '../ui'
 import { useAlertList, useAlerts } from './alerts'
 import { AppTile, useAppList, useApps } from './apps'
+import { categories } from './categories'
 import { version } from './version'
 import { HelpMenu } from './help/HelpMenu'
 import { PersonMenu } from './account/PersonMenu'
@@ -27,10 +27,13 @@ import type { Asked } from './sidebar/asked'
 import { orderSidebar, unfoldGroup } from './sidebar/change'
 import { useEntryMenu } from './sidebar/useEntryMenu'
 import { useSidebar } from './sidebar/useSidebar'
+import { openTasks, useTasksState } from './tasks/open'
 
 const SidebarDialogs = laterOn(() =>
   import('./sidebar/SidebarDialogs').then((all) => all.SidebarDialogs),
 )
+
+const TasksSheet = laterOn(() => import('./tasks/TasksSheet').then((all) => all.TasksSheet))
 
 /** Keys that somebody can change. */
 function Shortcut({ keys, run }: { keys: string | undefined; run: () => void }) {
@@ -48,13 +51,26 @@ function searchHere() {
 /** Jobs that go on without a browser. Only admins may ask. */
 function TasksChip() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const tasks = useServer<{ tasks: Task[] }>('/tasks').data?.tasks ?? []
   const running = tasks.filter(({ endedAt }) => endedAt === null).length
+  const isUsed = useTasksState() !== undefined
   return (
-    <StatusChip icon="clock" data-tour="tasks" onClick={() => void navigate({ to: '/activity' })}>
-      {running > 0 ? t('status.tasks', { count: running }) : t('status.noTasks')}
-    </StatusChip>
+    <>
+      <StatusChip
+        icon="clock"
+        data-tour="tasks"
+        onClick={() => {
+          openTasks()
+        }}
+      >
+        {running > 0 ? t('status.tasks', { count: running }) : t('status.noTasks')}
+      </StatusChip>
+      {isUsed && (
+        <Suspense>
+          <TasksSheet />
+        </Suspense>
+      )}
+    </>
   )
 }
 

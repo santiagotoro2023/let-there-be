@@ -3,6 +3,7 @@ import type { InternetChecks, Networks, Zone, ZoneChange } from '@let-there-be/s
 import { eq } from 'drizzle-orm'
 import { users } from '../db/schema.ts'
 import { Problem } from '../problem.ts'
+import { hasFreshBackup } from './backup.ts'
 import type { Core } from './core.ts'
 import { hasFactor } from './factors.ts'
 import { lookAtCertificate } from './http.ts'
@@ -106,8 +107,7 @@ export async function checkInternet(
     certificate: await hasGoodCertificate(core),
     without: active.filter(({ id }) => !hasFactor(core, id)).map((user) => user.displayName),
     proxy: caller.forwarded && proxies.includes(caller.peer) && caller.client !== caller.peer,
-    // There are no backups yet, so this door stays closed. They come with point 8 of phase 2.
-    backup: false,
+    backup: await hasFreshBackup(core),
   }
 }
 

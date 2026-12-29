@@ -111,7 +111,7 @@ export async function call<Reply>(
  */
 export async function callConfirmed<Reply>(
   deed: Confirmation & { action: OwnConfirmable },
-  method: 'PATCH' | 'DELETE',
+  method: 'POST' | 'PATCH' | 'DELETE',
   path: string,
   body?: object,
 ): Promise<Reply> {

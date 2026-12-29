@@ -9,7 +9,7 @@ export function keepPreferences(): void {
   connectPreferences({
     save: (change) => call('PATCH', '/me/preferences', change),
     failed: () => {
-      toast.failed(i18next.t('appearance.notKept'), i18next.t('appearance.notKeptText'))
+      toast.failed(i18next.t('problems.notKept'), i18next.t('problems.notKeptText'))
     },
   })
   const take = () => {

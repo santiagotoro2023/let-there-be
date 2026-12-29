@@ -39,6 +39,7 @@ const coreOf = (keys: readonly Buffer[]): Core => ({
     origin: new URL('https://home.example.com'),
     now: () => new Date(),
     uploadsDir: '',
+    backupDir: '',
     allowLocal: false,
   },
 })

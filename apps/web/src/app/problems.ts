@@ -24,6 +24,9 @@ const known = [
   'own_address',
   'insecure',
   'unconfirmed',
+  'damaged',
+  'key',
+  'space',
 ] as const
 
 /** Turns what went wrong into a sentence, and says it. */

@@ -1,12 +1,32 @@
 import type { Alert } from '@let-there-be/shared'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { buttonClass } from '../ui'
+import { Button, buttonClass } from '../ui'
+import { openTasks } from './tasks/open'
 
 /** Leads to where the cause can be found. */
 export function AlertFix({ alert: { app, kind } }: { alert: Alert }) {
   const { t } = useTranslation()
   const className = buttonClass({ size: 'small' })
+  if (kind === 'backup_old') {
+    return (
+      <Link to="/settings/$page" params={{ page: 'backup' }} className={className}>
+        {t('settings.pages.backup')}
+      </Link>
+    )
+  }
+  if (kind === 'task_failed') {
+    return (
+      <Button
+        size="small"
+        onClick={() => {
+          openTasks()
+        }}
+      >
+        {t('alerts.see')}
+      </Button>
+    )
+  }
   if (app === null) {
     return (
       <Link to="/activity" className={className}>

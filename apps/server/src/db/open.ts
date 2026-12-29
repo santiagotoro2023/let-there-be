@@ -58,7 +58,8 @@ export async function openDatabase({
 }: {
   file: string
   migrations: string
-  backupDir: string
+  /** Without one there is no copy: the file is one itself. */
+  backupDir?: string
   now?: () => Date
 }): Promise<Db> {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
@@ -76,7 +77,7 @@ export async function openDatabase({
     const db = drizzle(client, { schema, casing: 'snake_case' })
     const { count, first } = missing(client, migrations)
     if (count > 0) {
-      if (!first) {
+      if (!first && backupDir !== undefined) {
         mkdirSync(backupDir, { recursive: true, mode: 0o700 })
         const time = now().toISOString().replaceAll(':', '-').replace(/\..*/, '')
         copy = join(backupDir, `before-update-${time}.db`)

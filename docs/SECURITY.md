@@ -147,4 +147,4 @@ Lockfile, exact versions, install scripts blocked except those listed, `pnpm aud
 
 ## 14. Backup of this app
 
-Every night with SQLite's backup function into `LET_THERE_BE_BACKUP_DIR`: 14 daily, 8 weekly, plus uploads. The master key is not in it. The app says so in one sentence and tells the owner to keep the key elsewhere. Restoring is tested in CI, and once by hand in phase 10.
+Every night at 02:30 with SQLite's backup function into `LET_THERE_BE_BACKUP_DIR`: 14 daily, 8 weekly, plus uploads. The master key is not in it. The app says so in one sentence and tells the owner to keep the key elsewhere. Every backup is read again and compared before it counts. An alert tells admins when the last one is older than 26 hours. Only an owner restores one, with its name typed and a fresh sign-in; what is there is backed up first. Sessions are not brought back, so a stolen backup signs nobody in, and everybody signs in again after a restore. Restoring is tested in CI, and once by hand in phase 10.

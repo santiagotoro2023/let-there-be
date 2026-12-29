@@ -9,13 +9,16 @@ import { z } from 'zod'
 import { connector, type Connector } from '../connectors/contract.ts'
 import { connectors as own } from '../connectors/index.ts'
 import { Apps } from '../core/apps.ts'
+import { backupTask } from '../core/backup.ts'
 import type { Core } from '../core/core.ts'
 import { openKeys } from '../core/keys.ts'
 import { hashPassword } from '../core/passwords.ts'
+import type { Wish } from '../core/restore.ts'
 import { Tasks, type TaskKind } from '../core/tasks.ts'
 import { openDatabase } from '../db/open.ts'
 import { connections, users } from '../db/schema.ts'
 import { createApp, type AppOptions } from '../http/app.ts'
+import type { Restorer } from '../http/routes/backups.ts'
 import { createLog } from '../log.ts'
 
 export const origin = 'https://home.example.com'
@@ -85,7 +88,7 @@ export class Browser {
   /** As a page does it after its dialog. Stops where the server does. */
   confirmed = async (
     { action, object, typed }: Confirmation,
-    method: 'PATCH' | 'DELETE',
+    method: 'POST' | 'PATCH' | 'DELETE',
     url: string,
     body?: object,
   ): Promise<Answer> => {
@@ -101,6 +104,8 @@ export interface TestServer {
   core: Core
   tasks: Tasks
   apps: Apps
+  /** What somebody wanted to restore. Here it is only written down. */
+  restored: readonly Wish[]
   logged: () => string
   setupCode: () => string
   /** Lets time pass. */
@@ -135,17 +140,29 @@ export async function startTestServer({
     log: createLog({ write: (line) => void lines.push(line) }, 'debug'),
     origin: new URL(origin),
     uploadsDir: join(dir, 'uploads'),
+    backupDir: join(dir, 'backup'),
     now: () => new Date((real ? Date.now() : start) + waited),
     allowLocal: !real,
   }
-  const tasks = new Tasks(core, taskKinds)
+  const tasks = new Tasks(core, [backupTask, ...taskKinds])
   const apps = new Apps(core, connectors)
-  const app = await createApp({ core, tasks, apps, trustedProxies: [], strict: true, ...options })
+  const restored: Wish[] = []
+  const restorer: Restorer = {
+    prepare: (wish) => {
+      restored.push(wish)
+      return Promise.resolve()
+    },
+    restart: () => undefined,
+  }
+  const app = await createApp({
+    ...{ core, tasks, apps, restorer, trustedProxies: [], strict: true },
+    ...options,
+  })
   const logged = () => lines.join('')
   return {
     app,
     core,
-    ...{ tasks, apps },
+    ...{ tasks, apps, restored },
     logged,
     setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {
