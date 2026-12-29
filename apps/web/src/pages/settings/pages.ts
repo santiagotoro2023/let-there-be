@@ -9,7 +9,11 @@ export const settingsGroups = [
   },
 ] as const
 
-export type SettingsPage = (typeof settingsGroups)[number]['pages'][number]
+/** Not in the list beside the page: it is for few, and Appearance leads there under "Expert". */
+export const quietPages = ['words'] as const
+
+export type SettingsPage =
+  (typeof settingsGroups)[number]['pages'][number] | (typeof quietPages)[number]
 
 export const settingsIcons: Record<SettingsPage, IconName> = {
   account: 'user',
@@ -17,6 +21,7 @@ export const settingsIcons: Record<SettingsPage, IconName> = {
   sidebar: 'layout',
   shortcuts: 'keyboard',
   'my-alerts': 'bell',
+  words: 'message-text',
   users: 'user-plus',
   groups: 'users',
   roles: 'key',

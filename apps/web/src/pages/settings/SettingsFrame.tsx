@@ -12,12 +12,13 @@ import { AppearancePage } from './AppearancePage'
 import { DefaultsPage } from './DefaultsPage'
 import { NetworksPage } from './NetworksPage'
 import { ProvidersPage } from './ProvidersPage'
-import { settingsGroups, settingsIcons, type SettingsPage } from './pages'
+import { quietPages, settingsGroups, settingsIcons, type SettingsPage } from './pages'
 import { GroupsPage, RolesPage } from './RolesPage'
 import { ShortcutsPage } from './ShortcutsPage'
 import { SidebarPage } from './SidebarPage'
 import { UserPage } from './UserPage'
 import { UsersPage } from './UsersPage'
+import { WordsPage } from './WordsPage'
 
 const pages: Record<SettingsPage, ComponentType> = {
   account: AccountPage,
@@ -25,6 +26,7 @@ const pages: Record<SettingsPage, ComponentType> = {
   sidebar: SidebarPage,
   shortcuts: ShortcutsPage,
   'my-alerts': AlertsSettingsPage,
+  words: WordsPage,
   users: UsersPage,
   groups: GroupsPage,
   roles: RolesPage,
@@ -66,7 +68,8 @@ export function SettingsFrame() {
   const { admin } = useViewer()
   const known = settingsGroups.find(({ pages: inside }) => inside.some((one) => one === page))
   // Whoever may not see a page gets the same answer as for one that does not exist.
-  if (!known || (known.id !== 'you' && !admin)) return <NotFoundPage />
+  const isQuiet = quietPages.some((one) => one === page)
+  if (!isQuiet && (!known || (known.id !== 'you' && !admin))) return <NotFoundPage />
   const Page = pages[page as SettingsPage]
   return (
     <>

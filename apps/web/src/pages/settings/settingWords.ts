@@ -55,6 +55,7 @@ export const settingKeys = [
   'singleKeys',
   'alertsFor',
   'quietHours',
+  'words',
 ] as const satisfies readonly PreferenceKey[]
 
 /** What can open first, in words. */
@@ -185,6 +186,9 @@ export function useSettingWords() {
                 : [],
           ),
         )
+      case 'words':
+        // The texts themselves could be long. How many there are says enough.
+        return t('words.count', { count: Object.values(all.words).flatMap(Object.keys).length })
       case 'looks':
         return all.looks.length > 0
           ? list(all.looks.map(({ name }) => name))

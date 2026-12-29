@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { settingsGroups, settingsIcons } from '../pages/settings/pages'
+import { quietPages, settingsGroups, settingsIcons } from '../pages/settings/pages'
 import type { IconName } from '../ui'
 import { useViewer } from './session'
 
@@ -21,16 +21,15 @@ export function usePages(): readonly Page[] {
     { id: 'page:apps', title: t('apps.title'), icon: 'grid-3x3', to: '/apps' },
     { id: 'page:alerts', title: t('alerts.title'), icon: 'bell', to: '/alerts' },
     { id: 'page:activity', title: t('activity.title'), icon: 'bulletlist', to: '/activity' },
-    ...settingsGroups
-      .filter(({ id }) => admin || id === 'you')
-      .flatMap(({ pages }) =>
-        pages.map((page) => ({
-          id: `page:${page}`,
-          title: t(`settings.pages.${page}`),
-          second: t('settings.title'),
-          icon: settingsIcons[page],
-          to: `/settings/${page}`,
-        })),
-      ),
+    ...[
+      ...settingsGroups.flatMap(({ id, pages }) => (admin || id === 'you' ? pages : [])),
+      ...quietPages,
+    ].map((page) => ({
+      id: `page:${page}`,
+      title: t(`settings.pages.${page}`),
+      second: t('settings.title'),
+      icon: settingsIcons[page],
+      to: `/settings/${page}`,
+    })),
   ]
 }

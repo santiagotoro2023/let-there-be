@@ -6,7 +6,7 @@ import type {
 } from '@let-there-be/shared'
 import { accents, cardStrength, customAccent, type Accent, type AccentName } from '../art/accent'
 import { isOwnPicture, pictureIds, type Background } from '../art/pictures'
-import { languages, type Language } from '../i18n'
+import { languages, type Language, type OwnWords } from '../i18n'
 import type { OwnApp, OwnGroup } from './sidebar/arrange'
 import { createStore } from './store'
 
@@ -66,6 +66,8 @@ export interface Preferences {
   railPins: readonly string[]
   /** Groups that show their apps below them in the sidebar with names. */
   railOpen: readonly string[]
+  /** Texts of the app in this person's own words, per language. */
+  words: Readonly<Record<string, OwnWords>>
   /** What the search offers first. */
   favourites: readonly string[]
   /** Other names and icons for groups, and groups of one's own. */
@@ -118,6 +120,7 @@ export const defaults: Preferences = {
   railPins: [],
   railOpen: [],
   favourites: [],
+  words: {},
   railGroups: [],
   ownApps: {},
   widgets: null,
@@ -172,6 +175,8 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   railPins: isWords,
   railOpen: isWords,
   favourites: isWords,
+  words: (value): value is Preferences['words'] =>
+    isThing(value) && Object.values(value).every(isThing),
   railGroups: (value): value is Preferences['railGroups'] =>
     Array.isArray(value) && value.every((one) => isThing(one) && 'id' in one),
   ownApps: (value): value is Preferences['ownApps'] =>

@@ -1,5 +1,6 @@
 import type { PreferenceKey } from '@let-there-be/shared'
 import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useApps } from '../../app/apps'
 import {
@@ -308,6 +309,16 @@ export function AppearancePage() {
           {onOff('grain')}
           {onOff('motion')}
           {onOff('wide')}
+        </Card>
+      </Disclosure>
+      <Disclosure label={t('appearance.expert')}>
+        <Card>
+          <Row
+            title={t('settings.pages.words')}
+            description={t('words.text')}
+            icon="message-text"
+            link={<Link to="/settings/$page" params={{ page: 'words' }} />}
+          />
         </Card>
       </Disclosure>
       <TakeAlong />

@@ -98,6 +98,19 @@ export const preferences = z
     railPins: z.array(id).max(200),
     /** Groups that show their apps below them in the sidebar with names. */
     railOpen: z.array(id).max(200),
+    /** Texts of the app in somebody's own words, per language and by their name in it. */
+    words: z.record(
+      z.string().regex(/^[a-z]{2}$/),
+      z
+        .record(
+          z
+            .string()
+            .regex(/^[\w-]+(?:\.[\w-]+)*$/)
+            .max(120),
+          z.string().min(1).max(500),
+        )
+        .refine((words) => Object.keys(words).length <= 500),
+    ),
     /** What the search offers first: pages, actions, and apps as `app:<id>`. */
     favourites: z.array(z.string().min(1).max(120)).max(50),
     /** Other names and icons for groups, and groups of one's own. */
