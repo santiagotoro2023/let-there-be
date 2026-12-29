@@ -151,6 +151,7 @@ it('tells nobody through the defaults about apps they may not see', async () => 
     railPins: [id],
     start: `app:${id}`,
     keys: { [`go:app:${id}`]: 'alt j', search: 'alt s' },
+    alertsFor: { [`app:${id}`]: 'never', 'kind:silent': '15' },
     railOrder: [`app:${id}`, 'media'],
     widgets: [{ ...note, id: 'actions', settings: { entries: [`app:${id}`, 'page:home'] } }],
     homes: [
@@ -166,6 +167,7 @@ it('tells nobody through the defaults about apps they may not see', async () => 
   expect((await seenBy(marco)).everyone).toEqual(change)
   expect((await seenBy(anna)).everyone).toEqual({
     keys: { search: 'alt s' },
+    alertsFor: { 'kind:silent': '15' },
     ...{ railPins: [], railOrder: ['media'], ownApps: {} },
     widgets: [{ ...note, id: 'actions', settings: { entries: ['page:home'] } }],
     homes: [{ id: 'own-1', name: 'Lab', widgets: [{ ...note, settings: { apps: [] } }] }],

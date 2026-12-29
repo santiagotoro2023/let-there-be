@@ -25,6 +25,8 @@ beforeEach(async () => {
   allow(id, 'jellyfin')
   anna = server.browser()
   await signIn(anna)
+  // What happened until here is no longer news for whoever begins to listen.
+  server.wait({ minutes: 1 })
 })
 afterEach(() => server.close())
 
@@ -115,6 +117,20 @@ describe('SECURITY 4: the live stream', () => {
     })
     expect(page.heard).toHaveLength(1)
     expect(isWatched(server.core)).toBe(false)
+  })
+
+  it('repeats to a new page what has just changed, but only what it may know', async () => {
+    raise(server.core, { key: 'a', kind: 'silent', app: 'proxmox' })
+    server.wait({ seconds: 20 })
+    publish(server.core, ['/tasks'], ({ rights }) => rights.base === 'owner')
+    const pages = { owner: await listenAs(owner), anna: await listenAs(anna) }
+    await settle()
+    expect(pages.owner.heard.slice(1)).toEqual([changed('/alerts', '/tasks')])
+    expect(pages.anna.heard.slice(1)).toEqual([])
+    server.wait({ seconds: 20 })
+    const later = await listenAs(owner)
+    await settle()
+    expect(later.heard.slice(1)).toEqual([changed('/tasks')])
   })
 
   it('says one thing once when much happens at the same moment', async () => {

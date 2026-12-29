@@ -21,7 +21,7 @@ An admin can lock single settings ("Fixed" on the page of the defaults). They th
 | Look, advanced | Corners (Hermes, sharper, rounder), heading font and text font (four bundled each), strength of cards and lines, grain on or off, motion on or off (always off if the computer asks for less), width of the content |
 | Words | Names of apps, groups, pages and tags. The app's own texts can be overridden one by one under "Expert" |
 | Behaviour | Language, start page, shortcuts (each can be changed), default time range of charts, clock 24h or 12h, first day of the week. The time range and the first day come with the first page that shows charts or a calendar: before that they would change nothing |
-| Alerts | Per app and per kind: on, off, threshold, quiet hours |
+| Alerts | Per app and per kind: at once, after 5, 15 or 60 minutes, or never. Quiet hours. It decides what the bell and Home speak of; the page Alerts always lists everything |
 | Quick actions | Any action the person may run can be put on Home or in the search as a favourite |
 
 **The look cannot be broken.** Every look setting changes tokens, never single pages. Each combination is checked for contrast while it is chosen; what falls below 4.5:1 is corrected and the person is told. One click on "Hermes look" brings the default back. Light mode is not among the options (D13).

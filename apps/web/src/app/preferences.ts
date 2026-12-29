@@ -22,6 +22,10 @@ export const textSizes = ['small', 'normal', 'large'] as const
 export const cornerStyles = ['sharp', 'normal', 'round'] as const
 export const clocks = ['24', '12'] as const
 
+/** At once, after so many minutes, or never. */
+export const patiences = ['now', '5', '15', '60', 'never'] as const
+export type Patience = (typeof patiences)[number]
+
 export interface Preferences {
   language: Language
   /** One of the eight, or a colour of one's own as #rrggbb. */
@@ -48,6 +52,9 @@ export interface Preferences {
   keys: Readonly<Record<string, string>>
   /** Whether shortcuts without Ctrl or Alt work. */
   singleKeys: boolean
+  /** When this person wants to hear about an alert, by `kind:<kind>` and `app:<id>`. */
+  alertsFor: Readonly<Record<string, Patience>>
+  quietHours: QuietHours
   density: Density
   railNames: boolean
   /** The groups of the sidebar in this person's order. New ones come after them. */
@@ -69,6 +76,7 @@ export interface Preferences {
   panelWidth: number
   panelHidden: boolean
 }
+export type QuietHours = NonNullable<Stored['quietHours']>
 export type PlacedWidget = NonNullable<Stored['widgets']>[number]
 export type SavedLook = NonNullable<Stored['looks']>[number]
 export type HomeTab = NonNullable<Stored['homes']>[number]
@@ -93,6 +101,8 @@ export const defaults: Preferences = {
   start: 'home',
   keys: {},
   singleKeys: true,
+  alertsFor: {},
+  quietHours: { on: false, from: 22, to: 7 },
   density: 'default',
   railNames: false,
   railOrder: [],
@@ -139,6 +149,10 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   keys: (value): value is Preferences['keys'] =>
     isThing(value) && Object.values(value).every((one) => typeof one === 'string'),
   singleKeys: isOnOff,
+  alertsFor: (value): value is Preferences['alertsFor'] =>
+    isThing(value) && Object.values(value).every((one) => isOneOf(patiences, one)),
+  quietHours: (value): value is QuietHours =>
+    isThing(value) && 'on' in value && 'from' in value && 'to' in value,
   density: (value) => isOneOf(densities, value),
   railNames: isOnOff,
   railOrder: isWords,

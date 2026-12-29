@@ -63,6 +63,14 @@ export const preferences = z
     ),
     /** Whether shortcuts without Ctrl or Alt work. */
     singleKeys: z.boolean(),
+    /** When somebody wants to hear about alerts of a kind (`kind:<kind>`) or an app (`app:<id>`). */
+    alertsFor: z.record(z.string().min(1).max(110), z.enum(['now', '5', '15', '60', 'never'])),
+    /** Hours of the day, in the time of their computer. */
+    quietHours: z.strictObject({
+      on: z.boolean(),
+      from: z.int().min(0).max(23),
+      to: z.int().min(0).max(23),
+    }),
     railNames: z.boolean(),
     /** Groups, and pinned apps as `app:<id>`. */
     railOrder: z.array(z.string().max(110)).max(400),

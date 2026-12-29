@@ -2,6 +2,9 @@ import type { Alert, AlertsView, ownAlerts } from '@let-there-be/shared'
 import { useTranslation } from 'react-i18next'
 import { agoIn, minutesSince, useLocale } from '../i18n/format'
 import { useServer } from '../server/queries'
+import { isLoud } from './hearing'
+import { usePreferences } from './preferences'
+import { useMinute } from './useMinute'
 
 type Kind = (typeof ownAlerts)[number]
 
@@ -11,8 +14,10 @@ const none: AlertsView = { open: [], resolved: [] }
 
 export function useAlerts() {
   const { open, resolved } = useAlertList().data ?? none
+  const wishes = usePreferences()
+  const now = useMinute(open.length > 0)
   /** What this person wants to hear about. */
-  return { open, resolved, loud: open.filter(({ mutedUntil }) => mutedUntil === null) }
+  return { open, resolved, loud: open.filter((alert) => isLoud(alert, wishes, now)) }
 }
 
 /** The words for one alert. */

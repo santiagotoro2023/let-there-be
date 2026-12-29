@@ -49,6 +49,22 @@ test('an app that stops answering is on Home until it is back', async ({
   await page.getByRole('button', { name: 'Unmute' }).click()
   await expect(page.getByText(/Muted until/)).toBeHidden()
 
+  // This person does not want to hear about it. It is still listed.
+  await page.getByRole('link', { name: 'My alerts' }).click()
+  await page.getByRole('combobox', { name: 'Films' }).click()
+  await page.getByRole('option', { name: 'Never' }).click()
+  await expect(page.getByRole('link', { name: 'Alerts, 1' })).toHaveCount(0)
+  await accessible(page)
+  await page.goto('/alerts')
+  await expect(page.getByText('The bell leaves it out')).toBeVisible()
+  await page.getByRole('link', { name: 'My alerts' }).click()
+  await page.getByRole('button', { name: 'Back to default' }).click()
+  await expect(page.getByRole('link', { name: 'Alerts, 1' })).toBeVisible()
+  await page.getByRole('switch', { name: 'Quiet hours' }).click()
+  await expect(page.getByRole('combobox', { name: 'Quiet from' })).toHaveText('22:00')
+  await page.getByRole('switch', { name: 'Quiet hours' }).click()
+  await page.goto('/alerts')
+
   neighbour.let('films')
   await marco.client.patch(`/apps/${id}`, { settings: { minutes: 5 } })
   await expect(page.getByText('Nothing needs attention.')).toBeVisible({ timeout: 15_000 })

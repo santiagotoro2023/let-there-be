@@ -7,6 +7,7 @@ import { Icon, PanelCard, PanelGroup } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { AboutPage } from './AboutPage'
 import { AccountPage } from './AccountPage'
+import { AlertsSettingsPage } from './AlertsSettingsPage'
 import { AppearancePage } from './AppearancePage'
 import { DefaultsPage } from './DefaultsPage'
 import { NetworksPage } from './NetworksPage'
@@ -23,6 +24,7 @@ const pages: Record<SettingsPage, ComponentType> = {
   appearance: AppearancePage,
   sidebar: SidebarPage,
   shortcuts: ShortcutsPage,
+  'my-alerts': AlertsSettingsPage,
   users: UsersPage,
   groups: GroupsPage,
   roles: RolesPage,

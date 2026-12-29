@@ -1,4 +1,5 @@
 import type { Alert, muteHours } from '@let-there-be/shared'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
@@ -9,7 +10,19 @@ import { useProblems } from '../../app/problems'
 import { useViewer } from '../../app/session'
 import { call } from '../../server/api'
 import { askAgain } from '../../server/queries'
-import { Button, Card, EmptyState, IconButton, Menu, Row, TabPanel, Tabs, toast } from '../../ui'
+import {
+  Button,
+  buttonClass,
+  Card,
+  EmptyState,
+  Icon,
+  IconButton,
+  Menu,
+  Row,
+  TabPanel,
+  Tabs,
+  toast,
+} from '../../ui'
 
 const spans = [
   ['hour', 1],
@@ -23,7 +36,7 @@ export function AlertsPage() {
   const locale = useLocale()
   const { admin } = useViewer()
   const { attempt } = useProblems()
-  const { open, resolved } = useAlerts()
+  const { open, resolved, loud } = useAlerts()
   const { titleOf, pastOf, sinceOf, nameOf } = useAlertWords()
   const [tab, setTab] = useState<'open' | 'resolved'>('open')
   const time = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
@@ -42,7 +55,20 @@ export function AlertsPage() {
     toast.done(t('alerts.muted', { name: nameOf(alert) }), { undo: () => void unmute(id) })
   }
   return (
-    <Stage title={t('alerts.title')} description={t('alerts.text')}>
+    <Stage
+      title={t('alerts.title')}
+      description={t('alerts.text')}
+      actions={
+        <Link
+          to="/settings/$page"
+          params={{ page: 'my-alerts' }}
+          className={buttonClass({ icon: true })}
+        >
+          <Icon name="bell" size={16} />
+          {t('settings.pages.my-alerts')}
+        </Link>
+      }
+    >
       <Tabs
         label={t('alerts.title')}
         value={tab}
@@ -67,7 +93,9 @@ export function AlertsPage() {
                     description={
                       mutedUntil
                         ? t('alerts.mutedUntil', { time: time.format(new Date(mutedUntil)) })
-                        : sinceOf(alert)
+                        : loud.includes(alert)
+                          ? sinceOf(alert)
+                          : `${sinceOf(alert)}. ${t('alerts.quiet')}`
                     }
                     end={
                       <>

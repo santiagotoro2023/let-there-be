@@ -130,7 +130,7 @@ The browser turns `code` into text. The server never sends finished sentences.
 ## Live data
 
 - The server polls services, not the browser. Each connector sets its intervals. Defaults: 10 seconds for status while a browser is connected, 60 seconds otherwise.
-- `GET /api/events` is one Server-Sent Events stream per browser tab (`http/routes/live.ts`, `apps/web/src/server/live.ts`). It never sends the news, only the paths to ask again. Whoever publishes says who may know, and that is asked for each person at the moment of sending. The answer to the new question then goes through the same rights as always. TanStack Query refetches what is on the page.
+- `GET /api/events` is one Server-Sent Events stream per browser tab (`http/routes/live.ts`, `apps/web/src/server/live.ts`). It never sends the news, only the paths to ask again. Whoever publishes says who may know, and that is asked for each person at the moment of sending. A page asks for its data first and listens a moment later, so a new stream begins with what changed in the last half minute. The answer to the new question then goes through the same rights as always. TanStack Query refetches what is on the page.
 - The stream shows a sign of life every 20 seconds. A page that hears nothing for 40 comes back by itself, asks everything again, and says after 3 seconds that the server is gone. A page hidden for a minute lets go of its stream, because browsers allow only six connections to one server.
 - A page that nobody has touched for a minute says so (`x-idle`). Its questions do not keep a session alive.
 - After a failure: retry after 5, 10, 20, 40, then every 60 seconds, each with up to 20% random extra. One slow service never delays another.

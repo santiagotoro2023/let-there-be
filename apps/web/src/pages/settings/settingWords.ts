@@ -1,4 +1,4 @@
-import type { PreferenceKey } from '@let-there-be/shared'
+import type { ownAlerts, PreferenceKey } from '@let-there-be/shared'
 import { useTranslation } from 'react-i18next'
 import { useApps } from '../../app/apps'
 import { categories, type Category } from '../../app/categories'
@@ -6,6 +6,7 @@ import { actionKeys, goTo, type Action } from '../../app/keys'
 import type { Preferences } from '../../app/preferences'
 import { accents } from '../../art/accent'
 import { isOwnPicture } from '../../art/pictures'
+import { hourIn, useLocale } from '../../i18n/format'
 import { readLayout } from '../home/layout'
 
 /** Names of fonts are the same in every language. */
@@ -13,6 +14,12 @@ export const fontNames = {
   ...{ oswald: 'Oswald', antonio: 'Antonio', archivo: 'Archivo Narrow', mona: 'Mona Sans' },
   ...{ inter: 'Inter', source: 'Source Sans', atkinson: 'Atkinson Hyperlegible' },
 } as const
+
+/** What an alert can be about. */
+type Kind = (typeof ownAlerts)[number]
+export const alertKinds = ['silent', 'certificate', 'task_failed'] as const satisfies Kind[]
+/** Only admins ever get these. */
+export const adminAlertKinds = ['job_failed'] as const satisfies Kind[]
 
 /** Everything people can arrange, in the order in which it is shown. */
 export const settingKeys = [
@@ -42,6 +49,8 @@ export const settingKeys = [
   'start',
   'keys',
   'singleKeys',
+  'alertsFor',
+  'quietHours',
 ] as const satisfies readonly PreferenceKey[]
 
 /** What can open first, in words. */
@@ -60,6 +69,7 @@ export function useSettingWords() {
   const { t } = useTranslation()
   const { appOf } = useApps()
   const startName = useStartName()
+  const locale = useLocale()
   const nameOf = (key: PreferenceKey): string => t(`appearance.${key}`)
   const groupName = (id: string, { railGroups }: Preferences): string =>
     railGroups.find((group) => group.id === id)?.name ??
@@ -132,6 +142,19 @@ export function useSettingWords() {
             : groupName(place, all) || []
         })
         return list(changed)
+      }
+      case 'alertsFor':
+        return list(
+          Object.keys(all.alertsFor).flatMap((id) => {
+            const [what, which = ''] = id.split(/:(.*)/)
+            if (what === 'app') return appOf(which)?.name ?? []
+            const kind = [...alertKinds, ...adminAlertKinds].find((one) => one === which)
+            return kind ? t(`myAlerts.kind.${kind}`) : []
+          }),
+        )
+      case 'quietHours': {
+        const { on, from, to } = all.quietHours
+        return on ? `${hourIn(locale, from)}–${hourIn(locale, to)}` : t('appearance.off')
       }
       case 'looks':
         return all.looks.length > 0

@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream'
 import { heartbeatMs, type LiveMessage } from '@let-there-be/shared'
-import { listen } from '../../core/events.ts'
+import { listen, recentNews } from '../../core/events.ts'
 import { Problem } from '../../problem.ts'
 import { authorise } from '../access.ts'
 import type { Routes } from '../route.ts'
@@ -56,7 +56,9 @@ export function liveRoute({ app, core }: Routes): void {
         }
       }
 
-      let news: Parameters<Parameters<typeof listen>[1]>[] = []
+      let news: Parameters<Parameters<typeof listen>[1]>[] = recentNews(core).map(
+        ({ paths, audience }) => [paths, audience],
+      )
       let timer: NodeJS.Timeout | undefined
       const tell = () => {
         timer = undefined
@@ -81,6 +83,7 @@ export function liveRoute({ app, core }: Routes): void {
         clearTimeout(timer)
       })
       send({ type: 'hello' })
+      if (news.length > 0) timer = setTimeout(tell, gatherMs)
       return (
         reply
           .header('content-type', 'text/event-stream')
