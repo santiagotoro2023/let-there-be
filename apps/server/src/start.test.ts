@@ -67,6 +67,8 @@ const signInRequest = (body: string, length = body.length) =>
     'x-requested-with: let-there-be',
     'content-type: application/json',
     `content-length: ${String(length)}`,
+    // The server then says at once that it has the request.
+    'expect: 100-continue',
     '',
     body,
   ].join('\r\n')
@@ -77,10 +79,10 @@ it.each([
   [
     'a request is still running',
     signInRequest('{"name":"a","password":"b"}'),
-    /^HTTP\/1.1 401/,
+    /^HTTP\/1.1 401/m,
     2000,
   ],
-  ['somebody never finishes theirs', signInRequest('{', 50), /^$/, 7000],
+  ['somebody never finishes theirs', signInRequest('{', 50), /^HTTP\/1.1 100 Continue\s+$/, 7000],
 ])(
   'stops soon while %s',
   async (_, sent, expected, limit) => {
@@ -98,13 +100,14 @@ it.each([
     let answer = ''
     socket.setEncoding('utf8').on('data', (text: string) => (answer += text))
     socket.on('error', () => undefined)
-    await once(socket, 'connect')
+    const closed = once(socket, 'close')
     socket.write(sent)
-    // The checking of a password takes longer than this.
-    await new Promise((done) => setTimeout(done, 20))
+    // The checking of a password takes much longer than this first answer.
+    await once(socket, 'data')
     const before = Date.now()
     await running.stop()
     expect(Date.now() - before).toBeLessThan(limit)
+    await closed
     expect(answer).toMatch(expected)
     expect(existsSync(join(dir, 'let-there-be.db-wal'))).toBe(false)
   },
