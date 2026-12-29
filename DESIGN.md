@@ -81,7 +81,7 @@ Violet is the default, as in the owner's screenshots. Eight swatches plus a cust
 
 | Accent | `--accent` (fill) | `--on-accent` | `--accent-ink` (links, rings, counts) |
 |---|---|---|---|
-| Blue | `#0000f2` | `#f2f2f2` | `#8585ff` |
+| Blue | `#0000f2` | `#f2f2f2` | `#8b8bff` |
 | **Violet** | `#6d28d9` | `#f2f2f2` | `#b79cff` |
 | Pink | `#b0124f` | `#f2f2f2` | `#ff80b0` |
 | Red | `#c40d0d` | `#f2f2f2` | `#ff8080` |
@@ -89,9 +89,9 @@ Violet is the default, as in the owner's screenshots. Eight swatches plus a cust
 | Yellow | `#f2f200` | `#0b0b24` | `#f2f200` |
 | Green | `#00f279` | `#0b0b24` | `#3fd68a` |
 | Cyan | `#00f2f2` | `#0b0b24` | `#00f2f2` |
-| Custom | the picked colour | whichever of `#f2f2f2` and `#0b0b24` has more contrast | the picked colour, made lighter in OKLCH until it reaches 4.5:1 on `--floating` |
+| Custom | the picked colour | whichever of `#f2f2f2` and `#0b0b24` has more contrast | the picked colour, made lighter in OKLCH until it reaches 4.5:1 on a hovered control over a white picture (`#2e2e3f`) |
 
-Derived in CSS: `--accent-hover` is 86% accent with `--ink`. `--accent-selected` is the accent at 25% (active segment, selected choice). `--accent-notice` is the accent at 10%, with a border at 60%.
+Derived in CSS: `--accent-hover` is 88% accent with `--ink`. `--accent-card` is how strongly the selected card in the list panel is filled: 45% for violet, less for bright accents, so that its second line stays readable (`cardStrength` in `art/accent.ts`). A custom colour that carries neither light nor dark text at 4.5:1 moves to the nearest lightness that does, and the page says so. `--accent-selected` is the accent at 25% (active segment, selected choice). `--accent-notice` is the accent at 10%, with a border at 60%.
 
 The navy of stage and cards stays navy with every accent. Only the artwork is tinted with it.
 
@@ -254,7 +254,7 @@ Hermes shows single figures and places, almost black, lit by one hard light, in 
 
 **Colour at runtime.** The pictures stay greyscale. A canvas maps their brightness to a ramp: black, then `#0b0b24`, then the accent at half brightness, then the accent, then almost white. Changing the accent recolours every picture at once.
 
-**Showing it.** Fixed behind the whole window at 80% strength. Clearly visible around the rail and status bar, faint behind the stage because of the veil. Text contrast holds even over a white picture (body text at least 6:1), so the veil strengths in section 3 must not be lowered.
+**Showing it.** Fixed behind the whole window at 80% strength. Clearly visible around the rail and status bar, faint behind the stage because of the veil. Text contrast holds even over a white picture (body text at least 6:1), so the veil strengths in section 3 must not be lowered. The rail and the status bar have no veil. There the canvas holds back a picture that is too bright, so that a white upload does not swallow the icons (`brightestBehindRail` in `art/ramp.ts`). Our own pictures are dark there and are not changed by it.
 
 **Our own thread:** the light itself. In every picture it comes in from one side as if it had just been switched on. That fits the name and sets our pictures apart from Hermes's without a word about it.
 

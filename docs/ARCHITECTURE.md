@@ -58,13 +58,16 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | eslint / typescript-eslint / prettier | 10.17.0 / 8.77.0 / 3.10.3 |
 | stylelint / stylelint-config-standard / stylelint-declaration-strict-value | 18.3.0 / 41.1.0 / 1.13.0 |
 
+Added in phase 1, for building and checking only: `@eslint/js` 10.0.1 and `globals` 17.15.1 (ESLint's own rule set and names), `eslint-plugin-react-hooks` 7.1.1 (wrong use of hooks), `@types/react` 19.3.4, `@types/react-dom` 19.3.0, `@types/node` 26.2.0, `@types/culori` 4.0.1. `eslint-plugin-jsx-a11y` was left out: its last release is from October 2024, and axe tests the real page.
+
 Known traps:
 
 - **Do not use TypeScript 7.** typescript-eslint 8.77 refuses to run with it.
 - Node 26 has no `corepack`. pnpm is installed with npm, as `scripts/setup.sh` does.
-- pnpm blocks install scripts. Allow them for `argon2` and `better-sqlite3` (and `esbuild` if drizzle-kit asks), in `pnpm-workspace.yaml`. Allow nothing else without asking.
+- pnpm blocks install scripts. Allow them for `argon2` and `better-sqlite3` (and `esbuild` if drizzle-kit asks), in `pnpm-workspace.yaml`. Allow nothing else without asking. `esbuild` is denied until something needs it.
 - `openapi-typescript` does not accept TypeScript 6 as a peer. Run it with `pnpm dlx openapi-typescript@7.13.0` when types are generated, and commit the result. Do not add it as a dependency.
 - `ssh2` 2.0.0 appeared on 18.12.2026 and its npm package is built differently from all earlier ones. Stay on 1.17.0 until a later release has settled and you have read what changed.
+- Some packages ship instructions for coding assistants, and pnpm asks to approve them as "skills". They are denied in `pnpm-workspace.yaml`.
 - No Tailwind and no component kit such as shadcn/ui. Styling is CSS Modules plus tokens.
 
 ## Folders

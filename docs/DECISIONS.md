@@ -103,4 +103,5 @@ New decisions from D56 on, with date, status and reason.
 |---|---|---|
 | D56 | 29.12.2026: Page widths follow the Hermes source and the screenshots: the column grows at 1440 and 1760px, and settings pages are narrower. `DESIGN.md` said 1920 and 2560px. Reason: D12 | OURS |
 | D57 | 29.12.2026: The recipe of AdGuard Home comes in phase 5, its pages stay in phase 11. Reason: the wizard offers it as internal DNS, and the first app needs a name | OURS |
-| D58 | 29.12.2026: Commits, tags and pull requests show only `santiagotoro2023` with GitHub's private address. No co-author line, no session link, no mention of a tool | DECIDED |
+| D58 | 29.12.2026: Commits, tags and pull requests show only `santiagotoro2023` with GitHub's private address. No co-author line, no session link, no mention of a tool. The first commit, public before this was said, stays as it is | DECIDED |
+| D59 | 29.12.2026: Added to D07: the Unlicense is allowed (public domain, like CC0). Four build tools are allowed by name, unchanged and never shipped: lightningcss and its binaries (MPL-2.0), argparse (PSF-2.0), caniuse-lite (CC-BY-4.0) | DECIDED |
