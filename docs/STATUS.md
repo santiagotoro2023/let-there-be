@@ -35,7 +35,9 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 
 Passkeys are tested with a software authenticator, not yet with a real browser. The command `reset-access <name>` exists in `main.ts`; its place in the image follows in point 8.
 
-**Next step:** connect wizard steps 1 to 4, sign-in, Users and Roles to the server.
+All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
+
+**Next step:** `Sign out` and the person's menu in the rail (D66) come with this: connect wizard steps 1 to 4, sign-in, Users and Roles to the server.
 
 **To remember:**
 

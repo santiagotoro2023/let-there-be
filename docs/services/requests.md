@@ -1,6 +1,6 @@
 # Requests and downloads
 
-Phase 7, after Jellyfin and qBittorrent are connected (D64). Not an app of its own but what several apps do together: somebody asks for a film, and some time later it is on the TV. The owner: "make it a nice experience".
+Phase 7, after Jellyfin and qBittorrent are connected (D64). Games for RomM are a fourth kind beside films, series and music (D67, `docs/TOGETHER.md`). Not an app of its own but what several apps do together: somebody asks for a film, and some time later it is on the TV. The owner: "make it a nice experience".
 
 **Nothing here has been confirmed against a real installation yet.** Read each project's own API description first (`docs/services/README.md`), then correct this file.
 
@@ -15,7 +15,7 @@ Phase 7, after Jellyfin and qBittorrent are connected (D64). Not an app of its o
 | Jellyfin | Plays, and says what is already there | Everybody who may |
 
 - **Requests are ours**, not a further app's: they need our people, rights, alerts and design, and must cover films, series **and** music in one place.
-- **One installation.** "Requests and downloads" in Add app is one entry with three ticks: films, series, music. It installs what these need, connects everything (keys, folders, categories) and asks for nothing that can be worked out. Each part can also be connected if it already exists.
+- **One installation.** "Requests and downloads" in Add app is one entry with four ticks: films, series, music, games. It installs what these need, connects everything (keys, folders, categories) and asks for nothing that can be worked out. Each part can also be connected if it already exists.
 - **Before phase 7:** these projects may have no image of their own. `docs/RECIPES.md` forbids images from unknown people, so check who builds them and write the exception into `docs/DECISIONS.md` with a reason.
 - Everything lies on one disk, so that a finished file is linked into the library instead of copied, and sharing can go on.
 

@@ -27,6 +27,7 @@ The owner: "this will be my entire life for a while, so do not take any shortcut
 | Hosts, installing and running apps, data, backup | `docs/PROVISIONING.md` |
 | How is an app installed? | `docs/RECIPES.md` |
 | How does an app plug in? | `docs/CONNECTORS.md` |
+| How do apps work together? | `docs/TOGETHER.md` |
 | Which apps come when? | `docs/CATALOGUE.md` |
 | What does one service need? | `docs/services/<service>.md` |
 | The program inside app VMs, beside NGINX and VPN | `docs/AGENT.md` |

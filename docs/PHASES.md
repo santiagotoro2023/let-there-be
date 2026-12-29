@@ -103,15 +103,15 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 
 **Read first:** `docs/services/ollama.md`, `docs/services/hermes.md`, `docs/HELPER.md`.
 
-## Phase 7: Jellyfin, torrents and requests
+## Phase 7: Jellyfin, torrents, requests and games
 
-**Read first:** `docs/services/jellyfin.md`, `docs/services/qbittorrent.md`, `docs/services/requests.md`.
+**Read first:** `docs/TOGETHER.md`, `docs/services/jellyfin.md`, `docs/services/qbittorrent.md`, `docs/services/requests.md`.
 
-Jellyfin first, then qBittorrent, then the two connected (D62), then requests (D64). The new pages are designed like those of phase 1 before they are built. All three lists have to be done.
+Jellyfin first, then qBittorrent, then the two connected (D62), then requests (D64), then RomM and games (D67). RomM needs its own service file first. The new pages are designed like those of phase 1 before they are built. All three lists have to be done.
 
-## Phase 8: Nextcloud
+## Phase 8: Nextcloud and the budget
 
-**Read first:** `docs/services/nextcloud.md`.
+**Read first:** `docs/services/nextcloud.md`, `docs/TOGETHER.md`. The budget (D68) needs its own service file first. Then the connections of the table in `docs/TOGETHER.md` that belong here.
 
 ## Phase 9: VPN and access from outside
 

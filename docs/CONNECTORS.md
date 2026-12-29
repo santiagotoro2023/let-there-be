@@ -28,6 +28,8 @@ export interface Connector<Config, Client> {
   actions: Action<Client, any>[]   // see below
   settings?: SettingsSection<Client>[]                // settings of the service itself, shown in this app
   alerts?: AlertRule<Client>[]
+  gives?: Offer<Client>[]          // what other apps can use, by kind: 'films', 'documents' (docs/TOGETHER.md)
+  takes?: Intake<Client>[]         // what it can do with such things. The core connects the two
   routes?(app: FastifyInstance, ctx: RouteContext<Client>): void  // reads and streams
 }
 
