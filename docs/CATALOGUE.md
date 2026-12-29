@@ -13,7 +13,7 @@ All apps the owner wants, "bit by bit". In the app this is the page "Add app".
 
 ## Core, phases 3 to 9
 
-Proxmox VE, NGINX, Paperless-ngx, Ollama, Hermes Agent, Jellyfin, Nextcloud, WireGuard, OpenVPN, Tailscale.
+Proxmox VE, NGINX, Paperless-ngx, Ollama, Hermes Agent, Jellyfin, qBittorrent, Nextcloud, WireGuard, OpenVPN, Tailscale.
 
 ## Wave 1, phase 11
 

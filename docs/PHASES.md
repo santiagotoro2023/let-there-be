@@ -92,7 +92,7 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 **Read first:** `docs/PROVISIONING.md`, `docs/RECIPES.md`, `docs/services/paperless.md`.
 
 1. Docker and bridges modules of the agent.
-2. The engine: recipes, checker, placement, all steps with undo, backup, dump, restore, update, remove, libraries.
+2. The engine: recipes, checker, placement, all steps with undo, backup, dump, restore, update, remove, libraries, libraries as network folders (D61), apps that work together (`docs/PROVISIONING.md` section 7).
 3. Paperless-ngx: recipe, `setup()`, connector, all pages.
 4. The recipe of AdGuard Home, without its pages, because the internal DNS in the wizard needs it (D57). Until then the wizard offers only the other two ways.
 5. Wizard steps 8 to 10. Map, Libraries, Backup and Updates pages.
@@ -103,9 +103,11 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 
 **Read first:** `docs/services/ollama.md`, `docs/services/hermes.md`, `docs/HELPER.md`.
 
-## Phase 7: Jellyfin
+## Phase 7: Jellyfin and torrents
 
-**Read first:** `docs/services/jellyfin.md`.
+**Read first:** `docs/services/jellyfin.md`, `docs/services/qbittorrent.md`.
+
+Jellyfin first, then qBittorrent, then the two connected (D62). Both lists have to be done.
 
 ## Phase 8: Nextcloud
 

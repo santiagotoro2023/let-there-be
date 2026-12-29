@@ -1,6 +1,6 @@
 # Status
 
-**Active phase:** 1 (design)
+**Active phase:** 2 (foundation)
 
 **Done:** phase 0. Machine check passed, all six reference images present and seen, all documents read, contradictions between them fixed (see Surprises).
 
@@ -23,7 +23,7 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 - The selected card in the list panel is indigo in the reference, because it takes the colour of that agent. Ours takes the accent.
 - Chat text size, unit of memory and two section numbers differed between files.
 
-**Next step:** the owner looks at the clickable design and says yes or what to change (`docs/PHASES.md`, end of phase 1). After the yes: merge `phase-1-design` into `main`, tag `phase-1`, start phase 2.
+**Next step:** phase 2, point 1, on the branch `phase-2-foundation`.
 
 To look at it from another machine: `pnpm dev --host 0.0.0.0`, then the address of the build machine with port 5173.
 
@@ -54,8 +54,6 @@ Not measured: scrolling 5,000 rows and pages with new data. Both need a real ser
 
 **Critique** of Home, wizard, Add app and VM, in one pass: the wizard card jumped between steps and hid the figure, descriptions in Add app were cut off, widgets on Home hid their last line, times on the chart were cut off at the edge, yellow meters did not say what they mean. All fixed. Rejected: "AI purple" for the selected card and the 2px offset of the list title, both are as in Hermes.
 
-**To decide in phase 5:** how films get from somebody's computer into the folder "films" (`docs/PROVISIONING.md` section 7 has the folder, but no way in for people).
-
 All pages of point 6 exist and are clickable. "Sample data" in the status bar switches between the states, changes who is signed in, and opens the first setup, an invitation and the sign-in page. Two endings show what goes wrong: a target or a domain that ends in `.invalid` is refused. Nextcloud fails to install.
 
 Not in the prototype on purpose: size of the interface and choice of fonts (`docs/CUSTOMISING.md` section 2), the settings pages without a sample behind them, certificates and history of NGINX, trash and bulk edit of documents, attachments in chats, groups and pins in the sidebar. The list of DNS providers in the wizard is an example; phase 4 decides which ones work.
@@ -67,7 +65,8 @@ Run single browser tests with `pnpm exec playwright test e2e/<name>`.
 | Phase | Started | Finished | Notes |
 |---|---|---|---|
 | 0 | 29.12.2026 | 29.12.2026 | Pushed on 29.12.2026 |
-| 1 | 29.12.2026 | | |
+| 1 | 29.12.2026 | 29.12.2026 | Approved by the owner (D63) |
+| 2 | 29.12.2026 | | |
 
 ## Waiting for the owner
 

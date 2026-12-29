@@ -126,3 +126,7 @@ New sentences from here on, with date.
 | W74 | 29.12.2026: "i dont like the current logo so maybe redesign that" | D60, `DESIGN.md` section 8 | done: replaced |
 | W75 | 29.12.2026: "make the logo like a hand of god like that one painting", "looks good scaled down and is recognizable even when its pretty small" | D60, `DESIGN.md` section 8 | done: `scripts/artwork/logos/`, looked at from 168 to 16px in four accents. |
 | W76 | 29.12.2026, on the first hand: "better than the old one", "the hand could be a bit hard to recognize at small sizes", "i like the general design of it" | `DESIGN.md` section 8 | done: wider gaps, thicker finger, larger light, 36px instead of 28 in the sidebar, a two-finger version for the browser tab |
+| W77 | 29.12.2026, on the smaller logo: "yes" | D60 | done |
+| W78 | 29.12.2026, on a network folder for films: "yes" | D61, `docs/PROVISIONING.md` section 7 | open |
+| W79 | 29.12.2026: "add torrent support like as an app, add a way to add both jellyfin AND a torrent server and to connect the two together" | D62, `docs/services/qbittorrent.md` | open |
+| W80 | 29.12.2026: "the design is a yes indeed, merge it and start phase 2" | D63 | done: merged, tag `phase-1` |
