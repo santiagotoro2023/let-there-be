@@ -243,7 +243,7 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 
 Hermes shows single figures and places, almost black, lit by one hard light, in one colour, with soft grain: a walking figure, a rose window, a knight between columns, an angel, a sword. Ours has the same subjects, light and mood, but every picture is our own version made from public-domain photographs.
 
-**Source.** Photographs of sculpture, armour and architecture that a museum has released under CC0. Good source: The Metropolitan Museum's Open Access collection, with the API described at `https://metmuseum.github.io/`. Take only objects where the API says `isPublicDomain: true`. For each picture write object number, title, address and licence into `docs/THIRD-PARTY.md`. Never use a picture from an image search, and never a Hermes picture, not even as a starting point.
+**Source.** Photographs of sculpture, armour and architecture that a museum has released under CC0. Good source: The Metropolitan Museum's Open Access collection, with the API described at `https://metmuseum.github.io/`. Take only objects where the API says `isPublicDomain: true`. The Cleveland Museum of Art works as well (`https://openaccess-api.clevelandart.org/`, only objects with `share_license_status: CC0`), and all pictures so far are from there. Ask both slowly, a few requests at a time: the Metropolitan blocks bursts. For each picture write object number, title, address and licence into `docs/THIRD-PARTY.md`. Never use a picture from an image search, and never a Hermes picture, not even as a starting point.
 
 **Making them.** `scripts/artwork/` holds a script (sharp) that rebuilds every picture from the originals:
 
