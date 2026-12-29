@@ -79,6 +79,77 @@ test('the wizard leads by keyboard to Home, and a reload loses nothing', async (
   expect(errors).toEqual([])
 })
 
+test('a browser that is closed at any step of the wizard goes on where it was', async ({
+  browser,
+  empty,
+}) => {
+  test.setTimeout(60_000)
+  const open = (state?: string) =>
+    browser.newContext({
+      baseURL: empty.address,
+      storageState: state
+        ? (JSON.parse(state) as { cookies: []; origins: [] })
+        : { cookies: [], origins: [] },
+    })
+  let context = await open()
+  let page = await context.newPage()
+  /** What the browser has on disk is all that is left. */
+  const closeAndComeBack = async () => {
+    const state = JSON.stringify(await context.storageState())
+    await context.close()
+    context = await open(state)
+    page = await context.newPage()
+    await page.goto('/')
+  }
+  await page.goto('/')
+  await closeAndComeBack()
+  await expect(title(page)).toHaveText('Which language?')
+  await page.getByRole('textbox', { name: 'Setup code' }).fill(empty.setupCode)
+  await page.keyboard.press('Enter')
+  await expect(title(page)).toHaveText('Who are you?')
+
+  await closeAndComeBack()
+  await expect(title(page)).toHaveText('Who are you?')
+  await page.getByLabel('Name', { exact: true }).fill('Marco')
+  await page.getByLabel('Password', { exact: true }).fill(goodPassword)
+  await page.keyboard.press('Enter')
+  await expect(title(page)).toHaveText("How do you want to prove it's you?")
+
+  await closeAndComeBack()
+  await expect(title(page)).toHaveText("How do you want to prove it's you?")
+  await page.getByRole('radio', { name: /Authenticator app/ }).click()
+  await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible()
+
+  // The app on the phone knows the key already, the server not yet that it does.
+  await closeAndComeBack()
+  await page.getByRole('radio', { name: /Authenticator app/ }).click()
+  const key = await page.getByRole('textbox', { name: 'Key' }).inputValue()
+  const code = page.getByRole('textbox', { name: 'Code', exact: true })
+  await code.fill(codeOf(key.replaceAll(' ', '')))
+  const codes = () => page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem')
+  await expect(codes()).toHaveCount(10)
+
+  // Nobody has said that the codes are safe, so there have to be codes to save.
+  await closeAndComeBack()
+  await expect(title(page)).toHaveText("How do you want to prove it's you?")
+  await expect(codes()).toHaveCount(10)
+  await page.getByRole('checkbox', { name: 'I have saved them' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(title(page)).toHaveText('How should it look?')
+
+  await closeAndComeBack()
+  await expect(title(page)).toHaveText('How should it look?')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByRole('dialog', { name: 'Tour' })).toContainText('1 of 6')
+
+  // The wizard is over. The tour has begun once, from now on it is in the help menu.
+  await closeAndComeBack()
+  await expect(page.getByRole('link', { name: 'Connect an app' })).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('dialog', { name: 'Tour' })).toBeHidden()
+  await context.close()
+})
+
 test('nobody jumps ahead in the wizard by typing an address', async ({ browser, empty, page }) => {
   await page.goto('/setup/look')
   await expect(page).toHaveURL('/')
@@ -109,6 +180,39 @@ for (const [name, steps] of [
       await page.keyboard.press(step === steps ? 'Enter' : 'ArrowRight')
     }
     await expect(tour).toBeHidden()
+  })
+}
+
+for (const width of [1024, 1920]) {
+  test(`the tour fits ${String(width)}px in German and can be skipped at every step`, async ({
+    page,
+    family,
+  }) => {
+    test.setTimeout(60_000)
+    const size = { width, height: 800 }
+    await page.setViewportSize(size)
+    await family.marco.client.patch('/me/preferences', { language: 'de' })
+    await page.goto('/')
+    const tour = page.getByRole('dialog', { name: 'Rundgang' })
+    for (let step = 1; step <= 6; step += 1) {
+      await page.getByRole('button', { name: 'Hilfe', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Zeig mir alles' }).click()
+      for (let next = 1; next < step; next += 1) {
+        await expect(tour).toContainText(`${String(next)} von 6`)
+        await expect(tour.getByRole('button', { name: 'Weiter' })).toBeFocused()
+        await page.keyboard.press('ArrowRight')
+      }
+      await expect(tour).toContainText(`${String(step)} von 6`)
+      const box = await tour.boundingBox()
+      expect(box?.x).toBeGreaterThanOrEqual(0)
+      expect(box?.y).toBeGreaterThanOrEqual(0)
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(size.width)
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(size.height)
+      // At the end, being done and leaving are the same.
+      const leave = step === 6 ? 'Fertig' : 'Rundgang beenden'
+      await tour.getByRole('button', { name: leave }).click()
+      await expect(tour).toBeHidden()
+    }
   })
 }
 

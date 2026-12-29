@@ -60,7 +60,7 @@ No tips of the day, no popups, no "Did you know". Two quiet things only: empty p
 ## 4. Done when
 
 - [ ] Somebody who has never used Proxmox or Docker gets to a working app without asking. Tried with a real person if the owner can arrange one.
-- [ ] Closing the browser at each step and coming back works.
+- [x] Closing the browser at each step and coming back works.
 - [ ] Every skip leads to a working app, and what was skipped can be done later from Home and Settings with the same pages.
-- [ ] The tour works at 1024 and 1920px, in both languages, by keyboard, and can be skipped at every step.
+- [x] The tour works at 1024 and 1920px, in both languages, by keyboard, and can be skipped at every step.
 - [ ] Every sentence was read aloud in both languages.

@@ -27,7 +27,7 @@ keepPreferences()
 const { language, words } = getPreferences()
 applyLook(getPreferences())
 await changeTexts(language, words[language])
-resumeSetup(getSession())
+await resumeSetup(getSession())
 createRoot(root).render(
   <StrictMode>
     <App />

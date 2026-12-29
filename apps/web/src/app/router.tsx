@@ -16,7 +16,7 @@ import { forAdmins } from './forAdmins'
 import { detour } from './gate'
 import { soon } from './later'
 import { hasLeft, useSession } from './session'
-import { useSetup } from '../pages/setup/state'
+import { isUnfinished, setupSteps, useSetup } from '../pages/setup/state'
 
 /** A page that comes in its own file. */
 const lazily: typeof lazyRouteComponent = (load, name) => {
@@ -27,7 +27,8 @@ const lazily: typeof lazyRouteComponent = (load, name) => {
 /** Whoever is not signed in sees the sign-in, whatever the address says. */
 function Gate() {
   const session = useSession()
-  const { invitation } = useSetup()
+  const setup = useSetup()
+  const { invitation, reached } = setup
   // What the outlet shows, not what the address says: that is ahead for as long as a page loads.
   const path = useRouterState({ select: ({ matches }) => matches.at(-1)?.pathname ?? '/' })
   const goal = session && detour(session, path, invitation !== undefined)
@@ -38,6 +39,10 @@ function Gate() {
   if (path.startsWith('/dev/')) return <Outlet />
   if (!session) return <NoServerPage />
   if (goal === '/') return <Navigate to={wanted.path} replace />
+  // Into the wizard at the step where they left it.
+  const isInWizard = session.state === 'setup' ? goal : path === '/' && isUnfinished(setup, session)
+  const step = isInWizard ? setupSteps[reached] : undefined
+  if (step) return <Navigate to="/setup/$step" params={{ step }} replace />
   return goal ? <Navigate to={goal} replace /> : <Outlet />
 }
 const wanted = { path: '/' }
