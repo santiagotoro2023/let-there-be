@@ -1,0 +1,398 @@
+import { randomUUIDv7 } from 'node:crypto'
+import type { AnswerNews, Chat, ChatMessage, ChatSummary } from '@let-there-be/shared'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+import { connector, type Piece, type Question } from '../connectors/contract.ts'
+import { Chats, titleOf } from '../core/chats.ts'
+import { tidyUp } from '../core/housekeeping.ts'
+import { chatMessages, chats, connections, grants } from '../db/schema.ts'
+import { Problem } from '../problem.ts'
+import {
+  addAdmin,
+  addConnection,
+  addPerson,
+  openStream,
+  setUpOwner,
+  signIn,
+  startTestServer,
+  type Browser,
+  type TestServer,
+} from '../testing/server.ts'
+
+/** Says what the test lets it say, when the test lets it. */
+class Talker {
+  readonly asked: Question[] = []
+  #waiting: Piece[] = []
+  #wake: (() => void) | undefined
+  #end: 'done' | Error | undefined
+  aborted = 0
+
+  say(...pieces: Piece[]) {
+    this.#waiting.push(...pieces)
+    this.#wake?.()
+  }
+  finish(how: 'done' | Error = 'done') {
+    this.#end = how
+    this.#wake?.()
+  }
+  async *answer(signal: AbortSignal, question: Question): AsyncGenerator<Piece, void> {
+    this.asked.push(question)
+    this.#end = undefined
+    this.#waiting = []
+    for (;;) {
+      yield* this.#waiting.splice(0)
+      const end = this.#end as 'done' | Error | undefined
+      if (end === 'done') return
+      if (end) throw end
+      await new Promise<void>((done, failed) => {
+        this.#wake = done
+        signal.onabort = () => {
+          this.aborted += 1
+          failed(new Error('aborted'))
+        }
+      })
+    }
+  }
+}
+
+let talker: Talker
+let server: TestServer
+let owner: Browser
+let anna: Browser
+let annaId: string
+
+const model = 'small:latest'
+beforeEach(async () => {
+  talker = new Talker()
+  const talking = connector({
+    id: 'talking',
+    accounts: ['shared'],
+    areas: [{ id: 'models', objects: true, actions: [] }],
+    config: z.strictObject({}),
+    every: () => ({ watched: 10, otherwise: 60 }),
+    health: () => Promise.resolve(undefined),
+    talk: {
+      area: 'models',
+      object: (name) => (name.includes(':') ? name : `${name}:latest`),
+      answer: ({ signal }, question) => talker.answer(signal, question),
+    },
+  })
+  server = await startTestServer({ connectors: [talking] })
+  owner = (await setUpOwner(server)).browser
+  addConnection(server, { id: 'ai', connector: 'talking' })
+  annaId = await addPerson(server)
+  allow('use', model)
+  anna = server.browser()
+  await signIn(anna)
+})
+afterEach(() => server.close())
+
+const allow = (action: string, object: string | null = null) => {
+  server.core.db
+    .insert(grants)
+    .values({
+      ...{ id: randomUUIDv7(), userId: annaId, app: 'ai', area: 'models', action, object },
+      effect: 'allow',
+    })
+    .run()
+}
+const begin = async (text = 'Hello', who = anna, more: object = {}): Promise<string> => {
+  const { body, status } = await who.post('/api/apps/ai/chats', { model, text, ...more })
+  expect(status, JSON.stringify(body)).toBe(200)
+  return (body as { id: string }).id
+}
+const open = async (id: string, who = anna) => (await who.get(`/api/chats/${id}`)).body as Chat
+const list = async (query = '', who = anna) =>
+  (await who.get(`/api/apps/ai/chats${query}`)).body as { chats: ChatSummary[]; more: boolean }
+const over = (id: string, who = anna) =>
+  vi.waitFor(async () => {
+    const found = await open(id, who)
+    expect(found.isWriting).toBe(false)
+    return found
+  })
+const answered = async (text: string, reply: string, who = anna): Promise<string> => {
+  const id = await begin(text, who)
+  talker.say({ text: reply })
+  talker.finish()
+  await over(id, who)
+  return id
+}
+const texts = ({ messages }: { messages: ChatMessage[] }) => messages.map(({ text }) => text)
+const facts = {
+  ...{ tokens: 5, writingMs: 100, read: 10, readingMs: 20, loadingMs: 3 },
+  isCut: false,
+}
+
+describe('chats', () => {
+  it('keeps what was said, with who answered and how it went', async () => {
+    const id = await begin('What is a VM?\nIn one sentence.')
+    talker.say({ thinking: 'Hm. ' }, { text: 'A computer ' }, { text: 'in a computer.' }, { facts })
+    talker.finish()
+    const chat = await over(id)
+    expect(chat).toMatchObject({ app: 'ai', title: 'What is a VM?', model, settings: {} })
+    expect(chat.messages).toMatchObject([
+      { role: 'user', text: 'What is a VM?\nIn one sentence.', model: null, state: 'done' },
+      { role: 'assistant', text: 'A computer in a computer.', thinking: 'Hm. ', model, facts },
+    ])
+    expect((await list()).chats).toEqual([
+      {
+        ...{ id, title: 'What is a VM?', model },
+        isWriting: false,
+        found: null,
+        changedAt: chat.changedAt,
+      },
+    ])
+  })
+
+  it('sends everything that was said before, and the settings of the chat', async () => {
+    const settings = { system: 'Be brief.', think: false, parameters: { temperature: 0.2 } }
+    const id = await begin('One', anna, { settings })
+    talker.say({ thinking: 'secret' }, { text: 'Two' })
+    talker.finish()
+    await over(id)
+    await anna.post(`/api/chats/${id}/messages`, { text: 'Three' })
+    expect(talker.asked[1]).toEqual({
+      ...{ model, settings },
+      messages: [
+        { role: 'user', text: 'One' },
+        { role: 'assistant', text: 'Two' },
+        { role: 'user', text: 'Three' },
+      ],
+    })
+  })
+
+  it('says word by word what is written, and everything so far to who comes later', async () => {
+    const id = await begin()
+    talker.say({ loading: true })
+    const first = await openStream<AnswerNews>(server, anna, `/api/chats/${id}/live`)
+    await vi.waitFor(() => {
+      expect(first.heard.at(-1)).toMatchObject({ type: 'now', isLoading: true, text: '' })
+    })
+    talker.say({ text: 'One ' })
+    await vi.waitFor(() => {
+      expect(first.heard.at(-1)).toEqual({ type: 'more', thinking: '', text: 'One ' })
+    })
+    expect(await open(id)).toMatchObject({ isWriting: true, messages: [{}, { text: 'One ' }] })
+    const later = await openStream<AnswerNews>(server, anna, `/api/chats/${id}/live`)
+    await vi.waitFor(() => {
+      expect(later.heard).toMatchObject([{ type: 'now', isLoading: false, text: 'One ' }])
+    })
+    talker.say({ text: 'two' })
+    talker.finish()
+    for (const page of [first, later]) {
+      await vi.waitFor(() => {
+        expect(page.ended).toBe(true)
+      })
+      expect(page.heard.slice(-2)).toEqual([
+        { type: 'more', thinking: '', text: 'two' },
+        { type: 'end' },
+      ])
+    }
+    // Nothing is written: that is said at once.
+    const last = await openStream<AnswerNews>(server, anna, `/api/chats/${id}/live`)
+    await vi.waitFor(() => {
+      expect(last.heard).toEqual([{ type: 'end' }])
+    })
+  })
+
+  it('takes a long text to somebody who comes in the middle', async () => {
+    const id = await begin()
+    talker.say({ text: 'x'.repeat(200_000) })
+    await vi.waitFor(async () => {
+      expect((await open(id)).messages[1]?.text).toHaveLength(200_000)
+    })
+    const page = await openStream<AnswerNews>(server, anna, `/api/chats/${id}/live`)
+    await vi.waitFor(() => {
+      expect(page.raw().length).toBeGreaterThan(200_000)
+    })
+    expect(page.ended).toBe(false)
+  })
+
+  it('goes on when nobody listens', async () => {
+    const id = await begin()
+    const page = await openStream<AnswerNews>(server, anna, `/api/chats/${id}/live`)
+    page.close()
+    talker.say({ text: 'Still here' })
+    talker.finish()
+    expect(texts(await over(id))).toEqual(['Hello', 'Still here'])
+    expect(talker.aborted).toBe(0)
+  })
+
+  it('stops, and keeps what was written until then', async () => {
+    const id = await begin()
+    talker.say({ text: 'Once upon ' })
+    await vi.waitFor(async () => {
+      expect(texts(await open(id))[1]).toBe('Once upon ')
+    })
+    expect((await anna.post(`/api/chats/${id}/stop`)).status).toBe(200)
+    expect((await open(id)).messages[1]).toMatchObject({
+      ...{ state: 'stopped', text: 'Once upon ', problem: null },
+    })
+    expect(talker.aborted).toBe(1)
+    // Twice does no harm.
+    expect((await anna.post(`/api/chats/${id}/stop`)).status).toBe(200)
+  })
+
+  it('says why an answer did not come, and asks again without the question twice', async () => {
+    const id = await begin('Why?')
+    talker.finish(new Problem('refused', { detail: 'model requires more memory' }))
+    const { messages } = await over(id)
+    expect(messages[1]).toMatchObject({
+      ...{ state: 'failed', problem: { code: 'refused', detail: 'model requires more memory' } },
+    })
+    await anna.post(`/api/chats/${id}/messages`, { instead: messages[0]?.id })
+    talker.say({ text: 'Because.' })
+    talker.finish()
+    const again = await over(id)
+    expect(texts(again)).toEqual(['Why?', 'Because.'])
+    expect(again.messages[0]?.id).toBe(messages[0]?.id)
+  })
+
+  it('changes an earlier question, and forgets what came after it', async () => {
+    const id = await answered('One', 'First')
+    await anna.post(`/api/chats/${id}/messages`, { text: 'Two' })
+    talker.say({ text: 'Second' })
+    talker.finish()
+    const { messages } = await over(id)
+    await anna.post(`/api/chats/${id}/messages`, { instead: messages[0]?.id, text: 'Uno' })
+    expect(talker.asked.at(-1)?.messages).toEqual([{ role: 'user', text: 'Uno' }])
+    talker.finish()
+    expect(texts(await over(id))).toEqual(['Uno', ''])
+    // An answer is not theirs to change.
+    const wrong = await anna.post(`/api/chats/${id}/messages`, { instead: messages[1]?.id })
+    expect(wrong.status).toBe(404)
+  })
+
+  it('answers one question after the other, and not too many at once', async () => {
+    const id = await begin()
+    const second = await anna.post(`/api/chats/${id}/messages`, { text: 'And?' })
+    expect(second.body).toMatchObject({ code: 'conflict', detail: 'writing' })
+    for (let count = 0; count < 3; count++) await begin()
+    const { body } = await anna.post('/api/apps/ai/chats', { model, text: 'More' })
+    expect(body).toMatchObject({ code: 'conflict', detail: 'answers' })
+  })
+
+  it('is renamed, deleted and brought back', async () => {
+    const id = await answered('Hello', 'Hi')
+    await anna.patch(`/api/chats/${id}`, { title: 'Greeting', settings: { think: true } })
+    expect(await open(id)).toMatchObject({ title: 'Greeting', model, settings: { think: true } })
+    await anna.delete(`/api/chats/${id}`)
+    expect((await anna.get(`/api/chats/${id}`)).status).toBe(404)
+    expect((await list()).chats).toEqual([])
+    await anna.post(`/api/chats/${id}/restore`)
+    expect((await list()).chats).toHaveLength(1)
+    await anna.delete(`/api/chats/${id}`)
+    server.wait({ days: 2 })
+    tidyUp(server.core)
+    expect(server.core.db.select().from(chats).all()).toEqual([])
+    expect(server.core.db.select().from(chatMessages).all()).toEqual([])
+  })
+
+  it('stops writing into a chat that is deleted', async () => {
+    const id = await begin()
+    await anna.delete(`/api/chats/${id}`)
+    expect(talker.aborted).toBe(1)
+  })
+
+  it('finds chats by their name and by what was said in them', async () => {
+    const pie = await answered('Ein Rezept', `${'Viel Text. '.repeat(20)}Zuerst die Äpfel schälen.`)
+    const other = await answered('Something else', '100% sure')
+    expect((await list('?search=apfel')).chats).toMatchObject([
+      { id: pie, found: expect.stringMatching(/^….*Zuerst die Äpfel schälen\.$/) as string },
+    ])
+    expect((await list('?search=REZEPT')).chats).toMatchObject([{ id: pie }])
+    // Signs that mean something to a database are only signs.
+    expect((await list('?search=100%25')).chats).toMatchObject([{ id: other }])
+    expect((await list('?search=%25')).chats).toHaveLength(1)
+    expect(await list('?count=1')).toMatchObject({ chats: [{ id: other }], more: true })
+  })
+
+  it('keeps the chats when their app is gone for a while', async () => {
+    const id = await answered('Hello', 'Hi')
+    server.core.db.delete(connections).run()
+    expect((await anna.get(`/api/chats/${id}`)).status).toBe(200)
+    expect((await anna.post(`/api/chats/${id}/messages`, { text: 'x' })).status).toBe(404)
+  })
+
+  it('says after a restart that an answer was cut off', async () => {
+    const id = await begin()
+    talker.say({ text: 'Half of ' })
+    await vi.waitFor(async () => {
+      expect(texts(await open(id))[1]).toBe('Half of ')
+    })
+    await server.chats.close()
+    const row = () =>
+      server.core.db
+        .select()
+        .from(chatMessages)
+        .all()
+        .find(({ role }) => role === 'assistant')
+    const restarted = { code: 'unreachable', detail: 'restarted' }
+    expect(row()).toMatchObject({ state: 'failed', text: 'Half of ', problem: restarted })
+    // Without a warning, as when the power goes.
+    server.core.db.update(chatMessages).set({ state: 'writing', problem: null }).run()
+    new Chats(server.core, server.apps)
+    expect(row()).toMatchObject({ state: 'failed', problem: restarted })
+  })
+})
+
+describe('SECURITY 4: chats', () => {
+  it('belong to one person alone, whoever else administrates', async () => {
+    const id = await answered('A secret', 'I keep it')
+    const { browser: admin } = await addAdmin(server)
+    for (const who of [owner, admin]) {
+      expect((await list('', who)).chats).toEqual([])
+      for (const path of ['', '/live']) {
+        const page = await openStream(server, who, `/api/chats/${id}${path}`)
+        expect(page.status).toBe(404)
+      }
+      expect((await who.patch(`/api/chats/${id}`, { title: 'x' })).status).toBe(404)
+      expect((await who.delete(`/api/chats/${id}`)).status).toBe(404)
+      expect((await who.post(`/api/chats/${id}/restore`)).status).toBe(404)
+      expect((await who.post(`/api/chats/${id}/stop`)).status).toBe(404)
+      expect((await who.post(`/api/chats/${id}/messages`, { text: 'x' })).status).toBe(404)
+    }
+  })
+
+  it('are not shown to somebody who looks through their eyes', async () => {
+    const id = await answered('A secret', 'I keep it')
+    owner.headers = { 'x-view-as': `person:${annaId}` }
+    expect((await owner.get('/api/apps')).status).toBe(200)
+    expect((await list('', owner)).chats).toEqual([])
+    expect((await owner.get(`/api/chats/${id}`)).status).toBe(404)
+  })
+
+  it('are only possible with models that somebody may use', async () => {
+    const other = await anna.post('/api/apps/ai/chats', { model: 'large', text: 'Hello' })
+    expect(other.status).toBe(403)
+    const id = await answered('Hello', 'Hi')
+    const change = await anna.patch(`/api/chats/${id}`, { model: 'large' })
+    expect(change.status).toBe(403)
+    const asked = await anna.post(`/api/chats/${id}/messages`, { text: 'x', model: 'large' })
+    expect(asked.status).toBe(403)
+    server.core.db.delete(grants).run()
+    expect((await anna.get('/api/apps/ai/chats')).status).toBe(404)
+    expect((await anna.get(`/api/chats/${id}`)).status).toBe(404)
+  })
+
+  it('leave no trace in the activity log or in the log', async () => {
+    await answered('My salary is a secret', 'And stays one')
+    const { body } = await owner.get('/api/activity')
+    expect(JSON.stringify(body)).not.toMatch(/salary|chat/i)
+    expect(server.logged()).not.toMatch(/salary|stays one/)
+  })
+})
+
+describe('the name of a chat', () => {
+  it.each([
+    ['Hello', 'Hello'],
+    ['  First  line \nsecond', 'First line'],
+    [
+      'How do I find out which address my router has given to the printer in the hall?',
+      'How do I find out which address my router has given to the…',
+    ],
+    ['x'.repeat(100), `${'x'.repeat(60)}…`],
+  ])('%j', (text, title) => {
+    expect(titleOf(text)).toBe(title)
+  })
+})

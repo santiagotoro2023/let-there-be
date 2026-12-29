@@ -1,3 +1,4 @@
+import type { AnswerFacts, ChatMessage, ChatSettings } from '@let-there-be/shared'
 import type { z } from 'zod'
 import type { Http } from '../core/http.ts'
 
@@ -63,6 +64,28 @@ export interface Action<Config, Input = unknown> {
   run: (context: ConnectionContext<Config>, input: Input, listener: Listener) => Promise<void>
 }
 
+/** One question to a model, with everything that was said before. */
+export interface Question {
+  model: string
+  messages: readonly Pick<ChatMessage, 'role' | 'text'>[]
+  settings: ChatSettings
+}
+
+/** An answer comes in many of these. */
+export type Piece =
+  /** The model is not in memory yet. That can take minutes. */
+  { loading: true } | { thinking: string } | { text: string } | { facts: AnswerFacts }
+
+/** A service with models that somebody can talk to. */
+export interface Talk<Config> {
+  /** The area whose things are the models. Talking to one needs `use`. */
+  area: string
+  /** The name under which rights are given for a model. */
+  object: (model: string) => string
+  /** Ends when the answer does. The core stops it through the signal. */
+  answer: (context: ConnectionContext<Config>, question: Question) => AsyncIterable<Piece>
+}
+
 /** Everything the app knows about one kind of service (docs/CONNECTORS.md). */
 export interface Connector<Config = unknown> {
   id: string
@@ -77,6 +100,7 @@ export interface Connector<Config = unknown> {
   health: (context: ConnectionContext<Config>) => Promise<{ version?: string } | undefined>
   reads?: readonly Read<Config>[]
   actions?: readonly Action<Config>[]
+  talk?: Talk<Config>
 }
 
 /** Keep what they know about their own input until it has been checked. */
@@ -102,7 +126,7 @@ export const action = <Config, Input>({
 
 /** For the list of all: from here on nobody has to know what each one wants to know. */
 export const connector = <Config>(own: Connector<Config>): Connector => {
-  const { config, every, health, reads = [], actions = [], ...rest } = own
+  const { config, every, health, reads = [], actions = [], talk, ...rest } = own
   // Forgetting it would show everything to everybody, and nobody would notice.
   const open = reads.find(
     ({ area, object, only }) =>
@@ -118,6 +142,9 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
     config,
     every: (given) => every(config.parse(given)),
     health: (context) => health(known(context)),
+    ...(talk && {
+      talk: { ...talk, answer: (context, question) => talk.answer(known(context), question) },
+    }),
     reads: reads.map((one) => ({
       ...one,
       run: (context, query) => one.run(known(context), query),

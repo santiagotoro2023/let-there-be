@@ -8,6 +8,7 @@ import { tidyUp } from '../core/housekeeping.ts'
 import { alerts, grants, sessions, users } from '../db/schema.ts'
 import {
   addPerson,
+  openStream,
   setUpOwner,
   signIn,
   startTestServer,
@@ -40,36 +41,9 @@ const allow = (userId: string, app: string) => {
 
 /** An open page: what it has heard so far. */
 async function listenAs(browser: Browser, headers: Record<string, string> = {}) {
-  const heard: LiveMessage[] = []
-  const answer = await server.app.inject({
-    url: '/api/events',
-    remoteAddress: browser.address,
-    payloadAsStream: true,
-    headers: {
-      accept: 'text/event-stream',
-      cookie: [...browser.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-      ...headers,
-    },
-  })
-  let raw = ''
-  const page = {
-    heard,
-    status: answer.statusCode,
-    headers: answer.headers,
-    ended: false,
-    raw: () => raw,
-  }
-  answer.stream().on('data', (part: Buffer) => {
-    raw += part.toString()
-    for (const [, line = ''] of part.toString().matchAll(/^data: (.*)$/gm)) {
-      heard.push(JSON.parse(line) as LiveMessage)
-    }
-  })
-  answer.stream().on('close', () => {
-    page.ended = true
-  })
+  const page = await openStream<LiveMessage>(server, browser, '/api/events', headers)
   await vi.waitFor(() => {
-    expect(heard).toEqual([{ type: 'hello', version }])
+    expect(page.heard).toEqual([{ type: 'hello', version }])
   })
   return page
 }

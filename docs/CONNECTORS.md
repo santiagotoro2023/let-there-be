@@ -4,7 +4,7 @@ A connector is everything the app knows about one kind of service. Adding a serv
 
 ## Contract
 
-`apps/server/src/connectors/<id>/index.ts` exports one object. What exists is in `apps/server/src/connectors/contract.ts`, and that file counts: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise), `health` (also gives the version), `reads` and `actions`. The rest of this first sketch follows with the first connector that needs it:
+`apps/server/src/connectors/<id>/index.ts` exports one object. What exists is in `apps/server/src/connectors/contract.ts`, and that file counts: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise), `health` (also gives the version), `reads`, `actions` and `talk` (a model that somebody can talk to; the core keeps the chats, see below). The rest of this first sketch follows with the first connector that needs it:
 
 ```ts
 export interface Connector<Config, Client> {
@@ -58,6 +58,11 @@ Rules:
 - Connectors translate the service's data into the shared types in `packages/shared` (`Machine`, `Site`, `Document`, `Task`, `Reading` and so on). A service's field names never reach the browser.
 - Lists return the object ID the rights are checked against. The core filters; a connector never decides who sees what.
 - Unsupported version: connect anyway, show a notice that names the tested versions, and turn off only what fails.
+
+
+## Chats
+
+A connector with `talk` only turns a question into the pieces of an answer. Everything else is in `core/chats.ts`, the same for every service: chats are kept in our database, belong to one person alone, and are never in the activity log. Admins do not see them either, not even while they look through somebody's eyes. The server writes the answer, not the page, so it goes on without a browser. `GET /api/chats/<id>/live` says what is written, beginning with everything so far. Talking to a model needs `use` for that model. Chats stay when their app is removed, and are there again when it comes back under the same ID.
 
 ## Tile
 

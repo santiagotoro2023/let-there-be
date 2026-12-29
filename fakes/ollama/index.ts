@@ -48,9 +48,36 @@ const own = {
   ...{ top_k: 20, top_p: 0.95 },
 }
 
+interface Asked {
+  path: string
+  body: Json
+}
+
 export interface FakeOllama {
   address: URL
+  /** Everything it was asked so far. */
+  asked: readonly Asked[]
   close: () => Promise<void>
+}
+
+interface Question {
+  messages?: { role: string; content: string }[]
+  options?: { num_predict?: number; num_ctx?: number }
+  think?: boolean | string
+}
+
+/** What it says to these questions. To any other one it repeats what it was asked. */
+const answers: Readonly<Record<string, string>> = {
+  count: Array.from({ length: 200 }, (_, index) => String(index + 1)).join(' '),
+  markdown: [
+    '## A heading',
+    'Some **strong** and *quiet* words, `code`, and [a link](https://example.org/).',
+    '- one\n- two\n  1. first\n  2. second',
+    '```sh\nip addr show\n```',
+    '| Name | Size |\n|---|---:|\n| small | 1 |\n| large | 20 |',
+    '> somebody else said this',
+    '<script>alert(1)</script> ![a picture](https://example.org/track.png)',
+  ].join('\n\n'),
 }
 
 /** @param options.stepMs How long each step of something slow takes. */
@@ -59,6 +86,7 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
   const loaded = new Map<string, Loaded>()
   /** What it says to the next question instead of an answer. */
   let failure: { status: number; error: string } | undefined
+  const asked: Asked[] = []
 
   const answer = async (request: IncomingMessage, reply: ServerResponse) => {
     const chunks: Buffer[] = []
@@ -81,6 +109,7 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
       }
       reply.end()
     }
+    if (request.url?.startsWith('/api/')) asked.push({ path: request.url, body })
     const name = latest(typeof body.model === 'string' ? body.model : '')
     const model = models.get(name)
     const call = `${request.method ?? ''} ${request.url ?? ''}`
@@ -144,6 +173,45 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
           ...{ model: body.model, created_at: new Date().toISOString(), response: '', done: true },
           done_reason: leaves ? 'unload' : 'load',
         })
+        return
+      }
+      case 'POST /api/chat': {
+        if (!model) {
+          wrong(404, `model '${String(body.model)}' not found`)
+          return
+        }
+        const { messages = [], options = {}, think = true } = body as unknown as Question
+        const last = messages.at(-1)?.content ?? ''
+        const { num_predict: most = -1, num_ctx = 4096 } = options
+        const minutes = Number.parseInt(typeof body.keep_alive === 'string' ? body.keep_alive : '5')
+        const expires_at = new Date(Date.now() + minutes * 60_000).toISOString()
+        loaded.set(name, { expires_at, context_length: num_ctx })
+        const said = answers[last] ?? `You said: ${last}`
+        const written = said.split(/(?<= )/)
+        const cut = most >= 0 && written.length > most
+        const line = (message: Json, more: Json = { done: false }) => ({
+          ...{ model: body.model, created_at: new Date().toISOString() },
+          ...{ message: { role: 'assistant', content: '', ...message }, ...more },
+        })
+        await lines([
+          ...(think ? ['Somebody ', 'wrote ', 'something.'] : []).map((thinking) =>
+            line({ thinking }),
+          ),
+          ...written.slice(0, cut ? most : undefined).map((content) => line({ content })),
+          line(
+            {},
+            {
+              ...{ done: true, done_reason: cut ? 'length' : 'stop' },
+              ...{ total_duration: 5_542_269_669, load_duration: 1_074_588_912 },
+              ...{ prompt_eval_count: 12, prompt_eval_cached_count: 0 },
+              ...{
+                prompt_eval_duration: 205_239_000,
+                eval_count: 60,
+                eval_duration: 4_260_010_000,
+              },
+            },
+          ),
+        ])
         return
       }
       case 'POST /api/pull': {
@@ -238,6 +306,7 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
   await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
   const { port: given } = server.address() as AddressInfo
   return {
+    asked,
     address: new URL(`http://127.0.0.1:${String(given)}/`),
     close: () =>
       new Promise((resolve) => {

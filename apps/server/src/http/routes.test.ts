@@ -84,6 +84,16 @@ const table: Record<string, readonly Who[]> = {
   // Who may do what in an app is decided behind it, for each app (actions.test.ts).
   'GET /api/apps/:id/reads/:read': people,
   'POST /api/apps/:id/actions/:action': people,
+  // Whose chat it is decides behind it (chats.test.ts).
+  'GET /api/apps/:id/chats': people,
+  'POST /api/apps/:id/chats': people,
+  'GET /api/chats/:id': people,
+  'PATCH /api/chats/:id': people,
+  'DELETE /api/chats/:id': people,
+  'POST /api/chats/:id/restore': people,
+  'POST /api/chats/:id/messages': people,
+  'POST /api/chats/:id/stop': people,
+  'GET /api/chats/:id/live': people,
   'PATCH /api/apps/:id': admins,
   'DELETE /api/apps/:id': admins,
   'GET /api/events': people,

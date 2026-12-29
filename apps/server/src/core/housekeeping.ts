@@ -1,5 +1,6 @@
 import { and, inArray, isNotNull, lt } from 'drizzle-orm'
 import { activity, alertMutes, alerts, sessions, tasks } from '../db/schema.ts'
+import { tidyChats } from './chats.ts'
 import type { Core } from './core.ts'
 import type { Job } from './schedule.ts'
 import { longestDays } from './sessions.ts'
@@ -30,6 +31,7 @@ export function tidyUp(core: Core): void {
     .where(and(isNotNull(alerts.endedAt), lt(alerts.endedAt, before(pastDays))))
     .run()
   tidyUploads(core)
+  tidyChats(core, before(1))
   db.delete(alertMutes).where(lt(alertMutes.until, now().toISOString())).run()
 }
 

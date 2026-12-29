@@ -15,6 +15,7 @@ import {
 import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
 import type { Actions } from '../core/actions.ts'
 import type { Apps } from '../core/apps.ts'
+import type { Chats } from '../core/chats.ts'
 import type { Core } from '../core/core.ts'
 import type { Tasks } from '../core/tasks.ts'
 import type { Updates } from '../core/updates.ts'
@@ -24,6 +25,7 @@ import { alertRoutes } from './routes/alerts.ts'
 import { appRoutes } from './routes/apps.ts'
 import { backupRoutes, type Restorer } from './routes/backups.ts'
 import { catalogueRoutes } from './routes/catalogue.ts'
+import { chatRoutes } from './routes/chats.ts'
 import { confirmationRoutes } from './routes/confirmations.ts'
 import { liveRoute } from './routes/live.ts'
 import { ownAccountRoutes } from './routes/me.ts'
@@ -45,6 +47,7 @@ export interface AppOptions {
   tasks: Tasks
   apps: Apps
   actions: Actions
+  chats: Chats
   restorer: Restorer
   updates: Updates
   trustedProxies: readonly string[]
@@ -71,6 +74,7 @@ export async function createApp({
   tasks,
   apps,
   actions,
+  chats,
   restorer,
   updates,
   trustedProxies,
@@ -164,6 +168,7 @@ export async function createApp({
   alertRoutes(routes)
   catalogueRoutes(routes)
   appRoutes(routes, apps, actions)
+  chatRoutes(routes, chats)
 
   if (web) {
     await app.register(staticFiles, {

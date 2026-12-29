@@ -12,6 +12,7 @@ import { action, connector, read, type ConnectionContext } from '../contract.ts'
 import {
   ask,
   follow,
+  pieces,
   ps,
   readParameters,
   recommendations,
@@ -32,6 +33,9 @@ const models = 'models'
 /** `qwen3` and `qwen3:latest` are the same one, and rights are given for one name. */
 const full = (name: string): string =>
   (name.split('/').at(-1) ?? '').includes(':') ? name : `${name}:latest`
+
+/** Minus one keeps it until somebody takes it out. */
+const stayFor = (minutes: number): string | number => (minutes < 0 ? -1 : `${String(minutes)}m`)
 
 /** Years ahead means that it was told to stay. */
 const leaving = (at: string): string | null =>
@@ -91,6 +95,23 @@ export const ollama = connector<Config>({
   config,
   every: () => ({ watched: 10, otherwise: 60 }),
   health: (context) => ask(context, { path: '/api/version' }, version),
+  talk: {
+    area: models,
+    object: full,
+    answer: async function* (context, { model, messages, settings }) {
+      const { system, parameters, think, minutes, format, truncate, shift } = settings
+      const running = await ask(context, { path: '/api/ps' }, ps)
+      if (!running.models.some(({ name }) => name === full(model))) yield { loading: true }
+      const said = messages.map(({ role, text }) => ({ role, content: text }))
+      // What is undefined is not sent, and is then as the model has it.
+      const body = {
+        ...{ model, options: parameters, think, format, truncate, shift },
+        messages: system ? [{ role: 'system', content: system }, ...said] : said,
+        ...(minutes !== undefined && { keep_alive: stayFor(minutes) }),
+      }
+      yield* pieces(follow(context, '/api/chat', body))
+    },
+  },
   reads: [
     read({
       id: 'models',
@@ -151,8 +172,7 @@ export const ollama = connector<Config>({
       input: one.extend({ minutes: z.int().min(-1).max(100_000).optional() }),
       object: ({ name }) => full(name),
       run: async (context: Context, { name, minutes }) => {
-        const stay =
-          minutes === undefined ? {} : { keep_alive: minutes < 0 ? -1 : `${String(minutes)}m` }
+        const stay = minutes === undefined ? {} : { keep_alive: stayFor(minutes) }
         // Without a question it only loads. Its answer comes when it is ready, after minutes perhaps.
         await finished(follow(context, '/api/generate', { model: name, ...stay }))
       },

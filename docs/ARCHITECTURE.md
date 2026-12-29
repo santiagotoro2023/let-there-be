@@ -37,7 +37,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | uplot | 1.6.32 |
 | codemirror / @codemirror/legacy-modes | 6.0.2 / 6.5.5 |
 | @codemirror/state, view, language, lint, @lezer/highlight (the parts CodeMirror consists of, imported directly for theme, languages and error marks) | 6.7.6, 6.44.5, 6.13.1, 6.9.8, 1.2.5 |
-| react-markdown | 10.1.0 |
+| marked (reads the answers of models. Only its lexer: we draw the parts ourselves and never take HTML from it. Instead of react-markdown, which has no tables without a package that was last released in February 2025; no dependencies, MIT; 18.4.5 was only hours old) | 18.4.4 |
 | pixelarticons | 2.4.2 |
 | @dnd-kit/react, @dnd-kit/dom and @dnd-kit/collision (parts it is built on, imported to leave out its English announcements and to decide when two things change places) | 0.5.4 |
 | pdfjs-dist | 6.5.438 |
@@ -131,6 +131,7 @@ The browser turns `code` into text. The server never sends finished sentences.
 
 - The server polls services, not the browser. Each connector sets its intervals. Defaults: 10 seconds for status while a browser is connected, 60 seconds otherwise.
 - `GET /api/events` is one Server-Sent Events stream per browser tab (`http/routes/live.ts`, `apps/web/src/server/live.ts`). It never sends the news, only the paths to ask again. Whoever publishes says who may know, and that is asked for each person at the moment of sending. A page asks for its data first and listens a moment later, so a new stream begins with what changed in the last half minute. The answer to the new question then goes through the same rights as always. TanStack Query refetches what is on the page.
+- `GET /api/chats/<id>/live` is a second kind of stream, only while an answer is being written: the news itself, for the one person whose chat it is (`http/stream.ts` holds what both have in common).
 - The stream shows a sign of life every 20 seconds. A page that hears nothing for 40 comes back by itself, asks everything again, and says after 3 seconds that the server is gone. A page hidden for a minute lets go of its stream, because browsers allow only six connections to one server.
 - A page that nobody has touched for a minute says so (`x-idle`). Its questions do not keep a session alive.
 - After a failure: retry after 5, 10, 20, 40, then every 60 seconds, each with up to 20% random extra. One slow service never delays another.

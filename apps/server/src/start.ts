@@ -11,6 +11,7 @@ import type { Core } from './core/core.ts'
 import { connectors } from './connectors/index.ts'
 import { Actions, longAction } from './core/actions.ts'
 import { Apps } from './core/apps.ts'
+import { Chats } from './core/chats.ts'
 import { changeKey, openKeys } from './core/keys.ts'
 import {
   backupTask,
@@ -290,13 +291,14 @@ export async function start(
   const long = longAction(apps)
   const tasks = new Tasks(core, [...taskKinds, long])
   const actions = new Actions(core, apps, tasks, long)
+  const chats = new Chats(core, apps)
   const updates = new Updates(core, update)
   const schedule = new Schedule(core, [...jobs, nightlyBackup(tasks), updates.watch, apps.watch])
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
       core,
-      ...{ tasks, apps, actions, updates },
+      ...{ tasks, apps, actions, chats, updates },
       restorer: { prepare: (wish) => prepareRestore(config, log, wish), restart },
       trustedProxies: config.trustedProxies,
       strict: !secure,
@@ -322,7 +324,7 @@ export async function start(
           loseIt(undefined)
         }, graceMs)
         // Work that does not listen to its signal is cut off. It begins again at the next start.
-        const work = Promise.all([schedule.stop(), tasks.stop(), apps.stop()])
+        const work = Promise.all([schedule.stop(), tasks.stop(), apps.stop(), chats.close()])
         await Promise.all([app.close(), Promise.race([work, patience])])
         clearInterval(tidy)
         clearTimeout(enough)

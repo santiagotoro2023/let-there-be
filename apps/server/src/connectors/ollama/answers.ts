@@ -1,7 +1,7 @@
 import { modelAbilities, modelParameters, type ModelParameters } from '@let-there-be/shared'
 import { z } from 'zod'
 import { Problem } from '../../problem.ts'
-import type { ConnectionContext, Listener } from '../contract.ts'
+import type { ConnectionContext, Listener, Piece } from '../contract.ts'
 
 /** Only what we use. What a new version adds does no harm, what it takes away is noticed here. */
 
@@ -86,6 +86,42 @@ const progress = z.object({
   total: z.number().optional(),
   completed: z.number().default(0),
 })
+
+/** One line of a conversation. The last one says how it went. Times are in nanoseconds. */
+const chatLine = z.object({
+  message: z
+    .object({ content: z.string().default(''), thinking: z.string().default('') })
+    .default({ content: '', thinking: '' }),
+  done: z.boolean().default(false),
+  done_reason: z.string().default(''),
+  load_duration: z.number().default(0),
+  prompt_eval_count: z.number().default(0),
+  prompt_eval_duration: z.number().default(0),
+  eval_count: z.number().default(0),
+  eval_duration: z.number().default(0),
+})
+
+const toMs = (nanoseconds: number): number => Math.round(nanoseconds / 1e6)
+
+/** What it says, piece by piece. */
+export async function* pieces(lines: AsyncIterable<unknown>): AsyncGenerator<Piece, void> {
+  for await (const line of lines) {
+    const { message, done, ...rest } = chatLine.parse(line)
+    if (message.thinking) yield { thinking: message.thinking }
+    if (message.content) yield { text: message.content }
+    if (!done) continue
+    yield {
+      facts: {
+        ...{ tokens: rest.eval_count, writingMs: toMs(rest.eval_duration) },
+        ...{ read: rest.prompt_eval_count, readingMs: toMs(rest.prompt_eval_duration) },
+        ...{ loadingMs: toMs(rest.load_duration), isCut: rest.done_reason === 'length' },
+      },
+    }
+    return
+  }
+  // Ollama was stopped in the middle.
+  throw new Problem('unreachable', { detail: 'ended early' })
+}
 
 /** What Ollama says, as a problem of ours. Its own words are kept for whoever can use them. */
 function refusal(status: number, text: string): Problem {

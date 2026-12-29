@@ -10,6 +10,7 @@ import { connector, type Connector } from '../connectors/contract.ts'
 import { connectors as own } from '../connectors/index.ts'
 import { Actions, longAction } from '../core/actions.ts'
 import { Apps } from '../core/apps.ts'
+import { Chats } from '../core/chats.ts'
 import { backupTask } from '../core/backup.ts'
 import type { Core } from '../core/core.ts'
 import { openKeys } from '../core/keys.ts'
@@ -109,6 +110,7 @@ export interface TestServer {
   core: Core
   tasks: Tasks
   apps: Apps
+  chats: Chats
   /** What somebody wanted to restore. Here it is only written down. */
   restored: readonly Wish[]
   logged: () => string
@@ -153,6 +155,7 @@ export async function startTestServer({
   const long = longAction(apps)
   const tasks = new Tasks(core, [backupTask, long, ...taskKinds])
   const actions = new Actions(core, apps, tasks, long)
+  const chats = new Chats(core, apps)
   const restored: Wish[] = []
   const restorer: Restorer = {
     prepare: (wish) => {
@@ -167,6 +170,7 @@ export async function startTestServer({
       tasks,
       apps,
       actions,
+      chats,
       restorer,
       updates: new Updates(core),
       trustedProxies: [],
@@ -178,7 +182,7 @@ export async function startTestServer({
   return {
     app,
     core,
-    ...{ tasks, apps, restored },
+    ...{ tasks, apps, chats, restored },
     logged,
     setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {
@@ -186,7 +190,7 @@ export async function startTestServer({
     },
     browser: (address) => new Browser(app, address),
     close: async () => {
-      await Promise.all([app.close(), tasks.stop(), apps.stop()])
+      await Promise.all([app.close(), tasks.stop(), apps.stop(), chats.close()])
       db.$client.close()
       rmSync(dir, { recursive: true })
     },
@@ -216,6 +220,47 @@ export function addConnection(
       ...more,
     })
     .run()
+}
+
+/** Something that goes on for as long as the page is open, and what it has said so far. */
+// The test says what it expects to hear.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+export async function openStream<Message>(
+  { app }: Pick<TestServer, 'app'>,
+  browser: Browser,
+  url: string,
+  headers: Record<string, string> = {},
+) {
+  const heard: Message[] = []
+  const answer = await app.inject({
+    url,
+    remoteAddress: browser.address,
+    payloadAsStream: true,
+    headers: {
+      accept: 'text/event-stream',
+      cookie: [...browser.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+      ...headers,
+    },
+  })
+  let raw = ''
+  const page = {
+    heard,
+    status: answer.statusCode,
+    headers: answer.headers,
+    ended: false,
+    raw: () => raw,
+    close: () => answer.stream().destroy(),
+  }
+  answer.stream().on('data', (part: Buffer) => {
+    raw += part.toString()
+    for (const [, line = ''] of part.toString().matchAll(/^data: (.*)$/gm)) {
+      heard.push(JSON.parse(line) as Message)
+    }
+  })
+  answer.stream().on('close', () => {
+    page.ended = true
+  })
+  return page
 }
 
 /** Deletes somebody, with their name typed as the dialog demands. */

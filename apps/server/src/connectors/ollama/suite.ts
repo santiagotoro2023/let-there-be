@@ -1,5 +1,7 @@
 import {
   modelParameters,
+  type Chat,
+  type ChatMessage,
   type LanguageModel,
   type LanguageModelDetails,
   type Task,
@@ -103,6 +105,49 @@ export function speaksWithOllama(
       expect(state).not.toBe('done')
       expect(problem).toMatchObject({ code: 'not_found', detail: 'no_model' })
     })
+
+    it('talks, thinks first, and says how it went', async () => {
+      const begin = (body: object) => owner.post('/api/apps/ollama/chats', body)
+      const over = async (id: string): Promise<ChatMessage[]> =>
+        vi.waitFor(
+          async () => {
+            const { isWriting, messages } = (await owner.get(`/api/chats/${id}`)).body as Chat
+            if (isWriting) throw new Error('still writing')
+            return messages
+          },
+          { timeout: 25_000, interval: 50 },
+        )
+      const model = 'qwen3:0.6b'
+      const settings = {
+        ...{ system: 'Answer with one word.', minutes: 5, truncate: true, shift: false },
+        parameters: { seed: 1, temperature: 0, num_ctx: 2048 },
+      }
+      const first = await begin({ model, text: 'Name a colour.', settings })
+      expect(first.status).toBe(200)
+      const { id } = first.body as { id: string }
+      const [, answer] = await over(id)
+      expect(answer).toMatchObject({ state: 'done', problem: null, model })
+      expect(answer?.thinking).not.toBe('')
+      expect(answer?.text).not.toBe('')
+      expect(answer?.facts?.tokens).toBeGreaterThan(1)
+      expect(answer?.facts?.writingMs).toBeGreaterThan(1)
+      expect(answer?.facts?.isCut).toBe(false)
+      expect((await find(model))?.loaded?.context).toBe(2048)
+
+      const parameters = { num_predict: 3 }
+      const brief = await begin({
+        model,
+        text: 'Count to ten.',
+        settings: { think: false, parameters },
+      })
+      const cut = (await over((brief.body as { id: string }).id))[1]
+      expect(cut).toMatchObject({ state: 'done', thinking: '', facts: { isCut: true } })
+
+      const lost = await begin({ model: 'nothing', text: 'Hello?' })
+      expect((await over((lost.body as { id: string }).id))[1]).toMatchObject({
+        ...{ state: 'failed', text: '', problem: { code: 'not_found', detail: 'no_model' } },
+      })
+    }, 60_000)
 
     it('suggests models', async () => {
       const { body } = await get('suggestions')
