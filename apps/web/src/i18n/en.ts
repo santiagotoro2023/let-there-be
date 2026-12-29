@@ -27,6 +27,7 @@ export const en = {
       backup: 'Backed up',
       document: 'Document added',
       site: 'Site changed',
+      installed: 'App installed',
       renewal: 'Certificate renewal',
     },
   },
@@ -150,8 +151,29 @@ export const en = {
     refreshText: 'While somebody is looking. Otherwise once a minute.',
     seconds: 'seconds',
   },
+  films: {
+    title: 'Films',
+    none: 'No films yet.',
+    noneText: 'Copy films into the folder "films" on your server. They show up here by themselves.',
+    noneOthers: 'As soon as there are some, they show up here.',
+    minutes: '{{count}} minutes',
+  },
   apps: {
     title: 'Apps',
+    addressNoDomain:
+      'Without a domain the app gets the address of its machine. Browsers warn about it until you set up a domain.',
+    devices: {
+      copy: 'Copy address',
+      copied: 'Address copied',
+      immich: {
+        title: 'Photos from your phone',
+        text: 'Install the Immich app on your phone, enter this address, sign in and switch on the backup.',
+      },
+      jellyfin: {
+        title: 'Films on your TV',
+        text: 'Install the Jellyfin app on your TV, enter this address and sign in.',
+      },
+    },
     connected: 'Connected',
     connectedText: 'Everything that is installed or connected.',
     add: 'Add app',
@@ -384,6 +406,7 @@ export const en = {
       backup: '{{person}} backed up {{thing}}',
       document: '{{person}} added the document {{thing}}',
       site: '{{person}} changed the site {{thing}}',
+      installed: '{{person}} installed {{thing}}',
     },
     unfinished: {
       host: 'Choose where your apps run',
@@ -815,6 +838,7 @@ export const en = {
     done: {
       title: 'Let there be {{name}}.',
       why: 'It runs, it is backed up every night, and it has its own address.',
+      whyNoDomain: 'It runs, and it is backed up every night.',
       leave: "I'll find my way",
     },
   },

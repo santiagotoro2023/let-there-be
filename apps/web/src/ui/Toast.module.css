@@ -9,6 +9,11 @@
   width: 360px;
 }
 
+/* The buttons of a sheet are where messages usually appear. */
+:root:has([data-sheet]) .viewport {
+  right: calc(480px + 2 * var(--space-6));
+}
+
 .toast {
   display: flex;
   gap: var(--space-3);

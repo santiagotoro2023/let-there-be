@@ -10,6 +10,13 @@ export interface Entry {
   keys?: readonly string[]
   /** Where it leads. */
   to?: string
+  /** The part of that page. */
+  view?: string
+  /**
+   * What it does to a thing. It is offered only when somebody types this: whoever types the name of
+   * a machine and presses Enter wants to see it, not to restart it.
+   */
+  verb?: string
   /** What it does instead. */
   run?: () => void
   /** The page in the original interface, for Ctrl Enter. */
@@ -41,6 +48,8 @@ export function find(entries: readonly Entry[], query: string): readonly Entry[]
       const title = plain(entry.title)
       const all = plain(`${entry.title} ${entry.second ?? ''} ${entry.words ?? ''}`)
       if (!words.every((word) => all.includes(word))) return []
+      const verb = entry.verb && plain(entry.verb)
+      if (verb && !words.some((word) => verb.startsWith(word))) return []
       const rank = title.startsWith(first)
         ? 0
         : title.includes(` ${first}`)

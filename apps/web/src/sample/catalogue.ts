@@ -525,3 +525,9 @@ export const catalogue: readonly CatalogueEntry[] = lines.map(
 
 /** Free on the sample host. */
 export const free = { host: 'pve', memory: 24, disk: 900 }
+
+/** Without a domain an app has the address of its machine and a port of its own. */
+export const addressOf = (id: string, domain: string): string =>
+  domain
+    ? `${id}.${domain}`
+    : `10.0.0.20:${String(8443 + catalogue.findIndex((entry) => entry.id === id))}`

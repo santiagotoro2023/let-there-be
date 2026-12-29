@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { startTour } from '../../app/tour/tour'
 import { useLocale } from '../../i18n/format'
-import { catalogue } from '../../sample/catalogue'
+import { addressOf, catalogue } from '../../sample/catalogue'
 import { hosts } from '../../sample/lab'
 import { changeSetup, useSetup } from '../../sample/setup'
 import { install, useTasks } from '../../sample/tasks'
@@ -19,6 +19,7 @@ import {
   TextField,
 } from '../../ui'
 import { InstallSteps } from '../apps/InstallSteps'
+import { useDevicesHelp } from '../apps/OnYourDevices'
 import { AddHostSheet } from '../lab/HostsPage'
 import { Choices } from './Choices'
 import styles from './setup.module.css'
@@ -259,7 +260,7 @@ export function FirstAppStep() {
       onNext={() => {
         if (!entry) return false
         const { id, name } = entry
-        install({ app: id, name, address: domain ? `${id}.${domain}` : '10.0.0.20' })
+        install({ app: id, name, address: addressOf(id, domain) })
         return true
       }}
     >
@@ -356,7 +357,7 @@ export function ProgressStep() {
 export function DoneStep() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { app, lit } = useSetup()
+  const { app, lit, domain } = useSetup()
   const [dawn] = useState(!lit)
   const entry = catalogue.find(({ id }) => id === app)
   useEffect(() => {
@@ -367,11 +368,12 @@ export function DoneStep() {
     void navigate({ to: '/' })
   }
   const name = entry?.name ?? ''
+  const devices = useDevicesHelp(entry?.id ?? '', addressOf(entry?.id ?? '', domain))
   return (
     <SetupFrame
       step="done"
       title={t('setup.done.title', { name })}
-      why={t('setup.done.why')}
+      why={t(domain ? 'setup.done.why' : 'setup.done.whyNoDomain')}
       dawn={dawn}
       buttons={
         <>
@@ -399,6 +401,13 @@ export function DoneStep() {
           </Link>
         </>
       }
-    />
+    >
+      {devices && (
+        <div>
+          <h2 className={styles.next}>{devices.title}</h2>
+          {devices.row}
+        </div>
+      )}
+    </SetupFrame>
   )
 }

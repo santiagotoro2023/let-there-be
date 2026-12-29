@@ -26,6 +26,7 @@ export const de: Messages = {
     places: { home: 'Heimnetz', vpn: 'VPN', app: 'Diese App' },
     kinds: {
       started: 'VM gestartet',
+      installed: 'App installiert',
       backup: 'Gesichert',
       document: 'Dokument hinzugefügt',
       site: 'Website geändert',
@@ -152,8 +153,30 @@ export const de: Messages = {
     refreshText: 'Solange jemand schaut. Sonst einmal pro Minute.',
     seconds: 'Sekunden',
   },
+  films: {
+    title: 'Filme',
+    none: 'Noch keine Filme.',
+    noneText:
+      'Kopiere Filme in den Ordner «films» auf deinem Server. Sie erscheinen hier von selbst.',
+    noneOthers: 'Sobald es welche gibt, erscheinen sie hier.',
+    minutes: '{{count}} Minuten',
+  },
   apps: {
     title: 'Apps',
+    addressNoDomain:
+      'Ohne Domain bekommt die App die Adresse ihrer Maschine. Browser warnen davor, bis du eine Domain einrichtest.',
+    devices: {
+      copy: 'Adresse kopieren',
+      copied: 'Adresse kopiert',
+      immich: {
+        title: 'Fotos vom Handy',
+        text: 'Installiere die Immich-App auf dem Handy, gib diese Adresse ein, melde dich an und schalte die Sicherung ein.',
+      },
+      jellyfin: {
+        title: 'Filme auf dem Fernseher',
+        text: 'Installiere die Jellyfin-App auf dem Fernseher, gib diese Adresse ein und melde dich an.',
+      },
+    },
     connected: 'Verbunden',
     connectedText: 'Alles, was installiert oder verbunden ist.',
     add: 'App hinzufügen',
@@ -385,6 +408,7 @@ export const de: Messages = {
       backup: '{{person}} hat {{thing}} gesichert',
       document: '{{person}} hat das Dokument {{thing}} hinzugefügt',
       site: '{{person}} hat die Website {{thing}} geändert',
+      installed: '{{person}} hat {{thing}} installiert',
     },
     unfinished: {
       host: 'Wählen, wo deine Apps laufen',
@@ -827,6 +851,7 @@ export const de: Messages = {
     done: {
       title: '{{name}} ist bereit.',
       why: 'Die App läuft, wird jede Nacht gesichert und hat ihre eigene Adresse.',
+      whyNoDomain: 'Die App läuft und wird jede Nacht gesichert.',
       leave: 'Ich finde mich zurecht',
     },
   },

@@ -215,22 +215,26 @@ export function AppShell() {
                 ]}
               />
             )}
-            <StatusChip
-              icon="home"
-              {...(admin && {
-                onClick: () =>
-                  void navigate({ to: '/settings/$page', params: { page: 'networks' } }),
-              })}
-            >
-              {t('status.homeNetwork')}
-            </StatusChip>
-            <StatusChip
-              {...(admin && {
-                onClick: () => void navigate({ to: '/settings/$page', params: { page: 'about' } }),
-              })}
-            >
-              0.1.0
-            </StatusChip>
+            {/* Others can do nothing with either of them. */}
+            {admin && (
+              <>
+                <StatusChip
+                  icon="home"
+                  onClick={() =>
+                    void navigate({ to: '/settings/$page', params: { page: 'networks' } })
+                  }
+                >
+                  {t('status.homeNetwork')}
+                </StatusChip>
+                <StatusChip
+                  onClick={() =>
+                    void navigate({ to: '/settings/$page', params: { page: 'about' } })
+                  }
+                >
+                  0.1.0
+                </StatusChip>
+              </>
+            )}
           </>
         }
       >

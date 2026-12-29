@@ -29,6 +29,13 @@ describe('find', () => {
     expect(titles(all, 'map')).toEqual(['Map', 'My maps', 'Bitmap'])
   })
 
+  it('offers to do something to a thing only when that is typed', () => {
+    const all = [{ ...entry('Restart: build-01'), verb: 'Restart' }]
+    expect(titles(all, 'build')).toEqual([])
+    expect(titles(all, 'restart')).toEqual(['Restart: build-01'])
+    expect(titles(all, 'build rest')).toEqual(['Restart: build-01'])
+  })
+
   it('stops after a few', () => {
     const all = Array.from({ length: 20 }, (_, index) => entry(`Page ${String(index)}`))
     expect(find(all, 'page')).toHaveLength(most)

@@ -26,7 +26,7 @@ Answers first: is anything wrong?
 
 The page title is the state: "Everything is running." or "2 services need attention." No greeting. Below it the widgets from `docs/CUSTOMISING.md` section 4. "Needs attention" shows one row per problem: service, what, since when, and the action that fixes it, sorted by severity, then age.
 
-Guests see only their apps and problems of those apps. No server data.
+Guests and members see only their apps, problems of those apps and what they did themselves. No server data, no list of what runs, no network or version in the status bar: for them the lab does not exist.
 
 ## 4. Search (`Ctrl K`)
 
@@ -34,7 +34,9 @@ A dialog, 640px wide, 96px from the top. One field, results grouped by app, at m
 
 - Without input: the last six places and favourite actions.
 - With input: pages and actions at once, then objects as each service answers. New groups are added at the end, nothing jumps under the cursor. A slow service shows "Searching {name}".
-- `Enter` opens, `Ctrl Enter` opens the original. Actions still ask for confirmation.
+- `Enter` opens, `Ctrl Enter` opens the original. Actions still ask for confirmation. `Enter` before the first answer opens the first result as soon as it is there.
+- **A name leads to the thing.** What can be done to it ("Restart: build-01") is offered only when the action itself is typed. Nobody who types the name of a machine and presses `Enter` wants to restart it.
+- Every app can be found with its settings, and with its log if it has one.
 
 ## 5. List and detail
 
@@ -59,6 +61,8 @@ As `reference/03`: tabs "Connected" and "Add app", search, groups by category.
 6. "Add". Possible with missing permissions after a clear warning, never without an answer from the address.
 
 **An installed app** also has: Version and updates, Resources (memory, disk, what uses it), Data and backup (with "Restore"), Logs, Containers (state, restart, console), Address and certificate, "Remove app".
+
+**On your devices.** An app that is mainly used on a phone or TV says how to get there: at the end of the wizard and on its page, with the address to copy. The recipe brings the sentence. Films, photos and files are what people installed it for; state, version and log are for admins only.
 
 **App settings**, the same page for every app: Connection, Certificate, Credential (the old one is never shown), Accounts (shared or one per person), Access (who may do what), Look (name, icon, group, tabs), Refresh, Protected things, Alerts, Coverage ("What this app can do here" and "Not yet"), Activity, "Disconnect". Below it the settings **of the service itself**, if its API offers them, as in `reference/04`, so that they are made here and not in the original.
 

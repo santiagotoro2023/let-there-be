@@ -4,6 +4,8 @@ Phase 7. Group Media. Headline on Home: "{n} watching now", or nothing.
 
 ## Installing
 
+On your devices (`docs/SCREENS.md` section 6): the Jellyfin app on the TV, with the address. An empty library says into which folder films go.
+
 Trust group `media`. Reads from libraries (`docs/PROVISIONING.md` section 7): the sheet asks which folders hold films, series and music, or creates them. The setup calls replace Jellyfin's own first-run pages; look them up in the `Startup` part of its API. With a GPU: offer hardware conversion.
 
 ## Connection

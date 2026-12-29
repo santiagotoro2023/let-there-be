@@ -195,7 +195,7 @@ export const widgets = {
     title: 'unfinished',
     sizes: [
       { w: 2, h: 2 },
-      { w: 4, h: 2 },
+      { w: 4, h: 1 },
     ],
     component: Unfinished,
   },

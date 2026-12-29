@@ -45,7 +45,12 @@ function Popup({
     >
       <Base.Portal>
         <Base.Backdrop className={styles.scrim} />
-        <Base.Popup ref={popup} className={className} initialFocus={firstField}>
+        <Base.Popup
+          ref={popup}
+          className={className}
+          initialFocus={firstField}
+          data-sheet={className === styles.sheet || undefined}
+        >
           <div className={styles.head}>
             <Base.Title className={styles.title}>{title}</Base.Title>
             {closeButton && <IconButton icon="close" label={t('ui.close')} onClick={onClose} />}

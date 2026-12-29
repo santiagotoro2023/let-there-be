@@ -1,21 +1,22 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { free, type CatalogueEntry } from '../../sample/catalogue'
+import { addressOf, free, type CatalogueEntry } from '../../sample/catalogue'
 import { useHouse } from '../../sample/house'
+import { useSetup } from '../../sample/setup'
 import { install } from '../../sample/tasks'
 import { Button, Disclosure, NumberField, Select, Sheet, Switch, Row, TextField } from '../../ui'
 import styles from './apps.module.css'
-
-const domain = 'example.ch'
 
 /** Everything is filled in. Most people only press "Install". */
 export function InstallSheet({ entry, onClose }: { entry: CatalogueEntry; onClose: () => void }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { apps } = useHouse()
+  const { apps, scenario } = useHouse()
+  const setup = useSetup()
+  const domain = scenario === 'first' ? setup.domain : 'example.ch'
   const [name, setName] = useState(entry.name)
-  const [address, setAddress] = useState(`${entry.id}.${domain}`)
+  const [address, setAddress] = useState(addressOf(entry.id, domain))
   const [data, setData] = useState<'tank' | 'local'>('tank')
   const [access, setAccess] = useState<'admins' | 'family' | 'everyone'>('admins')
   const [memory, setMemory] = useState<number | null>(entry.needs.memory)
@@ -23,11 +24,14 @@ export function InstallSheet({ entry, onClose }: { entry: CatalogueEntry; onClos
 
   const taken = apps.find((app) => app.address === address.trim())
   const nameError = name.trim() ? undefined : t('apps.nameMissing')
-  const addressError = taken
-    ? t('apps.addressTaken', { name: taken.name })
-    : /^([a-z\d]([a-z\d-]*[a-z\d])?\.)+[a-z]{2,}$/.test(address.trim())
-      ? undefined
-      : t('apps.addressWrong', { example: `${entry.id}.${domain}` })
+  // Without a domain there is nothing to choose.
+  const addressError = !domain
+    ? undefined
+    : taken
+      ? t('apps.addressTaken', { name: taken.name })
+      : /^([a-z\d]([a-z\d-]*[a-z\d])?\.)+[a-z]{2,}$/.test(address.trim())
+        ? undefined
+        : t('apps.addressWrong', { example: `${entry.id}.${domain}` })
   const memoryError =
     memory === null || memory < entry.needs.memory
       ? t('apps.memoryLow', { needs: entry.needs.memory })
@@ -71,7 +75,8 @@ export function InstallSheet({ entry, onClose }: { entry: CatalogueEntry; onClos
         />
         <TextField
           label={t('apps.address')}
-          help={t('apps.addressHelp')}
+          help={t(domain ? 'apps.addressHelp' : 'apps.addressNoDomain')}
+          disabled={!domain}
           code
           value={address}
           error={addressError}

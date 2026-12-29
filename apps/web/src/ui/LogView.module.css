@@ -1,5 +1,6 @@
 .log {
   position: relative;
+  padding-block: var(--space-2);
   overflow: hidden;
   border: 1px solid var(--line-control);
   border-radius: var(--corner-control);

@@ -223,7 +223,7 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 | Chart | none | uPlot. One or two lines, 1.5px, no fill. Units on the axis, a value on hover, a visible gap where data is missing |
 | Dialog | `dialog.tsx`, `confirm-dialog.tsx` | 480px, or 760px with a diff. The title asks the question. Confirm button last |
 | Sheet | `sheet.tsx` | From the right, 480px, for creating and editing |
-| Toast | `action-status.tsx` | Bottom right, at most three. Success leaves after 5 seconds, errors stay. Undo only where it really undoes |
+| Toast | `action-status.tsx` | Bottom right, at most three. Beside an open sheet, never over its buttons. Success leaves after 5 seconds, errors stay. Undo only where it really undoes |
 | Notice | `alert.tsx`, `reference/04` | `--accent-notice` card, title, one sentence, up to two buttons. One per page |
 | EmptyState | `empty-state.tsx`, `reference/06` | Normal card, one title, one sentence, one button |
 | Skeleton | `skeleton.tsx` | Still bars in the shape of the content. Only after 200ms |

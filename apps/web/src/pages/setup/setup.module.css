@@ -256,3 +256,9 @@ a.step:hover {
     margin-bottom: var(--space-6);
   }
 }
+
+.next {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-body);
+  font-weight: 600;
+}

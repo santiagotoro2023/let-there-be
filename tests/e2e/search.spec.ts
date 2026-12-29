@@ -39,6 +39,26 @@ test('an action still asks first', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Restart build-01?' })).toBeVisible()
 })
 
+test('the name of a machine leads to it, also when Enter comes before the answer', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await search(page, 'build-01')
+  await page.keyboard.press('Enter')
+  await expect(title(page)).toHaveText('build-01')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('the log of an app is one search away', async ({ page }) => {
+  await page.goto('/')
+  await search(page, 'jellyfin log')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('log', { name: 'Log' })).toBeVisible()
+  await accessible(page)
+  await page.getByRole('tab', { name: 'Overview' }).click()
+  await expect(page).toHaveURL('/a/jellyfin')
+})
+
 test('remembers the last places, and says when there is nothing', async ({ page }) => {
   await page.goto('/alerts')
   await page.getByRole('link', { name: 'Home', exact: true }).last().click()
@@ -58,6 +78,20 @@ test('a guest finds nothing they may not see', async ({ page }) => {
   await expect(page.getByRole('option', { name: /apps-01|Add app|Users|Mietvertrag/ })).toHaveCount(
     0,
   )
+})
+
+test('a guest finds a film and reads nothing about servers', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Sample data' }).click()
+  await page.getByRole('menuitem', { name: 'Nina, Guest' }).click()
+  await expect(page.getByRole('menu')).toBeHidden()
+  await expect(page.getByText(/Running now|Server load|Home network/)).toHaveCount(0)
+  await search(page, 'metro')
+  await expect(page.getByRole('option', { name: /Metropolis/ })).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Metropolis')).toBeVisible()
+  await expect(page.getByText(/Version|Log|State|Running/)).toHaveCount(0)
+  await accessible(page)
 })
 
 for (const path of ['/alerts', '/activity']) {

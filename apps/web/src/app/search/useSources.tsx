@@ -2,10 +2,12 @@ import { useTranslation } from 'react-i18next'
 import { settingsGroups, settingsIcons } from '../../pages/settings/pages'
 import { useChats } from '../../sample/chats'
 import { useDocuments } from '../../sample/documents'
+import { films } from '../../sample/films'
 import { useHouse } from '../../sample/house'
 import { useGuests } from '../../sample/lab'
 import { useViewer } from '../../sample/people'
 import { useSites } from '../../sample/sites'
+import { services } from '../../services/registry'
 import { categories } from '../categories'
 import { openShortcuts } from '../help/Shortcuts'
 import { toggleHelper } from '../helper/context'
@@ -24,7 +26,7 @@ export function useSources(askGuest: (id: string, what: 'shutDown' | 'restart') 
   sources: readonly Source[]
 } {
   const { t } = useTranslation()
-  const { apps } = useHouse()
+  const { apps, scenario } = useHouse()
   const { admin } = useViewer()
   const guests = useGuests()
   const sites = useSites()
@@ -65,6 +67,7 @@ export function useSources(askGuest: (id: string, what: 'shutDown' | 'restart') 
                   (['restart', 'shutDown'] as const).map((what) => ({
                     id: `${what} ${id}`,
                     title: `${t(`machines.${what}`)}: ${name}`,
+                    verb: t(`machines.${what}`),
                     icon: what === 'restart' ? ('reload' as const) : ('power' as const),
                     run: () => {
                       askGuest(id, what)
@@ -100,14 +103,37 @@ export function useSources(askGuest: (id: string, what: 'shutDown' | 'restart') 
       id: 'apps',
       title: t('apps.title'),
       after: 0,
-      entries: apps.map(({ id, name, category, address }) => ({
-        id,
-        title: name,
-        second: t(`category.${category}`),
-        icon: categories[category].icon,
-        to: `/a/${id}`,
-        original: `https://${address}`,
-      })),
+      entries: [
+        ...apps.map(({ id, name, category, address }) => ({
+          id,
+          title: name,
+          second: t(`category.${category}`),
+          icon: categories[category].icon,
+          to: `/a/${id}`,
+          original: `https://${address}`,
+        })),
+        ...(admin
+          ? apps.flatMap(({ id, name }): Entry[] => [
+              ...(id in services
+                ? []
+                : [
+                    {
+                      id: `${id} log`,
+                      title: `${name}: ${t('progress.log')}`,
+                      icon: 'bulletlist' as const,
+                      to: `/a/${id}`,
+                      view: 'log',
+                    },
+                  ]),
+              {
+                id: `${id} settings`,
+                title: `${name}: ${t('settings.title')}`,
+                icon: 'sliders',
+                to: `/a/${id}/settings`,
+              },
+            ])
+          : []),
+      ],
     },
     { id: 'actions', title: t('ui.actions'), entries: actions, after: 0 },
   ]
@@ -138,6 +164,23 @@ export function useSources(askGuest: (id: string, what: 'shutDown' | 'restart') 
         icon: 'globe',
         to: `/a/nginx/site/${id}`,
         original: `https://${id}`,
+      })),
+    })
+  }
+  const player = apps.find(({ id }) => id === 'jellyfin')
+  if (player) {
+    sources.push({
+      id: 'jellyfin',
+      title: player.name,
+      after: 150,
+      entries: (scenario === 'first' ? [] : films).map(({ title, year }) => ({
+        id: title,
+        title,
+        second: String(year),
+        words: t('films.title'),
+        icon: 'video',
+        to: '/a/jellyfin',
+        original: `https://${player.address}`,
       })),
     })
   }

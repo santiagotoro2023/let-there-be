@@ -3,6 +3,7 @@ import { useAdded } from './added'
 import { catalogue } from './catalogue'
 import { useViewer } from './people'
 import { useScenario } from './scenario'
+import { useSetup } from './setup'
 import { createStore } from '../app/store'
 import { useTasks } from './tasks'
 
@@ -90,7 +91,7 @@ export interface SampleEvent {
   id: string
   person: string
   app: string
-  kind: 'started' | 'backup' | 'document' | 'site'
+  kind: 'started' | 'backup' | 'document' | 'site' | 'installed'
   thing: string
   minutesAgo: number
 }
@@ -147,12 +148,28 @@ const none: readonly never[] = []
 export function useHouse() {
   const scenario = useScenario()
   const first = scenario === 'first'
-  const installed = useTasks().flatMap(({ app, name, address, state }): SampleApp[] => {
+  const tasks = useTasks()
+  const { name: owner } = useSetup()
+  const installed = tasks.flatMap(({ app, name, address, state }): SampleApp[] => {
     const entry = catalogue.find(({ id }) => id === app)
     if (!entry || state === 'failed') return []
     const installing = state === 'running'
     return [{ id: app, name, address, category: entry.category, version: '1.0.0', installing }]
   })
+  const installations = tasks.flatMap(({ app, name, state }): SampleEvent[] =>
+    state === 'done'
+      ? [
+          {
+            id: `installed-${app}`,
+            person: owner || 'Marco',
+            app,
+            kind: 'installed',
+            thing: name,
+            minutesAgo: 0,
+          },
+        ]
+      : [],
+  )
   const changes = changed.use()
   const disconnected = gone.use()
   const connected = useAdded().map((app): SampleApp => ({ ...app, version: '' }))
@@ -176,7 +193,7 @@ export function useHouse() {
       scenario === 'problems'
         ? problems.filter(({ app, kind }) => may(app) && (admin || kind === 'silent'))
         : none,
-    events: first ? none : events.filter(({ app }) => may(app)),
+    events: [...installations, ...(first ? none : events)].filter(({ app }) => may(app)),
     appOf: (id: string) => all.find((app) => app.id === id),
   }
 }

@@ -10,7 +10,7 @@ import { loadLayout, saveLayout, standard, standardForOthers, type Placed } from
 
 export function HomePage() {
   const { t } = useTranslation()
-  const { apps, problems, scenario } = useHouse()
+  const { apps, problems, events, scenario } = useHouse()
   const [saved, setSaved] = useState(loadLayout)
   /** What is being changed, until "Done". */
   const [draft, setDraft] = useState<readonly Placed[]>()
@@ -23,14 +23,17 @@ export function HomePage() {
   /** Server data and open points of the setup are for those who can do something about them. */
   const may = (id: WidgetId) => {
     if (id === 'unfinished') return unfinished
-    return admin || (id !== 'load' && id !== 'actions')
+    return admin || (id !== 'load' && id !== 'actions' && id !== 'running')
   }
   const shown = layout.filter(({ id }) => {
     if (!may(id)) return false
     if (id === 'unfinished') return true
     // While editing, everything shows its place, also what has nothing to say right now.
     if (editing) return true
-    return id === 'attention' ? problems.length > 0 : apps.length > 0
+    if (id === 'attention') return problems.length > 0
+    // Somebody who only watches films would look at an empty card for ever.
+    if (id === 'recent' && !admin) return events.length > 0
+    return apps.length > 0
   })
   const missing = widgetIds.filter((id) => may(id) && !layout.some((placed) => placed.id === id))
 

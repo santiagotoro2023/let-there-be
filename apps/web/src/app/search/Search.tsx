@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGuests } from '../../sample/lab'
 import { useGuestMenu } from '../../services/proxmox/useGuestActions'
@@ -43,6 +43,8 @@ function Results({ ask }: { ask: (id: string, what: 'shutDown' | 'restart') => v
   const holder = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [chosen, setChosen] = useState<string>()
+  /** Enter came before the first answer. */
+  const [early, setEarly] = useState<string>()
   const { sources } = useSources(ask)
   const words = query.trim()
   const answered = useAnswers(words, sources)
@@ -87,11 +89,17 @@ function Results({ ask }: { ask: (id: string, what: 'shutDown' | 'restart') => v
     holder.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [current?.key])
 
-  const go = ({ to, run }: Entry) => {
+  const go = ({ to, view, run }: Entry) => {
     closeSearch()
     if (run) run()
-    else if (to) void navigate({ to })
+    else if (to) void navigate({ to, search: view ? { view } : {} })
   }
+  const goEarly = useEffectEvent(() => {
+    if (current && early === words) go(current.entry)
+  })
+  useEffect(() => {
+    goEarly()
+  }, [current?.key])
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (step && lines.length > 0) {
@@ -104,6 +112,9 @@ function Results({ ask }: { ask: (id: string, what: 'shutDown' | 'restart') => v
         window.open(current.entry.original, '_blank', 'noreferrer')
         closeSearch()
       } else go(current.entry)
+    } else if (event.key === 'Enter' && words) {
+      event.preventDefault()
+      setEarly(words)
     }
   }
 
