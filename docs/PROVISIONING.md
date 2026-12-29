@@ -45,7 +45,7 @@ Someone starts with a machine that has only Proxmox VE on it. The goal: **from t
 What the person sees:
 
 1. Catalogue, app page: what it does, a real screenshot of **our** pages for it, what it needs (memory, disk, GPU), what this app can do with it, link to the project. One button: "Install". Second: "I already have it", which leads to the connect sheet.
-2. One sheet with everything filled in: name, address (`photos.example.ch`), where the data goes, who may use it. "Advanced" opens the rest: VM, memory, version, environment, ports, backup.
+2. One sheet with everything filled in: name, address (`photos.example.ch`), the host it runs on if there are several (D70), where the data goes, who may use it. "Advanced" opens the rest: VM, memory, version, environment, ports, backup.
 3. "Install" starts. The app appears in the sidebar at once with "Installing". A page shows the steps in plain words with times, and the log for those who want it. Closing the browser changes nothing.
 4. At the end: "Photos is ready." with "Open". The person is already signed in or has their account, and the connector works. **No second password to invent, no first-run page of the app to click through,** unless the app offers no way around it. Then our page says exactly what to do and waits.
 
@@ -67,7 +67,9 @@ The steps are a task in the database. After a crash or restart the server goes o
 
 ## 4. Where an app runs
 
-The app decides and says why in one sentence. The person can choose differently under "Advanced".
+The app decides and says why in one sentence. The person can choose differently: the host in the sheet itself, the VM under "Advanced". Nothing is ever installed on the VM of Let There Be itself (D70).
+
+With several hosts, it proposes the one with the most free memory that has room for the data. Then, on that host:
 
 1. The recipe says `isolation: own-vm` (gateway, VPN, DNS, mail, home automation, anything that needs a GPU or USB device): own VM.
 2. Otherwise it goes into an existing app VM of the same trust group (`internal`, `media`, `public`) with enough free memory and disk.

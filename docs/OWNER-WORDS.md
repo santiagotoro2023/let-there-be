@@ -135,3 +135,4 @@ New sentences from here on, with date.
 | W83 | 29.12.2026: "there is no log out button at the moment?" | D66, `docs/SCREENS.md` | done |
 | W84 | 29.12.2026: "using torrents to also be able to get games for RomM", "if there is a way to connect these different services, get it to be integrated into let there be", "a whole ecosystem centrally used from let there be", "a connection between jellyfin, torrent and romm and my local agent on ollama and my budget and the paperless stuff", "make it all synergize" | D67, `docs/TOGETHER.md` | open |
 | W85 | 29.12.2026: "Plan for both of them" (Actual Budget and Firefly III) | D68 | open |
+| W86 | 29.12.2026: "when i add a new app it uses a selected hypervisor as a container / vm host, the services dont all get installed on the same server, right? that would be quite terrible" | D70, `docs/PROVISIONING.md` sections 3 and 4 | open |
