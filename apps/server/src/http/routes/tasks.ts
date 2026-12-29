@@ -26,30 +26,37 @@ export function taskRoutes(routes: Routes, tasks: Tasks): void {
   addRoute(routes, {
     method: 'POST',
     path: '/api/tasks/:id/repeat',
-    log: ({ params: { id } }) => ({ kind: 'task.repeated', thing: tasks.nameOf(id) }),
-    access: 'admin',
+    log: ({ viewer, params: { id } }) => ({
+      kind: 'task.repeated',
+      thing: tasks.nameOf(viewer, id),
+    }),
+    // Whether it is theirs is decided per kind of task.
+    access: 'person',
     params,
     reply: done,
-    handle: ({ params: { id } }) => {
-      tasks.repeat(id)
+    handle: ({ viewer, params: { id } }) => {
+      tasks.repeat(viewer, id)
       return {}
     },
   })
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/tasks/:id',
-    log: ({ params: { id } }) => ({ kind: 'task.undone', thing: tasks.nameOf(id) }),
+    log: ({ viewer, params: { id } }) => ({
+      kind: 'task.undone',
+      thing: tasks.nameOf(viewer, id),
+    }),
     confirm: {
       action: 'task.undo',
       level: 2,
       object: ({ params: { id } }) => id,
-      nameOf: (id) => tasks.nameOf(id),
+      nameOf: (id, viewer) => tasks.nameOf(viewer, id),
     },
-    access: 'admin',
+    access: 'person',
     params,
     reply: done,
-    handle: ({ params: { id } }) => {
-      tasks.undo(id)
+    handle: ({ viewer, params: { id } }) => {
+      tasks.undo(viewer, id)
       return {}
     },
   })

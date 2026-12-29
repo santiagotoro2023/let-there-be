@@ -42,6 +42,7 @@ export function useProblems() {
     if (code === 'too_many') {
       return t('problems.too_many', { count: Math.ceil((retryAfterMs ?? 60_000) / 60_000) })
     }
+    if (code === 'refused' && detail) return t('problems.refusedWith', { words: detail })
     if ((code === 'wrong' || code === 'invalid') && own[code]) return own[code]
     return t(`problems.${code}`)
   }

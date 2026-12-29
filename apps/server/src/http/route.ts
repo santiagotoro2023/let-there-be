@@ -1,5 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { confirmationHeader, type OwnActivity, type OwnConfirmable } from '@let-there-be/shared'
+import {
+  confirmationHeader,
+  type AppActivity,
+  type OwnActivity,
+  type OwnConfirmable,
+} from '@let-there-be/shared'
 import type { z } from 'zod'
 import type { Visitor } from '../core/accounts.ts'
 import { record, type Details } from '../core/activity.ts'
@@ -14,7 +19,7 @@ type Input<Schema> = Schema extends z.ZodType ? z.output<Schema> : undefined
 
 /** What the activity log says. */
 export interface Logged {
-  kind: OwnActivity
+  kind: OwnActivity | AppActivity
   /** If it is about one. Only who may see that app reads the entry. */
   app?: string | undefined
   thing?: string | undefined

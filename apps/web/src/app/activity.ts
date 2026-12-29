@@ -9,7 +9,8 @@ export function useActivityWords() {
   const { appOf } = useApps()
 
   const appName = (id: string | null) => (id === null ? 'Let There Be' : (appOf(id)?.name ?? id))
-  const kindName = (kind: string) => t(`activity.kinds.${kind as OwnActivity}`)
+  const kindName = (kind: string) =>
+    t(`activity.kinds.${kind as OwnActivity | 'ollama.model.load'}`)
   const personName = ({ person, from }: ActivityEntry) => {
     if (person) return person.name
     return from === 'app' || from === 'console' ? t('home.byItself') : t('activity.unknown')

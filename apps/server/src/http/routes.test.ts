@@ -81,13 +81,17 @@ const table: Record<string, readonly Who[]> = {
   'POST /api/apps/check': admins,
   'POST /api/apps': admins,
   'GET /api/apps/:id/settings': admins,
+  // Who may do what in an app is decided behind it, for each app (actions.test.ts).
+  'GET /api/apps/:id/reads/:read': people,
+  'POST /api/apps/:id/actions/:action': people,
   'PATCH /api/apps/:id': admins,
   'DELETE /api/apps/:id': admins,
   'GET /api/events': people,
   'GET /api/tasks': people,
   'GET /api/tasks/:id': people,
-  'POST /api/tasks/:id/repeat': admins,
-  'DELETE /api/tasks/:id': admins,
+  // Whose task it is and what it does decides, for each one (actions.test.ts).
+  'POST /api/tasks/:id/repeat': people,
+  'DELETE /api/tasks/:id': people,
   'GET /api/backups': admins,
   'POST /api/backups': admins,
   'DELETE /api/backups/:id': admins,
@@ -194,7 +198,7 @@ function browserOf(who: Who): Browser {
 /** Calls it with nothing in it: whoever gets through hears that something is missing. */
 function call(browser: Browser, route: string) {
   const [method = '', path = ''] = route.split(' ')
-  const url = path.replace(/:(id|zone)/, 'nothing')
+  const url = path.replace(/:(id|zone|read|action)/g, 'nothing')
   if (method === 'GET') return browser.get(url)
   if (method === 'DELETE') return browser.delete(url)
   return method === 'POST' ? browser.post(url) : browser.patch(url, {})

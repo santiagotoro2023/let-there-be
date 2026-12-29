@@ -57,6 +57,8 @@ export const ownActivities = [
   'alert.unmuted',
 ] as const
 export type OwnActivity = (typeof ownActivities)[number]
+/** `ollama.model.delete`: the connector and its action. */
+export type AppActivity = `${string}.${string}.${string}`
 
 /** `console`: a command on the server itself. `app`: nobody asked, it happened by plan. */
 export const activityPlaces = [...zones, 'console', 'app'] as const

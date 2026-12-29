@@ -8,6 +8,7 @@ import { Secret, TOTP } from 'otpauth'
 import { z } from 'zod'
 import { connector, type Connector } from '../connectors/contract.ts'
 import { connectors as own } from '../connectors/index.ts'
+import { Actions, longAction } from '../core/actions.ts'
 import { Apps } from '../core/apps.ts'
 import { backupTask } from '../core/backup.ts'
 import type { Core } from '../core/core.ts'
@@ -148,8 +149,10 @@ export async function startTestServer({
     now: () => new Date((real ? Date.now() : start) + waited),
     allowLocal: !real,
   }
-  const tasks = new Tasks(core, [backupTask, ...taskKinds])
   const apps = new Apps(core, connectors)
+  const long = longAction(apps)
+  const tasks = new Tasks(core, [backupTask, long, ...taskKinds])
+  const actions = new Actions(core, apps, tasks, long)
   const restored: Wish[] = []
   const restorer: Restorer = {
     prepare: (wish) => {
@@ -163,6 +166,7 @@ export async function startTestServer({
       core,
       tasks,
       apps,
+      actions,
       restorer,
       updates: new Updates(core),
       trustedProxies: [],
@@ -196,7 +200,7 @@ export const machines: Connector = connector({
   areas: [{ id: 'guest', objects: true, actions: ['delete'] }],
   config: z.strictObject({}),
   every: () => ({ watched: 10, otherwise: 60 }),
-  health: () => Promise.resolve(),
+  health: () => Promise.resolve(undefined),
 })
 
 /** An app that is already connected. */

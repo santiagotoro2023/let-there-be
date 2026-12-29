@@ -13,6 +13,7 @@ import {
   type FastifyRequest,
 } from 'fastify'
 import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
+import type { Actions } from '../core/actions.ts'
 import type { Apps } from '../core/apps.ts'
 import type { Core } from '../core/core.ts'
 import type { Tasks } from '../core/tasks.ts'
@@ -43,6 +44,7 @@ export interface AppOptions {
   core: Core
   tasks: Tasks
   apps: Apps
+  actions: Actions
   restorer: Restorer
   updates: Updates
   trustedProxies: readonly string[]
@@ -68,6 +70,7 @@ export async function createApp({
   core,
   tasks,
   apps,
+  actions,
   restorer,
   updates,
   trustedProxies,
@@ -153,14 +156,14 @@ export async function createApp({
   ssoRoutes(routes, { cookies })
   networkRoutes(routes, trustedProxies)
   activityRoutes(routes)
-  confirmationRoutes(routes)
+  confirmationRoutes(routes, actions)
   liveRoute(routes)
   taskRoutes(routes, tasks)
   backupRoutes(routes, tasks, restorer)
   updateRoutes(routes, updates)
   alertRoutes(routes)
   catalogueRoutes(routes)
-  appRoutes(routes, apps)
+  appRoutes(routes, apps, actions)
 
   if (web) {
     await app.register(staticFiles, {

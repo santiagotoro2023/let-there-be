@@ -3,6 +3,8 @@ import { z } from 'zod'
 /** The browser turns these into sentences. The server never sends finished ones. */
 export const errorCodes = [
   'unreachable',
+  /** It answers, but could not do it. `detail` has its own words. */
+  'refused',
   'credential_rejected',
   'forbidden',
   'certificate_changed',

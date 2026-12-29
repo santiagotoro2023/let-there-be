@@ -327,7 +327,9 @@ describe('SECURITY 4: an app somebody may not see', () => {
         const [method, path = ''] = route.split(' ')
         // The stream never ends. What it says to whom is in live.test.ts.
         if (method !== 'GET' || path === '/api/events') continue
-        const { status: code, body } = await guest.get(path.replace(':id', id))
+        const { status: code, body } = await guest.get(
+          path.replace(':id', id).replace(':read', 'things'),
+        )
         answers[path] = [code, body]
       }
       const deed = { action: 'app.remove', object: id, typed: 'Zebra' }

@@ -272,7 +272,15 @@ export const enLater = {
     log: 'Log',
     undoAsk: 'Undo {{name}}?',
     undoText: 'Every step is taken back, the last one first.',
-    kinds: { backup: { own: 'Backup of Let There Be' } },
+    kinds: {
+      backup: { own: 'Backup of Let There Be' },
+      ollama: { model: { load: 'Load model', download: 'Download model', create: 'Make model' } },
+    },
+    named: '{{kind}}: {{thing}}',
+    progress: '{{done}} of {{total}}',
+    stop: 'Stop',
+    stopAsk: 'Stop {{name}}?',
+    stopText: 'It ends at once. You can begin it again.',
     steps: {
       copy: 'Copy everything',
       check: 'Read the copy and compare it',

@@ -98,6 +98,16 @@ export const de: First = {
       app: { added: 'App verbunden', changed: 'App geändert', removed: 'App getrennt' },
       task: { repeated: 'Aufgabe erneut versucht', undone: 'Aufgabe rückgängig gemacht' },
       alert: { muted: 'Meldung stummgeschaltet', unmuted: 'Meldung nicht mehr stumm' },
+      ollama: {
+        model: {
+          load: 'Laden eines Modells begonnen',
+          unload: 'Modell entladen',
+          download: 'Download eines Modells begonnen',
+          copy: 'Modell kopiert',
+          create: 'Neues Modell begonnen',
+          delete: 'Modell gelöscht',
+        },
+      },
     },
   },
   alerts: {
@@ -483,6 +493,8 @@ export const de: First = {
     noServerText: 'Neuer Versuch läuft.',
     offline: 'Keine Verbindung zum Server. Prüfe, ob dieses Gerät im Netz ist.',
     unreachable: 'Es kommt keine Antwort. Prüfe, ob es läuft.',
+    refused: 'Die App konnte das nicht tun.',
+    refusedWith: 'Die App sagt: {{words}}',
     credential_rejected: 'Der Schlüssel wurde abgelehnt. Gib einen neuen ein.',
     forbidden: 'Das darfst du nicht. Frag einen Besitzer oder Admin.',
     certificate_changed:

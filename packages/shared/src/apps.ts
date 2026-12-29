@@ -19,6 +19,10 @@ export const app = z.strictObject({
   address: z.string(),
   /** Shown inside this app instead of only linked. */
   embed: z.boolean(),
+  /** What speaks with it. Decides which pages it has here: `tile` has none of its own. */
+  connector: id,
+  /** As it says itself, once it has answered. */
+  version: z.string().nullable(),
   state: z.enum(appStates),
   /** Since when it is in that state. */
   since: z.string().nullable(),

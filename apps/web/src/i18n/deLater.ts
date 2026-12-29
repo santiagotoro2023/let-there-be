@@ -280,7 +280,21 @@ export const deLater: Later = {
     log: 'Log',
     undoAsk: '{{name}} rückgängig machen?',
     undoText: 'Jeder Schritt wird zurückgenommen, der letzte zuerst.',
-    kinds: { backup: { own: 'Backup von Let There Be' } },
+    kinds: {
+      backup: { own: 'Backup von Let There Be' },
+      ollama: {
+        model: {
+          load: 'Modell laden',
+          download: 'Modell herunterladen',
+          create: 'Modell erstellen',
+        },
+      },
+    },
+    named: '{{kind}}: {{thing}}',
+    progress: '{{done}} von {{total}}',
+    stop: 'Stoppen',
+    stopAsk: '{{name}} stoppen?',
+    stopText: 'Es endet sofort. Du kannst es neu beginnen.',
     steps: {
       copy: 'Alles kopieren',
       check: 'Die Kopie lesen und vergleichen',

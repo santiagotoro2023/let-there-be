@@ -1,7 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto'
 import type { App, AppChange, AppSettings, CheckedAddress, NewApp } from '@let-there-be/shared'
 import { eq } from 'drizzle-orm'
-import type { Connector } from '../connectors/contract.ts'
+import type { ConnectionContext, Connector } from '../connectors/contract.ts'
 import { alertMutes, connections, credentials, grants } from '../db/schema.ts'
 import { Problem } from '../problem.ts'
 import { raise, resolve } from './alerts.ts'
@@ -19,6 +19,8 @@ interface Known {
   state: App['state']
   since: string | null
   problem: App['problem']
+  /** What it says about itself. */
+  version: string | null
   failures: number
   /** In milliseconds. */
   nextAt: number
@@ -59,6 +61,8 @@ export function isEmbeddable({ headers }: Pick<HttpAnswer, 'headers'>, own: URL)
   }
   return headers['x-frame-options'] === undefined
 }
+
+type Reached = (signal: AbortSignal) => ConnectionContext<unknown>
 
 /** The connected apps: what there is, who may see it, and whether it answers. */
 export class Apps {
@@ -127,6 +131,18 @@ export class Apps {
   settingsOf(viewer: Viewer, id: string): AppSettings {
     const { connector, fingerprint, settings } = this.#manageable(viewer, id)
     return { connector, fingerprint, settings: withoutEmbed(settings) }
+  }
+
+  /** What speaks with an app, if there is one with this ID. For whoever has checked who asks. */
+  reach(id: string): { connector: Connector; name: string; context: Reached } | undefined {
+    const row = this.#find(id)
+    const connector = row && this.#connectors.get(row.connector)
+    if (!connector) return undefined
+    const context = (signal: AbortSignal): ConnectionContext<unknown> => ({
+      ...{ http: this.#knownOf(row).http, address: new URL(row.address) },
+      ...{ config: withoutEmbed(row.settings), signal },
+    })
+    return { connector, name: row.name, context }
   }
 
   /** Whether a right is about something that exists. */
@@ -204,7 +220,7 @@ export class Apps {
     db.transaction((tx) => {
       tx.insert(connections)
         .values({
-          ...{ id, connector: 'tile', name: entry.name, entry: entry.entry },
+          ...{ id, connector: this.#connectorFor(entry), name: entry.name, entry: entry.entry },
           ...{ category: entry.category, address: entry.address, fingerprint: entry.fingerprint },
           ...{ accounts: 'shared', settings: { embed: entry.embed } },
           createdAt: now().toISOString(),
@@ -267,6 +283,11 @@ export class Apps {
     this.#tell()
   }
 
+  /** One that is made for it, or the one that fits every web app. */
+  #connectorFor({ entry }: Pick<NewApp, 'entry'>): string {
+    return entry !== null && this.#connectors.has(entry) ? entry : 'tile'
+  }
+
   #find(id: string): Row | undefined {
     return this.#core.db.select().from(connections).where(eq(connections.id, id)).get()
   }
@@ -308,7 +329,7 @@ export class Apps {
       ...(fingerprint && { fingerprint }),
     })
     const fresh: Known = {
-      ...{ state: 'waiting', since: null, problem: null, failures: 0, nextAt: 0 },
+      ...{ state: 'waiting', since: null, problem: null, version: null, failures: 0, nextAt: 0 },
       ...{ asking: undefined, http },
     }
     this.#known.set(id, fresh)
@@ -323,10 +344,10 @@ export class Apps {
   }
 
   #describe(row: Row): App {
-    const { id, name, entry, category, address } = row
-    const { state, since, problem } = this.#knownOf(row)
+    const { id, name, entry, category, address, connector } = row
+    const { state, since, problem, version } = this.#knownOf(row)
     const embed = isEmbedded(row)
-    return { id, name, entry, category, address, embed, state, since, problem }
+    return { id, name, entry, category, address, embed, connector, version, state, since, problem }
   }
 
   async #ask(row: Row, known: Known, signal: AbortSignal): Promise<void> {
@@ -335,7 +356,7 @@ export class Apps {
     const asking = (async () => {
       if (!connector) throw new Problem('unsupported_version')
       const limit = AbortSignal.any([signal, AbortSignal.timeout(20_000)])
-      await connector.health({
+      return connector.health({
         ...{ http: known.http, address: new URL(row.address), config, signal: limit },
       })
     })()
@@ -344,8 +365,9 @@ export class Apps {
       () => undefined,
     )
     let problem: App['problem'] = null
+    let version: string | null = null
     try {
-      await asking
+      version = (await asking)?.version ?? null
     } catch (error) {
       if (error instanceof Problem) problem = error.body.code
       else {
@@ -356,10 +378,15 @@ export class Apps {
     known.asking = undefined
     // Meanwhile stopped, changed or removed: this answer is about something that is no more.
     if (signal.aborted || this.#known.get(row.id) !== known) return
-    this.#note(row, known, problem, connector)
+    this.#note(row, known, { problem, version }, connector)
   }
 
-  #note(row: Row, known: Known, found: App['problem'], connector: Connector | undefined): void {
+  #note(
+    row: Row,
+    known: Known,
+    { problem: found, version }: Pick<App, 'problem' | 'version'>,
+    connector: Connector | undefined,
+  ): void {
     const core = this.#core
     const now = core.now()
     known.failures = found ? known.failures + 1 : 0
@@ -382,7 +409,10 @@ export class Apps {
       raise(core, { key, kind, app: row.id, thing: row.name })
     }
     const state = found ? 'unreachable' : 'online'
-    if (state === known.state && found === known.problem) return
+    const isSame = found !== null || version === known.version
+    if (state === known.state && found === known.problem && isSame) return
+    // While it is silent, the last one it had still counts.
+    if (!found) known.version = version
     if (state !== known.state) known.since = now.toISOString()
     Object.assign(known, { state, problem: found })
     publish(core, ['/apps'], ({ rights }) => seesApp(rights, row.id))

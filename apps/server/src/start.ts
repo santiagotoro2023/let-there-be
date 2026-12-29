@@ -9,6 +9,7 @@ import { signInName } from './core/accounts.ts'
 import { record } from './core/activity.ts'
 import type { Core } from './core/core.ts'
 import { connectors } from './connectors/index.ts'
+import { Actions, longAction } from './core/actions.ts'
 import { Apps } from './core/apps.ts'
 import { changeKey, openKeys } from './core/keys.ts'
 import {
@@ -285,15 +286,17 @@ export async function start(
   if (await finishRestore(config)) log.info('a backup was restored')
   const core = await openCore(config, log, !secure)
   const { db } = core
-  const tasks = new Tasks(core, taskKinds)
   const apps = new Apps(core, connectors)
+  const long = longAction(apps)
+  const tasks = new Tasks(core, [...taskKinds, long])
+  const actions = new Actions(core, apps, tasks, long)
   const updates = new Updates(core, update)
   const schedule = new Schedule(core, [...jobs, nightlyBackup(tasks), updates.watch, apps.watch])
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
       core,
-      ...{ tasks, apps, updates },
+      ...{ tasks, apps, actions, updates },
       restorer: { prepare: (wish) => prepareRestore(config, log, wish), restart },
       trustedProxies: config.trustedProxies,
       strict: !secure,

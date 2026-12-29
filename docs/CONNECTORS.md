@@ -4,7 +4,7 @@ A connector is everything the app knows about one kind of service. Adding a serv
 
 ## Contract
 
-`apps/server/src/connectors/<id>/index.ts` exports one object. What exists so far is in `apps/server/src/connectors/contract.ts`: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise) and `health`. The rest of this list follows with the first connector that needs it, from phase 3 on:
+`apps/server/src/connectors/<id>/index.ts` exports one object. What exists is in `apps/server/src/connectors/contract.ts`, and that file counts: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise), `health` (also gives the version), `reads` and `actions`. The rest of this first sketch follows with the first connector that needs it:
 
 ```ts
 export interface Connector<Config, Client> {
@@ -48,6 +48,9 @@ export interface Action<Client, Input> {
 Rules:
 
 - On the web side `apps/web/src/services/<id>/index.ts` exports routes, widgets and search icons in the same way.
+- Two addresses serve every app: `GET /api/apps/:id/reads/:read` and `POST /api/apps/:id/actions/:action` (`core/actions.ts`). A connector adds no routes of its own.
+- A read says what it answers, and nothing else gets out. In an area where rights are given for single things it says which one it is about (`object`) or what is left of the answer for somebody who may see only some (`only`). Without either the server does not start.
+- An action with `long` becomes a task: it goes on without a browser, and its lines are the log of the task.
 - Every write goes through an `Action`. The core checks session, zone, right, level, confirmation token and protection, runs it, and writes the activity entry, also when it fails. A connector cannot skip this because it never sees the raw request.
 - `Http` is the core's client with pinned certificates, timeouts, size limits and credential removal. Connectors never create their own, and never use `fetch`.
 - `health` is one cheap call. It ends without an error if the app is alive, and throws a `Problem` if not. The core (`core/apps.ts`) makes the state of it: `waiting`, `online`, `unreachable`, with the time and the reason. It asks again sooner after a failure. Three missed answers in a row make it `unreachable` and raise the alert `silent`, both at the same moment; another certificate does so at once, as `certificate`. One missed answer shows nowhere.

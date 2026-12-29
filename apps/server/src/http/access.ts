@@ -126,6 +126,11 @@ export function mayDoLevel(core: Core, { zone }: Viewer, level: 2 | 3): void {
   }
 }
 
+/** Something that cannot be taken back wants to know that it is really them, now. */
+export function mustBeFresh(core: Core, viewer: Viewer): void {
+  if (!isFresh(core, viewer)) throw new Problem('forbidden', { detail: 'sign_in_again' })
+}
+
 /** The one place where a route's demand is checked. */
 export function authorise(core: Core, request: FastifyRequest, access: Access, fresh = false) {
   if (access === 'anyone') return
@@ -150,5 +155,5 @@ export function authorise(core: Core, request: FastifyRequest, access: Access, f
       throw new Problem('forbidden', { detail: 'network' })
     }
   }
-  if (fresh && !isFresh(core, viewer)) throw new Problem('forbidden', { detail: 'sign_in_again' })
+  if (fresh) mustBeFresh(core, viewer)
 }

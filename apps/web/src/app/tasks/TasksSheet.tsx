@@ -1,8 +1,8 @@
 import type { Task, TaskDetails } from '@let-there-be/shared'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { agoIn, minutesSince, useLocale } from '../../i18n/format'
-import { call, callConfirmed } from '../../server/api'
+import { agoIn, minutesSince, sizeIn, useLocale } from '../../i18n/format'
+import { call, callConfirmed, Refused } from '../../server/api'
 import { askAgain, useServer } from '../../server/queries'
 import {
   Button,
@@ -13,6 +13,7 @@ import {
   EmptyState,
   Icon,
   LogView,
+  Progress,
   Row,
   Sheet,
   Status,
@@ -24,8 +25,7 @@ import { useProblems } from '../problems'
 import { closeTasks, openTasks, useTasksState } from './open'
 import styles from './tasks.module.css'
 
-/** What this version can do step by step. Apps bring theirs later. */
-type Kind = 'backup.own'
+type Kind = 'backup.own' | 'ollama.model.load'
 type StepId = 'copy' | 'check' | 'tidy'
 
 const tones: Record<Task['state'], Tone> = {
@@ -48,7 +48,10 @@ function useTaskWords() {
   const { t } = useTranslation()
   const locale = useLocale()
   return {
-    nameOf: ({ kind }: Task) => t(`tasks.kinds.${kind as Kind}`),
+    nameOf: ({ kind, thing }: Task) => {
+      const what = t(`tasks.kinds.${kind as Kind}`)
+      return thing ? t('tasks.named', { kind: what, thing }) : what
+    },
     stateOf: ({ state }: Task) => t(`tasks.states.${state}`),
     whenOf: ({ createdAt }: Task) => agoIn(locale, minutesSince(createdAt)),
   }
@@ -58,11 +61,14 @@ function useTaskWords() {
 function Details({ task }: { task: TaskDetails }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { attempt } = useProblems()
+  const { attempt, say } = useProblems()
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
-  const { nameOf } = useTaskWords()
-  const { id, problem, steps, log, state, canUndo } = task
+  const { nameOf, stateOf } = useTaskWords()
+  const { id, problem, steps, log, state, progress, canUndo, canRepeat } = task
+  // With one step there is nothing to take back in between: it only ends.
+  const isSingle = steps.length === 1
+  const canStop = isSingle && state !== 'failed'
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'medium' })
   const act = async (run: () => Promise<unknown>) => {
     setBusy(true)
@@ -81,41 +87,55 @@ function Details({ task }: { task: TaskDetails }) {
             ? t(`tasks.problems.${problem.detail}`)
             : problem.detail === 'restored'
               ? t('tasks.problems.restored')
-              : t(`problems.${problem.code}`)}
+              : say(new Refused({ code: problem.code, detail: problem.detail }))}
         </p>
       )}
-      <ol className={styles.steps}>
-        {steps.map((step) => {
-          const sign = signs[step.state]
-          return (
-            <li
-              key={step.id}
-              className={cx(styles.step, step.state !== 'waiting' && styles.begun)}
-              {...(step.state === 'running' && { 'aria-current': 'step' as const })}
-            >
-              <span className={cx(styles.sign, step.state === 'failed' && styles.bad)}>
-                {sign && <Icon name={sign} size={16} />}
-              </span>
-              {t(`tasks.steps.${step.id as StepId}`)}
-              <span className="visuallyHidden">, {t(`tasks.stepStates.${step.state}`)}</span>
-            </li>
-          )
-        })}
-      </ol>
-      {(state === 'failed' || canUndo) && (
+      {isSingle && !problem && !progress && <Status tone={tones[state]} word={stateOf(task)} />}
+      {progress && !problem && (
+        <Progress
+          label={stateOf(task)}
+          value={progress.done}
+          max={progress.total}
+          amount={t('tasks.progress', {
+            done: sizeIn(locale, progress.done),
+            total: sizeIn(locale, progress.total),
+          })}
+        />
+      )}
+      {!isSingle && (
+        <ol className={styles.steps}>
+          {steps.map((step) => {
+            const sign = signs[step.state]
+            return (
+              <li
+                key={step.id}
+                className={cx(styles.step, step.state !== 'waiting' && styles.begun)}
+                {...(step.state === 'running' && { 'aria-current': 'step' as const })}
+              >
+                <span className={cx(styles.sign, step.state === 'failed' && styles.bad)}>
+                  {sign && <Icon name={sign} size={16} />}
+                </span>
+                {t(`tasks.steps.${step.id as StepId}`)}
+                <span className="visuallyHidden">, {t(`tasks.stepStates.${step.state}`)}</span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+      {(canRepeat || (canUndo && (canStop || !isSingle))) && (
         <div className={styles.actions}>
-          {state === 'failed' && (
+          {canRepeat && (
             <Button busy={busy} onClick={() => void act(() => call('POST', `/tasks/${id}/repeat`))}>
               {t('tasks.again')}
             </Button>
           )}
-          {canUndo && (
+          {canUndo && (canStop || !isSingle) && (
             <Button
               onClick={() => {
                 setAsking(true)
               }}
             >
-              {t('ui.undo')}
+              {t(canStop ? 'tasks.stop' : 'ui.undo')}
             </Button>
           )}
         </div>
@@ -138,9 +158,9 @@ function Details({ task }: { task: TaskDetails }) {
         onClose={() => {
           setAsking(false)
         }}
-        title={t('tasks.undoAsk', { name: nameOf(task) })}
-        description={t('tasks.undoText')}
-        confirm={t('ui.undo')}
+        title={t(canStop ? 'tasks.stopAsk' : 'tasks.undoAsk', { name: nameOf(task) })}
+        description={t(canStop ? 'tasks.stopText' : 'tasks.undoText')}
+        confirm={t(canStop ? 'tasks.stop' : 'ui.undo')}
         busy={busy}
         onConfirm={() =>
           void act(() =>

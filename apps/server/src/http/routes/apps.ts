@@ -4,17 +4,24 @@ import {
   appSettings,
   checkAddress,
   checkedAddress,
+  confirmationHeader,
   newApp,
 } from '@let-there-be/shared'
 import { z } from 'zod'
+import type { Actions } from '../../core/actions.ts'
 import type { Apps } from '../../core/apps.ts'
+import { useToken } from '../../core/confirm.ts'
+import { Problem } from '../../problem.ts'
+import { mayDoLevel, mustBeFresh } from '../access.ts'
 import { addRoute, type Routes } from '../route.ts'
 
 const params = z.strictObject({ id: z.string().max(64) })
+const name = z.string().max(100)
 const done = z.strictObject({})
 
 /** The connected apps (docs/CONNECTORS.md). */
-export function appRoutes(routes: Routes, apps: Apps): void {
+export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
+  const { core } = routes
   addRoute(routes, {
     method: 'GET',
     path: '/api/apps',
@@ -87,6 +94,41 @@ export function appRoutes(routes: Routes, apps: Apps): void {
     handle: ({ viewer, params: { id } }) => {
       apps.remove(viewer, id)
       return {}
+    },
+  })
+  addRoute(routes, {
+    method: 'GET',
+    path: '/api/apps/:id/reads/:read',
+    access: 'person',
+    params: z.strictObject({ ...params.shape, read: name }),
+    query: z.record(z.string(), z.string().max(1000)),
+    // Every read says itself what it answers, and the core holds it to that.
+    reply: z.unknown(),
+    handle: ({ viewer, params: { id, read }, query }) => actions.read(viewer, id, read, query),
+  })
+  addRoute(routes, {
+    method: 'POST',
+    path: '/api/apps/:id/actions/:action',
+    log: ({ viewer, params: { id, action }, body }) => ({
+      kind: actions.plan(viewer, id, action, body).deed.action,
+      ...{ app: id, thing: actions.plan(viewer, id, action, body).object },
+    }),
+    access: 'person',
+    params: z.strictObject({ ...params.shape, action: name }),
+    body: z.record(z.string(), z.unknown()),
+    reply: z.strictObject({ task: z.string().optional() }),
+    handle: ({ viewer, params: { id, action }, body, request }) => {
+      const { level, deed, isAllowed } = actions.plan(viewer, id, action, body)
+      if (!isAllowed) throw new Problem('forbidden')
+      if (level > 1) {
+        // Here and not only where it is confirmed: they may be somewhere else by now.
+        if (level === 3) {
+          mayDoLevel(core, viewer, level)
+          mustBeFresh(core, viewer)
+        }
+        useToken(core, viewer, request.headers[confirmationHeader], deed)
+      }
+      return actions.run(viewer, id, action, body)
     },
   })
 }

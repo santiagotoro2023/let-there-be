@@ -1,12 +1,13 @@
 import { confirmation } from '@let-there-be/shared'
 import { z } from 'zod'
+import type { Actions } from '../../core/actions.ts'
 import { giveToken } from '../../core/confirm.ts'
 import { Problem } from '../../problem.ts'
-import { authorise, mayDoLevel } from '../access.ts'
+import { authorise, mayDoLevel, mustBeFresh } from '../access.ts'
 import { addRoute, type Routes } from '../route.ts'
 
 /** Somebody has read the dialog and clicked (docs/SECURITY.md section 7). */
-export function confirmationRoutes(routes: Routes): void {
+export function confirmationRoutes(routes: Routes, actions: Actions): void {
   const { app, core } = routes
   addRoute(routes, {
     method: 'POST',
@@ -17,6 +18,15 @@ export function confirmationRoutes(routes: Routes): void {
     body: confirmation,
     reply: z.strictObject({ token: z.string() }),
     handle: ({ viewer, request, body: { action, object, typed = '' } }) => {
+      const ofApp = actions.toConfirm(viewer, { action, object })
+      if (ofApp) {
+        mayDoLevel(core, viewer, ofApp.level)
+        if (ofApp.level === 3) {
+          mustBeFresh(core, viewer)
+          if (typed.trim() !== ofApp.name) throw new Problem('invalid', { detail: 'typed' })
+        }
+        return { token: giveToken(core, viewer, { action, object }) }
+      }
       const wanted = app.confirmable.get(action)
       if (!wanted) throw new Problem('not_found')
       // The same door as the action itself. Otherwise names could be guessed here.

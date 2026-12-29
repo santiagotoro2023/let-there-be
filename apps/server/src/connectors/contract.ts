@@ -19,6 +19,50 @@ export interface Area {
   actions: readonly string[]
 }
 
+/** Something a page shows. */
+export interface Read<Config, Query = unknown, Reply = unknown> {
+  /** For the address: `/api/apps/<app>/reads/<id>`. */
+  id: string
+  area: string
+  query: z.ZodType<Query>
+  reply: z.ZodType<Reply>
+  run: (context: ConnectionContext<Config>, query: Query) => Promise<Reply>
+  /**
+   * In an area where rights can be given for single things, one of these two is needed. The one
+   * thing that it is about: whoever may not see it hears that it does not exist.
+   */
+  object?: (query: Query) => string
+  /** Or what of the answer is left for somebody who may only see some of them. */
+  only?: (reply: Reply, sees: (object: string) => boolean) => Reply
+}
+
+/** Whoever follows a long action. For a short one nobody does. */
+export interface Listener {
+  /** A line for the log. */
+  say: (line: string) => void
+  /** How far it is, in bytes. */
+  measure: (progress: { done: number; total: number }) => void
+}
+
+/** Something that changes the service. There is no other way to do so. */
+export interface Action<Config, Input = unknown> {
+  /** For the address, the rights and the log, for example `model.delete`. */
+  id: string
+  area: string
+  need: 'use' | 'manage'
+  /** How easily it is taken back (docs/SECURITY.md section 7). */
+  level: 1 | 2 | 3
+  input: z.ZodType<Input>
+  /** The ID of what it is done to: for the rights, and for what somebody confirms. */
+  object: (input: Input) => string
+  /** Takes longer than anybody waits. It becomes a task that goes on without a browser. */
+  long?: boolean
+  /** Asked at once, before a long one becomes a task. Throws what would stop it. */
+  check?: (context: ConnectionContext<Config>, input: Input) => Promise<void>
+  /** A long one can be cut off by a restart, and then begins again. */
+  run: (context: ConnectionContext<Config>, input: Input, listener: Listener) => Promise<void>
+}
+
 /** Everything the app knows about one kind of service (docs/CONNECTORS.md). */
 export interface Connector<Config = unknown> {
   id: string
@@ -29,17 +73,62 @@ export interface Connector<Config = unknown> {
   config: z.ZodType<Config>
   /** Seconds between two questions, while somebody has a page open and otherwise. */
   every: (config: Config) => { watched: number; otherwise: number }
-  /** One cheap call. Throws a `Problem` if the service is not well. */
-  health: (context: ConnectionContext<Config>) => Promise<void>
+  /** One cheap call. Throws a `Problem` if the service is not well. Says its version if it has one. */
+  health: (context: ConnectionContext<Config>) => Promise<{ version?: string } | undefined>
+  reads?: readonly Read<Config>[]
+  actions?: readonly Action<Config>[]
 }
+
+/** Keep what they know about their own input until it has been checked. */
+export const read = <Config, Query, Reply>({
+  object,
+  only,
+  ...own
+}: Read<Config, Query, Reply>): Read<Config> => ({
+  ...own,
+  run: (context, query) => own.run(context, own.query.parse(query)),
+  ...(object && { object: (query) => object(own.query.parse(query)) }),
+  ...(only && { only: (reply, sees) => only(own.reply.parse(reply), sees) }),
+})
+export const action = <Config, Input>({
+  check,
+  ...own
+}: Action<Config, Input>): Action<Config> => ({
+  ...own,
+  object: (input) => own.object(own.input.parse(input)),
+  run: (context, input, listener) => own.run(context, own.input.parse(input), listener),
+  ...(check && { check: (context, input) => check(context, own.input.parse(input)) }),
+})
 
 /** For the list of all: from here on nobody has to know what each one wants to know. */
 export const connector = <Config>(own: Connector<Config>): Connector => {
-  const { config, every, health, ...rest } = own
+  const { config, every, health, reads = [], actions = [], ...rest } = own
+  // Forgetting it would show everything to everybody, and nobody would notice.
+  const open = reads.find(
+    ({ area, object, only }) =>
+      !object && !only && rest.areas.some(({ id, objects }) => id === area && objects),
+  )
+  if (open) throw new Error(`${rest.id}: ${open.id} does not say whom it shows what`)
+  const known = (context: ConnectionContext<unknown>): ConnectionContext<Config> => ({
+    ...context,
+    config: config.parse(context.config),
+  })
   return {
     ...rest,
     config,
     every: (given) => every(config.parse(given)),
-    health: (context) => health({ ...context, config: config.parse(context.config) }),
+    health: (context) => health(known(context)),
+    reads: reads.map((one) => ({
+      ...one,
+      run: (context, query) => one.run(known(context), query),
+    })),
+    actions: actions.map(({ check, ...one }) => ({
+      ...one,
+      run: (context, input, listener) => one.run(known(context), input, listener),
+      ...(check && {
+        check: (context: ConnectionContext<unknown>, input: unknown) =>
+          check(known(context), input),
+      }),
+    })),
   }
 }

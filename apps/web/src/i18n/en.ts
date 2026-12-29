@@ -89,6 +89,16 @@ export const en = {
       app: { added: 'App connected', changed: 'App changed', removed: 'App disconnected' },
       task: { repeated: 'Task tried again', undone: 'Task undone' },
       alert: { muted: 'Alert muted', unmuted: 'Alert no longer muted' },
+      ollama: {
+        model: {
+          load: 'Loading a model begun',
+          unload: 'Model unloaded',
+          download: 'Download of a model begun',
+          copy: 'Model copied',
+          create: 'New model begun',
+          delete: 'Model deleted',
+        },
+      },
     },
   },
   alerts: {
@@ -471,6 +481,8 @@ export const en = {
     noServerText: 'Trying again.',
     offline: 'No connection to the server. Check that this device is in the network.',
     unreachable: 'It does not answer. Check that it is running.',
+    refused: 'The app could not do this.',
+    refusedWith: 'The app says: {{words}}',
     credential_rejected: 'The key was rejected. Enter a new one.',
     forbidden: 'You may not do this. Ask an owner or admin.',
     certificate_changed:
