@@ -1,0 +1,105 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.bar {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-6);
+}
+
+/* The line runs through the whole stage, past the column. The stage cuts it off. */
+.bar::after {
+  position: absolute;
+  right: -100vw;
+  bottom: 0;
+  left: -100vw;
+  height: 1px;
+  background-color: var(--line);
+  content: '';
+}
+
+.list {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--space-12);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover,
+.tab[data-active] {
+  color: var(--ink);
+}
+
+.tab[data-active] {
+  font-weight: 600;
+}
+
+.words {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  border-radius: var(--corner-control);
+}
+
+.tab:focus-visible {
+  outline: none;
+}
+
+.tab:focus-visible > .words {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
+}
+
+.count {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--active-tab-width);
+  height: 2px;
+  background-color: var(--ink);
+  translate: var(--active-tab-left);
+  transition:
+    translate var(--motion-tab) var(--ease),
+    width var(--motion-tab) var(--ease);
+}
+
+.end {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+}
+
+.panel[hidden] {
+  display: none;
+}

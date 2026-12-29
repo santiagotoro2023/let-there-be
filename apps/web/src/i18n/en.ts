@@ -4,6 +4,25 @@ export const en = {
     allWell: 'Everything is running.',
     empty: 'Your apps will show up here. Install one, or connect one you already have.',
   },
+  shell: {
+    navigation: 'Main navigation',
+    skip: 'Skip to the page',
+    more: 'More',
+    showPanel: 'Show list',
+    hidePanel: 'Hide list',
+    panelWidth: 'Width of the list',
+  },
+  ui: {
+    cancel: 'Cancel',
+    clearSearch: 'Clear search',
+    close: 'Close',
+    less: 'Less',
+    loading: 'Loading',
+    more: 'More',
+    noMatch: 'Nothing matches.',
+    showOptions: 'Show options',
+    undo: 'Undo',
+  },
 } as const
 
 type Texts<T> = { [K in keyof T]: T[K] extends string ? string : Texts<T[K]> }

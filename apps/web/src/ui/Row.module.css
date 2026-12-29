@@ -1,0 +1,175 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.row {
+  position: relative;
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  width: 100%;
+  min-height: var(--row-card);
+  padding: var(--row-pad) 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.opens {
+  isolation: isolate;
+  cursor: pointer;
+}
+
+/* The hovered row fills the card from edge to edge, the text stays where it is. */
+.opens::before {
+  position: absolute;
+  z-index: var(--layer-below);
+  inset: 0 calc(-1 * var(--card-bleed));
+  content: '';
+}
+
+.opens:first-child::before {
+  top: calc(-1 * var(--space-2));
+}
+
+.opens:last-child::before {
+  bottom: calc(-1 * var(--space-2));
+}
+
+.opens:hover::before {
+  background-color: var(--fill-hover);
+}
+
+.opens:focus-visible {
+  outline-offset: -2px;
+}
+
+.lead {
+  display: flex;
+  flex: none;
+  color: var(--ink-3);
+}
+
+.lead:has(> svg) {
+  margin-right: calc(-1 * var(--space-1));
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.description {
+  display: block;
+  color: var(--ink-2);
+}
+
+.end {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+  align-items: center;
+  max-width: 60%;
+}
+
+.value {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  color: var(--ink-3);
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--corner-tile);
+  background-color: var(--fill-control);
+  font-family: var(--font-display);
+  font-size: var(--text-dialog);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.tile > img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.directory .description {
+  overflow: hidden;
+  font-size: var(--text-small);
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-density='compact'] .tile {
+  width: 32px;
+  height: 32px;
+  font-size: var(--text-body);
+}
+
+:root[data-density='extra-compact'] .tile {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--corner-menu);
+  font-size: var(--text-body);
+}
+
+:root[data-density='extra-compact'] .tile > img {
+  width: 18px;
+  height: 18px;
+}
+
+/* No room below the title, so the description moves behind it. */
+:root[data-density='extra-compact'] .words {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+:root[data-density='extra-compact'] .title {
+  flex: none;
+  max-width: 60%;
+}
+
+:root[data-density='extra-compact'] .description {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-16);
+  padding-block: var(--space-3);
+}
+
+/* Two columns read as one list only without lines between the rows. */
+.directory > .row {
+  padding-block: calc(var(--row-pad) + 2px);
+  border: 0;
+}
+
+.directory > .opens::before {
+  inset: 0 calc(-1 * var(--space-3));
+  border-radius: var(--corner-tile);
+}

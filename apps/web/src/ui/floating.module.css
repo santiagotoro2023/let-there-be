@@ -1,0 +1,81 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+/* Shared by menus, selects, comboboxes and tooltips. */
+.positioner {
+  z-index: var(--layer-floating);
+  outline: none;
+}
+
+.popup {
+  min-width: max(var(--anchor-width), 180px);
+  max-width: min(var(--available-width), 400px);
+  max-height: min(var(--available-height), 360px);
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-menu);
+  outline: none;
+  background-color: var(--floating);
+  box-shadow: var(--shadow-floating);
+  transition: opacity var(--motion-fast) var(--ease);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--height-menu);
+  padding: 6px 10px;
+  border-radius: var(--corner-control);
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+
+.item[data-highlighted] {
+  background-color: var(--fill-control-hover);
+}
+
+.item[data-disabled] {
+  opacity: var(--disabled);
+}
+
+.item > svg {
+  color: var(--ink-2);
+}
+
+.destructive,
+.destructive > svg {
+  color: var(--bad);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label {
+  padding: var(--space-2) 10px var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  line-height: 17px;
+}
+
+.separator {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background-color: var(--line);
+}
+
+.empty {
+  padding: 6px 10px;
+  color: var(--ink-2);
+}

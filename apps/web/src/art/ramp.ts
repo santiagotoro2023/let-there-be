@@ -6,16 +6,18 @@ const toRgb = converter('rgb')
 export const artworkStrength = 0.8
 
 /**
- * Maps a grey picture's brightness (0 to 1) to colour: black, navy, half accent, accent, near white.
+ * Maps a grey picture's brightness (0 to 1) to colour: from a very dark tone of the accent over the
+ * accent itself to near white. The dark end is not black, as measured in reference/01.
  * That is why one set of pictures fits every accent.
  */
 export function rampOf(accent: string): (brightness: number) => string {
-  const half = formatHex(interpolate(['#000000', accent], 'rgb')(0.5))
+  const toned = (strength: number): string =>
+    formatHex(interpolate(['#000000', accent], 'rgb')(strength))
   const colour = interpolate(
     [
-      ['#000000', 0],
-      ['#0b0b24', 0.2],
-      [half, 0.45],
+      [toned(0.14), 0],
+      [toned(0.2), 0.2],
+      [toned(0.5), 0.45],
       [accent, 0.7],
       ['#f8f8ff', 1],
     ],

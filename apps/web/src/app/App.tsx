@@ -1,11 +1,15 @@
-import { useTranslation } from 'react-i18next'
+import { RouterProvider } from '@tanstack/react-router'
+import { Toasts, Tooltips } from '../ui'
+import { useLook } from './look'
+import { router } from './router'
 
 export function App() {
-  const { t } = useTranslation()
+  useLook()
   return (
-    <main>
-      <h1>{t('home.title')}</h1>
-      <p>{t('home.empty')}</p>
-    </main>
+    <Tooltips>
+      <Toasts>
+        <RouterProvider router={router} />
+      </Toasts>
+    </Tooltips>
   )
 }

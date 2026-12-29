@@ -3,7 +3,9 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 const size = 128
-const strongest = 11 // of 255, so that text on the panel keeps its contrast
+// Of 255. Light and dark specks cancel out, so the panel keeps its colour. Measured in reference/01.
+const light = 6
+const dark = 60
 
 // The same tile on every run.
 let state = 20261229
@@ -15,8 +17,8 @@ function next() {
 const pixels = Buffer.alloc(size * size * 4)
 for (let i = 0; i < size * size; i += 1) {
   // Two throws added together: mostly faint, seldom strong, as in film.
-  const value = Math.abs(next() + next() - 1)
-  pixels.set([242, 242, 242, Math.round(value * strongest)], i * 4)
+  const value = next() + next() - 1
+  pixels.set(value > 0 ? [242, 242, 242, value * light] : [0, 0, 0, -value * dark], i * 4)
 }
 const file = fileURLToPath(new URL('../../apps/web/src/art/grain.png', import.meta.url))
 await sharp(pixels, { raw: { width: size, height: size, channels: 4 } })

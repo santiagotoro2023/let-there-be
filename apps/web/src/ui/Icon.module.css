@@ -1,0 +1,14 @@
+.icon {
+  display: block;
+  flex: none;
+}
+
+.spinner {
+  animation: turn 1.2s steps(29) infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}

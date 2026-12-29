@@ -53,6 +53,7 @@
   --idle: var(--ink-3);
   --danger: #a22a20;
   --on-danger: #ffffff;
+  --danger-hover: color-mix(in srgb, var(--danger) 88%, var(--on-danger));
 
   /* Type */
   --font-display: 'Oswald Variable', sans-serif;
@@ -87,6 +88,12 @@
   --corner-card: 16px;
   --corner-round: 999px;
 
+  /* Still texture on rail and panel. Settings can switch it off. */
+  --grain: url('../art/grain.png');
+
+  /* A control that cannot be used right now */
+  --disabled: 0.4;
+
   /* Shadows */
   --shadow-floating: 0 8px 24px rgb(0 0 0 / 0.5);
   --shadow-frame: 0 -4px 30px rgb(0 0 0 / 0.2), inset 0 1px 2px rgb(255 255 255 / 0.05);
@@ -102,6 +109,8 @@
 
   /* Window */
   --rail-width: 80px;
+  --rail-names-width: 240px;
+  --rail-top: 64px;
   --panel-width: 340px;
   --frame-gap: 6px;
   --status-height: 20px;
@@ -111,9 +120,13 @@
   --column-settings: 592px;
   --column-chat: 960px;
   --card-bleed: 24px;
+  --page-top: 48px;
+  --panel-inset: 30px;
+  --panel-gutter: 20px;
 
   /* Density */
   --row-card: 64px;
+  --row-pad: 12px;
   --row-table: 44px;
   --row-panel: 56px;
 
@@ -125,20 +138,29 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Layers */
+  --layer-below: -1;
+  --layer-panel: 10;
+  --layer-seam: 11;
   --layer-sheet: 40;
   --layer-dialog: 50;
   --layer-floating: 60;
   --layer-toast: 70;
 }
 
+:root[data-grain='off'] {
+  --grain: none;
+}
+
 :root[data-density='compact'] {
   --row-card: 52px;
+  --row-pad: 6px;
   --row-table: 36px;
   --row-panel: 40px;
 }
 
 :root[data-density='extra-compact'] {
   --row-card: 44px;
+  --row-pad: 4px;
   --row-table: 32px;
   --row-panel: 32px;
 }

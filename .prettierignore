@@ -7,3 +7,4 @@ coverage/
 .review/
 .claude/
 THIRD-PARTY-LICENSES
+.playwright-mcp/
