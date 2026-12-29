@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 
 const policy = {
@@ -15,12 +16,32 @@ const policy = {
   'frame-ancestors': "'none'",
 }
 
-/** @param frames Addresses of the embedded apps this person may see. */
-export const contentPolicy = (frames: readonly string[] = []) =>
+/**
+ * @param frames Addresses of the embedded apps this person may see.
+ * @param nonce Styles with it are accepted, for libraries that bring their own.
+ */
+export const contentPolicy = (frames: readonly string[] = [], nonce?: string) =>
   [
-    ...Object.entries(policy).map(([name, value]) => `${name} ${value}`),
+    ...Object.entries(policy).map(([name, value]) =>
+      nonce && name === 'style-src' ? `${name} ${value} 'nonce-${nonce}'` : `${name} ${value}`,
+    ),
     `frame-src ${frames.length > 0 ? frames.join(' ') : "'none'"}`,
   ].join('; ')
+
+/** What stands in the page as it was built, where every page that is sent gets its own. */
+const placeholder = /(<meta property="csp-nonce" nonce=")[^"]*(")/
+
+/** The page with a number that nobody can guess, and the policy that knows it. */
+export function pageWith(html: string, frames: readonly string[]) {
+  const nonce = randomBytes(16).toString('base64')
+  return {
+    body: html.replace(
+      placeholder,
+      (_all, before: string, after: string) => before + nonce + after,
+    ),
+    policy: contentPolicy(frames, nonce),
+  }
+}
 
 /** docs/SECURITY.md section 9. For every answer, also errors. */
 export function securityHeaders(origin: URL, host: string | undefined): Record<string, string> {

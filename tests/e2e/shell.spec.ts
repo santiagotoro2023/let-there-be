@@ -22,15 +22,16 @@ test.beforeEach(async ({ page }) => {
 test('no accessibility violations and a quiet console', async ({ page }) => {
   const complaints = quietConsole(page)
   await page.reload()
-  for (const tab of ['Controls', 'Content']) {
+  for (const tab of ['Controls', 'Content', 'Data']) {
     await page.getByRole('tab', { name: tab }).click()
     await page.waitForTimeout(300)
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([])
   }
-  // Firefox: a font that was still on its way when the page was left. WebKit: advice about something
+  // Firefox: a font that was still on its way when the page was left, and a hint about speed. WebKit: advice about something
   // that this app does not use.
-  const harmless = /download failed.*status=2152398850|crossOriginIsolated is false/
+  const harmless =
+    /download failed.*status=2152398850|crossOriginIsolated is false|scroll-linked positioning effect/
   expect(complaints.filter((one) => !harmless.test(one))).toEqual([])
 })
 

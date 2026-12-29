@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { brand } from '@let-there-be/shared'
 import staticFiles from '@fastify/static'
 import { sql } from 'drizzle-orm'
@@ -7,6 +9,8 @@ import {
   type FastifyBaseLogger,
   type FastifyError,
   type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
 } from 'fastify'
 import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
 import type { Apps } from '../core/apps.ts'
@@ -31,7 +35,7 @@ import { taskRoutes } from './routes/tasks.ts'
 import { updateRoutes } from './routes/updates.ts'
 import { uploadRoutes } from './routes/uploads.ts'
 import { cookieNames, recognise } from './access.ts'
-import { contentPolicy, isOwnOrigin, securityHeaders } from './headers.ts'
+import { isOwnOrigin, pageWith, securityHeaders } from './headers.ts'
 import { withoutSecrets } from '../log.ts'
 import { Problem } from '../problem.ts'
 
@@ -97,11 +101,6 @@ export async function createApp({
     reply.headers(securityHeaders(ownOrigin, request.headers.host))
     if (request.url === '/healthz') return
     identify(request)
-    // Only pages have frames. The browser keeps to what came with the page.
-    if (request.headers.accept?.includes('text/html')) {
-      const frames = apps.framesFor(request.viewer, request.headers.host)
-      reply.header('content-security-policy', contentPolicy(frames))
-    }
     if (reads.has(request.method)) return
     const { origin, host } = request.headers
     const marked = request.headers['x-requested-with'] === brand.id
@@ -169,23 +168,36 @@ export async function createApp({
       preCompressed: true,
       wildcard: false,
       cacheControl: false,
+      index: false,
+      globIgnore: ['index.html*'],
       setHeaders: (reply, path) => {
         // Files in assets/ carry a hash in their name. A new version has new names.
         const forever = path.includes('/assets/')
-        // The page itself comes with the frames this person may see. The next one gets their own.
-        const never = path.endsWith('.html')
         void reply.header(
           'cache-control',
-          forever ? 'public, max-age=31536000, immutable' : never ? 'no-store' : 'no-cache',
+          forever ? 'public, max-age=31536000, immutable' : 'no-cache',
         )
       },
     })
   }
 
+  const html = web && readFileSync(join(web, 'index.html'), 'utf8')
+  /** Comes with the frames that this person may see, so it is kept nowhere. */
+  const sendPage = (request: FastifyRequest, reply: FastifyReply, page: string) => {
+    const frames = apps.framesFor(request.viewer, request.headers.host)
+    const { body, policy } = pageWith(page, frames)
+    return reply
+      .type('text/html; charset=utf-8')
+      .header('cache-control', 'no-store')
+      .header('content-security-policy', policy)
+      .send(body)
+  }
+  if (html) app.get('/', (request, reply) => sendPage(request, reply, html))
+
   app.setNotFoundHandler((request, reply) => {
     const isPage = request.method === 'GET' && request.headers.accept?.includes('text/html')
     // Every other address belongs to the pages, which say themselves if there is nothing.
-    if (web && isPage && !request.url.startsWith('/api/')) return reply.sendFile('index.html')
+    if (html && isPage && !request.url.startsWith('/api/')) return sendPage(request, reply, html)
     throw new Problem('not_found')
   })
 

@@ -12,6 +12,7 @@ import { Compartment, EditorState } from '@codemirror/state'
 import { tags } from '@lezer/highlight'
 import { basicSetup, EditorView } from 'codemirror'
 import { useEffect, useRef } from 'react'
+import { nonce } from './nonce'
 import { rem } from './scale'
 
 const languages = { nginx, shell, yaml }
@@ -106,6 +107,7 @@ export function CodeEditor(props: CodeEditorProps) {
       parent: element,
       doc: start.current,
       extensions: [
+        EditorView.cspNonce.of(nonce),
         basicSetup,
         look,
         syntaxHighlighting(ink),

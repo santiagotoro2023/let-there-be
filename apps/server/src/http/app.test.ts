@@ -18,7 +18,10 @@ const own = { origin, 'x-requested-with': 'let-there-be' }
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
   mkdirSync(join(dir, 'assets'))
-  writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Let There Be</title>')
+  writeFileSync(
+    join(dir, 'index.html'),
+    '<!doctype html><meta property="csp-nonce" nonce="as-built" /><title>Let There Be</title>',
+  )
   writeFileSync(join(dir, 'assets/main-abc.js'), 'export {}')
   server = await startTestServer({ web: dir })
   ;({ app } = server)
@@ -128,7 +131,7 @@ describe('SECURITY 5: writes', () => {
 })
 
 describe('SECURITY 9: headers', () => {
-  it.each(['/', '/api/nothing', '/healthz', '/assets/main-abc.js'])('are on %s', async (url) => {
+  it.each(['/api/nothing', '/healthz', '/assets/main-abc.js'])('are on %s', async (url) => {
     const { headers } = await app.inject({ url, headers: { host: new URL(origin).host } })
     expect(headers['content-security-policy']).toBe(
       "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'",
@@ -137,6 +140,22 @@ describe('SECURITY 9: headers', () => {
     expect(headers['x-content-type-options']).toBe('nosniff')
     expect(headers['cross-origin-opener-policy']).toBe('same-origin')
     expect(headers['strict-transport-security']).toBe('max-age=31536000')
+  })
+
+  it('let in the styles of libraries only by a number that is new for every page', async () => {
+    const seen = new Set<string>()
+    for (const url of ['/', '/', '/a/proxmox']) {
+      const { headers, body } = await app.inject({ url, headers: { accept: 'text/html' } })
+      const policy = String(headers['content-security-policy'])
+      const nonce = /style-src 'self' 'nonce-([^']+)';/.exec(policy)?.[1] ?? ''
+      expect(Buffer.from(nonce, 'base64')).toHaveLength(16)
+      expect(policy).toContain("script-src 'self';")
+      expect(policy).not.toContain('unsafe')
+      expect(body).toContain(`<meta property="csp-nonce" nonce="${nonce}" />`)
+      seen.add(nonce)
+    }
+    expect(seen.size).toBe(3)
+    expect((await app.inject('/index.html')).statusCode).toBe(404)
   })
 
   it('demand HTTPS only on the domain name', async () => {
