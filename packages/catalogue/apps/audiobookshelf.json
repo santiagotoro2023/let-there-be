@@ -1,0 +1,13 @@
+{
+  "id": "audiobookshelf",
+  "name": "Audiobookshelf",
+  "category": "media",
+  "summary": {
+    "en": "Audiobooks and podcasts that remember where you stopped",
+    "de": "Hörbücher und Podcasts, die sich merken, wo du warst"
+  },
+  "website": "https://audiobookshelf.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 13378
+}

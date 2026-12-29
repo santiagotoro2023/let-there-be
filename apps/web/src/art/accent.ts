@@ -1,14 +1,4 @@
-import {
-  blend,
-  clampChroma,
-  converter,
-  formatHex,
-  interpolate,
-  parse,
-  wcagContrast,
-  type Color,
-} from 'culori/fn'
-import { oklch } from './colorModes'
+import { contrast, mix, oklab, withLightness } from './colour'
 
 /** Text on a surface needs at least this contrast (DESIGN.md section 12). */
 export const readable = 4.5
@@ -42,32 +32,24 @@ export const accents = {
 export type AccentName = keyof typeof accents
 
 /** The same mix as --accent-hover in tokens.css. */
-export const hoverOf = (fill: string): string =>
-  formatHex(interpolate([fill, lightText], 'rgb')(0.12))
-
-const toRgb = converter('rgb')
+export const hoverOf = (fill: string): string => mix(fill, lightText, 0.12)
 
 /**
  * How strongly the selected card in the list panel is filled, in percent. Violet takes 45 as in
  * Hermes. A bright accent takes less, or the second line on the card could not be read.
  */
 export function cardStrength(fill: string): number {
-  const color = toRgb(fill)
-  if (!color) throw new Error(`Not a colour: ${fill}`)
   let strength = 45
   for (; strength > 0; strength -= 1) {
-    const card = formatHex(blend([panel, { ...color, alpha: strength / 100 }], 'normal', 'rgb'))
-    const text = formatHex(interpolate([card, lightText], 'rgb')(0.7))
-    if (wcagContrast(text, card) >= readable) break
+    const card = mix(panel, fill, strength / 100)
+    // A browser may round a channel the other way, which moves the contrast by up to 0.04.
+    if (contrast(mix(card, lightText, 0.7), card) >= readable + 0.05) break
   }
   return strength
 }
 
-const withLightness = (color: Color, lightness: number): string =>
-  formatHex(clampChroma({ ...oklch(color), l: lightness }, 'oklch'))
-
 const fits = (fill: string, onFill: string): boolean =>
-  wcagContrast(onFill, fill) >= readable && wcagContrast(onFill, hoverOf(fill)) >= readable
+  contrast(onFill, fill) >= readable && contrast(onFill, hoverOf(fill)) >= readable
 
 const step = 0.005
 
@@ -77,11 +59,10 @@ const step = 0.005
  * `corrected` tells the page to say so.
  */
 export function customAccent(picked: string): Accent & { corrected: boolean } {
-  const color = parse(picked)
-  if (!color) throw new Error(`Not a colour: ${picked}`)
-  const start = oklch(color).l
+  const color = picked.toLowerCase()
+  const [start] = oklab(color)
 
-  let fill = formatHex(color)
+  let fill = color
   let onFill = [lightText, darkText].find((text) => fits(fill, text))
   const corrected = onFill === undefined
   for (let distance = step; onFill === undefined; distance += step) {
@@ -92,7 +73,7 @@ export function customAccent(picked: string): Accent & { corrected: boolean } {
   }
 
   let ink = fill
-  for (let l = oklch(fill)?.l ?? start; wcagContrast(ink, lightestSurface) < readable;) {
+  for (let [l] = oklab(fill); contrast(ink, lightestSurface) < readable;) {
     l = Math.min(1, l + step)
     ink = withLightness(color, l)
   }

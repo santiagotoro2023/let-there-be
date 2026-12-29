@@ -5,15 +5,19 @@ import {
   useTable,
   type ColumnDef,
 } from '@tanstack/react-table'
-import { cloneElement, useMemo, useState, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '../i18n/format'
 import { IconButton } from './Button'
 import { Checkbox } from './Choice'
+import { columnLimits, isShown, ordered, type Arrangement } from './columns'
 import { cx } from './cx'
 import { Icon } from './Icon'
 import { Menu, type MenuGroups } from './Menu'
+import { ColumnsDialog } from './onDemand'
+import { rem, scaleNow } from './scale'
 import styles from './Table.module.css'
+import { useSeam } from './useSeam'
 
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() })
 
@@ -25,6 +29,8 @@ export interface TableColumn<Entry> {
   sortBy?: (entry: Entry) => string | number | undefined
   /** Numbers stand at the right, so that their digits line up. */
   align?: 'start' | 'end'
+  /** Only shows when somebody wants it. */
+  extra?: boolean
 }
 
 export interface TableProps<Entry> {
@@ -36,21 +42,52 @@ export interface TableProps<Entry> {
   nameOf: (entry: Entry) => string
   sortedBy?: { id: string; desc: boolean }
   /** Opens the entry: a router link without children. The whole row then leads there. */
-  link?: (entry: Entry) => ReactElement<{ className?: string; children?: ReactNode }>
+  link?: (entry: Entry) => ReactElement<{ className?: string; children?: ReactNode }> | undefined
   menu?: (entry: Entry) => MenuGroups
   /** Only if there are actions for several entries at once. */
+  /** With it, people can choose the columns, and the table remembers its sorting. */
+  arrangement?: { value: Arrangement; onChange: ((next: Arrangement) => void) | undefined }
   selection?: { chosen: ReadonlySet<string>; onChange: (chosen: ReadonlySet<string>) => void }
 }
 
+/** The right edge of a column, for the mouse. The dialog does the same by keyboard. */
+function Edge({ onWidth }: { onWidth: (width: number, done: boolean) => void }) {
+  const edge = useRef<HTMLSpanElement>(null)
+  const seam = useSeam({
+    widthNow: () => (edge.current?.parentElement?.offsetWidth ?? 0) / scaleNow(),
+    limits: columnLimits,
+    onWidth,
+  })
+  return <span ref={edge} className={styles.edge} aria-hidden="true" {...seam} />
+}
+
 export function Table<Entry extends object>(props: TableProps<Entry>) {
-  const { label, columns, entries, idOf, nameOf, sortedBy, link, menu, selection } = props
+  const { label, entries, idOf, nameOf, sortedBy, link, menu, selection, arrangement } = props
+  const { columns: every } = props
+  const now = arrangement?.value ?? {}
+  /** Not there if nobody may change it, or nobody would remember it. */
+  const arrange = arrangement?.onChange
+  const inOrder = ordered(every, now)
+  const columns = inOrder.filter((column, place) => isShown(now, column, place))
+  const [arranging, setArranging] = useState(false)
+  const [dragged, setDragged] = useState<{ id: string; width: number }>()
+  const kept = every.some(({ id }) => id === now.sort?.id) ? now.sort : undefined
+  const [ownSort, setOwnSort] = useState(kept ?? sortedBy)
+  const sort = arrange ? (kept ?? sortedBy) : ownSort
+  const widthOf = (id: string) => {
+    const width = dragged?.id === id ? dragged.width : now.widths?.[id]
+    // All three: a table otherwise makes a column as wide as what is in it.
+    return width === undefined
+      ? undefined
+      : { width: rem(width), minWidth: rem(width), maxWidth: rem(width) }
+  }
   const { t } = useTranslation()
   const locale = useLocale()
   const [scrolled, setScrolled] = useState(false)
 
   const definitions = useMemo(() => {
     const collator = new Intl.Collator(locale, { numeric: true })
-    return columns.map(({ id, sortBy }): ColumnDef<typeof features, Entry> => ({
+    return every.map(({ id, sortBy }): ColumnDef<typeof features, Entry> => ({
       id,
       accessorFn: (entry) => sortBy?.(entry),
       enableSorting: Boolean(sortBy),
@@ -63,7 +100,7 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
           : collator.compare(String(a), String(b))
       },
     }))
-  }, [columns, locale])
+  }, [every, locale])
 
   const table = useTable({
     features,
@@ -71,7 +108,7 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
     data: entries,
     getRowId: idOf,
     enableSortingRemoval: false,
-    initialState: { sorting: sortedBy ? [sortedBy] : [] },
+    state: { sorting: sort ? [sort] : [] },
   })
 
   const all = entries.length > 0 && entries.every((entry) => selection?.chosen.has(idOf(entry)))
@@ -116,6 +153,7 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
                   key={column.id}
                   scope="col"
                   className={cx(column.align === 'end' && styles.end)}
+                  style={widthOf(column.id)}
                   {...(sorted && { 'aria-sort': sorted === 'asc' ? 'ascending' : 'descending' })}
                 >
                   {column.sortBy ? (
@@ -123,7 +161,9 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
                       type="button"
                       className={cx(styles.sort, sorted && styles.sorted)}
                       onClick={() => {
-                        model?.toggleSorting(sorted === 'asc')
+                        const next = { id: column.id, desc: sorted === 'asc' }
+                        setOwnSort(next)
+                        arrange?.({ ...now, sort: next })
                       }}
                     >
                       {column.header}
@@ -134,12 +174,35 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
                   ) : (
                     column.header
                   )}
+                  {arrange && (
+                    <Edge
+                      onWidth={(width, done) => {
+                        setDragged(done ? undefined : { id: column.id, width })
+                        if (!done) return
+                        arrange({
+                          ...now,
+                          widths: { ...now.widths, [column.id]: width },
+                        })
+                      }}
+                    />
+                  )}
                 </th>
               )
             })}
-            {menu && (
+            {(menu ?? arrange) && (
               <th className={styles.narrow}>
-                <span className="visuallyHidden">{t('ui.actions')}</span>
+                {arrange ? (
+                  <IconButton
+                    icon="sliders"
+                    size="small"
+                    label={t('ui.columns')}
+                    onClick={() => {
+                      setArranging(true)
+                    }}
+                  />
+                ) : (
+                  <span className="visuallyHidden">{t('ui.actions')}</span>
+                )}
               </th>
             )}
           </tr>
@@ -165,16 +228,27 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
                   </div>
                 </td>
               )}
-              {columns.map((column, index) => (
-                <td key={column.id} className={cx(column.align === 'end' && styles.end)}>
-                  {index === 0 && link
-                    ? cloneElement(link(entry), {
-                        className: styles.open ?? '',
-                        children: column.cell(entry),
-                      })
-                    : column.cell(entry)}
-                </td>
-              ))}
+              {columns.map((column, index) => {
+                const target = index === 0 ? link?.(entry) : undefined
+                return (
+                  <td
+                    key={column.id}
+                    className={cx(
+                      column.align === 'end' && styles.end,
+                      now.widths?.[column.id] !== undefined && styles.cut,
+                    )}
+                    style={widthOf(column.id)}
+                  >
+                    {target
+                      ? cloneElement(target, {
+                          className: styles.open ?? '',
+                          children: column.cell(entry),
+                        })
+                      : column.cell(entry)}
+                  </td>
+                )
+              })}
+              {!menu && arrange && <td />}
               {menu && (
                 <td className={styles.narrow}>
                   <div className={styles.control}>
@@ -195,6 +269,17 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
           ))}
         </tbody>
       </table>
+      {arrange && (
+        <ColumnsDialog
+          open={arranging}
+          onClose={() => {
+            setArranging(false)
+          }}
+          columns={inOrder}
+          value={now}
+          onChange={arrange}
+        />
+      )}
     </div>
   )
 }

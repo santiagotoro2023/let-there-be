@@ -1,0 +1,13 @@
+{
+  "id": "memos",
+  "name": "Memos",
+  "category": "notes",
+  "summary": {
+    "en": "Short notes, written down in seconds",
+    "de": "Kurze Notizen, in Sekunden aufgeschrieben"
+  },
+  "website": "https://usememos.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 5230
+}

@@ -52,6 +52,13 @@
   inset: auto var(--space-4) var(--space-4);
 }
 
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  background-color: var(--panel);
+}
+
 .back,
 .onward {
   position: absolute;

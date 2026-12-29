@@ -8,12 +8,22 @@ Section Chat. Conversations with Hermes or a local model through Ollama. Laid ou
 
 ## Helper
 
-`Ctrl J` or the icon at the bottom of the rail opens a panel of 380px on the right, over or beside the page. The same chat, but it knows where you are. It is there on every page once Hermes or a model that can use tools is connected. Without one, the icon is hidden and nothing mentions it.
+`Ctrl J` or the icon at the bottom of the rail opens a panel of 380px on the right, over or beside the page. The same chat, but it knows where you are. It is there on every page once Hermes or a model that can use tools is connected. Without one, the icon is hidden, and only Settings, Helper mentions it.
 
 - Above the input stands what it can see: "This page: VM web-01", removable with one click. It gets the page's data in readable form (names, states, the last 100 log lines), never credentials, never other pages.
 - Three suggestions that fit the page, for example on a failed installation "Why did this fail?". No greeting.
 - Answers link to pages of this app.
 - The conversation is an ordinary one and appears in the chat page.
+
+## Which model
+
+Settings, **Helper**, for owner and admins (D72):
+
+- **Instance:** a choice of all connected Ollama instances, later Hermes too. With exactly one, it is chosen already. None yet: one sentence and "Connect Ollama".
+- **Model:** the models of that instance which can use tools, with size and whether they are loaded. The others are listed below, greyed, with the reason. If none can, it proposes one that fits the memory and downloads it after a click.
+- **"Try it"** asks one real question that needs a tool and shows the answer, the tool it used and how long it took. Saving does not need it, but the page says if it was never tried.
+- **Who may use it:** everyone, or some roles and groups. A guest's helper knows only what the guest may see.
+- If the instance goes away, the helper says which one does not answer, and an admin gets the link to this page. It never silently moves to another instance.
 
 ## Acting
 
@@ -38,4 +48,5 @@ The helper calls the same actions as the buttons, through one gate:
 - [ ] "Why is Paperless down?" on its page gives an answer from the real log, with a proposal that works after one click.
 - [ ] A guest's helper knows nothing about servers.
 - [ ] The manipulated document changes nothing.
-- [ ] Without a model there is no trace of the helper.
+- [ ] Without a model there is no trace of the helper except its page in the settings.
+- [ ] With two Ollama instances, the chosen one answers, and changing it counts from the next question on.

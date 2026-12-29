@@ -6,6 +6,9 @@
 
 html {
   height: 100%;
+
+  /* followSize.ts turns every size into a share of this. */
+  font-size: calc(100% * var(--size));
   font-family: var(--font-text);
   text-size-adjust: 100%;
 }
@@ -92,4 +95,10 @@ a {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Base UI hides the scrollbars of its lists with a style element, which the server forbids. */
+/* stylelint-disable-next-line selector-class-pattern -- the name is theirs */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
 }

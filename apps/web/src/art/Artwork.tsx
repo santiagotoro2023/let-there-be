@@ -3,11 +3,22 @@ import styles from './Artwork.module.css'
 import { loadPicture, paint } from './paint'
 import { brightestBehindRail } from './ramp'
 
-const cssNumber = (name: string): number =>
-  Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name))
+/** A size from the tokens in pixels. They are built as shares of the root's font size. */
+function cssNumber(name: string): number {
+  const root = getComputedStyle(document.documentElement)
+  return Number.parseFloat(root.getPropertyValue(name)) * Number.parseFloat(root.fontSize)
+}
 
 /** The picture behind the window, in the colours of the accent (DESIGN.md section 9). */
-export function Artwork({ url, accent, bare }: { url: string; accent: string; bare?: boolean }) {
+interface ArtworkProps {
+  url: string
+  accent: string
+  bare?: boolean
+  /** Rail and status bar grow with it. */
+  size?: string
+}
+
+export function Artwork({ url, accent, bare, size }: ArtworkProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -58,7 +69,7 @@ export function Artwork({ url, accent, bare }: { url: string; accent: string; ba
       window.clearTimeout(waiting)
       window.removeEventListener('resize', later)
     }
-  }, [url, accent, bare])
+  }, [url, accent, bare, size])
 
   return <canvas ref={canvas} className={styles.artwork} aria-hidden="true" />
 }

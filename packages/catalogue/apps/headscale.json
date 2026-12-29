@@ -1,0 +1,12 @@
+{
+  "id": "headscale",
+  "name": "Headscale",
+  "category": "network",
+  "summary": {
+    "en": "Runs the control server of Tailscale at home",
+    "de": "Betreibt den Steuerserver von Tailscale zu Hause"
+  },
+  "website": "https://headscale.net",
+  "level": "tile",
+  "install": false
+}

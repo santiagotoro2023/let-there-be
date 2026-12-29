@@ -1,0 +1,13 @@
+{
+  "id": "radarr",
+  "name": "Radarr",
+  "category": "media",
+  "summary": {
+    "en": "Finds and sorts the films people wish for",
+    "de": "Findet und sortiert die Filme, die sich jemand wünscht"
+  },
+  "website": "https://radarr.video",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 7878
+}

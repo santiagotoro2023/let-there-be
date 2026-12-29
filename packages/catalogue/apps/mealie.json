@@ -1,0 +1,13 @@
+{
+  "id": "mealie",
+  "name": "Mealie",
+  "category": "home",
+  "summary": {
+    "en": "Recipes, meal plans and shopping lists",
+    "de": "Rezepte, Menüplan und Einkaufslisten"
+  },
+  "website": "https://mealie.io",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 9925
+}

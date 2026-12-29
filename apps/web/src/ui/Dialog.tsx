@@ -1,12 +1,11 @@
 import { Dialog as Base } from '@base-ui/react/dialog'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, IconButton } from './Button'
+import { IconButton } from './Button'
 import { cx } from './cx'
 import styles from './Dialog.module.css'
-import { TextField } from './Field'
 
-interface Surface {
+export interface Surface {
   open: boolean
   onClose: () => void
   title: string
@@ -82,60 +81,4 @@ export function Dialog({ wide, ...rest }: Surface & { wide?: boolean }) {
 /** From the right, for creating and editing. */
 export function Sheet(props: Surface) {
   return <Popup {...props} className={styles.sheet ?? ''} closeButton />
-}
-
-interface ConfirmProps extends Omit<Surface, 'actions'> {
-  /** Names the action: "Stop VM". */
-  confirm: string
-  onConfirm: () => void
-  /** Something is lost or interrupted. */
-  destructive?: boolean
-  busy?: boolean
-  /** For what cannot be taken back: the name has to be typed first. */
-  typed?: { text: string; label: string }
-  wide?: boolean
-}
-
-export function ConfirmDialog(props: ConfirmProps) {
-  const { confirm, onConfirm, destructive, busy, typed, children, ...rest } = props
-  const [text, setText] = useState('')
-  const [wasOpen, setWasOpen] = useState(rest.open)
-  if (rest.open !== wasOpen) {
-    setWasOpen(rest.open)
-    setText('')
-  }
-  const { t } = useTranslation()
-  return (
-    <Dialog
-      {...rest}
-      actions={
-        <>
-          <Button size="footer" onClick={rest.onClose}>
-            {t('ui.cancel')}
-          </Button>
-          <Button
-            size="footer"
-            look={destructive ? 'danger' : 'primary'}
-            busy={busy ?? false}
-            disabled={typed !== undefined && text.trim() !== typed.text}
-            onClick={onConfirm}
-          >
-            {confirm}
-          </Button>
-        </>
-      }
-    >
-      {children}
-      {typed && (
-        <TextField
-          label={typed.label}
-          autoComplete="off"
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value)
-          }}
-        />
-      )}
-    </Dialog>
-  )
 }

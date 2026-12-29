@@ -1,0 +1,13 @@
+{
+  "id": "kopia",
+  "name": "Kopia",
+  "category": "backup",
+  "summary": {
+    "en": "Backs up folders, encrypted",
+    "de": "Sichert Ordner, verschlüsselt"
+  },
+  "website": "https://kopia.io",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 51515
+}

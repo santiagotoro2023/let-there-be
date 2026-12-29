@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Bookmark,
   Code,
   Grid3x3,
   Lightbulb,
@@ -56,6 +57,7 @@ import {
   Message,
   MessageText,
   Minus,
+  Monitor,
   MoreHorizontal,
   MoreVertical,
   Notebook,
@@ -80,6 +82,7 @@ import {
   Undo,
   Upload,
   User,
+  UserPlus,
   Users,
   Video,
   WarningDiamond,
@@ -89,6 +92,7 @@ import {
 /** The icons in use, by their name in the set. Add one here before using it. */
 export const icons = {
   'book-open': BookOpen,
+  bookmark: Bookmark,
   code: Code,
   'grid-3x3': Grid3x3,
   lightbulb: Lightbulb,
@@ -145,6 +149,7 @@ export const icons = {
   message: Message,
   'message-text': MessageText,
   minus: Minus,
+  monitor: Monitor,
   'more-horizontal': MoreHorizontal,
   'more-vertical': MoreVertical,
   notebook: Notebook,
@@ -169,6 +174,7 @@ export const icons = {
   undo: Undo,
   upload: Upload,
   user: User,
+  'user-plus': UserPlus,
   users: Users,
   video: Video,
   'warning-diamond': WarningDiamond,

@@ -1,0 +1,13 @@
+{
+  "id": "mattermost",
+  "name": "Mattermost",
+  "category": "talk",
+  "summary": {
+    "en": "Team chat with channels",
+    "de": "Chat mit Kanälen für Gruppen"
+  },
+  "website": "https://mattermost.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8065
+}

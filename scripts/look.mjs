@@ -1,45 +1,74 @@
 // Pictures of pages in every view that let-there-be-check asks for, and what an eye misses:
 // text that is cut off, pages that scroll sideways, errors, requests to other servers.
 //
-//   node scripts/look.mjs                 all pages (needs pnpm dev)
-//   node scripts/look.mjs /a/nginx /apps  only these
+//   node scripts/look.mjs                 all pages, with a server and people of its own
+//   node scripts/look.mjs /a/wiki /apps   only these
 //
 // Pictures go to .review/look/<page>/<view>.png, one sheet per page to .review/look/<page>.png.
 import { mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
+import build from '../tests/build.ts'
+import { connect, openFamily } from '../tests/house.ts'
 
-const base = 'http://localhost:5173'
+build()
+const family = await openFamily()
+const base = family.address
+// One that is shown inside, and one that needs attention.
+await connect(family.marco, {
+  ...{ name: 'Wiki', category: 'documents', embed: true },
+  address: family.neighbour.at('wiki'),
+})
+family.neighbour.let('nginx', { down: true })
 const all = [
   '/',
   '/apps',
   '/add',
   '/add/immich',
   '/a/jellyfin',
-  '/a/immich/settings',
-  '/a/proxmox',
-  '/a/proxmox/vm/102',
-  '/a/nginx',
-  '/a/nginx/site/films.example.ch',
-  '/a/paperless?view=all',
-  '/a/paperless/document/241?view=inbox',
-  '/a/ollama',
-  '/a/ollama/chat/backup',
-  '/lab/hosts',
-  '/lab/map',
+  '/a/jellyfin/settings',
+  '/a/wiki',
   '/alerts',
   '/activity',
+  '/settings/account',
   '/settings/appearance',
+  '/settings/sidebar',
   '/settings/users',
   '/settings/users/anna',
+  '/settings/groups',
   '/settings/roles',
+  '/settings/providers',
   '/settings/networks',
+  '/settings/defaults',
+  '/settings/backup',
+  '/settings/update',
   '/settings/about',
   '/sign-in',
-  '/setup/host',
   '/nothing-here',
 ]
+/** A sidebar that somebody has made their own. */
+const arranged = {
+  railNames: true,
+  railGroups: [
+    { id: 'own-house', name: 'Everything about the house and the garden', icon: 'home' },
+  ],
+  ownApps: { paperless: { name: 'Letters', group: 'own-house' }, nginx: { group: 'own-house' } },
+  railPins: ['jellyfin'],
+  homes: [{ id: 'own-lab', name: 'Lab', widgets: [] }],
+  widgets: [
+    { id: 'favourites', size: { w: 4, h: 1 } },
+    {
+      ...{ id: 'note:1', size: { w: 2, h: 2 } },
+      settings: { title: 'Router', text: 'Behind the shelf.\nRestart: hold for ten seconds.' },
+    },
+    {
+      ...{ id: 'bookmarks:1', size: { w: 2, h: 1 } },
+      settings: { links: [{ name: 'Manual', url: 'https://example.org/' }] },
+    },
+    { id: 'actions', size: { w: 1, h: 1 } },
+  ],
+}
 const views = [
   { name: 'en-1024', width: 1024, height: 768 },
   { name: 'en-1440', width: 1440, height: 900 },
@@ -47,7 +76,7 @@ const views = [
   { name: 'de-1440', width: 1440, height: 900, look: { language: 'de' } },
   { name: 'compact', width: 1440, height: 900, look: { density: 'compact' } },
   { name: 'extra-compact', width: 1440, height: 900, look: { density: 'extra-compact' } },
-  { name: 'yellow', width: 1440, height: 900, look: { accent: 'yellow' } },
+  { name: 'yellow', width: 1440, height: 900, look: { accent: 'yellow', ...arranged } },
   { name: 'bright', width: 1440, height: 900, look: { background: 'wings', accent: 'cyan' } },
 ]
 
@@ -78,29 +107,48 @@ const nameOf = (path) => path.replace(/\?.*/, '').replace(/^\//, '').replaceAll(
 const found = []
 
 async function look({ name, width, height, look: chosen }) {
-  const context = await browser.newContext({ viewport: { width, height }, locale: 'en-GB' })
-  await context.addInitScript((value) => {
-    localStorage.setItem('let-there-be.preferences', JSON.stringify(value))
-  }, chosen ?? {})
-  const page = await context.newPage()
+  const options = { viewport: { width, height }, locale: 'en-GB' }
+  const inside = await browser.newContext({
+    ...options,
+    storageState: family.marco.client.state(),
+  })
+  const outside = await browser.newContext(options)
+  for (const context of [inside, outside]) {
+    await context.addInitScript((value) => {
+      localStorage.setItem('let-there-be.preferences', JSON.stringify(value))
+    }, chosen ?? {})
+    // Several views at a time, all of the same person: each gets its own look, the server none.
+    await context.route('**/api/session', async (route) => {
+      const answer = await route.fetch()
+      const state = await answer.json()
+      const { language = 'en', ...own } = chosen ?? {}
+      if (state.me) Object.assign(state.me, { language })
+      if (state.me) state.me.preferences.own = own
+      await route.fulfill({ response: answer, json: state })
+    })
+    context.on('console', (message) => {
+      if (message.type() === 'error') found.push([path, name, message.text().slice(0, 160)])
+    })
+    context.on('request', (request) => {
+      const url = request.url()
+      const own = url.startsWith(base) || url === family.neighbour.at('wiki')
+      if (!own && /^(http|ws)/.test(url)) {
+        found.push([path, name, `asked another server: ${url}`])
+      }
+    })
+  }
+  const pageOf = { inside: await inside.newPage(), outside: await outside.newPage() }
   let path = ''
-  page.on('console', (message) => {
-    if (message.type() === 'error') found.push([path, name, message.text().slice(0, 160)])
-  })
-  page.on('request', (request) => {
-    const url = request.url()
-    if (!url.startsWith(base) && /^(http|ws)/.test(url) && !url.startsWith('ws://localhost')) {
-      found.push([path, name, `asked another server: ${url}`])
-    }
-  })
   for (path of pages) {
-    await page.goto(base + path)
+    const page = path === '/sign-in' ? pageOf.outside : pageOf.inside
+    await page.goto(base + path.replace('/users/anna', `/users/${family.anna.id}`))
     await page.locator('h1').first().waitFor()
     await page.waitForTimeout(350)
     await page.screenshot({ path: `.review/look/${nameOf(path)}/${name}.png` })
     for (const problem of await page.evaluate(measure)) found.push([path, name, problem])
   }
-  await context.close()
+  await inside.close()
+  await outside.close()
 }
 
 for (const path of pages) await mkdir(`.review/look/${nameOf(path)}`, { recursive: true })
@@ -111,6 +159,7 @@ await Promise.all(
   }),
 )
 await browser.close()
+await family.close()
 
 const cell = { width: 960, height: 600 }
 for (const path of pages) {

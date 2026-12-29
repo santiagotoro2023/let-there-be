@@ -1,0 +1,32 @@
+{
+  "name": "@let-there-be/server",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/dev.ts",
+    "migration": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "11.3.1",
+    "@fastify/static": "11.0.0",
+    "@let-there-be/shared": "workspace:*",
+    "@simplewebauthn/server": "14.2.1",
+    "argon2": "0.45.3",
+    "better-sqlite3": "13.2.0",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.10",
+    "openid-client": "6.9.1",
+    "otpauth": "9.6.0",
+    "pino": "10.4.0",
+    "sharp": "0.35.6",
+    "undici": "8.14.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "26.2.0",
+    "drizzle-kit": "0.31.11"
+  }
+}

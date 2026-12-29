@@ -3,6 +3,7 @@ import styles from './Button.module.css'
 import { cx } from './cx'
 import { Icon, Spinner } from './Icon'
 import type { IconName } from './icons'
+import { useOffline } from './offline'
 import { Tooltip } from './Tooltip'
 
 /** `filled` has no border: for tab bars and directories. */
@@ -38,8 +39,10 @@ export function Button({
   className,
   children,
   onClick,
+  disabled = false,
   ...rest
 }: ButtonProps) {
+  const waits = useOffline() && (look === 'primary' || look === 'danger')
   const content = (
     <>
       {icon && <Icon name={icon} size={16} />}
@@ -50,6 +53,7 @@ export function Button({
     <button
       type="button"
       {...rest}
+      disabled={disabled || waits}
       className={cx(
         styles.button,
         styles[look],
@@ -81,7 +85,7 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
   icon: IconName
   /** What it does. Read out, and shown as tooltip. */
   label: string
-  keys?: readonly string[]
+  keys?: readonly string[] | undefined
   /** `panel` is for the buttons beside the title of the list panel. */
   look?: 'secondary' | 'quiet' | 'panel'
   size?: 'normal' | 'small'

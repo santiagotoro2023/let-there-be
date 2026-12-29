@@ -1,0 +1,13 @@
+{
+  "id": "joplin",
+  "name": "Joplin Server",
+  "category": "notes",
+  "summary": {
+    "en": "Keeps the notes of the Joplin apps the same everywhere",
+    "de": "Hält die Notizen der Joplin-Apps überall gleich"
+  },
+  "website": "https://joplinapp.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 22300
+}

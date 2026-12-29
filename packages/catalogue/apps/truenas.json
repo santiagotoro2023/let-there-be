@@ -1,0 +1,12 @@
+{
+  "id": "truenas",
+  "name": "TrueNAS",
+  "category": "machines",
+  "summary": {
+    "en": "Storage for the whole network",
+    "de": "Speicher für das ganze Netzwerk"
+  },
+  "website": "https://truenas.com",
+  "level": "tile",
+  "install": false
+}

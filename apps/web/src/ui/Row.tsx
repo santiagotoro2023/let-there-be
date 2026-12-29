@@ -8,16 +8,28 @@ import styles from './Row.module.css'
 
 interface LogoTileProps {
   name: string
+  /** Address of a drawing of 16 by 16 pixels. It takes the colour of the text. */
   logo?: string | undefined
-  /** 50px in directories, 32px in the list panel. */
-  size?: 'small' | 'normal' | 'large'
+  /** What somebody has chosen in its place: one of our icons, or a picture of theirs. */
+  icon?: IconName | undefined
+  picture?: string | undefined
+  /** 50px in directories, 32px in the list panel, and without a tile among icons. */
+  size?: 'icon' | 'small' | 'normal' | 'large'
 }
 
-/** A service's own logo, or the first letter of its name. */
-export function LogoTile({ name, logo, size = 'normal' }: LogoTileProps) {
+/** An app's logo in our pixels (DESIGN.md section 8), or the first letter of its name. */
+export function LogoTile({ name, logo, icon, picture, size = 'normal' }: LogoTileProps) {
   return (
     <span className={cx(styles.tile, size !== 'normal' && styles[size])} aria-hidden="true">
-      {logo ? <img src={logo} alt="" /> : name.slice(0, 1).toUpperCase()}
+      {picture ? (
+        <img className={styles.picture} src={picture} alt="" />
+      ) : icon ? (
+        <Icon name={icon} size={size === 'icon' ? 20 : size === 'small' ? 16 : 24} />
+      ) : logo ? (
+        <span className={styles.logo} style={{ maskImage: `url("${logo}")` }} />
+      ) : (
+        name.slice(0, 1).toUpperCase()
+      )}
     </span>
   )
 }

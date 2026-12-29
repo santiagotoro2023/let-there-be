@@ -1,12 +1,12 @@
 # Status
 
-**Active phase:** 2 (foundation)
+**Active phase:** 6, first half (Ollama and the helper), brought forward by D72. Phase 2 is finished.
 
 **Done:** phase 0. Machine check passed, all six reference images present and seen, all documents read, contradictions between them fixed (see Surprises).
 
 Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file, contrast test). Point 3 except for one picture: nine background pictures, the grain and the logo (`scripts/artwork/`, the hand, D60). Point 4: the shell and all components in `apps/web/src/ui/`, seen at `/dev/gallery`, with browser tests in `tests/e2e/`. Point 5: the six reference screens rebuilt at `/dev/twins/1` to `/6`; `node scripts/twins.mjs` measures them against the originals, every line is within 2px (needs `pnpm dev`).
 
-Point 6: all main screens, clickable, with sample data from `apps/web/src/sample/`.
+Point 6: all main screens, clickable, with sample data. They are kept under the Git tag `prototype`.
 
 Points 7 and 8: every page seen in both languages, at three widths and densities. Critique, walks and measurements below.
 
@@ -23,42 +23,74 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 - The selected card in the list panel is indigo in the reference, because it takes the colour of that agent. Ours takes the accent.
 - Chat text size, unit of memory and two section numbers differed between files.
 
-**Next step:** phase 2, point 1, on the branch `phase-2-foundation`.
+**Phase 2** (finished, tag `phase-2`):
 
-To look at it from another machine: `pnpm dev --host 0.0.0.0`, then the address of the build machine with port 5173.
+| Point | State |
+|---|---|
+| 1 Server, database, migrations, configuration check | done |
+| 2 Sign-in, passkeys, codes, recovery, sessions, zones | done, also in the browser: wizard steps 1 to 4, sign-in, account page, "sign in again", "Sign out" in the rail |
+| 3 People, groups, roles, rights, invitations | done. Server tested, with a table over every route (`http/routes.test.ts`). Single sign-on tested against the real Keycloak 26.8.4 (`pnpm test:real`). Pages for users, groups, roles, rights per app, single sign-on and networks are real |
+| 4 Credentials, calls to services, activity log | done. The credential store (`core/credentials.ts`) waits for the first connector to use it. Deleting a person, resetting factors, removing a provider and opening the internet need a confirmation from the server |
+| 5 Tasks, scheduler, events, alerts | done. Open pages follow what others change, the status bar says when the server is gone, alerts are real. The chip for tasks counts real ones and leads to the activity; the list with steps comes with the first real task (point 8, the backup) |
+| 6 Connectors, tiles, catalogue, connecting, embedding | tiles, catalogue (102 apps, each with its logo), connecting, embedding, settings per app: done, on the server and in the browser. 70 apps have their usual port, read in the project's own files. `detect` comes with each app's recipe (`docs/CATALOGUE.md`). The gate for actions and protected things comes with the first connector that has an action (phase 3) |
+| 7 Customising | done: settings per person on the server, defaults for everyone with fixed ones, undo of the last change, export and import, the tour once per person. The sidebar: own groups, names, icons, pins, hiding (`apps/web/src/app/sidebar/`, Settings, Sidebar). Home: more pages with tabs, settings per widget, note, bookmarks, chosen favourites and quick actions (`apps/web/src/pages/home/`, `widgets/`). Look: interface size, fonts, strength of cards and lines, a picture that changes daily, own pictures as background and as icons of apps (`core/uploads.ts`), own looks with a name, as a file or offered to everyone, start page, keys of one's own for every shortcut (`app/keys.ts`), and what the bell speaks of: per app and per kind, at once, later or never, with quiet hours (`app/hearing.ts`). Lists keep columns, order, widths, sorting and named filters (`app/lists.ts`; give a `Table` the `arrangement` of `useList('<name>')`). Pages of `app/pages.ts` can be pinned, groups unfold in the sidebar with names, and the search has favourites (`Ctrl D`). The app's own texts can be changed one by one (Appearance, Expert; `i18n/index.ts` puts them over ours). Section 2 of `docs/CUSTOMISING.md` is built. Of section 6, only "everything by keyboard alone" is not gone through yet; the extremes are in `tests/e2e/extremes.spec.ts`. Start page, tabs and refresh interval per app come with the first connector that has pages (phase 3) |
+| 8 | done: image, installer, command on the machine, backup, restore, update with its way back, pages for both |
+| 9 | done: `ci.yml` (check, browser tests, image and `test-deploy.sh` on amd64 and arm64) and `release.yml`. Green on both processors. `release.yml` has never run, so its signature is untried; publishing the first release needs the owner's yes |
+| 10 Sample data | done, brought forward: mixing real and made-up apps would have been wasted work |
 
-**The walks** (`node scripts/walks.mjs`, needs `pnpm dev`, pictures in `.review/walks/`). Seconds are estimated from clicks and letters, without the installation itself. Only a real person shows where somebody hesitates.
+Passkeys are tested in Chromium with its virtual authenticator, not yet with a real fingerprint reader. The commands `reset-access <name>` and `new-key` exist in `main.ts`; their place in the image follows in point 8.
+
+All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
+
+**Next step:** **Ollama and the helper** (D72) on the branch `phase-6-ollama`, which has begun: `docs/coverage/ollama.md` lists every call and setting of Ollama 0.40.26 (`scripts/check-coverage.mjs` guards it), and `Http.stream` reads answers line by line. Next there: actions and reads in `connectors/contract.ts` with one door in the core that checks right, level, confirmation and log; the Ollama connector with a fake; chat (design under the tag `prototype`, `services/chat/`), models, Settings → Helper. A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory 4g --cpus 2 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26`, model `qwen3:0.6b`.
+
+New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. The first page is 246 KB of 250. Texts that it does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
+
+**What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10), `app/helper/`. Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
+
+**Found by Firefox and WebKit at the end of phase 2:** our own security policy blocked the styles of the code editor and of dragging in every browser, also Chromium (now a number per page, `ui/nonce.ts`, and every browser test fails when the policy blocks something). Dragged widgets swapped back while the pointer rested. Safari lets no keyboard into its field for colours (a field for the code stands beside it). Passkeys are untested in Firefox and Safari: only Chromium can pretend to have a reader.
+
+**To remember:**
+
+- Real Ollama: a failed download answers 200 and has `{"error"}` in its last line. A wrong option answers 500.
+- Migrations: every change of the schema gets its own file (`npx drizzle-kit generate --name <what>` in `apps/server`). Old files are never made anew: there are databases with accounts in them, also `.dev/`. Do not delete `.dev/` without looking who is in it.
+- Opened from another machine, `pnpm dev` has no HTTPS. Sign-in works there, passkeys do not.
+- An ID of a removed app can be given again. Older lines in the activity log then carry the same ID.
+
+To look at it from another machine: `DEV_ORIGIN=http://<address>:5173 pnpm dev --host 0.0.0.0`, then that address. The first page asks for the setup code, which the server prints when it starts. Delete `.dev/` to begin again, which also deletes the accounts in it.
+
+**The walks** (`node scripts/walks.mjs`, pictures in `.review/walks/`). Seconds are estimated from clicks and letters, without the installation itself. Only a real person shows where somebody hesitates.
 
 | Who | Wants | Steps | Seconds | Stumbled over, now fixed |
 |---|---|---|---|---|
-| Somebody new | Photos off the phone, films on the TV | 21 | 65 | Nothing said how to get the photos off the phone. An address under a domain they had skipped. A message lay over "Install" |
-| The owner | A machine, a log, a restart, a site, by keyboard | 14 | 33 | A machine's name and Enter offered a restart. No log to be found |
-| Guest | One film | 4 | 9 | No film to be found. Running, version and network were on the page |
-| Member | One document | 3 | 6 | Nothing |
+| Somebody new | Set up, then their Jellyfin in here | 17 | 60 | Nothing |
+| The owner | An app, its settings, the users, by keyboard | 9 | 21 | Nothing |
+| Guest | Jellyfin | 1 | 3 | Nothing |
+| Member | Paperless-ngx | 3 | 6 | Nothing |
 
-Not walked: a file for the guest. Files come with Nextcloud (`docs/CATALOGUE.md`).
+The walks of the prototype (installing, a machine, a log, a film, a document) come back with their pages. What they had shown is fixed there.
 
 **Speed** (`pnpm build && node scripts/speed.mjs`, limits in `docs/UX.md` section 5):
 
 | What | Measured | Limit |
 |---|---|---|
-| First content after opening | 328 ms | 1000 ms |
-| Page change, data known | 52 ms | 100 ms |
-| Reaction to a shortcut | 31 ms | 100 ms |
-| Search, pages and actions | 15 ms | 150 ms |
-| JavaScript of the first page | 249 KB | 250 KB |
+| First content after opening | 256 ms | 1000 ms |
+| Page change, data known | 45 ms | 100 ms |
+| Reaction to a shortcut | 28 ms | 100 ms |
+| Search, pages and actions | 14 ms | 150 ms |
+| JavaScript of the first page | 245 KB | 250 KB |
 
-The size is tight. Phase 2 removes the sample data but adds the real data layer: search, helper and tour can then come in files of their own.
+The size is tight. Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand; search and tour can follow into files of their own. A lint rule keeps zod out of the browser: values that both sides need are in `packages/shared/src/wire.ts`.
 
 Not measured: scrolling 5,000 rows and pages with new data. Both need a real service.
 
 **Critique** of Home, wizard, Add app and VM, in one pass: the wizard card jumped between steps and hid the figure, descriptions in Add app were cut off, widgets on Home hid their last line, times on the chart were cut off at the edge, yellow meters did not say what they mean. All fixed. Rejected: "AI purple" for the selected card and the 2px offset of the list title, both are as in Hermes.
 
-All pages of point 6 exist and are clickable. "Sample data" in the status bar switches between the states, changes who is signed in, and opens the first setup, an invitation and the sign-in page. Two endings show what goes wrong: a target or a domain that ends in `.invalid` is refused. Nextcloud fails to install.
+All pages of point 6 exist and are clickable. Two endings show what goes wrong: a target or a domain that ends in `.invalid` is refused. Nextcloud fails to install.
 
 Not in the prototype on purpose: size of the interface and choice of fonts (`docs/CUSTOMISING.md` section 2), the settings pages without a sample behind them, certificates and history of NGINX, trash and bulk edit of documents, attachments in chats, groups and pins in the sidebar. The list of DNS providers in the wizard is an example; phase 4 decides which ones work.
 
-Run single browser tests with `pnpm exec playwright test e2e/<name>`.
+Run single browser tests with `pnpm exec playwright test <name>`.
 
 ## Phase log
 
@@ -66,10 +98,9 @@ Run single browser tests with `pnpm exec playwright test e2e/<name>`.
 |---|---|---|---|
 | 0 | 29.12.2026 | 29.12.2026 | Pushed on 29.12.2026 |
 | 1 | 29.12.2026 | 29.12.2026 | Approved by the owner (D63) |
-| 2 | 29.12.2026 | | |
+| 2 | 29.12.2026 | 29.12.2026 | Browser tests green in Chromium, Firefox and WebKit. Not published: a first release needs the owner's yes |
 
 ## Waiting for the owner
 
 Questions and steps only the owner can do, with the date and what they block.
 
-- Phase 2, before the CI files are pushed: GitHub refuses workflow files from this sign-in. The owner runs `gh auth refresh -h github.com -s workflow` once.

@@ -1,0 +1,13 @@
+{
+  "id": "authelia",
+  "name": "Authelia",
+  "category": "access",
+  "summary": {
+    "en": "Asks for a sign-in before an app opens",
+    "de": "Verlangt eine Anmeldung, bevor eine App aufgeht"
+  },
+  "website": "https://authelia.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 9091
+}

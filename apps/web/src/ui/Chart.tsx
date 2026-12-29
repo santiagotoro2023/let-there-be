@@ -5,6 +5,7 @@ import 'uplot/dist/uPlot.min.css'
 import { useLocale } from '../i18n/format'
 import styles from './Chart.module.css'
 import { cx } from './cx'
+import { rem, scaleNow } from './scale'
 
 export interface ChartSeries {
   label: string
@@ -52,8 +53,9 @@ export function Chart({ label, times, series, format, max, height = 160 }: Chart
     const element = holder.current
     if (!element) return
     const look = getComputedStyle(element)
+    const scale = scaleNow()
     const color = (name: string) => look.getPropertyValue(name).trim()
-    const font = `12px ${look.fontFamily}`
+    const font = `${String(12 * scale)}px ${look.fontFamily}`
     const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
     const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' })
     const axis: UPlot.Axis = { font, stroke: color('--ink-3'), ticks: { show: false } }
@@ -61,7 +63,7 @@ export function Chart({ label, times, series, format, max, height = 160 }: Chart
     const chart = new UPlot(
       {
         width: element.clientWidth,
-        height,
+        height: height * scale,
         padding: [8, 8, 0, 0],
         legend: { show: false },
         cursor: { y: false, drag: { x: false, y: false }, points: { size: 8 } },
@@ -74,16 +76,16 @@ export function Chart({ label, times, series, format, max, height = 160 }: Chart
           {
             ...axis,
             grid: { show: false },
-            space: 70,
-            size: 24,
+            space: 70 * scale,
+            size: 24 * scale,
             values: ({ width, scales: { x } }, splits) => {
               const long = (splits.at(-1) ?? 0) - (splits[0] ?? 0) > 2 * day
               const from = x?.min ?? 0
               const span = (x?.max ?? 0) - from
               return splits.map((time) => {
                 // A label at the edge would be cut off in the middle.
-                const place = span > 0 ? ((time - from) / span) * (width - 50) : 0
-                if (place < 20 || place > width - 70) return ''
+                const place = span > 0 ? ((time - from) / span) * (width - 50 * scale) : 0
+                if (place < 20 * scale || place > width - 70 * scale) return ''
                 return (long ? date : clock).format(time * 1000)
               })
             },
@@ -91,10 +93,10 @@ export function Chart({ label, times, series, format, max, height = 160 }: Chart
           {
             ...axis,
             grid: { stroke: color('--line'), width: 1 },
-            space: 40,
+            space: 40 * scale,
             // On its first pass uPlot has no values yet, although its types promise some.
             size: (_, values: string[] | null) =>
-              Math.max(32, ...(values ?? []).map((value) => value.length * 7 + 14)),
+              scale * Math.max(32, ...(values ?? []).map((value) => value.length * 7 + 14)),
             values: (_, splits) => splits.map((value) => newest.current.format(value)),
           },
         ],
@@ -118,7 +120,7 @@ export function Chart({ label, times, series, format, max, height = 160 }: Chart
     )
     plot.current = chart
     const observer = new ResizeObserver(() => {
-      chart.setSize({ width: element.clientWidth, height })
+      chart.setSize({ width: element.clientWidth, height: height * scale })
     })
     observer.observe(element)
     return () => {
@@ -162,7 +164,7 @@ export function Chart({ label, times, series, format, max, height = 160 }: Chart
       <div
         ref={holder}
         className={styles.plot}
-        style={{ height }}
+        style={{ height: rem(height) }}
         role="slider"
         tabIndex={0}
         aria-label={label}

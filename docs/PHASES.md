@@ -1,5 +1,18 @@
 # Phases
 
+**The order (D72).** The numbers stay, because many files name them. What is worked on goes like this:
+
+| Turn | What | Phase |
+|---|---|---|
+| 1 | Foundation | 2 |
+| 2 | **Ollama and the helper**: connect an Ollama that already runs, chat, models, choose which one the helper uses | 6, first half |
+| 3 | **Proxmox**, with a guide of its own | 3 |
+| 4 | **WireGuard, then NGINX**, both on the agent | 4, and WireGuard from 9 |
+| 5 | Installing apps with Paperless-ngx, and Ollama becomes installable | 5 |
+| 6 | Hermes, then everything else in the order of the numbers | 6, second half, then 7 on |
+
+Each of them gets its full integration as its service file describes it, not a smaller one because it comes early.
+
 One phase at a time, in this order. After phase 1 you wait for the owner's yes. After every other phase you report and go on. When else to stop: `CLAUDE.md`.
 
 **At the end of each phase**
@@ -56,15 +69,15 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 7. Customising: preferences, sidebar, Home, widgets, looks, export and import. The tour.
 8. Image, `deploy/`, backup, restore, update.
 9. CI on GitHub: check, end-to-end, build for amd64 and arm64.
-10. Delete `apps/web/src/sample/` and every use of it. Pages of later phases disappear until their phase.
+10. Delete `apps/web/src/sample/` and every use of it. Pages of later phases disappear until their phase. They are kept under the Git tag `prototype`: `git show prototype:<path>` brings one back when its phase begins.
 
 **Done when:**
-- [ ] Every rule in `docs/SECURITY.md` has a passing test.
-- [ ] An app added in the UI appears in the sidebar of everyone who may see it, without a reload, goes offline and comes back.
-- [ ] A guest with rights to one app sees nothing of the others: not in lists, search, counts, events, alerts or errors.
-- [ ] The database file and a backup contain no readable credential. Proven by searching the bytes.
-- [ ] A restore on an empty machine works. An update that breaks goes back by itself.
-- [ ] The lists in `docs/CUSTOMISING.md` section 6 and, for steps 1 to 4 and the tour, `docs/FIRST-RUN.md` section 4.
+- [x] Every rule in `docs/SECURITY.md` has a passing test, or a later phase that brings both (`docs/coverage/security.md`).
+- [x] An app added in the UI appears in the sidebar of everyone who may see it, without a reload, goes offline and comes back.
+- [x] A guest with rights to one app sees nothing of the others: not in lists, search, counts, events, alerts or errors.
+- [x] The database file and a backup contain no readable credential. Proven by searching the bytes.
+- [x] A restore on an empty machine works. An update that breaks goes back by itself.
+- [x] The lists in `docs/CUSTOMISING.md` section 6 and, for steps 1 to 4 and the tour, `docs/FIRST-RUN.md` section 4.
 
 ## Phase 3: Proxmox
 
@@ -75,6 +88,7 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 3. Create the first VM through the API (section 5 there). This has never been tried: correct the document with what you learn.
 4. Coverage list, reading pages, actions, consoles, creating and changing machines, backup and restore, whole host, cluster.
 5. Hosts, storage and network pages, wizard steps 5 and 6.
+6. The guide "Set up Proxmox" and the suggestion in Add app (`docs/SCREENS.md` section 6).
 
 **Done when:** the list in `proxmox.md`, and from a wiped test machine one command leads to Let There Be running in its own VM with the host connected.
 
@@ -86,6 +100,8 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 2. Certificates: first with a test authority (Pebble), then the real one's staging, then the owner's domain. The last needs O3 and the owner, who types the DNS credential into the app.
 3. Gateway, sites, files, history, diff and countdown, logs, DNS. Wizard step 7.
 4. The installer for existing machines, tried on a VM, an LXC container and a Docker host.
+
+WireGuard comes right after point 1 and before NGINX (D72): `docs/services/vpn.md`, its WireGuard half, with everything phase 9 asks for it. OpenVPN and Tailscale stay in phase 9.
 
 ## Phase 5: Installing apps, with Paperless-ngx
 
@@ -103,15 +119,25 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 
 **Read first:** `docs/services/ollama.md`, `docs/services/hermes.md`, `docs/HELPER.md`.
 
-## Phase 7: Jellyfin and torrents
+**First half, right after phase 2 (D72):**
 
-**Read first:** `docs/services/jellyfin.md`, `docs/services/qbittorrent.md`.
+1. The Ollama connector for an instance that already runs: connection test, models, downloads, model page, chat.
+2. Settings, Helper: which instance and which model it uses (`docs/HELPER.md`, "Which model").
+3. The helper itself, with the gate for actions and what exists by then: connected apps and their state, alerts, activity, finding pages and settings. Every connector that comes later brings its own tools; without them it is not finished.
 
-Jellyfin first, then qBittorrent, then the two connected (D62). Both lists have to be done.
+Its lists have to be done for everything that does not need an installation or another connector. What is left waits visibly in `docs/coverage/ollama.md`.
 
-## Phase 8: Nextcloud
+**Second half, after phase 5:** the recipe of Ollama, Hermes, `/mcp`.
 
-**Read first:** `docs/services/nextcloud.md`.
+## Phase 7: Jellyfin, torrents, requests and games
+
+**Read first:** `docs/TOGETHER.md`, `docs/services/jellyfin.md`, `docs/services/qbittorrent.md`, `docs/services/requests.md`.
+
+Jellyfin first, then qBittorrent, then the two connected (D62), then requests (D64), then RomM and games (D67). RomM needs its own service file first. The new pages are designed like those of phase 1 before they are built. All three lists have to be done.
+
+## Phase 8: Nextcloud and the two budget apps
+
+**Read first:** `docs/services/nextcloud.md`, `docs/TOGETHER.md`. `docs/services/actual.md`, `docs/services/firefly.md` (D68). Firefly's file has to be filled in first. Actual Budget before Firefly III, because its way in is the unusual one. Then the connections of the table in `docs/TOGETHER.md` that belong here.
 
 ## Phase 9: VPN and access from outside
 

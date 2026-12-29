@@ -1,0 +1,13 @@
+{
+  "id": "authentik",
+  "name": "Authentik",
+  "category": "access",
+  "summary": {
+    "en": "One sign-in for all apps",
+    "de": "Eine Anmeldung für alle Apps"
+  },
+  "website": "https://goauthentik.io",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 9000
+}

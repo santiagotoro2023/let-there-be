@@ -1,0 +1,13 @@
+{
+  "id": "beszel",
+  "name": "Beszel",
+  "category": "monitoring",
+  "summary": {
+    "en": "Shows how busy your machines are",
+    "de": "Zeigt, wie stark deine Maschinen ausgelastet sind"
+  },
+  "website": "https://beszel.dev",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8090
+}

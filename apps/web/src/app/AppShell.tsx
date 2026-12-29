@@ -1,95 +1,200 @@
-import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { Link, Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useHouse } from '../sample/house'
-import { stopViewingAs, useViewer } from '../sample/people'
-import { SampleChip } from '../sample/SampleChip'
-import { useTasks } from '../sample/tasks'
-import { Countdown, useRollbackNews } from '../services/nginx/Countdown'
-import { useChange } from '../sample/sites'
-import { Menu } from '../ui'
-import { toggleHelper, useHelperOpen } from './helper/context'
-import { Helper } from './helper/Helper'
+import type { Task } from '@let-there-be/shared'
+import { stopViewingAs, useSession, useViewer } from './session'
+import { useLive, useLost, useOutdated } from '../server/live'
+import { useServer } from '../server/queries'
+import { OfflineContext, SearchKeysContext } from '../ui'
+import { useAlertList, useAlerts } from './alerts'
+import { AppTile, useAppList, useApps } from './apps'
+import { categories } from './categories'
+import { version } from './version'
 import { HelpMenu } from './help/HelpMenu'
-import { openShortcuts, Shortcuts } from './help/Shortcuts'
-import { rememberPlace } from './places'
+import { PersonMenu } from './account/PersonMenu'
+import { openShortcuts } from './help/open'
+import { Shortcuts } from './help/Shortcuts'
+import { goTo, shownKeys, useKeys } from './keys'
+import { laterOn } from './later'
+import { forgetPlaces, rememberPlace, startPath, useLastPlaces } from './places'
 import { openSearch } from './search/open'
 import { Search } from './search/Search'
 import { Tour } from './tour/Tour'
-import { categories, categoryIds } from './categories'
-import { accentOf, setPreferences, usePreferences } from './preferences'
+import { accentOf, usePreferences, usePreferenceState } from './preferences'
 import { Rail, Shell, StatusChip, type RailEntry } from './shell'
 import { useShortcut } from './shortcuts'
+import type { Asked } from './sidebar/asked'
+import { orderSidebar, unfoldGroup } from './sidebar/change'
+import { useEntryMenu } from './sidebar/useEntryMenu'
+import { useSidebar } from './sidebar/useSidebar'
+import { openTasks, useTasksState } from './tasks/open'
 
-/** One entry of the rail with its shortcut "g" and a letter. */
-function Shortcut({ letter, open }: { letter: string; open: () => void }) {
-  useShortcut(`g ${letter}`, open)
+const SidebarDialogs = laterOn(() =>
+  import('./sidebar/SidebarDialogs').then((all) => all.SidebarDialogs),
+)
+
+const TasksSheet = laterOn(() => import('./tasks/TasksSheet').then((all) => all.TasksSheet))
+
+/** Keys that somebody can change. */
+function Shortcut({ keys, run }: { keys: string | undefined; run: () => void }) {
+  useShortcut(keys, run)
   return null
 }
 
+/** To the field that searches this page, or the dialog above it. */
+function searchHere() {
+  Array.from(document.querySelectorAll<HTMLElement>('[data-page-search]'))
+    .findLast((field) => !field.closest('[inert], [aria-hidden="true"]'))
+    ?.focus()
+}
+
+/** Jobs that go on without a browser. Only admins may ask. */
+function TasksChip() {
+  const { t } = useTranslation()
+  const tasks = useServer<{ tasks: Task[] }>('/tasks').data?.tasks ?? []
+  const running = tasks.filter(({ endedAt }) => endedAt === null).length
+  const isUsed = useTasksState() !== undefined
+  return (
+    <>
+      <StatusChip
+        icon="clock"
+        data-tour="tasks"
+        onClick={() => {
+          openTasks()
+        }}
+      >
+        {running > 0 ? t('status.tasks', { count: running }) : t('status.noTasks')}
+      </StatusChip>
+      {isUsed && (
+        <Suspense>
+          <TasksSheet />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+/** Waits for the apps and alerts once, so that nothing jumps when they come. */
 export function AppShell() {
+  const lists = [useAppList(), useAlertList()]
+  if (lists.some(({ isPending, failureCount }) => isPending && failureCount === 0)) return null
+  return <Begin />
+}
+
+/** Whoever opens the app without an address begins where they want to. */
+function Begin() {
+  const { start } = usePreferences()
+  const { me } = useViewer()
+  const { apps } = useApps()
+  const isNew = useLastPlaces().length === 0
+  const path = useRouterState({ select: ({ location }) => location.pathname })
+  const goal = startPath(start, apps)
+  // The tour begins at Home.
+  if (isNew && me.toured && path === '/' && goal !== '/') return <Navigate to={goal} replace />
+  return <Frame />
+}
+
+function Frame() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const path = useRouterState({ select: ({ location }) => location.pathname })
-  const { background, accent, railNames, railOrder } = usePreferences()
-  const { apps, problems } = useHouse()
-  const { admin, as } = useViewer()
-  const tasks = useTasks()
-  const counting = useChange()?.phase === 'countdown' && admin
-  useRollbackNews()
-  // Without a model there is no trace of the helper.
-  const model = apps.some(({ id }) => id === 'ollama')
-  const helping = useHelperOpen() && model
-  useShortcut(model ? 'ctrl j' : undefined, toggleHelper)
+  const { background, accent, size, railNames, railOpen } = usePreferences()
+  const { isLocked } = usePreferenceState()
+  const { loud } = useAlerts()
+  const zone = useSession()?.zone ?? 'home'
+  const { me, admin, as } = useViewer()
+  useLive()
+  const lost = useLost()
+  const outdated = useOutdated()
   useEffect(() => {
     rememberPlace(path)
   }, [path])
-  const running = tasks.filter(({ state }) => state === 'running').length
-
-  const groups = categoryIds.flatMap((id): (RailEntry & { letter: string })[] => {
-    const inside = apps.filter(({ category }) => category === id)
+  useEffect(() => forgetPlaces, [])
+  const { keyOf, keyFor } = useKeys()
+  const { entries } = useSidebar()
+  const [asked, setAsked] = useState<Asked>()
+  const menuOf = useEntryMenu(setAsked)
+  const isAt = (id: string) => path === `/a/${id}` || path.startsWith(`/a/${id}/`)
+  const places = entries.flatMap((entry): (RailEntry & { shortcut: string | undefined })[] => {
+    if (entry.kind === 'page') {
+      const { id, page } = entry
+      const shortcut = keyOf(goTo(id))
+      return [
+        {
+          ...{ id, shortcut, label: page.title, icon: page.icon, movable: true },
+          keys: shownKeys(shortcut),
+          render: <Link to={page.to} activeOptions={{ exact: true }} />,
+          open: () => void navigate({ to: page.to }),
+          menu: menuOf({ page, isNamedByApp: false }),
+        },
+      ]
+    }
+    const inside = entry.kind === 'pin' ? [entry.app] : entry.apps
     const first = inside[0]
     if (!first) return []
-    const { icon, key } = categories[id]
-    const current =
-      (id === 'machines' && path.startsWith('/lab/')) ||
-      inside.some((app) => path === `/a/${app.id}` || path.startsWith(`/a/${app.id}/`))
+    const current = inside.some(({ id }) => isAt(id))
+    const letter = entry.kind === 'group' ? entry.key : undefined
+    const shortcut = keyOf(goTo(entry.id), letter && `g ${letter}`)
+    const common = {
+      id: entry.id,
+      movable: true,
+      shortcut,
+      keys: shownKeys(shortcut),
+      render: (
+        <Link
+          to="/a/$app"
+          params={{ app: first.id }}
+          {...(current && { 'aria-current': 'page' as const })}
+        />
+      ),
+      open: () => void navigate({ to: '/a/$app', params: { app: first.id } }),
+    }
+    if (entry.kind === 'pin') {
+      return [
+        {
+          ...common,
+          label: first.name,
+          icon: categories[first.category].icon,
+          tile: <AppTile app={first} size="icon" />,
+          menu: menuOf({ app: first, isNamedByApp: true }),
+        },
+      ]
+    }
+    const { id, icon, label, name } = entry
+    const alone = inside.length === 1 ? first : undefined
     return [
       {
-        id,
-        movable: true,
-        label:
-          inside.length > 1
-            ? t(`category.${id}`)
-            : first.installing
-              ? t('progress.running', { name: first.name })
-              : first.name,
+        ...common,
+        label,
         icon,
-        keys: ['G', key.toUpperCase()],
-        letter: key,
-        render: (
-          <Link
-            to="/a/$app"
-            params={{ app: first.id }}
-            {...(current && { 'aria-current': 'page' as const })}
-          />
-        ),
-        open: () => void navigate({ to: '/a/$app', params: { app: first.id } }),
+        // With an icon that somebody has given the app itself.
+        ...(alone?.icon && { tile: <AppTile app={alone} size="icon" /> }),
+        menu: menuOf({ group: id, app: alone, isNamedByApp: Boolean(alone) && !name }),
+        ...(inside.length > 1 && {
+          inside: inside.map((app) => ({
+            id: `${id} ${app.id}`,
+            label: app.name,
+            icon: categories[app.category].icon,
+            tile: <AppTile app={app} size="icon" />,
+            render: <Link to="/a/$app" params={{ app: app.id }} />,
+            open: () => void navigate({ to: '/a/$app', params: { app: app.id } }),
+          })),
+          isOpen: railOpen.includes(id),
+          ...(!isLocked('railOpen') && {
+            onUnfold: (open: boolean) => {
+              unfoldGroup(id, open)
+            },
+          }),
+        }),
       },
     ]
   })
-
-  const placeOf = (id: string) => {
-    const place = railOrder.indexOf(id)
-    return place < 0 ? railOrder.length : place
-  }
-  groups.sort((one, other) => placeOf(one.id) - placeOf(other.id))
 
   const home: RailEntry = {
     id: 'home',
     label: t('home.title'),
     icon: 'home',
-    keys: ['G', 'H'],
+    keys: shownKeys(keyFor('home')),
     render: <Link to="/" activeOptions={{ exact: true }} />,
     open: () => void navigate({ to: '/' }),
   }
@@ -100,149 +205,133 @@ export function AppShell() {
     render: <Link to="/add" data-tour="add" />,
     open: () => void navigate({ to: '/add' }),
   }
+  const openSettings = () => void navigate({ to: '/settings' })
 
   return (
-    <>
-      <Shortcut letter="h" open={home.open} />
-      {groups.map(({ id, letter, open }) => (
-        <Shortcut key={id} letter={letter} open={open} />
-      ))}
-      <Shell
-        background={background}
-        accent={accentOf(accent).fill}
-        names={railNames}
-        banner={counting && <Countdown />}
-        side={helping && <Helper />}
-        rail={
-          <Rail
-            names={railNames}
-            onOrder={(ids) => {
-              setPreferences({ railOrder: ids })
-            }}
-            home={<Link to="/" />}
-            main={[home, ...groups, ...(admin ? [add] : [])]}
-            foot={[
-              {
-                id: 'search',
-                label: t('search.title'),
-                icon: 'search',
-                keys: ['Ctrl', 'K'],
-                render: <button type="button" data-tour="search" onClick={openSearch} />,
-                open: openSearch,
-              },
-              ...(model
-                ? [
-                    {
-                      id: 'helper',
-                      label: t('helper.title'),
-                      icon: 'robot' as const,
-                      keys: ['Ctrl', 'J'],
-                      render: (
-                        <button type="button" aria-expanded={helping} onClick={toggleHelper} />
-                      ),
-                      open: toggleHelper,
-                    },
-                  ]
-                : []),
-              {
-                id: 'alerts',
-                label: t('alerts.title'),
-                icon: 'bell',
-                count: problems.length,
-                render: <Link to="/alerts" data-tour="alerts" />,
-                open: () => void navigate({ to: '/alerts' }),
-              },
-              {
-                id: 'help',
-                label: t('help.title'),
-                icon: 'info-box',
-                render: <HelpMenu />,
-                open: openShortcuts,
-              },
-              {
-                id: 'settings',
-                label: t('settings.title'),
-                icon: 'gear',
-                keys: ['G', ','],
-                render: <Link to="/settings" />,
-                open: () => void navigate({ to: '/settings' }),
-              },
-            ]}
-          />
-        }
-        status={
-          <>
-            {as && (
-              <StatusChip
-                icon="eye"
-                onClick={() => {
-                  stopViewingAs()
-                }}
-              >
-                {t('status.viewing', { name: as.name })}
-              </StatusChip>
-            )}
-            <SampleChip />
-            {admin && (
-              <Menu
-                side="top"
-                trigger={
-                  <StatusChip icon="clock" data-tour="tasks">
-                    {running > 0 ? t('status.tasks', { count: running }) : t('status.noTasks')}
+    <OfflineContext value={lost}>
+      <SearchKeysContext value={shownKeys(keyFor('pageSearch')) ?? []}>
+        <Shortcut keys={keyFor('home')} run={home.open} />
+        <Shortcut keys={keyFor('settings')} run={openSettings} />
+        <Shortcut keys={keyFor('pageSearch')} run={searchHere} />
+        {places.map(({ id, shortcut, open }) => (
+          <Shortcut key={id} keys={shortcut} run={open} />
+        ))}
+        <Shell
+          {...(lost && { trouble: `${t('problems.noServer')} ${t('problems.noServerText')}` })}
+          background={background}
+          size={size}
+          accent={accentOf(accent).fill}
+          names={railNames}
+          rail={
+            <Rail
+              names={railNames}
+              {...(!isLocked('railOrder') && { onOrder: orderSidebar })}
+              home={<Link to="/" />}
+              main={[home, ...places, ...(admin ? [add] : [])]}
+              foot={[
+                {
+                  id: 'search',
+                  label: t('search.title'),
+                  icon: 'search',
+                  keys: shownKeys(keyFor('search')),
+                  render: <button type="button" data-tour="search" onClick={openSearch} />,
+                  open: openSearch,
+                },
+                {
+                  id: 'alerts',
+                  label: t('alerts.title'),
+                  icon: 'bell',
+                  count: loud.length,
+                  render: <Link to="/alerts" data-tour="alerts" />,
+                  open: () => void navigate({ to: '/alerts' }),
+                },
+                {
+                  id: 'help',
+                  label: t('help.title'),
+                  icon: 'info-box',
+                  render: <HelpMenu />,
+                  open: openShortcuts,
+                },
+                {
+                  id: 'settings',
+                  label: t('settings.title'),
+                  icon: 'gear',
+                  keys: shownKeys(keyFor('settings')),
+                  render: <Link to="/settings" />,
+                  open: openSettings,
+                },
+                {
+                  id: 'person',
+                  label: me.displayName,
+                  icon: 'user',
+                  render: <PersonMenu />,
+                  open: () => void navigate({ to: '/settings/$page', params: { page: 'account' } }),
+                },
+              ]}
+            />
+          }
+          status={
+            <>
+              {outdated && (
+                <StatusChip
+                  icon="reload"
+                  onClick={() => {
+                    window.location.reload()
+                  }}
+                >
+                  {t('status.outdated')}
+                </StatusChip>
+              )}
+              {as && (
+                <StatusChip
+                  icon="eye"
+                  onClick={() => {
+                    void stopViewingAs()
+                  }}
+                >
+                  {t('status.viewing', { name: as.name })}
+                </StatusChip>
+              )}
+              {admin && <TasksChip />}
+              {/* Others can do nothing with either of them. */}
+              {admin && (
+                <>
+                  <StatusChip
+                    icon={zone === 'internet' ? 'globe' : zone === 'vpn' ? 'shield' : 'home'}
+                    onClick={() =>
+                      void navigate({ to: '/settings/$page', params: { page: 'networks' } })
+                    }
+                  >
+                    {t(`activity.places.${zone}`)}
                   </StatusChip>
-                }
-                groups={[
-                  ...(tasks.length > 0
-                    ? [
-                        {
-                          entries: tasks.map(({ app, name, state }) => ({
-                            label: t(`progress.${state}`, { name }),
-                            onSelect: () =>
-                              void navigate({ to: '/add/$id/progress', params: { id: app } }),
-                          })),
-                        },
-                      ]
-                    : []),
-                  {
-                    entries: [
-                      {
-                        label: t('home.action.activity'),
-                        icon: 'bulletlist' as const,
-                        onSelect: () => void navigate({ to: '/activity' }),
-                      },
-                    ],
-                  },
-                ]}
-              />
-            )}
-            {/* Others can do nothing with either of them. */}
-            {admin && (
-              <>
-                <StatusChip
-                  icon="home"
-                  onClick={() =>
-                    void navigate({ to: '/settings/$page', params: { page: 'networks' } })
-                  }
-                >
-                  {t('status.homeNetwork')}
-                </StatusChip>
-                <StatusChip
-                  onClick={() =>
-                    void navigate({ to: '/settings/$page', params: { page: 'about' } })
-                  }
-                >
-                  0.1.0
-                </StatusChip>
-              </>
-            )}
-          </>
-        }
-      >
-        <Outlet />
-      </Shell>
-      <Search />
-      <Shortcuts />
-      <Tour />
-    </>
+                  <StatusChip
+                    onClick={() =>
+                      void navigate({ to: '/settings/$page', params: { page: 'about' } })
+                    }
+                  >
+                    {version}
+                  </StatusChip>
+                </>
+              )}
+            </>
+          }
+        >
+          <Outlet />
+        </Shell>
+        {asked && (
+          <Suspense>
+            <SidebarDialogs
+              asked={asked}
+              onClose={() => {
+                setAsked(undefined)
+              }}
+            />
+          </Suspense>
+        )}
+        <Search />
+        <Shortcuts />
+        <Tour />
+      </SearchKeysContext>
+    </OfflineContext>
   )
 }

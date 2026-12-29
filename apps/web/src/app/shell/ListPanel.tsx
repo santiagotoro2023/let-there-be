@@ -1,13 +1,12 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cx, Icon, IconButton, KeyHint, type IconName } from '../../ui'
+import { cx, Icon, IconButton, KeyHint, type IconName, rem, useSeam, within } from '../../ui'
 import { panelLimits, setPreferences, usePreferences } from '../preferences'
+import { shownKeys, useKeys } from '../keys'
 import { useShortcut } from '../shortcuts'
 import { useMedia } from '../useMedia'
 import styles from './Shell.module.css'
-
-const within = (width: number): number =>
-  Math.round(Math.min(panelLimits.max, Math.max(panelLimits.min, width)))
 
 /** The panel's right edge. Can be dragged, or moved with the arrow keys. */
 function Seam({
@@ -18,24 +17,7 @@ function Seam({
   onWidth: (width: number, done: boolean) => void
 }) {
   const { t } = useTranslation()
-  const from = useRef<{ x: number; width: number }>(null)
-  const [dragging, setDragging] = useState(false)
-
-  const widthAt = (event: PointerEvent) =>
-    from.current ? within(from.current.width + event.clientX - from.current.x) : width
-  const stop = (event: PointerEvent) => {
-    if (!from.current) return
-    onWidth(widthAt(event), true)
-    from.current = null
-    setDragging(false)
-  }
-  const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowRight' ? 16 : event.key === 'ArrowLeft' ? -16 : 0
-    if (step === 0) return
-    event.preventDefault()
-    onWidth(within(width + step), true)
-  }
-
+  const seam = useSeam({ widthNow: () => width, limits: panelLimits, onWidth })
   return (
     <div
       className={styles.seam}
@@ -46,18 +28,13 @@ function Seam({
       aria-valuenow={width}
       aria-valuemin={panelLimits.min}
       aria-valuemax={panelLimits.max}
-      data-dragging={dragging ? '' : undefined}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId)
-        from.current = { x: event.clientX, width }
-        setDragging(true)
+      onKeyDown={(event) => {
+        const step = event.key === 'ArrowRight' ? 16 : event.key === 'ArrowLeft' ? -16 : 0
+        if (step === 0) return
+        event.preventDefault()
+        onWidth(within(panelLimits, width + step), true)
       }}
-      onPointerMove={(event) => {
-        if (from.current) onWidth(widthAt(event), false)
-      }}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onKeyDown={onKeyDown}
+      {...seam}
     />
   )
 }
@@ -73,18 +50,30 @@ export interface ListPanelProps {
 /** Left part of the frame. Below 1280px it lies over the stage and is closed until asked for. */
 export function ListPanel({ title, tools, action, children }: ListPanelProps) {
   const { t } = useTranslation()
-  const { panelWidth, panelHidden } = usePreferences()
-  const narrow = useMedia('(width < 1280px)')
+  const { panelWidth, panelHidden, size } = usePreferences()
+  const narrow = useMedia(`(width < ${String(12.8 * Number(size))}px)`)
   const [openedOver, setOpenedOver] = useState(false)
   const [dragged, setDragged] = useState<number>()
   const open = narrow ? openedOver : !panelHidden
   const width = dragged ?? panelWidth
+  const list = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  /** Whoever was in the list is on the button that opens it afterwards, others stay where they are. */
+  const [returns, setReturns] = useState(false)
+  const path = useRouterState({ select: ({ location }) => location.pathname })
+  // Whoever comes from the search or an alert sees where they are.
+  useEffect(() => {
+    list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
+  }, [path, open])
 
   const show = (next: boolean) => {
+    const focused = document.activeElement
+    setReturns(!next && (focused === document.body || !!panel.current?.contains(focused)))
     if (narrow) setOpenedOver(next)
     else setPreferences({ panelHidden: !next })
   }
-  useShortcut('ctrl b', () => {
+  const key = useKeys().keyFor('panel')
+  useShortcut(key, () => {
     show(!open)
   })
   useShortcut(narrow && open ? 'escape' : undefined, () => {
@@ -98,7 +87,8 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
         className={styles.reveal}
         icon="layout"
         label={t('shell.showPanel')}
-        keys={['Ctrl', 'B']}
+        keys={shownKeys(key)}
+        autoFocus={returns}
         onClick={() => {
           show(true)
         }}
@@ -120,8 +110,9 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
         />
       )}
       <aside
+        ref={panel}
         className={cx(styles.panel, narrow && styles.over)}
-        style={{ width }}
+        style={{ width: rem(width) }}
         aria-label={title}
       >
         <div className={styles.panelHead}>
@@ -135,7 +126,9 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
             {action.keys && <KeyHint keys={action.keys} />}
           </button>
         )}
-        <div className={styles.panelList}>{children}</div>
+        <div ref={list} className={styles.panelList}>
+          {children}
+        </div>
         <Seam
           width={width}
           onWidth={(next, done) => {

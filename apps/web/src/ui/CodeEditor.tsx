@@ -12,6 +12,8 @@ import { Compartment, EditorState } from '@codemirror/state'
 import { tags } from '@lezer/highlight'
 import { basicSetup, EditorView } from 'codemirror'
 import { useEffect, useRef } from 'react'
+import { nonce } from './nonce'
+import { rem } from './scale'
 
 const languages = { nginx, shell, yaml }
 
@@ -48,8 +50,8 @@ const look = EditorView.theme(
       borderRadius: 'var(--corner-control)',
     },
     '&.cm-focused': { outline: '2px solid var(--accent-ink)', outlineOffset: '1px' },
-    '.cm-scroller': { fontFamily: 'var(--font-code)', lineHeight: '20px' },
-    '.cm-content': { padding: '8px 0', caretColor: 'var(--ink)' },
+    '.cm-scroller': { fontFamily: 'var(--font-code)', lineHeight: '1.25rem' },
+    '.cm-content': { padding: '0.5rem 0', caretColor: 'var(--ink)' },
     '.cm-cursor': { borderLeftColor: 'var(--ink)' },
     '.cm-gutters': { color: 'var(--ink-3)', backgroundColor: 'transparent', border: '0' },
     '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--fill-field)' },
@@ -59,7 +61,7 @@ const look = EditorView.theme(
     '.cm-lintRange-error': {
       backgroundImage: 'none',
       textDecoration: 'underline wavy var(--bad)',
-      textUnderlineOffset: '3px',
+      textUnderlineOffset: '0.1875rem',
     },
     '.cm-tooltip, .cm-panels': {
       color: 'var(--ink)',
@@ -67,9 +69,9 @@ const look = EditorView.theme(
       border: '1px solid var(--line-control)',
     },
     '.cm-lint-marker-error': {
-      width: '8px',
-      height: '8px',
-      margin: '6px 3px',
+      width: '0.5rem',
+      height: '0.5rem',
+      margin: '0.375rem 0.1875rem',
       borderRadius: 'var(--corner-round)',
       backgroundColor: 'var(--bad)',
       content: 'none',
@@ -105,6 +107,7 @@ export function CodeEditor(props: CodeEditorProps) {
       parent: element,
       doc: start.current,
       extensions: [
+        EditorView.cspNonce.of(nonce),
         basicSetup,
         look,
         syntaxHighlighting(ink),
@@ -159,5 +162,5 @@ export function CodeEditor(props: CodeEditorProps) {
     )
   }, [errors, value, label, language])
 
-  return <div ref={holder} style={{ height }} />
+  return <div ref={holder} style={{ height: rem(height) }} />
 }

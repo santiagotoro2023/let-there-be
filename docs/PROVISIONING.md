@@ -45,7 +45,7 @@ Someone starts with a machine that has only Proxmox VE on it. The goal: **from t
 What the person sees:
 
 1. Catalogue, app page: what it does, a real screenshot of **our** pages for it, what it needs (memory, disk, GPU), what this app can do with it, link to the project. One button: "Install". Second: "I already have it", which leads to the connect sheet.
-2. One sheet with everything filled in: name, address (`photos.example.ch`), where the data goes, who may use it. "Advanced" opens the rest: VM, memory, version, environment, ports, backup.
+2. One sheet with everything filled in: name, address (`photos.example.ch`), the host it runs on if there are several (D70), where the data goes, who may use it. "Advanced" opens the rest: VM, memory, version, environment, ports, backup.
 3. "Install" starts. The app appears in the sidebar at once with "Installing". A page shows the steps in plain words with times, and the log for those who want it. Closing the browser changes nothing.
 4. At the end: "Photos is ready." with "Open". The person is already signed in or has their account, and the connector works. **No second password to invent, no first-run page of the app to click through,** unless the app offers no way around it. Then our page says exactly what to do and waits.
 
@@ -67,13 +67,25 @@ The steps are a task in the database. After a crash or restart the server goes o
 
 ## 4. Where an app runs
 
-The app decides and says why in one sentence. The person can choose differently under "Advanced".
+The app decides and says why in one sentence. The person can choose differently: the host in the sheet itself, the VM under "Advanced". Nothing is ever installed on the VM of Let There Be itself (D70).
+
+With several hosts, it proposes the one with the most free memory that has room for the data. Then, on that host:
 
 1. The recipe says `isolation: own-vm` (gateway, VPN, DNS, mail, home automation, anything that needs a GPU or USB device): own VM.
 2. Otherwise it goes into an existing app VM of the same trust group (`internal`, `media`, `public`) with enough free memory and disk.
-3. Otherwise a new app VM: 2 cores, 4 GB, 32 GB system disk, own data disk. It grows when needed; Proxmox can add memory and disk later.
+3. Otherwise a new app VM, as big as this app needs and no bigger (below), with a 32 GB system disk that only takes the space that is used, and its own data disk.
 
 Apps reachable from the internet never share a VM with others. Memory is never promised twice: the host keeps 15% free, and an installation that does not fit says what to stop or add.
+
+**Lean (D71).** The host's memory is the thing that runs out first, so:
+
+- **Containers first.** Apps of a trust group share one VM, because each further VM costs a whole system. Only the reasons in point 1 and the internet make another one.
+- **Sizes are measured, not guessed.** `pnpm recipe test` records what an app uses at rest and at work, and the recipe's `needs` comes from that. A VM gets the sum of its apps plus the system. A VPN or DNS VM is therefore much smaller than one for photos.
+- **It grows with its apps and shrinks again.** Installing raises the VM's memory if needed, removing an app lowers it, and removing the last one offers to delete the VM. If that needs a restart, the sheet says so first.
+- **What a VM does not use goes back to the host** (memory ballooning, disks that give back deleted space). Phase 3 tries both on the test machine and writes down what really comes back.
+- **One database server is not shared to save memory:** each app keeps its own, so that one can be restored or removed alone. They are set small instead.
+- **Every container has a limit** from its recipe, so that one app cannot starve the others.
+- **It stays visible.** The page of a host shows per app what it uses and what it was given. If an app needs far less than it has for two weeks, the app proposes the smaller size. It never shrinks anything by itself.
 
 **GPU:** read the devices from the host. Passing one through needs settings on the host (IOMMU, a restart). The app checks, explains and shows the commands. It does not change the host's boot settings.
 
@@ -107,7 +119,7 @@ Keep a template after the first VM so that the next ones take seconds.
 
 - Every app has one folder: `/srv/apps/<id>/` with `config/`, `data/`, `db/`, `secrets/`. Large shared data (films, music, photos) lies in named **libraries**, `/srv/libraries/<name>`, that several apps can use, each reading only or writing. Example: Jellyfin reads the films that another app writes.
 - **A library as a network folder (D61).** One switch per library: "Open on your computer". Then the page shows the address for Windows, macOS and Linux, to copy. Only in the home network and VPN, each person with their own sign-in and rights, never as a guest without one. Off by default. An empty library offers it, because films have to get there somehow.
-- **Apps that work together.** A recipe can name another app and what the two share: a library with one app writing and the other reading, and what happens when something new is there. Whoever installs one while the other is there gets one switch, "Connect with {name}", on by default. Connected apps show it on both pages and can be separated there, without losing data. The first pair is qBittorrent and Jellyfin (D62).
+- **Apps that work together.** A recipe can name another app and what the two share: a library with one app writing and the other reading, and what happens when something new is there. Whoever installs one while the other is there gets one switch, "Connect with {name}", on by default. Connected apps show it on both pages and can be separated there, without losing data. The first pair is qBittorrent and Jellyfin (D62), all others: `docs/TOGETHER.md` (D67).
 - App settings, "Data": how much, growing how fast, on which disk, last backup, "Export", "Move to another disk".
 - **Backup in two layers:** the whole VM with Proxmox's backup, and per app a dump of its database with its configuration, so that one app can be restored alone. The recipe names the dump command. Libraries can be left out because of their size; then the app says so on that library.
 - **A backup counts only after a test:** once a month the app restores one app's dump into a throwaway container and runs its health check. The result is on the Backup page.
@@ -129,4 +141,5 @@ Someone may later add a host that already runs things. Everything found there is
 - [ ] A full disk, a missing memory reserve, a wrong DNS credential and a broken download each give a message that says what to do.
 - [ ] Two installations at once do not disturb each other.
 - [ ] The app touches nothing outside its pool in any test.
+- [ ] No app VM has more than a quarter of its memory unused while its apps work, measured on the test machine.
 - [ ] The same recipe works on a Docker host without Proxmox.

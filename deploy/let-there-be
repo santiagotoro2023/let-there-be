@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Let There Be on this machine. `let-there-be help` says what it can do.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+name=let-there-be
+# Which image runs here. Only the installer and the update write it.
+IMAGE=$(<image)
+export IMAGE
+
+fail() {
+  echo "$*" >&2
+  exit 1
+}
+
+is_running() {
+  [ "$(docker inspect --format '{{.State.Running}}' "$name" 2>/dev/null)" = true ]
+}
+
+# A command of the app. In the running container, or in one of its own.
+run() {
+  if is_running; then
+    docker exec "$name" node apps/server/src/main.ts "$@"
+  else
+    docker compose run --rm --no-TTY "$name" "$@"
+  fi
+}
+
+# For what the app must not do while it runs. Whatever happens, it runs again afterwards.
+run_alone() {
+  docker compose stop
+  trap 'KEY_MODE=ro docker compose up --detach' EXIT
+  docker compose run --rm --no-TTY "$name" "$@"
+}
+
+help() {
+  cat <<'TEXT'
+let-there-be <command>
+
+  start, stop            Start or stop it
+  status                 Whether it runs, and which version
+  logs                   What it writes, until you press Ctrl C
+  update <version>       Back up, update, and go back by itself if that fails
+  backup                 Make a backup now
+  backups                List the backups
+  restore <ID|latest>    Go back to a backup. Everybody has to sign in again
+  reset-access <name>    A link to a new password for somebody who cannot get in
+  new-key                A new master key, if somebody may have seen the old one
+
+Settings are in settings.env beside this command. After a change: let-there-be start
+TEXT
+}
+
+command=${1:-help}
+[ $# -eq 0 ] || shift
+
+case $command in
+  help | --help | -h) help ;;
+  start) docker compose up --detach "$@" ;;
+  stop) docker compose stop ;;
+  status) docker compose ps && echo "Image: $IMAGE" ;;
+  logs) docker compose logs --follow --tail 200 ;;
+  update) exec ./update.sh "$@" ;;
+  backup | backups | reset-access) run "$command" "$@" ;;
+  restore)
+    [ $# -eq 1 ] || fail 'Which backup? "let-there-be backups" lists them.'
+    run_alone restore "$1"
+    ;;
+  new-key)
+    export KEY_MODE=rw
+    run_alone new-key
+    ;;
+  *)
+    help >&2
+    exit 1
+    ;;
+esac

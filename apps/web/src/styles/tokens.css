@@ -68,19 +68,23 @@
   --paper: #ffffff;
   --on-paper: #1a1a1a;
 
+  /* The size of everything, and of the letters on top of it */
+  --size: 1;
+  --text-scale: 1;
+
   /* Type */
   --font-display: 'Oswald Variable', sans-serif;
   --font-text: 'Mona Sans Variable', sans-serif;
   --font-code: 'JetBrains Mono Variable', monospace;
-  --text-page: 2.5rem;
-  --text-panel: 1.875rem;
-  --text-dialog: 1.75rem;
-  --text-reading: 1.75rem;
-  --text-long: 0.9375rem;
-  --text-body: 0.875rem;
-  --text-code: 0.8125rem;
-  --text-small: 0.75rem;
-  --text-key: 0.6875rem;
+  --text-page: calc(2.5rem * var(--text-scale));
+  --text-panel: calc(1.875rem * var(--text-scale));
+  --text-dialog: calc(1.75rem * var(--text-scale));
+  --text-reading: calc(1.75rem * var(--text-scale));
+  --text-long: calc(0.9375rem * var(--text-scale));
+  --text-body: calc(0.875rem * var(--text-scale));
+  --text-code: calc(0.8125rem * var(--text-scale));
+  --text-small: calc(0.75rem * var(--text-scale));
+  --text-key: calc(0.6875rem * var(--text-scale));
 
   /* Space */
   --space-1: 4px;
@@ -171,13 +175,58 @@
   --grain: none;
 }
 
-/* Everything that is read is measured in rem, so this moves all of it. */
+:root[data-size='90'] {
+  --size: 0.9;
+}
+
+:root[data-size='110'] {
+  --size: 1.1;
+}
+
+:root[data-size='125'] {
+  --size: 1.25;
+}
+
 :root[data-text-size='small'] {
-  font-size: 15px;
+  --text-scale: 0.9375;
 }
 
 :root[data-text-size='large'] {
-  font-size: 18px;
+  --text-scale: 1.125;
+}
+
+:root[data-heading='antonio'] {
+  --font-display: 'Antonio Variable', sans-serif;
+}
+
+:root[data-heading='archivo'] {
+  --font-display: 'Archivo Narrow Variable', sans-serif;
+}
+
+:root[data-heading='mona'] {
+  --font-display: 'Mona Sans Variable', sans-serif;
+}
+
+:root[data-font='inter'] {
+  --font-text: 'Inter Variable', sans-serif;
+}
+
+:root[data-font='source'] {
+  --font-text: 'Source Sans 3 Variable', sans-serif;
+}
+
+:root[data-font='atkinson'] {
+  --font-text: 'Atkinson Hyperlegible Next Variable', sans-serif;
+}
+
+:root[data-cards='faint'] {
+  --card: rgb(27 27 57 / 0.4);
+  --line: rgb(242 242 242 / 0.06);
+}
+
+:root[data-cards='strong'] {
+  --card: rgb(27 27 57 / 0.95);
+  --line: rgb(242 242 242 / 0.2);
 }
 
 :root[data-corners='sharp'] {

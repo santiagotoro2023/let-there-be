@@ -1,7 +1,4 @@
-import './colorModes'
-import { converter, formatHex, interpolate, wcagContrast } from 'culori/fn'
-
-const toRgb = converter('rgb')
+import { contrast, mix } from './colour.ts'
 
 /** How strongly the picture shows over --ground at most: --artwork (DESIGN.md section 9). */
 export const artworkStrength = 0.8
@@ -12,19 +9,22 @@ export const artworkStrength = 0.8
  * That is why one set of pictures fits every accent.
  */
 export function rampOf(accent: string): (brightness: number) => string {
-  const toned = (strength: number): string =>
-    formatHex(interpolate(['#000000', accent], 'rgb')(strength))
-  const colour = interpolate(
-    [
-      [toned(0.14), 0],
-      [toned(0.2), 0.2],
-      [toned(0.5), 0.45],
-      [accent, 0.7],
-      ['#f8f8ff', 1],
-    ],
-    'rgb',
-  )
-  return (brightness) => formatHex(colour(brightness))
+  const stops: [at: number, colour: string][] = [
+    [0, mix('#000000', accent, 0.14)],
+    [0.2, mix('#000000', accent, 0.2)],
+    [0.45, mix('#000000', accent, 0.5)],
+    [0.7, accent],
+    [1, '#f8f8ff'],
+  ]
+  return (brightness) => {
+    const next = Math.max(
+      1,
+      stops.findIndex(([at]) => at >= brightness),
+    )
+    const [from, below] = stops[next - 1] ?? [0, accent]
+    const [to, above] = stops[next] ?? [1, accent]
+    return mix(below, above, (brightness - from) / (to - from))
+  }
 }
 
 /**
@@ -33,22 +33,15 @@ export function rampOf(accent: string): (brightness: number) => string {
  */
 export function brightestBehindRail(accent: string, ground: string): number {
   const ramp = rampOf(accent)
-  const shown = (brightness: number): string =>
-    formatHex(interpolate([ground, ramp(brightness)], 'rgb')(artworkStrength))
-  const icon = (background: string): string =>
-    formatHex(interpolate([background, '#f2f2f2'], 'rgb')(0.6))
+  const shown = (brightness: number): string => mix(ground, ramp(brightness), artworkStrength)
+  const icon = (background: string): string => mix(background, '#f2f2f2', 0.6)
   const steps = 200
   let limit = 0
   for (let i = 0; i <= steps; i += 1) {
     const background = shown(i / steps)
     // Slightly above 4.5, because the canvas rounds each channel.
-    if (wcagContrast(icon(background), background) < 4.6) break
+    if (contrast(icon(background), background) < 4.6) break
     limit = i / steps
   }
   return limit
-}
-
-export const rgbBytes = (hex: string): [number, number, number] => {
-  const { r, g, b } = toRgb(hex) ?? { r: 0, g: 0, b: 0 }
-  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)]
 }

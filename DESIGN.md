@@ -113,6 +113,8 @@ A VM that was stopped on purpose is idle, not red. Red means: something needs yo
 
 ## 4. Type
 
+People can choose the size of the whole interface (90, 100, 110, 125%), the size of letters on top of it, and one of four fonts for titles and for texts. The table shows the default. Write every size in pixels: `followSize.ts` makes them follow at build time, `rem()` from `ui/` does it in code.
+
 Fonts come bundled from Fontsource (SIL Open Font License). Never from a font server.
 
 | Role | Font | Size / line | Weight | Tracking |
@@ -217,7 +219,7 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 | Row | `row-button.tsx`, `portal-pages.css` | 63px high, or 65px if it holds a control. Description 12px if the row opens something, otherwise 14px. Icon (16px) or 40px logo tile left (50px in directories), title and description, value, button or chevron right |
 | DirectoryCard | `connector-card.tsx`, `reference/03` | Two columns in one card. Unlike Hermes, a description may take two lines: for somebody new it is the only explanation |
 | PanelCard | `portal-shell.css`, `reference/01` | Selected item in the list panel: 12px corners, border in `--accent-ink` at 60%, soft fill from the accent at 45% to 20% |
-| Table | none | Header in Small, sort by clicking, row menu at the end, selection column only if there are bulk actions, first column stays when scrolling sideways |
+| Table | none | Header in Small, sort by clicking, a button at the end of the header for the columns (which, order, width), the edge of a column can be dragged, row menu at the end, selection column only if there are bulk actions, first column stays when scrolling sideways |
 | Status | `status-label.tsx` | 8px dot and a word. The filled label only on detail pages |
 | Meter | `progress.tsx` | 4px. `--ink-2` on `--fill-selected`. `--warn` from 80%, `--bad` from 95%. The number stands beside it. Where it turns yellow, a line below says what that means and what to do |
 | Chart | none | uPlot. One or two lines, 1.5px, no fill. Units on the axis, a value on hover, a visible gap where data is missing |
@@ -237,7 +239,7 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 
 - Interface icons: **Pixelarticons** 2.4.2 (MIT), the set Hermes uses. 20px, or 16px inside buttons, menus and rows. No second set. A missing icon is drawn on the same 24-unit grid.
 - Icons use `currentColor` and always have a word beside them, a tooltip or an accessible name.
-- Service logos: the project's own SVG, with source and licence in `docs/THIRD-PARTY.md`. 24px in a 40px tile. Without a usable logo: the first letter in Oswald. An app's owner-chosen icon comes from Pixelarticons or an uploaded picture.
+- **App logos:** the app's own sign, redrawn on 16 × 16 pixels in one colour, `--ink`, so that all apps look like one family and like the Pixelarticons beside them (D65). A second, dimmer tone (45%) only where the original needs two. 32px in tiles of 40 and 50px, so one pixel of the drawing is two on the screen; 24px in Compact, 16px in Extra compact. The drawings are text files in `scripts/artwork/apps/<id>.txt`; `node scripts/artwork/apps.mjs` makes `packages/catalogue/logos/<id>.svg` and shows all of them. Every new app gets one, a test asks for it. The first letter in Oswald stays for web apps that somebody adds by address. An app's owner-chosen icon comes from Pixelarticons or an uploaded picture.
 - App logo: **the hand that gives the light**, after the gesture in Michelangelo's *Creation of Adam*: a hand from the right, the index finger stretched, a point of light in front of it. The owner's idea of 29.12.2026 (D60). Our own drawing, square, `--on-accent` on `--accent`. 36px in the rail, 32px beside the word mark, never below 24px. Smaller, as in the browser tab, the version with two fingers (`hand-small`). The gaps between the fingers are part of the drawing: they must stay visible at the smallest size. Nothing else is added: no glow, no gradient, no sparkle.
 - Word mark: "Let There Be" in Oswald 400, tracking -1px, on one line. Beside the logo on sign-in, wizard and About, nowhere else.
 
@@ -295,9 +297,9 @@ Easing `cubic-bezier(0.2, 0.8, 0.2, 1)`. Pages change at once. Numbers, status a
 
 ## 12. Accessibility
 
-WCAG 2.2 AA, with the one exception noted for `--line-field`. Everything works by keyboard. Focus ring: 2px `--accent-ink`, 1px away, never removed. Focus moves into dialogs and back. Important live changes go to a polite live region, at most one every five seconds. `lang` follows the chosen language.
+WCAG 2.2 AA, with the one exception noted for `--line-field`. Everything works by keyboard. Focus ring: 2px `--accent-ink`, 1px away, never removed. Focus moves into dialogs and back, and to the nearest thing if what had it is gone (`app/keepFocus.ts`). Important live changes go to a polite live region, at most one every five seconds. `lang` follows the chosen language.
 
-Shortcuts: `Ctrl K` search, `/` search on the page, `Ctrl B` list panel, `g` then a letter for a section, `?` list of shortcuts, `Esc` closes. Single-letter shortcuts are off while typing and can be switched off.
+Shortcuts: `Ctrl K` search, `/` search on the page, `Ctrl B` list panel, `g` then a letter for a section, `?` list of shortcuts, `Esc` closes. Single-letter shortcuts are off while typing and can be switched off. Every one can be given other keys, also a place in the sidebar that has none (`app/keys.ts`); keys given to something new no longer do the old thing.
 
 ## 13. Check before a page counts as done
 

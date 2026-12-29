@@ -1,4 +1,4 @@
-import type { RoleId } from '../../sample/people'
+import type { BuiltInRole } from '@let-there-be/shared'
 
 export interface TourStep {
   /** Also the key of its text. */
@@ -6,7 +6,7 @@ export interface TourStep {
   /** The page it needs. Without one, the target is on every page. */
   page?: string
   /** Who has this button. */
-  roles: readonly RoleId[]
+  roles: readonly BuiltInRole[]
 }
 
 const everybody = ['owner', 'admin', 'member', 'guest'] as const

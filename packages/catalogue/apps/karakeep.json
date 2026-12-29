@@ -1,0 +1,13 @@
+{
+  "id": "karakeep",
+  "name": "Karakeep",
+  "category": "notes",
+  "summary": {
+    "en": "Bookmarks and notes you find again",
+    "de": "Lesezeichen und Notizen, die du wiederfindest"
+  },
+  "website": "https://karakeep.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 3000
+}

@@ -27,6 +27,7 @@ The owner: "this will be my entire life for a while, so do not take any shortcut
 | Hosts, installing and running apps, data, backup | `docs/PROVISIONING.md` |
 | How is an app installed? | `docs/RECIPES.md` |
 | How does an app plug in? | `docs/CONNECTORS.md` |
+| How do apps work together? | `docs/TOGETHER.md` |
 | Which apps come when? | `docs/CATALOGUE.md` |
 | What does one service need? | `docs/services/<service>.md` |
 | The program inside app VMs, beside NGINX and VPN | `docs/AGENT.md` |
@@ -60,7 +61,7 @@ Before you stop, collect every open question, put them in one numbered list with
 - **The lab is a test environment during development** (D50, D51). On the Proxmox test machine you may create, change and wipe everything. Check the host's name before every destructive step. Touch nothing else in the owner's network. Everywhere else rule 3 above holds.
 - **Never see a credential.** The owner types them into the app. Never ask for one in chat, print it, log it, put it in a fixture or commit it. If one appears, stop and tell the owner to revoke it.
 - **Never claim something works that you did not run.** Report what you ran and what you could not test.
-- **Never invent content.** No made-up services, numbers or names in what the owner will use. Prototype data lives in `apps/web/src/sample/` and is gone after phase 2.
+- **Never invent content.** No made-up services, numbers or names in what the owner will use. The clickable design of phase 1 with its sample data is kept under the Git tag `prototype`, nowhere else.
 - **No corners cut.** A page that only shows data where the original also acts is unfinished. Track it in `docs/coverage/`.
 
 ## The owner's setup

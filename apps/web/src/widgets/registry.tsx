@@ -1,63 +1,49 @@
 import { Link } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Messages } from '../i18n/en'
-import { agoIn, useLocale } from '../i18n/format'
-import { useViewer } from '../sample/people'
-import { load, loadTimes, useHouse } from '../sample/house'
-import { changeSetup, laterSteps, useSetup } from '../sample/setup'
-import {
-  buttonClass,
-  Chart,
-  cx,
-  Icon,
-  linkClass,
-  IconButton,
-  LogoTile,
-  Row,
-  Status,
-  toast,
-  type WidgetSize,
-} from '../ui'
+import type { Messages } from '../i18n/messages'
+import { Loaded } from '../app/Loaded'
+import { RecentActivity } from '../app/RecentActivity'
+import { useViewer } from '../app/session'
+import { useRecentActivity } from '../server/queries'
+import { AlertFix } from '../app/AlertFix'
+import { useAlerts, useAlertWords } from '../app/alerts'
+import { AppStatus, AppTile, useApps } from '../app/apps'
+import { pinId } from '../app/sidebar/arrange'
+import { cx, Icon, Row, type WidgetSize } from '../ui'
+import { linksIn, standardActions, useActions, type WidgetProps } from './contents'
 import styles from './widgets.module.css'
 
 /** One row per problem, with the action that fixes it. */
 function Attention() {
   const { t } = useTranslation()
-  const locale = useLocale()
-  const { problems, appOf } = useHouse()
+  const { loud } = useAlerts()
+  const { titleOf, sinceOf } = useAlertWords()
   const { admin } = useViewer()
-  if (problems.length === 0) return <p className={styles.quiet}>{t('home.nothingWrong')}</p>
-  return problems.map(({ id, app, kind, minutesAgo }) => {
-    const name = appOf(app)?.name ?? app
-    return (
-      <Row
-        key={id}
-        title={t(`home.problem.${kind}`, { name })}
-        description={t(`home.problem.${kind}Since`, { time: agoIn(locale, minutesAgo) })}
-        {...(admin
-          ? {
-              end: (
-                <Link to="/a/$app" params={{ app }} className={buttonClass({ size: 'small' })}>
-                  {t(`home.problem.${kind}Fix`)}
-                </Link>
-              ),
-            }
-          : { value: t('home.adminsKnow') })}
-      />
-    )
-  })
+  if (loud.length === 0) return <p className={styles.quiet}>{t('home.nothingWrong')}</p>
+  return loud.map((alert) => (
+    <Row
+      key={alert.id}
+      title={titleOf(alert)}
+      description={sinceOf(alert)}
+      {...(admin ? { end: <AlertFix alert={alert} /> } : { value: t('home.adminsKnow') })}
+    />
+  ))
 }
 
-function Favourites() {
-  const { apps } = useHouse()
+function Favourites({ settings }: WidgetProps) {
+  const { apps: all } = useApps()
+  const chosen = settings?.apps
+  const apps = Array.isArray(chosen)
+    ? chosen.flatMap((id) => all.find((app) => pinId(app.id) === id) ?? [])
+    : all
   return (
     <ul className={styles.tiles}>
-      {apps.map(({ id, name }) => (
-        <li key={id}>
-          <Link to="/a/$app" params={{ app: id }} className={styles.tile}>
-            <LogoTile name={name} />
-            <span className={styles.name}>{name}</span>
+      {apps.map((app) => (
+        <li key={app.id}>
+          <Link to="/a/$app" params={{ app: app.id }} className={styles.tile}>
+            <AppTile app={app} />
+            <span className={styles.name}>{app.name}</span>
           </Link>
         </li>
       ))}
@@ -65,120 +51,92 @@ function Favourites() {
   )
 }
 
-function Load() {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const percent = new Intl.NumberFormat(locale, { style: 'percent' })
-  return (
-    <Chart
-      label={t('home.widget.load')}
-      times={loadTimes}
-      series={[
-        { label: t('home.processor'), values: load.processor },
-        { label: t('home.memory'), values: load.memory },
-      ]}
-      format={(value) => percent.format(value / 100)}
-      max={100}
-      height={148}
-    />
-  )
-}
-
 function Running() {
-  const { t } = useTranslation()
-  const { apps, problems } = useHouse()
+  const { apps } = useApps()
   return (
     <ul className={cx(styles.list, styles.states)}>
-      {apps.map(({ id, name }) => {
-        const silent = problems.some(({ app, kind }) => app === id && kind === 'silent')
-        return (
-          <li key={id} className={styles.line}>
-            <Link to="/a/$app" params={{ app: id }} className={styles.plain}>
-              {name}
-            </Link>
-            <Status
-              tone={silent ? 'bad' : 'ok'}
-              word={silent ? t('state.silent') : t('state.running')}
-            />
-          </li>
-        )
-      })}
+      {apps.map(({ id, name, state }) => (
+        <li key={id} className={styles.line}>
+          <Link to="/a/$app" params={{ app: id }} className={styles.plain}>
+            {name}
+          </Link>
+          <AppStatus state={state} />
+        </li>
+      ))}
     </ul>
   )
 }
 
 function Recent() {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const { events } = useHouse()
-  if (events.length === 0) return <p className={styles.quiet}>{t('home.nothingYet')}</p>
+  const recent = useRecentActivity({ changes: 'true' })
+  return <Loaded from={recent}>{({ entries }) => <RecentActivity entries={entries} />}</Loaded>
+}
+
+/** What is in the search can be put here as well: pages, apps and actions. */
+function Actions({ settings }: WidgetProps) {
+  const chosen = Array.isArray(settings?.entries) ? settings.entries : standardActions
+  const known = useActions()
+  const shown = chosen.flatMap((id) => known.find((one) => one.id === id) ?? [])
   return (
     <ul className={styles.list}>
-      {events.map(({ id, person, kind, thing, minutesAgo }) => (
-        <li key={id} className={styles.line}>
-          <span className={styles.event}>
-            {t(`home.event.${kind}`, { person: person || t('home.byItself'), thing })}
-          </span>
-          <span className={styles.when}>{agoIn(locale, minutesAgo)}</span>
+      {shown.map(({ id, title, icon, to, run }) => (
+        <li key={id}>
+          {to ? (
+            <Link to={to} className={styles.action}>
+              <Icon name={icon} size={16} />
+              {title}
+            </Link>
+          ) : (
+            <button type="button" className={styles.action} onClick={run}>
+              <Icon name={icon} size={16} />
+              {title}
+            </button>
+          )}
         </li>
       ))}
     </ul>
   )
 }
 
-/** What was skipped in the wizard (docs/FIRST-RUN.md). */
-function Unfinished() {
+/** What a browser may open. The server checks it too, this is for what came another way. */
+const isWebAddress = (url: string): boolean => /^https?:\/\//i.test(url)
+
+function Bookmarks({ settings }: WidgetProps) {
   const { t } = useTranslation()
-  const { finished, hidden } = useSetup()
-  const open = laterSteps.filter((step) => !finished.includes(step) && !hidden.includes(step))
-  if (open.length === 0) return <p className={styles.quiet}>{t('home.unfinished.none')}</p>
+  const links = linksIn(settings).filter(({ url }) => isWebAddress(url))
+  if (links.length === 0) return <p className={styles.quiet}>{t('home.noBookmarks')}</p>
   return (
-    <ul className={styles.list}>
-      {open.map((step) => (
-        <li key={step} className={styles.line}>
-          <span className={styles.event}>{t(`home.unfinished.${step}`)}</span>
-          <Link to="/setup/$step" params={{ step }} className={linkClass}>
-            {t('home.unfinished.open')}
-          </Link>
-          <IconButton
-            icon="close"
-            size="small"
-            label={t('home.unfinished.hide', { name: t(`home.unfinished.${step}`) })}
-            onClick={() => {
-              changeSetup({ hidden: [...hidden, step] })
-              toast.done(t('home.unfinished.hidden'), {
-                undo: () => {
-                  changeSetup({ hidden })
-                },
-              })
-            }}
-          />
+    <ul className={styles.tiles}>
+      {links.map(({ name, url }, index) => (
+        <li key={index}>
+          <a href={url} target="_blank" rel="noopener noreferrer" className={styles.tile}>
+            <Icon name="external-link" size={16} />
+            <span className={styles.name}>{name}</span>
+          </a>
         </li>
       ))}
     </ul>
   )
 }
 
-function Actions() {
+function Note({ settings }: WidgetProps) {
   const { t } = useTranslation()
-  return (
-    <ul className={styles.list}>
-      {(['add', 'activity'] as const).map((action) => (
-        <li key={action}>
-          <Link to={action === 'add' ? '/add' : '/activity'} className={styles.action}>
-            <Icon name={action === 'add' ? 'plus' : 'bulletlist'} size={16} />
-            {t(`home.action.${action}`)}
-          </Link>
-        </li>
-      ))}
-    </ul>
+  const text = typeof settings?.text === 'string' ? settings.text : ''
+  return text ? (
+    <p className={styles.note}>{text}</p>
+  ) : (
+    <p className={styles.quiet}>{t('home.emptyNote')}</p>
   )
 }
 
 interface WidgetDefinition {
   title: keyof Messages['home']['widget']
   sizes: readonly WidgetSize[]
-  component: ComponentType
+  component: ComponentType<WidgetProps>
+  /** Has something to choose. */
+  settings?: true
+  /** There can be more than one, and each may have a title of its own. */
+  several?: true
 }
 
 /** The widgets of the app itself (docs/CUSTOMISING.md section 4). Apps add their own. */
@@ -191,14 +149,6 @@ export const widgets = {
     ],
     component: Attention,
   },
-  unfinished: {
-    title: 'unfinished',
-    sizes: [
-      { w: 2, h: 2 },
-      { w: 4, h: 1 },
-    ],
-    component: Unfinished,
-  },
   favourites: {
     title: 'favourites',
     sizes: [
@@ -206,21 +156,14 @@ export const widgets = {
       { w: 4, h: 1 },
     ],
     component: Favourites,
-  },
-  load: {
-    title: 'load',
-    sizes: [
-      { w: 2, h: 2 },
-      { w: 4, h: 2 },
-    ],
-    component: Load,
+    settings: true,
   },
   running: {
     title: 'running',
     sizes: [
-      { w: 1, h: 2 },
       { w: 2, h: 2 },
-      { w: 1, h: 3 },
+      { w: 2, h: 3 },
+      { w: 4, h: 2 },
     ],
     component: Running,
   },
@@ -238,8 +181,32 @@ export const widgets = {
     sizes: [
       { w: 1, h: 1 },
       { w: 1, h: 2 },
+      { w: 2, h: 2 },
     ],
     component: Actions,
+    settings: true,
+  },
+  bookmarks: {
+    title: 'bookmarks',
+    sizes: [
+      { w: 2, h: 1 },
+      { w: 2, h: 2 },
+      { w: 4, h: 1 },
+    ],
+    component: Bookmarks,
+    settings: true,
+    several: true,
+  },
+  note: {
+    title: 'note',
+    sizes: [
+      { w: 2, h: 1 },
+      { w: 2, h: 2 },
+      { w: 4, h: 1 },
+    ],
+    component: Note,
+    settings: true,
+    several: true,
   },
 } as const satisfies Record<string, WidgetDefinition>
 

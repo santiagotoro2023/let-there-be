@@ -1,0 +1,13 @@
+{
+  "id": "vikunja",
+  "name": "Vikunja",
+  "category": "home",
+  "summary": {
+    "en": "To-do lists, alone or together",
+    "de": "Aufgabenlisten, allein oder gemeinsam"
+  },
+  "website": "https://vikunja.io",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 3456
+}

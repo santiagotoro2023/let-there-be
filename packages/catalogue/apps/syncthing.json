@@ -1,0 +1,13 @@
+{
+  "id": "syncthing",
+  "name": "Syncthing",
+  "category": "files",
+  "summary": {
+    "en": "Keeps folders the same on several devices",
+    "de": "Hält Ordner auf mehreren Geräten gleich"
+  },
+  "website": "https://syncthing.net",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8384
+}

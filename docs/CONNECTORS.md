@@ -4,7 +4,7 @@ A connector is everything the app knows about one kind of service. Adding a serv
 
 ## Contract
 
-`apps/server/src/connectors/<id>/index.ts` exports one object. Refine the types in phase 2, but keep the ideas:
+`apps/server/src/connectors/<id>/index.ts` exports one object. What exists so far is in `apps/server/src/connectors/contract.ts`: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise) and `health`. The rest of this list follows with the first connector that needs it, from phase 3 on:
 
 ```ts
 export interface Connector<Config, Client> {
@@ -28,6 +28,8 @@ export interface Connector<Config, Client> {
   actions: Action<Client, any>[]   // see below
   settings?: SettingsSection<Client>[]                // settings of the service itself, shown in this app
   alerts?: AlertRule<Client>[]
+  gives?: Offer<Client>[]          // what other apps can use, by kind: 'films', 'documents' (docs/TOGETHER.md)
+  takes?: Intake<Client>[]         // what it can do with such things. The core connects the two
   routes?(app: FastifyInstance, ctx: RouteContext<Client>): void  // reads and streams
 }
 
@@ -48,14 +50,17 @@ Rules:
 - On the web side `apps/web/src/services/<id>/index.ts` exports routes, widgets and search icons in the same way.
 - Every write goes through an `Action`. The core checks session, zone, right, level, confirmation token and protection, runs it, and writes the activity entry, also when it fails. A connector cannot skip this because it never sees the raw request.
 - `Http` is the core's client with pinned certificates, timeouts, size limits and credential removal. Connectors never create their own, and never use `fetch`.
-- `health` returns `online`, `degraded` or `unreachable`, plus the version. It never throws.
+- `health` is one cheap call. It ends without an error if the app is alive, and throws a `Problem` if not. The core (`core/apps.ts`) makes the state of it: `waiting`, `online`, `unreachable`, with the time and the reason. It asks again sooner after a failure. Three missed answers in a row make it `unreachable` and raise the alert `silent`, both at the same moment; another certificate does so at once, as `certificate`. One missed answer shows nowhere.
+- An app that moves to another origin loses its confirmed certificate and its credentials: they were typed in for the old address.
 - Connectors translate the service's data into the shared types in `packages/shared` (`Machine`, `Site`, `Document`, `Task`, `Reading` and so on). A service's field names never reach the browser.
 - Lists return the object ID the rights are checked against. The core filters; a connector never decides who sees what.
 - Unsupported version: connect anyway, show a notice that names the tested versions, and turn off only what fails.
 
 ## Tile
 
-Any address. Checks every 60 seconds with `GET`, follows redirects on the same host, and treats an expected status (default 200 to 399, also 401 and 403, because a login page is alive) as online. Settings: name, address, icon, category, expected status, interval, embed or link. Needs no code.
+Any address, also of an app from the catalogue that has no connector yet. Checks every minute with `GET` (or every 5, 15 or 60), follows redirects on the same host, and treats an expected status (default 200 to 399, also 401 and 403, because a login page is alive) as online. A redirect to another host counts too: that is a sign-in somewhere else. Settings: name, address, category, expected status, interval, embed or link. Needs no code.
+
+**Shown inside or in a new tab.** `POST /api/apps/check` reads `frame-ancestors` and `X-Frame-Options` of the page and says whether it allows it. Inside is proposed only when both addresses belong together (same scheme, same host or same domain), because browsers keep the sign-in cookies of foreign pages away. Everybody can choose otherwise. Which addresses may stand in a frame comes with the page as `frame-src`: a page that was open before the app was added loads itself once more.
 
 ## Simple connector
 
@@ -110,6 +115,13 @@ Before the first page of a service, write `docs/coverage/<id>.md`: open the orig
 | missing | Planned later. Counts as open work |
 | impossible | No API, or the API refuses it for our kind of credential. With proof |
 | original only | Deliberately not here, with the owner's yes |
+
+**Settings: nothing left out (D73).** Everything a person can configure in the app itself, they can configure here. For Ollama, Proxmox, WireGuard and NGINX without exception, later for every app.
+
+- The list of settings comes from the app, not from memory: its API schema, its settings call, or the configuration options in its source at the installed version. A script writes them into the coverage file, one line per setting, and `pnpm check` fails when a line has no place in our pages and no reason. A new version of the app that brings a new setting shows up the same way.
+- They look and work like our own settings: same rows, same words, saved and undone the same way, found by the search (`Ctrl K`). Common ones first, the rest under "Advanced", everything searchable. Each has one sentence that says what it does, its default, and "Back to default".
+- Where a setting lives decides how it is changed: through the app's API; or in its configuration file or environment through the agent, with diff, test and a way back; or not at all, if the app only runs somewhere else and gives us no way in. Then the setting is still shown, with the reason and how to change that ("Let There Be needs its agent there"). Never a dead switch.
+- A setting that needs a restart says so before it is saved.
 
 A phase is done when nothing is left on `next`, and "missing" holds only what the phase in `docs/PHASES.md` allows. A script turns the files into data, and the app shows them under App settings, "Coverage", in both languages. A lint rule fails if a coverage file has a line without a state.
 

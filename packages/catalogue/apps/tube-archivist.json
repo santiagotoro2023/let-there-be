@@ -1,0 +1,13 @@
+{
+  "id": "tube-archivist",
+  "name": "Tube Archivist",
+  "category": "media",
+  "summary": {
+    "en": "Keeps videos from YouTube so that they stay",
+    "de": "Bewahrt Videos von YouTube auf, damit sie bleiben"
+  },
+  "website": "https://tubearchivist.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8000
+}

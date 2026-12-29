@@ -1,0 +1,12 @@
+{
+  "id": "opnsense",
+  "name": "OPNsense",
+  "category": "network",
+  "summary": {
+    "en": "A firewall and router with its own machine",
+    "de": "Firewall und Router auf einer eigenen Maschine"
+  },
+  "website": "https://opnsense.org",
+  "level": "tile",
+  "install": false
+}

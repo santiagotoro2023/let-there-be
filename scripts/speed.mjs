@@ -1,19 +1,16 @@
 // Measures the speed limits of docs/UX.md section 5 on the production build.
 // Usage: pnpm build && node scripts/speed.mjs
-import { spawn } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { chromium } from '@playwright/test'
+import { openHouse } from '../tests/house.ts'
 
 const web = fileURLToPath(new URL('../apps/web/', import.meta.url))
-const address = 'http://localhost:4174'
 const rounds = 7
-const server = spawn(
-  'node_modules/.bin/vite',
-  ['preview', '--port', '4174', '--strictPort', '--logLevel', 'error'],
-  { cwd: web, stdio: 'inherit' },
-)
+// The real server gives out the pages, as in the container.
+const house = await openHouse(`${web}dist`)
+const { client } = await house.setUp()
 const middle = (values) => values.toSorted((one, other) => one - other)[Math.floor(rounds / 2)]
 let failed = false
 const report = (what, value, limit, unit) => {
@@ -37,17 +34,12 @@ const untilSeen = (page, start, ready) =>
     [start, ready],
   )
 
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium' })
+const browser = await chromium.launch(process.env.CI ? {} : { executablePath: '/usr/bin/chromium' })
 try {
-  for (let i = 0; i < 50; i += 1) {
-    const up = await fetch(address).then(
-      () => true,
-      () => false,
-    )
-    if (up) break
-    await new Promise((done) => setTimeout(done, 100))
-  }
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    storageState: client.state(),
+  })
   const times = { first: [], known: [], search: [], click: [] }
   let scripts = []
   for (let i = 0; i < rounds; i += 1) {
@@ -55,11 +47,18 @@ try {
     // Every round starts with an empty cache, like the first visit.
     const session = await context.newCDPSession(page)
     await session.send('Network.setCacheDisabled', { cacheDisabled: true })
-    await page.goto(address)
+    await page.goto(house.address)
     await page.getByRole('heading', { level: 1 }).waitFor()
     times.first.push(
       await page.evaluate(
-        () => performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? Infinity,
+        // The heading can stand in the page before the browser has painted it.
+        () =>
+          new Promise((done) => {
+            new globalThis.PerformanceObserver((list) => {
+              const [paint] = list.getEntriesByName('first-contentful-paint')
+              if (paint) done(paint.startTime)
+            }).observe({ type: 'paint', buffered: true })
+          }),
       ),
     )
     scripts = await page.evaluate(() =>
@@ -68,7 +67,7 @@ try {
         .filter(({ name }) => name.endsWith('.js'))
         .map(({ name }) => new URL(name).pathname),
     )
-    // The other pages follow in the background after a second (apps/web/src/app/router.tsx).
+    // The other pages follow in the background after a second (apps/web/src/app/later.ts).
     if ((await page.evaluate(() => performance.now())) > 1000) throw new Error('Too slow to count.')
     times.known.push(
       await untilSeen(
@@ -101,15 +100,7 @@ try {
   report('search, pages and actions', middle(times.search), 150, 'ms')
   const sizeOf = (paths) =>
     paths.reduce((sum, path) => sum + gzipSync(readFileSync(`${web}dist${path}`)).length, 0) / 1024
-  // The chart of Home is loaded once the page stands. Its place is kept free until then.
-  const isChart = (path) => path.includes('/Chart-')
-  report(
-    'JavaScript of the first page, compressed',
-    sizeOf(scripts.filter((path) => !isChart(path))),
-    250,
-    'KB',
-  )
-  console.log(`     and afterwards the chart: ${Math.round(sizeOf(scripts.filter(isChart)))} KB`)
+  report('JavaScript of the first page, compressed', sizeOf(scripts), 250, 'KB')
   const largest = readdirSync(`${web}dist/assets`)
     .filter((name) => name.endsWith('.js'))
     .map((name) => [name, gzipSync(readFileSync(`${web}dist/assets/${name}`)).length / 1024])
@@ -121,6 +112,6 @@ try {
   )
 } finally {
   await browser.close()
-  server.kill()
+  await house.close()
 }
 if (failed) process.exitCode = 1

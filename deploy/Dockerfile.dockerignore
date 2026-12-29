@@ -1,0 +1,14 @@
+# Nothing goes to the builder unless it stands here.
+*
+!LICENSE
+!THIRD-PARTY-LICENSES
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps
+!packages
+!deploy
+**/node_modules
+**/dist
+**/.env*

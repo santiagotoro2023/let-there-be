@@ -1,0 +1,12 @@
+{
+  "id": "freshrss",
+  "name": "FreshRSS",
+  "category": "notes",
+  "summary": {
+    "en": "News from the sites you choose",
+    "de": "Neues von den Seiten, die du auswählst"
+  },
+  "website": "https://freshrss.org",
+  "level": "tile",
+  "install": false
+}

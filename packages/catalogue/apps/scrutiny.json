@@ -1,0 +1,13 @@
+{
+  "id": "scrutiny",
+  "name": "Scrutiny",
+  "category": "monitoring",
+  "summary": {
+    "en": "Warns before a hard disk breaks",
+    "de": "Warnt, bevor eine Festplatte kaputtgeht"
+  },
+  "website": "https://github.com/AnalogJ/scrutiny",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8080
+}

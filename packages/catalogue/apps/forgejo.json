@@ -1,0 +1,13 @@
+{
+  "id": "forgejo",
+  "name": "Forgejo",
+  "category": "code",
+  "summary": {
+    "en": "A home for your code",
+    "de": "Ein Zuhause für deinen Code"
+  },
+  "website": "https://forgejo.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 3000
+}

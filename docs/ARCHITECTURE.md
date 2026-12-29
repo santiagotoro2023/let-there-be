@@ -39,19 +39,20 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | @codemirror/state, view, language, lint, @lezer/highlight (the parts CodeMirror consists of, imported directly for theme, languages and error marks) | 6.7.6, 6.44.5, 6.13.1, 6.9.8, 1.2.5 |
 | react-markdown | 10.1.0 |
 | pixelarticons | 2.4.2 |
-| @dnd-kit/react, @dnd-kit/dom (the part it is built on, imported to leave out its English announcements) | 0.5.4 |
+| @dnd-kit/react, @dnd-kit/dom and @dnd-kit/collision (parts it is built on, imported to leave out its English announcements and to decide when two things change places) | 0.5.4 |
 | pdfjs-dist | 6.5.438 |
 | @fontsource-variable/oswald, mona-sans, jetbrains-mono | 6.0.1 |
+| @fontsource-variable/archivo-narrow, inter, source-sans-3; antonio, atkinson-hyperlegible-next (to choose from, `docs/CUSTOMISING.md`; OFL) | 6.0.1; 6.0.0 |
 | @simplewebauthn/browser, server | 14.2.0, 14.2.1 |
 | @novnc/novnc / @xterm/xterm | 1.7.0 / 6.0.0 |
 | fastify | 5.12.10 |
-| @fastify/static, helmet, rate-limit, websocket, multipart | 11.0.0, 13.2.1, 11.3.1, 11.3.8, 10.1.10 |
+| @fastify/static, rate-limit, websocket | 11.0.0, 11.3.1, 11.3.8 |
 | better-sqlite3 / drizzle-orm / drizzle-kit | 13.2.0 / 0.45.4 / 0.31.11 |
 | argon2 / otpauth | 0.45.3 / 9.6.0 |
 | qr (the QR code for authenticator apps: no dependencies, MIT; 0.7.3 was only hours old) | 0.7.2 |
 | openid-client / nodemailer | 6.9.1 / 11.4.1 |
 | sharp | 0.35.6 |
-| culori (custom accents) | 4.0.2 |
+| culori (only in tests: it checks our own colour sums in `art/colour.ts`, because it would be 7 KB of the first page) | 4.0.2 |
 | yaml | 2.9.1 |
 | ssh2 (setting up new VMs) | **1.17.0** |
 | @modelcontextprotocol/sdk | 1.32.3 |
@@ -60,7 +61,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | eslint / typescript-eslint / prettier | 10.17.0 / 8.77.0 / 3.10.3 |
 | stylelint / stylelint-config-standard / stylelint-declaration-strict-value | 18.3.0 / 41.1.0 / 1.13.0 |
 
-Added in phase 1, for building and checking only: `@eslint/js` 10.0.1 and `globals` 17.15.1 (ESLint's own rule set and names), `eslint-plugin-react-hooks` 7.1.1 (wrong use of hooks), `@types/react` 19.3.4, `@types/react-dom` 19.3.0, `@types/node` 26.2.0, `@types/culori` 4.0.1. `eslint-plugin-jsx-a11y` was left out: its last release is from October 2024, and axe tests the real page.
+Added in phase 1, for building and checking only: `@eslint/js` 10.0.1 and `globals` 17.15.1 (ESLint's own rule set and names), `eslint-plugin-react-hooks` 7.1.1 (wrong use of hooks), `@types/react` 19.3.4, `@types/react-dom` 19.3.0, `@types/node` 26.2.0, `@types/culori` 4.0.1. Added in phase 2, for checking only: `@types/better-sqlite3` 9.6.0. `@fastify/helmet` was left out: `docs/SECURITY.md` section 9 lists every header word for word, and that is one short file (`http/headers.ts`). `eslint-plugin-jsx-a11y` was left out: its last release is from October 2024, and axe tests the real page.
 
 Known traps:
 
@@ -84,7 +85,6 @@ apps/
     pages/          home, apps, alerts, activity, settings, sign-in, setup
     widgets/        Home widgets of the app itself
     services/<id>/  pages of one service, its logo.svg
-    sample/         prototype data, deleted at the end of phase 2
   server/src/
     http/           routes, sessions, errors, security headers
     core/           connections, vault, users, rights, zones, scheduler, events, engine,
@@ -95,7 +95,7 @@ packages/shared/src/  zod schemas and types used by both sides, brand.ts
 packages/catalogue/   one JSON file and logo per app (docs/CATALOGUE.md)
 agent/              Go program, systemd unit, installer
 fakes/<id>/         fake services for development and tests
-deploy/             Dockerfile, compose.yaml, .env.example
+deploy/             Dockerfile, compose.yaml, install.sh, update.sh, the command let-there-be, systemd units
 scripts/            setup, checks, artwork/
 docs/  reference/
 ```
@@ -110,12 +110,14 @@ Boundaries, enforced with ESLint import rules: `ui` imports nothing from `pages`
 - Resource paths: `/api/connections`, `/api/connections/:id/machines`, `/api/connections/:id/actions/:action`.
 - Every route declares the right it needs. A route without one does not compile (`docs/SECURITY.md` section 4).
 - Every write needs a header `X-Requested-With: let-there-be` and an `Origin` that matches the app's own address.
+- An admin who looks through somebody else's eyes sends `X-View-As: role:<id>` or `person:<id>`. The server then answers with their rights and refuses every change.
 - Errors have one shape:
 
 ```ts
 type ApiError = {
-  code: 'unreachable' | 'credential_rejected' | 'forbidden' | 'certificate_changed'
+  code: 'unreachable' | 'credential_rejected' | 'forbidden' | 'certificate_changed' | 'certificate_unknown'
       | 'not_found' | 'conflict' | 'invalid' | 'timeout' | 'unsupported_version' | 'internal'
+      | 'signed_out' | 'wrong' | 'too_many'   // sign-in: 'wrong' never says what was wrong
   connectionId?: string
   permission?: string      // for 'forbidden', in the service's words
   detail?: string          // the service's own message, cleaned of credentials
@@ -128,10 +130,14 @@ The browser turns `code` into text. The server never sends finished sentences.
 ## Live data
 
 - The server polls services, not the browser. Each connector sets its intervals. Defaults: 10 seconds for status while a browser is connected, 60 seconds otherwise.
-- `GET /api/events` is one Server-Sent Events stream per browser tab, filtered by the person's rights. Events: `status`, `task`, `alert`, `invalidate` (with a query key). TanStack Query refetches what was invalidated.
+- `GET /api/events` is one Server-Sent Events stream per browser tab (`http/routes/live.ts`, `apps/web/src/server/live.ts`). It never sends the news, only the paths to ask again. Whoever publishes says who may know, and that is asked for each person at the moment of sending. A page asks for its data first and listens a moment later, so a new stream begins with what changed in the last half minute. The answer to the new question then goes through the same rights as always. TanStack Query refetches what is on the page.
+- The stream shows a sign of life every 20 seconds. A page that hears nothing for 40 comes back by itself, asks everything again, and says after 3 seconds that the server is gone. A page hidden for a minute lets go of its stream, because browsers allow only six connections to one server.
+- A page that nobody has touched for a minute says so (`x-idle`). Its questions do not keep a session alive.
 - After a failure: retry after 5, 10, 20, 40, then every 60 seconds, each with up to 20% random extra. One slow service never delays another.
 - Timeouts: 5 seconds to connect, 15 seconds for an answer, none for streams, which end after 60 seconds of silence unless the service file says otherwise.
-- Long jobs (backup, model download, document processing) are tasks. The server follows them and survives a restart, because the task's ID is in the database.
+- Long jobs (backup, model download, document processing) are tasks (`core/tasks.ts`): steps that can be begun again and taken back, written down one by one. After a restart the server goes on with the step it was at. A step that was interrupted five times in a row counts as failed. Two tasks with the same lock wait for each other. A failure raises an alert, until somebody tries again or takes it back.
+- What happens by plan is a job (`core/schedule.ts`): again after a while, or once a day by the clock of `TZ`. A missed day is made up for at the next start. Three failures in a row raise an alert.
+- An alert belongs to a cause. As long as the cause lasts there is one, and it ends with it. People mute causes for themselves, not for others.
 
 ## Database
 
@@ -145,34 +151,46 @@ SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
 | `invitations` | hashed token, role, groups, expiry, used by |
 | `identity_providers`, `identities` | OpenID Connect settings, link between a person and the provider's subject |
 | `passkeys`, `totp_secrets`, `recovery_codes` | second factors. Codes hashed, secrets encrypted |
-| `sessions` | hashed token, user, created, last used, device, address, zone |
-| `preferences` | scope (`everyone` or a person), area, JSON document, schema version, previous document |
-| `uploads` | icons and backgrounds: owner, type, size, file name in `/data/uploads` |
+| `sessions` | hashed token, user, stage (code or second factor still missing, or full), method (with single sign-on: whether a second factor was asked for), created, last used, last proof, device, address, zone |
+| `settings` | one JSON document per area for the whole installation, for example the networks |
+| `attempts` | wrong sign-ins, counted per account and address, keys hashed. A day |
+| `preferences` | person, JSON document with only what differs from the default, the document before the last change, schema version. What everybody begins with, and what is fixed, is in `settings` under `defaults` |
+| `uploads` | icons and backgrounds: ID, which is also the name of the file in `/data/uploads`, owner (empty: gone, but still everyone's default), kind, size, time |
 | `connections` | connector ID, name, icon, category, base address, pinned certificate fingerprint, account mode (shared or per person), settings |
 | `agents` | address, pinned certificate, hashed token, modules |
-| `credentials` | connection, person (empty if shared), field name, ciphertext, nonce, key version. Never leaves the server |
+| `credentials` | connection, person (empty if shared), field name, sealed value (nonce, tag and ciphertext in one), changed. Never leaves the server |
 | `status_samples` | connection, time, status, response time. 30 days |
 | `metric_samples` | connection, object, metric, time, value. Only where the service has no history of its own. 7 days |
 | `hosts` | Proxmox host or cluster, or Docker host: connection, node facts, reserve |
 | `guests` | VMs this app made: host, VM number, trust group, agent, address |
 | `installations` | app, recipe version, guest, state, answers, links to connection, site, certificate |
 | `libraries` | shared data folders and which app may use them how |
-| `backups`, `backup_tests` | what, where, when, size, result, last proven restore |
-| `tasks`, `task_steps` | running and finished jobs, each step with state, times, undo information, and the service's own ID |
-| `alerts`, `alert_mutes` | see `docs/SCREENS.md` section 7 |
+| `backups`, `backup_tests` | for apps (this app's own backups are only files): what, where, when, size, result, last proven restore |
+| `tasks`, `task_steps`, `task_log` | running and finished jobs, each step with state, times and what it gave back, for example the service's own ID. Up to 2000 lines of log each. Finished ones 90 days |
+| `jobs` | when what happens daily last worked |
+| `alerts`, `alert_mutes` | see `docs/SCREENS.md` section 7. Past ones 90 days. Mutes per person and cause |
 | `activity` | append-only, triggers block update; deletion only by the retention job (D43) |
 | `chats`, `chat_messages` | Ollama chats only. Hermes keeps its own |
+
+A backup is a folder in `LET_THERE_BE_BACKUP_DIR`, named by its time: `let-there-be.db` (made with SQLite's backup function while the app runs), `uploads/`, and `backup.json` with version, reason and a SHA-256 of every file. It is written under a name that begins with `.partial-`, read again and compared, then renamed, so half a backup never looks like one (`core/backup.ts`).
+
+A restore has two parts (`core/restore.ts`). `prepareRestore` builds everything in `/data/restoring` beside the running app: it compares the files, brings the database up to this version, checks that the master key fits, ends all sessions, marks tasks that were running as failed, and writes the file `ready` last. `finishRestore` runs at every start before the database is opened and exchanges the files. Each of its steps can be repeated, so a power cut in between does no harm.
+
+Commands of the image: `backup`, `backups`, `restore <ID|latest>`, `new-key` (both with the server stopped), `reset-access`. On the machine they are called with `let-there-be <command>`.
 
 Migrations run at start, after an automatic backup of the file. A failed migration stops the start with a clear message and leaves the backup.
 
 ## Deployment
 
-- Runs on its own VM (D49). `deploy/install.sh` prepares a fresh Debian 13 VM: Docker, folder `/srv/let-there-be`, master key with the right file mode, `compose.yaml`, start, then prints address and setup code. Running it again is safe.
-- Updates (D35): once a day, if switched on, it asks the repository for a newer release. `deploy/update.sh` makes a backup, pulls, starts, waits for `/healthz` and goes back to the old version if it does not come up. The button in the app creates a request file that a systemd path unit on the VM picks up, so the container never gets control over Docker.
-
-- One image, built in stages, `node:26-trixie-slim`, runs as a non-root user with a read-only file system, `cap_drop: ALL`, `no-new-privileges`. Writable: `/data` only.
+- Runs on its own VM (D49). `deploy/install.sh` prepares a fresh Debian 13: Docker, Compose and cosign from Debian itself, folder `/srv/let-there-be`, master key, `compose.yaml`, start, then prints address and setup code. Running it again is safe.
+- In `/srv/let-there-be`: `settings.env` (what a person may change), `image` (which image runs, written only by install and update), `master.key`, `data/`, `backup/`, `request/` (the only three folders the container can write), `updates/` (the container can only read it), `previous/` (files of the version before). The files of `deploy/` come out of the image, so one signature covers everything.
+- The command `let-there-be` on that machine does everything a person needs there: start, stop, status, logs, update, backup, backups, restore, reset-access, new-key. It stops the app where that is necessary and starts it again whatever happens.
+- Updates (D35, D69): once a day, unless switched off, the app asks the repository for a newer release (`core/updates.ts`) and an alert tells admins. Only an owner can press "Update". `deploy/update.sh` checks who signed the image, makes a backup, starts the new version and waits until it is healthy. If it does not come up, the version from before starts again; if that one refuses the data, it restores the backup first. The button in the app writes a version number into `request/`, and a systemd path unit picks it up, so the container never gets control over Docker. The script believes nothing in there that does not look exactly like a newer version, and writes only into folders that the container cannot write to.
+- Releases are signed with cosign by GitHub's own identity for the workflow `release.yml` and its tag. There is no signing key that somebody could lose or steal. An image given with `--image` at the console is not checked: whoever is root there decides.
+- One image, built in stages, `node:26-trixie-slim`, runs as user 10001 with a read-only file system, `cap_drop: ALL`, `no-new-privileges`. No npm, no tests in it.
+- `network_mode: host`. With a published port, Docker passes on some visitors (over IPv6, or from the machine itself) under the address of its own bridge, and they would count as Home. If somebody uses a bridge anyway, that address counts as Internet and the log says so (`http/bridge.ts`).
 - It never mounts the Docker socket.
-- The server speaks HTTPS itself on port 8443. With no certificate provided it creates a self-signed one in `/data/tls`. Normal use goes through NGINX on the owner's domain. Port 8443 stays reachable in the home network as the emergency entrance when NGINX is broken, because this app manages NGINX and must not depend on it to repair it.
+- The server speaks HTTPS itself on port 8443. With no certificate in `/data/tls` (`certificate.pem`, `key.pem`) it creates a self-signed one there with `openssl`, which our image installs because `node:26-trixie-slim` does not have it. Normal use goes through NGINX on the owner's domain. Port 8443 stays reachable in the home network as the emergency entrance when NGINX is broken, because this app manages NGINX and must not depend on it to repair it.
 - Configuration by environment: `LET_THERE_BE_ORIGIN` (the normal address, for example `https://home.example.ch`), `LET_THERE_BE_TRUSTED_PROXY` (NGINX's address; forwarded headers from anyone else are ignored), `LET_THERE_BE_MASTER_KEY_FILE`, `LET_THERE_BE_BACKUP_DIR`, `TZ`. The server refuses to start with an unknown or invalid value and says which one.
 - `GET /healthz` returns 200 when the database answers. It says nothing else.
 - Logs: JSON to standard output through pino, with a list of redacted fields and a test that proves the redaction.

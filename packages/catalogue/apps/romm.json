@@ -1,0 +1,12 @@
+{
+  "id": "romm",
+  "name": "RomM",
+  "category": "other",
+  "summary": {
+    "en": "Sorts and plays old games",
+    "de": "Sortiert und spielt alte Spiele"
+  },
+  "website": "https://romm.app",
+  "level": "tile",
+  "install": false
+}

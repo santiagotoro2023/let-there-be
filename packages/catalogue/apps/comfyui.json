@@ -1,0 +1,13 @@
+{
+  "id": "comfyui",
+  "name": "ComfyUI",
+  "category": "ai",
+  "summary": {
+    "en": "Makes pictures from text",
+    "de": "Macht Bilder aus Text"
+  },
+  "website": "https://comfy.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8188
+}

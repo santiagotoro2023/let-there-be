@@ -1,0 +1,12 @@
+{
+  "id": "gitlab",
+  "name": "GitLab",
+  "category": "code",
+  "summary": {
+    "en": "Code, issues and pipelines in one large app",
+    "de": "Code, Aufgaben und Pipelines in einer grossen App"
+  },
+  "website": "https://about.gitlab.com",
+  "level": "tile",
+  "install": false
+}

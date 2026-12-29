@@ -1,0 +1,12 @@
+{
+  "id": "wallabag",
+  "name": "Wallabag",
+  "category": "notes",
+  "summary": {
+    "en": "Saves articles to read later, without advertising",
+    "de": "Speichert Artikel für später, ohne Werbung"
+  },
+  "website": "https://wallabag.org",
+  "level": "tile",
+  "install": false
+}

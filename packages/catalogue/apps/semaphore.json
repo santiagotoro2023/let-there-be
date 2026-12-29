@@ -1,0 +1,13 @@
+{
+  "id": "semaphore",
+  "name": "Semaphore UI",
+  "category": "code",
+  "summary": {
+    "en": "Runs Ansible and scripts with a click",
+    "de": "Startet Ansible und Skripte mit einem Klick"
+  },
+  "website": "https://semaphoreui.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 3000
+}

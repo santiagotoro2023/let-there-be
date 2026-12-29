@@ -6,6 +6,7 @@ import { Toggle } from '@base-ui/react/toggle'
 import { ToggleGroup } from '@base-ui/react/toggle-group'
 import { useId, type ReactNode } from 'react'
 import styles from './choice.module.css'
+import { useOffline } from './offline'
 import { cx } from './cx'
 import { Icon } from './Icon'
 import type { Option } from './Select'
@@ -17,14 +18,15 @@ interface OnOff {
 }
 
 /** Takes effect at once. If something has to be saved first, use a checkbox. */
-export function Switch({ label, checked, onChange, disabled }: OnOff & { label: string }) {
+export function Switch({ label, checked, onChange, disabled = false }: OnOff & { label: string }) {
+  const offline = useOffline()
   return (
     <BaseSwitch.Root
       className={styles.switch}
       aria-label={label}
       checked={checked}
       onCheckedChange={onChange}
-      disabled={disabled ?? false}
+      disabled={disabled || offline}
     >
       <BaseSwitch.Thumb className={styles.thumb} />
     </BaseSwitch.Root>
@@ -138,12 +140,14 @@ export function ChoiceTiles<Value extends string>(
     options: readonly (Option<Value> & { preview: ReactNode })[]
     /** For previews with something to see in them. */
     large?: boolean
+    /** The previews are icons. */
+    icons?: boolean
   },
 ) {
-  const { label, value, onChange, options, large } = props
+  const { label, value, onChange, options, large, icons } = props
   return (
     <ToggleGroup
-      className={cx(styles.tiles, large && styles.large)}
+      className={cx(styles.tiles, large && styles.large, icons && styles.icons)}
       aria-label={label}
       value={[value]}
       onValueChange={keepOne(onChange)}

@@ -7,8 +7,12 @@ savePrefix: ''
 
 # Install scripts are blocked except for these. Allowing another one needs the owner.
 allowBuilds:
+  argon2: true
+  better-sqlite3: true
   esbuild: false
 
 permissions:
   '@tanstack/react-router':
+    skills: false
+  '@tanstack/react-table':
     skills: false

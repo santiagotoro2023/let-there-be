@@ -7,7 +7,9 @@
   grid-template-rows: var(--frame-gap) minmax(0, 1fr) auto;
   grid-template-columns: var(--rail) minmax(0, 1fr) var(--frame-gap);
   height: 100vh;
-  min-width: 1024px;
+
+  /* Of the screen, whatever size somebody has chosen. */
+  min-width: calc(1024px / var(--size));
 }
 
 .window[data-names] {
@@ -156,6 +158,39 @@
   text-align: center;
 }
 
+.movable {
+  position: relative;
+}
+
+/* Beside the link of the group, not in it. */
+.unfold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--height-rail);
+  height: var(--height-rail);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-menu);
+  background: none;
+  color: var(--ink-4);
+  cursor: pointer;
+}
+
+.unfold:hover {
+  color: var(--ink);
+}
+
+.unfolded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-left: var(--space-6);
+}
+
 /* List panel */
 .panel {
   position: relative;
@@ -233,6 +268,7 @@
 }
 
 .panelList {
+  scroll-padding: var(--space-4);
   flex: 1;
   min-height: 0;
   padding: var(--space-1) var(--panel-gutter) var(--space-6);

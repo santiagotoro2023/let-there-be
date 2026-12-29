@@ -44,7 +44,7 @@ Settings: `save_path`, `temp_path`, `temp_path_enabled`, `dl_limit`, `up_limit` 
 **One download:** files (choose which), speed, sources, folder, stop, start, remove. When finished: "Watch in Jellyfin".
 **Settings:** speed limits with times of day, how long to keep sharing, folders, and everything else its API offers.
 
-We have no search for torrents and suggest no sources. What people download is their responsibility, and the app does not comment on it.
+Searching, requesting and choosing a release by hand: `docs/services/requests.md`. We suggest no sources.
 
 Members can add downloads if the owner grants it. Guests never see this app.
 

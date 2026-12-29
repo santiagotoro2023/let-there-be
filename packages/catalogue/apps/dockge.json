@@ -1,0 +1,13 @@
+{
+  "id": "dockge",
+  "name": "Dockge",
+  "category": "machines",
+  "summary": {
+    "en": "Edits and starts compose files",
+    "de": "Bearbeitet und startet Compose-Dateien"
+  },
+  "website": "https://github.com/louislam/dockge",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 5001
+}

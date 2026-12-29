@@ -1,0 +1,13 @@
+{
+  "id": "calibre-web",
+  "name": "Calibre-Web",
+  "category": "media",
+  "summary": {
+    "en": "Your e-books, to read or to send to the reader",
+    "de": "Deine E-Books, zum Lesen oder für den E-Reader"
+  },
+  "website": "https://github.com/janeczku/calibre-web",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8083
+}

@@ -1,0 +1,12 @@
+{
+  "id": "mailcow",
+  "name": "Mailcow",
+  "category": "talk",
+  "summary": {
+    "en": "A mail server with everything around it",
+    "de": "Ein Mailserver mit allem, was dazugehört"
+  },
+  "website": "https://mailcow.email",
+  "level": "tile",
+  "install": false
+}

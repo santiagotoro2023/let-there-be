@@ -1,0 +1,13 @@
+{
+  "id": "ghostfolio",
+  "name": "Ghostfolio",
+  "category": "money",
+  "summary": {
+    "en": "Shows how your shares and funds are doing",
+    "de": "Zeigt, wie es deinen Aktien und Fonds geht"
+  },
+  "website": "https://ghostfol.io",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 3333
+}

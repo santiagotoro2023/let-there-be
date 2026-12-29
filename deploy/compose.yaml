@@ -1,0 +1,31 @@
+# Let There Be on its own machine. `let-there-be update` replaces this file; settings belong into
+# settings.env.
+name: let-there-be
+
+services:
+  let-there-be:
+    image: ${IMAGE:?Use the command let-there-be instead of docker compose}
+    container_name: let-there-be
+    restart: unless-stopped
+    # Docker can hide who calls, and then somebody from the internet looks like somebody at home.
+    # Here the app sees every address as it is.
+    network_mode: host
+    env_file: settings.env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    pids_limit: 512
+    tmpfs: ['/tmp:size=64m,mode=1777,noexec,nosuid,nodev']
+    volumes:
+      - ./data:/data
+      - ./backup:/backup
+      - ./request:/request
+      - ./updates:/updates:ro
+      # Only the command new-key may write it, while the app is stopped.
+      - ./master.key:/run/secrets/master.key:${KEY_MODE:-ro}
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'

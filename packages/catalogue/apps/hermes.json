@@ -1,0 +1,13 @@
+{
+  "id": "hermes",
+  "name": "Hermes Agent",
+  "category": "ai",
+  "summary": {
+    "en": "An assistant that remembers and gets things done",
+    "de": "Ein Assistent, der sich erinnert und Dinge erledigt"
+  },
+  "website": "https://github.com/NousResearch/hermes-agent",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 9119
+}

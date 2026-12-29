@@ -1,0 +1,12 @@
+{
+  "id": "crowdsec",
+  "name": "CrowdSec",
+  "category": "network",
+  "summary": {
+    "en": "Blocks addresses that attack you or others",
+    "de": "Sperrt Adressen, die dich oder andere angreifen"
+  },
+  "website": "https://crowdsec.net",
+  "level": "tile",
+  "install": false
+}

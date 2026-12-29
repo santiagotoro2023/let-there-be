@@ -1,0 +1,268 @@
+import { lookup } from 'node:dns'
+import { BlockList, isIP, type LookupFunction } from 'node:net'
+import { connect as connectTls, type TLSSocket } from 'node:tls'
+import { Agent, buildConnector, request, type Dispatcher } from 'undici'
+import { hide, isSecret } from '../log.ts'
+import { Problem } from '../problem.ts'
+import { plainAddress } from './zones.ts'
+
+/** docs/SECURITY.md section 8. */
+const connectTimeout = 5000
+const answerTimeout = 15_000
+const largestAnswer = 10 * 1024 * 1024
+const mostRedirects = 3
+
+const forbidden = new BlockList()
+for (const [start, bits] of [
+  // This machine itself.
+  ['0.0.0.0', 8],
+  ['127.0.0.0', 8],
+  // Only on this cable. Clouds answer there with the keys of the machine.
+  ['169.254.0.0', 16],
+  ['100.100.100.200', 32],
+  // To many at once.
+  ['224.0.0.0', 4],
+  ['255.255.255.255', 32],
+] as const) {
+  forbidden.addSubnet(start, bits, 'ipv4')
+}
+for (const [start, bits] of [
+  ['::', 128],
+  ['::1', 128],
+  ['fe80::', 10],
+  ['fd00:ec2::254', 128],
+  ['ff00::', 8],
+  // IPv4 addresses in another dress, which would get past the list above.
+  ['64:ff9b::', 96],
+  ['2002::', 16],
+] as const) {
+  forbidden.addSubnet(start, bits, 'ipv6')
+}
+
+export const isForbiddenAddress = (address: string): boolean => {
+  const plain = plainAddress(address)
+  return forbidden.check(plain, isIP(plain) === 6 ? 'ipv6' : 'ipv4')
+}
+
+class CertificateChanged extends Error {
+  override name = 'CertificateChanged'
+}
+class ForbiddenAddress extends Error {
+  override name = 'ForbiddenAddress'
+}
+
+/** Checks the address that is really used, on every connection: a name can change its target. */
+const carefulLookup: LookupFunction = (hostname, options, callback) => {
+  lookup(hostname, { ...options, all: true }, (error, found) => {
+    if (error) {
+      callback(error, [])
+      return
+    }
+    const [first] = found
+    if (!first || found.some(({ address }) => isForbiddenAddress(address))) {
+      callback(new ForbiddenAddress(`${hostname} leads to a forbidden address`), [])
+    } else if (options.all) callback(null, found)
+    else callback(null, first.address, first.family)
+  })
+}
+
+export interface HttpOptions {
+  /** Every request goes there. */
+  base: URL
+  /** SHA-256 of the one certificate an admin has confirmed. Then no other one counts. */
+  fingerprint?: string | undefined
+  /** Fakes and tests run on this machine. Never on in an installation. */
+  allowLocal?: boolean
+  /** A sign-in provider may keep parts of itself at other names. Everything else stays at `base`. */
+  otherHosts?: boolean
+}
+
+export interface HttpRequest {
+  method?: string
+  headers?: Record<string, string>
+  body?: string | Uint8Array
+  signal?: AbortSignal
+}
+
+export interface HttpAnswer {
+  status: number
+  headers: Record<string, string>
+  body: Buffer
+}
+
+const bare = (hostname: string) => hostname.replaceAll(/[[\]]/g, '')
+
+const certificateProblems =
+  /^(?:DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_|CERT_|ERR_TLS_CERT|HOSTNAME_MISMATCH)/
+
+function* causesOf(error: unknown): Generator<Error> {
+  let now = error
+  for (let depth = 0; now instanceof Error && depth < 5; depth++) {
+    yield now
+    now = now.cause
+  }
+}
+
+function asProblem(error: unknown): Problem {
+  if (error instanceof Problem) return error
+  for (const cause of causesOf(error)) {
+    const code = 'code' in cause && typeof cause.code === 'string' ? cause.code : ''
+    if (cause instanceof CertificateChanged) return new Problem('certificate_changed')
+    if (certificateProblems.test(code)) return new Problem('certificate_unknown')
+    if (/TIMEOUT|ETIMEDOUT/.test(code) || cause.name === 'TimeoutError') {
+      return new Problem('timeout')
+    }
+    if (code === 'UND_ERR_RES_EXCEEDED_MAX_SIZE')
+      return new Problem('unreachable', { detail: 'size' })
+  }
+  return new Problem('unreachable', {}, { cause: error })
+}
+
+/** The only way out of this server. Connectors get one of these and never use `fetch`. */
+export class Http {
+  readonly #options: HttpOptions
+  readonly #agent: Agent
+
+  constructor(options: HttpOptions) {
+    this.#options = options
+    const { base, fingerprint, allowLocal } = options
+    const settings = {
+      timeout: connectTimeout,
+      // A resumed session may carry no certificate that could be compared.
+      maxCachedSessions: 0,
+      allowH2: false,
+      ...(!allowLocal && { lookup: carefulLookup }),
+    }
+    const connect = buildConnector(settings)
+    const connectPinned = buildConnector({ ...settings, rejectUnauthorized: false })
+    this.#agent = new Agent({
+      headersTimeout: answerTimeout,
+      bodyTimeout: answerTimeout,
+      maxResponseSize: largestAnswer,
+      connect: (target, callback) => {
+        const host = bare(target.hostname)
+        // Node looks up names only. An address in the settings is checked here.
+        if (!allowLocal && isIP(host) && isForbiddenAddress(host)) {
+          callback(new ForbiddenAddress(`${host} is a forbidden address`), null)
+          return
+        }
+        const pinned =
+          fingerprint !== undefined &&
+          target.protocol === 'https:' &&
+          host === bare(base.hostname) &&
+          (target.port || '443') === (base.port || '443')
+        if (!pinned) {
+          connect(target, callback)
+          return
+        }
+        connectPinned(target, (...result) => {
+          const [error, socket] = result
+          if (error) {
+            callback(error, null)
+            return
+          }
+          // Before the first byte is written.
+          const { fingerprint256 } = (socket as TLSSocket).getPeerCertificate()
+          if (fingerprint256 === fingerprint) callback(null, socket)
+          else {
+            socket.destroy()
+            callback(new CertificateChanged('another certificate than the confirmed one'), null)
+          }
+        })
+      },
+    })
+  }
+
+  /** @param to An address, or a path below `base`. Follows redirects only for reading. */
+  async send(to: string | URL, { method = 'GET', ...rest }: HttpRequest = {}): Promise<HttpAnswer> {
+    const { base, otherHosts = false } = this.#options
+    let url = new URL(to, base)
+    for (let turn = 0; turn <= mostRedirects; turn++) {
+      if (url.origin !== base.origin && !(otherHosts && url.protocol === 'https:')) {
+        throw new Problem('unreachable', { detail: 'other_host' })
+      }
+      const answer = await this.#once(url, { method, ...rest })
+      const { location } = answer.headers
+      const moved = [301, 302, 303, 307, 308].includes(answer.status) && location !== undefined
+      if (!moved || method !== 'GET') return answer
+      const next = new URL(location, url)
+      if (next.origin !== url.origin) throw new Problem('unreachable', { detail: 'other_host' })
+      url = next
+    }
+    throw new Problem('unreachable', { detail: 'redirects' })
+  }
+
+  async #once(url: URL, { method, headers, body, signal }: HttpRequest): Promise<HttpAnswer> {
+    // A service may repeat in its error message what it was sent.
+    for (const [name, value] of Object.entries(headers ?? {})) {
+      if (isSecret(name)) hide(value.replace(/^\S+ /, ''))
+    }
+    try {
+      const answer = await request(url, {
+        method: method as Dispatcher.HttpMethod,
+        // Unpacking could turn a small answer into an endless one.
+        headers: { ...headers, 'accept-encoding': 'identity' },
+        dispatcher: this.#agent,
+        signal: signal ?? AbortSignal.timeout(connectTimeout + answerTimeout),
+        ...(body !== undefined && { body }),
+      })
+      return {
+        status: answer.statusCode,
+        headers: Object.fromEntries(
+          Object.entries(answer.headers).map(([name, value]) => [name, String(value ?? '')]),
+        ),
+        body: Buffer.from(await answer.body.arrayBuffer()),
+      }
+    } catch (error) {
+      throw asProblem(error)
+    }
+  }
+
+  close = (): Promise<void> => this.#agent.close()
+}
+
+export interface SeenCertificate {
+  fingerprint: string
+  subject: string
+  validTo: string
+  /** A known authority vouches for it, for this name, today. */
+  trusted: boolean
+}
+
+/** Only looks at the certificate, so that an admin can compare and confirm it. Sends nothing. */
+export function lookAtCertificate(base: URL, allowLocal = false): Promise<SeenCertificate> {
+  return new Promise((resolve, reject) => {
+    const host = bare(base.hostname)
+    if (!allowLocal && isIP(host) && isForbiddenAddress(host)) {
+      reject(new Problem('unreachable'))
+      return
+    }
+    const socket = connectTls({
+      host,
+      port: Number(base.port || 443),
+      rejectUnauthorized: false,
+      timeout: connectTimeout,
+      ...(isIP(host) === 0 && { servername: host }),
+      ...(!allowLocal && { lookup: carefulLookup }),
+    })
+    socket.once('secureConnect', () => {
+      const { fingerprint256, subject, valid_to } = socket.getPeerCertificate()
+      const trusted = socket.authorized
+      socket.destroy()
+      const name = subject.CN
+      resolve({
+        fingerprint: fingerprint256,
+        subject: Array.isArray(name) ? name.join(', ') : (name ?? ''),
+        validTo: new Date(valid_to).toISOString(),
+        trusted,
+      })
+    })
+    socket.once('timeout', () => {
+      socket.destroy()
+      reject(new Problem('timeout'))
+    })
+    socket.once('error', (error) => {
+      reject(asProblem(error))
+    })
+  })
+}

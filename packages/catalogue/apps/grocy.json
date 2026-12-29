@@ -1,0 +1,12 @@
+{
+  "id": "grocy",
+  "name": "Grocy",
+  "category": "home",
+  "summary": {
+    "en": "Knows what is in the fridge and what runs out",
+    "de": "Weiss, was im Kühlschrank ist und was ausgeht"
+  },
+  "website": "https://grocy.info",
+  "level": "tile",
+  "install": false
+}

@@ -1,99 +1,43 @@
-import { Link, Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { Suspense } from 'react'
+import type { App } from '@let-there-be/shared'
+import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { AppStatus, shortAddress, useApps } from '../../app/apps'
+import { useProblems } from '../../app/problems'
+import { useViewer } from '../../app/session'
 import { Stage } from '../../app/shell'
-import { films } from '../../sample/films'
-import { logOf } from '../../sample/logs'
-import { useViewer } from '../../sample/people'
-import { services } from '../../services/registry'
-import { useHouse } from '../../sample/house'
-import {
-  buttonClass,
-  Card,
-  EmptyState,
-  Icon,
-  LogView,
-  Row,
-  Section,
-  Status,
-  TabPanel,
-  Tabs,
-} from '../../ui'
+import { agoIn, minutesSince, useLocale } from '../../i18n/format'
+import { Refused } from '../../server/api'
+import { buttonClass, Card, Icon, Row } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
-import { useDevicesHelp } from './OnYourDevices'
+import { AppsPanel } from './AppsPanel'
+import { EmbeddedApp } from './EmbeddedApp'
 
-/**
- * The page of an app that has no pages of its own yet. State, version and log are for admins: the
- * others want what is in it.
- */
-export function AppPage() {
+/** State with the reason, for whoever can do something about it. */
+export function StateRow({ app: { state, problem, since } }: { app: App }) {
   const { t } = useTranslation()
-  const { app: id } = useParams({ from: '/app/a/$app' })
-  const { apps, problems, scenario } = useHouse()
-  const { admin } = useViewer()
-  const app = apps.find((one) => one.id === id)
-  const { view } = useSearch({ from: '/app/a/$app' })
-  const navigate = useNavigate()
-  const devices = useDevicesHelp(id, app?.address ?? '')
-  if (!app) return <NotFoundPage />
-  if (app.installing) return <Navigate to="/add/$id/progress" params={{ id }} replace />
-  const Service = services[id]
-  if (Service) {
-    return (
-      <Suspense>
-        <Service />
-      </Suspense>
-    )
-  }
-  const silent = problems.some((problem) => problem.app === id && problem.kind === 'silent')
-  const content = (
-    <>
-      {admin && (
-        <Card>
-          <Row
-            title={t('apps.state')}
-            end={
-              <Status
-                tone={silent ? 'bad' : 'ok'}
-                word={silent ? t('state.silent') : t('state.running')}
-              />
-            }
-          />
-          <Row title={t('apps.version')} value={app.version || t('state.unknown')} />
-        </Card>
-      )}
-      {id === 'jellyfin' && (
-        <Section title={t('films.title')}>
-          {scenario === 'first' ? (
-            <EmptyState
-              title={t('films.none')}
-              text={t(admin ? 'films.noneText' : 'films.noneOthers')}
-            />
-          ) : (
-            <Card>
-              {films.map(({ title, year, minutes }) => (
-                <Row
-                  key={title}
-                  title={title}
-                  description={String(year)}
-                  value={t('films.minutes', { count: minutes })}
-                />
-              ))}
-            </Card>
-          )}
-        </Section>
-      )}
-      {devices && (
-        <Section title={devices.title}>
-          <Card>{devices.row}</Card>
-        </Section>
-      )}
-    </>
+  const { say } = useProblems()
+  const locale = useLocale()
+  const time = since ? t('apps.since', { time: agoIn(locale, minutesSince(since)) }) : undefined
+  const why = problem ? say(new Refused({ code: problem })) : undefined
+  const description = [why, time].filter(Boolean).join(' ')
+  return (
+    <Row
+      title={t('apps.state')}
+      {...(description && { description })}
+      end={<AppStatus state={state} />}
+    />
   )
+}
+
+/** An app we only know the address of: whether it runs, and the way to it. */
+function LinkedApp({ app }: { app: App }) {
+  const { t } = useTranslation()
+  const { admin } = useViewer()
+  const { id, name, category, address } = app
   return (
     <Stage
-      title={app.name}
-      description={app.address}
+      title={name}
+      description={t(`category.${category}`)}
       actions={
         <>
           {admin && (
@@ -107,42 +51,42 @@ export function AppPage() {
             </Link>
           )}
           <a
-            href={`https://${app.address}`}
+            href={address}
             target="_blank"
-            rel="noreferrer"
-            className={buttonClass({ icon: true })}
+            rel="noopener noreferrer"
+            className={buttonClass({ look: 'primary', icon: true })}
           >
             <Icon name="external-link" size={16} />
-            {t('apps.openIn', { name: app.name })}
+            {t('apps.open', { name })}
           </a>
         </>
       }
     >
-      {admin ? (
-        <Tabs
-          label={app.name}
-          value={view === 'log' ? 'log' : 'overview'}
-          onChange={(next) =>
-            void navigate({
-              to: '/a/$app',
-              params: { app: id },
-              search: next === 'log' ? { view: next } : {},
-              replace: true,
-            })
-          }
-          tabs={[
-            { value: 'overview', label: t('apps.overview') },
-            { value: 'log', label: t('progress.log') },
-          ]}
-        >
-          <TabPanel value="overview">{content}</TabPanel>
-          <TabPanel value="log">
-            <LogView label={t('progress.log')} lines={logOf(app)} height={480} />
-          </TabPanel>
-        </Tabs>
-      ) : (
-        content
-      )}
+      <Card>
+        {admin ? (
+          <StateRow app={app} />
+        ) : (
+          <Row
+            title={t('apps.state')}
+            {...(app.state === 'unreachable' && { description: t('home.adminsKnow') })}
+            end={<AppStatus state={app.state} />}
+          />
+        )}
+        <Row title={t('apps.address')} value={shortAddress(address)} />
+      </Card>
     </Stage>
+  )
+}
+
+export function AppPage() {
+  const { app: id } = useParams({ from: '/app/a/$app' })
+  const app = useApps().appOf(id)
+  if (!app) return <NotFoundPage />
+  return (
+    <>
+      <AppsPanel app={app} />
+      {/* A new address is a new page. */}
+      {app.embed ? <EmbeddedApp key={`${id} ${app.address}`} app={app} /> : <LinkedApp app={app} />}
+    </>
   )
 }

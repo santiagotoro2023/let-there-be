@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ContextMenu, Icon, Menu, Sorting, Tooltip, type IconName } from '../../ui'
+import { ContextMenu, Icon, Menu, Sorting, Tooltip, type IconName, type MenuGroups } from '../../ui'
 import { Logo } from './Logo'
 import styles from './Shell.module.css'
 
@@ -15,25 +15,34 @@ export interface RailEntry {
   id: string
   label: string
   icon: IconName
-  keys?: readonly string[]
+  /** Instead of the icon: the logo of a pinned app. */
+  tile?: ReactNode
+  keys?: readonly string[] | undefined
   /** Counted on the icon, for example open alerts. */
   count?: number
   /** A router link or a button without children. */
   render: ReactElement<{ className?: string; 'aria-label'?: string; children?: ReactNode }>
   /** Can be put in another place by the person. */
   movable?: boolean
+  /** More that a right-click offers. */
+  menu?: MenuGroups
+  /** What a group holds. The rail with names can show it below the group. */
+  inside?: readonly RailEntry[]
+  isOpen?: boolean
+  onUnfold?: (open: boolean) => void
   /** The same from the "More" menu. */
   open: () => void
 }
 
 function Entry({ entry, names }: { entry: RailEntry; names: boolean }) {
-  const { label, icon, keys, count } = entry
+  const { label, icon, tile, keys, count } = entry
   const target = cloneElement(entry.render, {
     className: styles.entry ?? '',
-    'aria-label': count ? `${label}, ${String(count)}` : label,
+    // Where the name shows, it is the name. Repeating it would clash with the letter in its tile.
+    ...(count ? { 'aria-label': `${label}, ${String(count)}` } : !names && { 'aria-label': label }),
     children: (
       <>
-        <Icon name={icon} />
+        {tile ?? <Icon name={icon} />}
         {names && <span className={styles.name}>{label}</span>}
         {count ? (
           <span className={styles.badge} aria-hidden="true">
@@ -63,7 +72,7 @@ function MovableEntry({
   names: boolean
   index: number
   last: boolean
-  onMove: (from: number, to: number) => void
+  onMove?: ((from: number, to: number) => void) | undefined
 }) {
   const { t } = useTranslation()
   return (
@@ -78,25 +87,44 @@ function MovableEntry({
           }}
         >
           <Entry entry={entry} names={names} />
+          {names && entry.inside && entry.onUnfold && (
+            <button
+              type="button"
+              className={styles.unfold}
+              aria-label={t('shell.unfold', { name: entry.label })}
+              aria-expanded={Boolean(entry.isOpen)}
+              onClick={() => entry.onUnfold?.(!entry.isOpen)}
+            >
+              <Icon name={entry.isOpen ? 'chevron-up' : 'chevron-down'} size={16} />
+            </button>
+          )}
+          {names && entry.isOpen && entry.inside && (
+            <div className={styles.unfolded} role="group" aria-label={entry.label}>
+              {entry.inside.map((one) => (
+                <Entry key={one.id} entry={one} names />
+              ))}
+            </div>
+          )}
         </div>
       }
       groups={[
+        ...(entry.menu ?? []),
         {
           entries: [
             {
               label: t('shell.up'),
               icon: 'arrow-up',
-              disabled: index === 0,
+              disabled: index === 0 || !onMove,
               onSelect: () => {
-                onMove(index, index - 1)
+                onMove?.(index, index - 1)
               },
             },
             {
               label: t('shell.down'),
               icon: 'arrow-down',
-              disabled: last,
+              disabled: last || !onMove,
               onSelect: () => {
-                onMove(index, index + 1)
+                onMove?.(index, index + 1)
               },
             },
           ],
@@ -139,10 +167,15 @@ interface RailProps {
 
 export function Rail({ home, main, foot, names = false, onOrder }: RailProps) {
   const { t } = useTranslation()
-  const { list, room } = useRoom(main.length)
-  const fits = main.length <= room
-  const shown = fits ? main : main.slice(0, room - 1)
-  const rest = fits ? [] : main.slice(room - 1)
+  const lines = main.map(({ inside = [], isOpen }) => (names && isOpen ? 1 + inside.length : 1))
+  /** The line at which each entry ends. */
+  const ends = lines.map((_, index) => lines.slice(0, index + 1).reduce((sum, one) => sum + one, 0))
+  const all = ends.at(-1) ?? 0
+  const { list, room } = useRoom(all)
+  // The last line is for "More", if not everything has room.
+  const cut = all <= room ? main.length : ends.filter((end) => end <= room - 1).length
+  const shown = main.slice(0, cut)
+  const rest = main.slice(cut)
   const [news, setNews] = useState('')
   /** The mouse was here once. Before that, nobody drags. */
   const [near, setNear] = useState(false)
@@ -170,14 +203,14 @@ export function Rail({ home, main, foot, names = false, onOrder }: RailProps) {
         }}
       >
         {shown.map((entry) =>
-          entry.movable && onOrder ? (
+          entry.movable ? (
             <MovableEntry
               key={entry.id}
               entry={entry}
               names={names}
               index={movable.indexOf(entry)}
               last={movable.at(-1) === entry}
-              onMove={move}
+              onMove={onOrder && move}
             />
           ) : (
             <Entry key={entry.id} entry={entry} names={names} />

@@ -29,6 +29,14 @@ export function agoIn(locale: string, minutes: number): string {
   )
 }
 
+export const minutesSince = (time: string): number => (Date.now() - Date.parse(time)) / 60_000
+
+/** "22:00" or "10:00 pm". */
+export const hourIn = (locale: string, hour: number): string =>
+  new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(
+    new Date(2026, 0, 1, hour),
+  )
+
 /** "12 days", "5 hours": the largest unit that fits. */
 export function durationIn(locale: string, minutes: number): string {
   const [value, unit] =
@@ -38,4 +46,15 @@ export function durationIn(locale: string, minutes: number): string {
         ? [Math.floor(minutes / 60), 'hour']
         : [Math.floor(minutes), 'minute']
   return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value)
+}
+
+/** "3.4 MB": for files and disks, in the units of whoever sells them. */
+export function sizeIn(locale: string, bytes: number): string {
+  const units = ['kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
+  const step = Math.min(units.length, Math.max(1, Math.floor(Math.log10(Math.max(bytes, 1)) / 3)))
+  const value = bytes / 1000 ** step
+  return new Intl.NumberFormat(locale, {
+    ...{ style: 'unit', unit: units[step - 1], unitDisplay: 'short' },
+    maximumFractionDigits: value < 10 ? 1 : 0,
+  }).format(value)
 }

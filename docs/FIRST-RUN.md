@@ -21,6 +21,8 @@ Form: one centred column of 560px over the artwork, no rail, no panel. At the to
 | 9 | Progress | The installation from `docs/PROVISIONING.md` section 3 in plain words. While it runs: "Look around already" leaves the wizard | |
 | 10 | "Let there be Jellyfin." | The app, working, with "Open Jellyfin". Below: "Show me around" and "I'll find my way" | |
 
+**Until hosts can be connected (phase 3) and apps installed (phase 5)** the wizard ends after step 4 with the tour on Home, whose first button is "Connect an app". Nobody is asked a question whose answer does nothing yet. Texts of the tour say "connect" until then, not "install".
+
 Steps 5 to 7 describe the gateway, certificates and internal DNS as "a proper address for every app" and set them up in the background once a host and a domain are known.
 
 What was skipped is on Home as the card "Finish setting up": one row per open point, each can be hidden for good.
@@ -58,7 +60,7 @@ No tips of the day, no popups, no "Did you know". Two quiet things only: empty p
 ## 4. Done when
 
 - [ ] Somebody who has never used Proxmox or Docker gets to a working app without asking. Tried with a real person if the owner can arrange one.
-- [ ] Closing the browser at each step and coming back works.
-- [ ] Every skip leads to a working app, and what was skipped can be done later from Home and Settings with the same pages.
-- [ ] The tour works at 1024 and 1920px, in both languages, by keyboard, and can be skipped at every step.
-- [ ] Every sentence was read aloud in both languages.
+- [x] Closing the browser at each step and coming back works.
+- [ ] (Steps 1 to 4 done, `tests/e2e/start.spec.ts`; the rest with phases 3 to 5.) Every skip leads to a working app, and what was skipped can be done later from Home and Settings with the same pages.
+- [x] The tour works at 1024 and 1920px, in both languages, by keyboard, and can be skipped at every step.
+- [x] Every sentence was read aloud in both languages: steps 1 to 4 and the tour on 29.12.2026. Again when steps 5 to 10 are built.

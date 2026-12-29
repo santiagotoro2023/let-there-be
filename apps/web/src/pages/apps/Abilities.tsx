@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { CatalogueEntry } from '../../sample/catalogue'
+import type { CatalogueEntry } from '@let-there-be/shared'
 import { cx, Icon } from '../../ui'
 import styles from './apps.module.css'
 
@@ -19,7 +19,7 @@ export function Abilities({ name, level }: { name: string; level: CatalogueEntry
             <span className={cx(styles.sign, yes && styles.yes)}>
               <Icon name={yes ? 'check' : 'minus'} size={16} />
             </span>
-            {t(`apps.${yes ? 'ability' : 'inability'}.${ability}`, { name })}
+            {t(yes ? `apps.ability.${ability}` : `apps.inability.${ability}`, { name })}
           </li>
         )
       })}

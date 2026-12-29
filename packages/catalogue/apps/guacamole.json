@@ -1,0 +1,13 @@
+{
+  "id": "guacamole",
+  "name": "Apache Guacamole",
+  "category": "other",
+  "summary": {
+    "en": "Remote desktops in the browser",
+    "de": "Fremde Bildschirme im Browser"
+  },
+  "website": "https://guacamole.apache.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8080
+}

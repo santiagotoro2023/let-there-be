@@ -1,0 +1,12 @@
+{
+  "id": "gotify",
+  "name": "Gotify",
+  "category": "monitoring",
+  "summary": {
+    "en": "Sends messages from your apps to your phone",
+    "de": "Schickt Nachrichten deiner Apps auf dein Handy"
+  },
+  "website": "https://gotify.net",
+  "level": "tile",
+  "install": false
+}

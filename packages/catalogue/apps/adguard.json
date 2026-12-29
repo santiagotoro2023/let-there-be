@@ -1,0 +1,12 @@
+{
+  "id": "adguard",
+  "name": "AdGuard Home",
+  "category": "network",
+  "summary": {
+    "en": "Blocks advertising for every device at home",
+    "de": "Blockiert Werbung auf allen Geräten zu Hause"
+  },
+  "website": "https://adguard.com",
+  "level": "tile",
+  "install": false
+}

@@ -1,24 +1,28 @@
+import {
+  type App,
+  type AppChange,
+  type AppSettings,
+  type CheckedAddress,
+  type TileSettings,
+} from '@let-there-be/shared'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AppTile, shortAddress, useApps } from '../../app/apps'
 import { categoryIds, type Category } from '../../app/categories'
+import { Loaded } from '../../app/Loaded'
+import { useProblems } from '../../app/problems'
 import { Stage } from '../../app/shell'
-import { agoIn, useLocale } from '../../i18n/format'
-import { catalogue } from '../../sample/catalogue'
-import { changeApp, disconnectApp, useHouse } from '../../sample/house'
-import { changeRole, levels, usePeople, useRoles } from '../../sample/people'
+import { call, callConfirmed, refusal } from '../../server/api'
+import { askAgain, useCatalogue, useServer } from '../../server/queries'
 import {
   Button,
   Card,
   ConfirmDialog,
-  LogoTile,
-  NumberField,
   Row,
   Section,
-  Segmented,
   Select,
   Sheet,
-  Status,
   Switch,
   TabPanel,
   Tabs,
@@ -27,21 +31,46 @@ import {
 } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { Abilities } from './Abilities'
+import { StateRow } from './AppPage'
+import { AppRights } from './AppRights'
 import styles from './apps.module.css'
+import { useAddress } from './useAddress'
+
+/** The type makes sure that the server takes them. */
+const tileMinutes = [1, 5, 15, 60] as const satisfies TileSettings['minutes'][]
 
 const tabs = ['connection', 'access', 'look', 'behaviour', 'abilities'] as const
 
-/** A new key takes the place of the old one only after it was tested. */
-function KeySheet({ name, onClose }: { name: string; onClose: () => void }) {
+async function changeApp(id: string, change: AppChange): Promise<void> {
+  await call('PATCH', `/apps/${id}`, change)
+  await askAgain('/apps')
+}
+
+/** Another address, or the same one with a new certificate: both are looked at first. */
+function AddressSheet({ app, onClose }: { app: App; onClose: () => void }) {
   const { t } = useTranslation()
-  const [secret, setSecret] = useState('')
-  const [busy, setBusy] = useState(false)
+  const { say } = useProblems()
+  const { fields, text, busy, found, check, refuse } = useAddress(app.address)
+  const [saving, setSaving] = useState(false)
+  const save = async () => {
+    if (!found) return
+    const { address, fingerprint, embeddable } = found
+    setSaving(true)
+    try {
+      await changeApp(app.id, { address, fingerprint, embed: app.embed && embeddable })
+      onClose()
+      toast.done(t('appSettings.addressSaved', { name: app.name }))
+    } catch (problem) {
+      if (refusal(problem)) refuse(say(problem))
+      setSaving(false)
+    }
+  }
   return (
     <Sheet
       open
       onClose={onClose}
-      title={t('appSettings.newKey')}
-      description={t('appSettings.newKeyText')}
+      title={t('appSettings.changeAddress')}
+      description={t('appSettings.changeAddressText')}
       actions={
         <>
           <Button size="footer" onClick={onClose}>
@@ -50,63 +79,138 @@ function KeySheet({ name, onClose }: { name: string; onClose: () => void }) {
           <Button
             size="footer"
             look="primary"
-            busy={busy}
-            disabled={!secret}
-            onClick={() => {
-              setBusy(true)
-              window.setTimeout(() => {
-                onClose()
-                toast.done(t('appSettings.keyReplaced', { name }))
-              }, 900)
-            }}
+            type="submit"
+            form="address"
+            busy={busy || saving}
+            disabled={!text.trim()}
           >
-            {t('appSettings.testAndSave')}
+            {t(found ? 'appSettings.save' : 'connect.check')}
           </Button>
         </>
       }
     >
-      <TextField
-        label={t('connect.key')}
-        help={t('connect.keyHelp', { name })}
-        type="password"
-        autoComplete="off"
-        value={secret}
-        onChange={(event) => {
-          setSecret(event.target.value)
+      <form
+        id="address"
+        className={styles.fields}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (busy || saving || !text.trim()) return
+          if (found) void save()
+          else check()
         }}
-      />
+      >
+        {fields}
+      </form>
     </Sheet>
   )
 }
 
+/** A text that is saved with its button, or with Enter. */
+function SavedField({
+  label,
+  help,
+  value,
+  problem,
+  onSave,
+}: {
+  label: string
+  help?: string
+  value: string
+  /** What is wrong with it, or nothing. */
+  problem: (text: string) => string | undefined
+  onSave: (text: string) => Promise<unknown>
+}) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(value)
+  const [busy, setBusy] = useState(false)
+  const error = problem(text)
+  return (
+    <form
+      className={styles.saved}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (error || text === value) return
+        setBusy(true)
+        void onSave(text).finally(() => {
+          setBusy(false)
+        })
+      }}
+    >
+      <TextField
+        label={label}
+        {...(help && { help })}
+        value={text}
+        error={error}
+        onChange={(event) => {
+          setText(event.target.value)
+        }}
+      />
+      {text !== value && (
+        <Button type="submit" look="primary" busy={busy} disabled={Boolean(error)}>
+          {t('appSettings.save')}
+        </Button>
+      )}
+    </form>
+  )
+}
+
+const codes = (text: string): number[] =>
+  text
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(Number)
+
 /** The same page for every app (docs/SCREENS.md section 6). */
 export function AppSettingsPage() {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const navigate = useNavigate()
   const { app: id } = useParams({ from: '/app/a/$app/settings' })
-  const { appOf, problems } = useHouse()
-  const rights = useRoles()
-  const people = usePeople()
-  const [tab, setTab] = useState<(typeof tabs)[number]>('connection')
-  const [asking, setAsking] = useState<'key' | 'disconnect'>()
-  const [shared, setShared] = useState(true)
-  const [protect, setProtect] = useState(id === 'nginx' || id === 'adguard')
-  const [alert, setAlert] = useState(true)
-  const [refresh, setRefresh] = useState<number | null>(30)
-  const app = appOf(id)
+  const app = useApps().appOf(id)
+  const settings = useServer<AppSettings>(`/apps/${id}/settings`)
   if (!app) return <NotFoundPage />
-  const { name, address, category } = app
-  const silent = problems.some((one) => one.app === id && one.kind === 'silent')
+  return <Loaded from={settings}>{(data) => <Settings key={id} app={app} {...data} />}</Loaded>
+}
+
+function Settings({ app, fingerprint, settings }: { app: App } & AppSettings) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { attempt } = useProblems()
+  const catalogue = useCatalogue().data?.apps ?? []
+  const [tab, setTab] = useState<(typeof tabs)[number]>('connection')
+  const [asking, setAsking] = useState<'address' | 'disconnect'>()
+  const [looking, setLooking] = useState(false)
+  const { id, name, address, category, embed } = app
+  const { expected = [], minutes = 1 } = settings as TileSettings
+  const change = (next: AppChange) =>
+    attempt(t('appSettings.notChanged', { name }), () => changeApp(id, next))
+  const configure = (next: TileSettings) => {
+    const all = { ...(expected.length > 0 && { expected }), minutes, ...next }
+    return change({ settings: all.expected?.length === 0 ? { minutes: all.minutes } : all })
+  }
   const close = () => {
     setAsking(undefined)
+  }
+
+  const setEmbed = async (wanted: boolean) => {
+    if (!wanted) {
+      await change({ embed: false })
+      return
+    }
+    setLooking(true)
+    await attempt(t('appSettings.notChanged', { name }), async () => {
+      const body = { address, ...(fingerprint && { fingerprint }) }
+      const { embeddable } = await call<CheckedAddress>('POST', '/apps/check', body)
+      if (embeddable) await changeApp(id, { embed: true })
+      else toast.failed(t('apps.notInside', { name }), t('apps.embedRefused'))
+    })
+    setLooking(false)
   }
 
   return (
     <Stage
       width="settings"
       title={t('appSettings.of', { name })}
-      description={address}
+      description={shortAddress(address)}
       actions={
         <Button onClick={() => void navigate({ to: '/a/$app', params: { app: id } })}>
           {t('apps.open', { name })}
@@ -121,31 +225,33 @@ export function AppSettingsPage() {
       >
         <TabPanel value="connection">
           <Card>
+            <StateRow app={app} />
             <Row
-              title={t('apps.state')}
-              description={t('appSettings.checked', { time: agoIn(locale, silent ? 14 : 0) })}
-              end={
-                <Status
-                  tone={silent ? 'bad' : 'ok'}
-                  word={silent ? t('state.silent') : t('state.running')}
-                />
-              }
-            />
-            <Row title={t('apps.address')} value={`https://${address}`} />
-            <Row title={t('appSettings.certificate')} value={t('appSettings.trusted')} />
-            <Row
-              title={t('connect.key')}
-              description={t('appSettings.keyText')}
+              title={t('apps.address')}
+              description={address}
               end={
                 <Button
                   size="small"
                   onClick={() => {
-                    setAsking('key')
+                    setAsking('address')
                   }}
                 >
-                  {t('appSettings.replace')}
+                  {t('appSettings.change')}
                 </Button>
               }
+            />
+            <Row
+              title={t('appSettings.certificate')}
+              description={
+                fingerprint ? <span className={styles.fingerprint}>{fingerprint}</span> : undefined
+              }
+              value={t(
+                address.startsWith('http:')
+                  ? 'appSettings.noCertificate'
+                  : fingerprint
+                    ? 'appSettings.confirmed'
+                    : 'appSettings.trusted',
+              )}
             />
           </Card>
           <Card>
@@ -167,69 +273,25 @@ export function AppSettingsPage() {
         </TabPanel>
         <TabPanel value="access">
           <Section title={t('apps.access')} description={t('appSettings.accessText')}>
-            <Card>
-              {(['member', 'guest', 'family'] as const).map((who) => (
-                <Row
-                  key={who}
-                  title={
-                    who === 'family'
-                      ? t('appSettings.group', { group: t('users.group.family') })
-                      : t(`appSettings.everyone.${who}`)
-                  }
-                  description={people
-                    .filter(({ role, groups }) =>
-                      who === 'family' ? groups.includes('family') : role === who,
-                    )
-                    .map((person) => person.name)
-                    .join(', ')}
-                  end={
-                    <Segmented
-                      label={t(`appSettings.rightsOf.${who}`)}
-                      value={rights[who][id] ?? 'none'}
-                      onChange={(level) => {
-                        changeRole(who, id, level)
-                      }}
-                      options={levels.map((value) => ({
-                        value,
-                        label: t(`roles.levels.${value}`),
-                      }))}
-                    />
-                  }
-                />
-              ))}
-            </Card>
-          </Section>
-          <Section title={t('appSettings.accounts')}>
-            <Card>
-              <Row
-                title={t('appSettings.shared')}
-                description={t(shared ? 'appSettings.sharedText' : 'appSettings.ownText', { name })}
-                end={
-                  <Switch label={t('appSettings.shared')} checked={shared} onChange={setShared} />
-                }
-              />
-            </Card>
+            <AppRights app={id} name={name} />
           </Section>
         </TabPanel>
         <TabPanel value="look">
           <Section title={t('appSettings.tabs.look')} description={t('appSettings.lookText')}>
             <div className={styles.look}>
-              <LogoTile name={name || '?'} size="large" />
+              <AppTile app={app} size="large" />
               <div className={styles.fields}>
-                <TextField
+                <SavedField
+                  key={name}
                   label={t('apps.name')}
                   value={name}
-                  error={name.trim() ? undefined : t('apps.nameMissing')}
-                  onChange={(event) => {
-                    changeApp(id, { name: event.target.value })
-                  }}
+                  problem={(text) => (text.trim() ? undefined : t('apps.nameMissing'))}
+                  onSave={(text) => change({ name: text })}
                 />
                 <Select<Category>
                   label={t('apps.category')}
                   value={category}
-                  onChange={(next) => {
-                    changeApp(id, { category: next })
-                  }}
+                  onChange={(next) => void change({ category: next })}
                   options={categoryIds.map((value) => ({ value, label: t(`category.${value}`) }))}
                 />
               </div>
@@ -240,33 +302,45 @@ export function AppSettingsPage() {
           <Section title={t('appSettings.tabs.behaviour')}>
             <Card>
               <Row
-                title={t('appSettings.alert')}
-                description={t('appSettings.alertText')}
-                end={<Switch label={t('appSettings.alert')} checked={alert} onChange={setAlert} />}
-              />
-              <Row
-                title={t('appSettings.protect')}
-                description={t('appSettings.protectText', { name })}
+                title={t('apps.embed')}
+                description={t('apps.embedText')}
                 end={
                   <Switch
-                    label={t('appSettings.protect')}
-                    checked={protect}
-                    onChange={setProtect}
+                    label={t('apps.embed')}
+                    checked={embed}
+                    disabled={looking}
+                    onChange={(next) => void setEmbed(next)}
                   />
                 }
               />
             </Card>
           </Section>
-          <Section title={t('ui.advanced')}>
-            <NumberField
-              label={t('appSettings.refresh')}
-              help={t('appSettings.refreshText')}
-              unit={t('appSettings.seconds')}
-              value={refresh}
-              onChange={setRefresh}
-              min={5}
-              max={600}
-            />
+          <Section title={t('appSettings.watching')} description={t('appSettings.watchingText')}>
+            <div className={styles.fields}>
+              <Select
+                label={t('appSettings.every')}
+                value={String(minutes)}
+                onChange={(next) =>
+                  void configure({ minutes: Number(next) as (typeof tileMinutes)[number] })
+                }
+                options={tileMinutes.map((value) => ({
+                  value: String(value),
+                  label: t('appSettings.minutes', { count: value }),
+                }))}
+              />
+              <SavedField
+                key={expected.join()}
+                label={t('appSettings.expected')}
+                help={t('appSettings.expectedHelp')}
+                value={expected.join(', ')}
+                problem={(text) =>
+                  codes(text).every((code) => Number.isInteger(code) && code >= 100 && code < 600)
+                    ? undefined
+                    : t('appSettings.expectedWrong')
+                }
+                onSave={(text) => configure({ expected: [...new Set(codes(text))] })}
+              />
+            </div>
           </Section>
         </TabPanel>
         <TabPanel value="abilities">
@@ -274,13 +348,13 @@ export function AppSettingsPage() {
             <Card>
               <Abilities
                 name={name}
-                level={catalogue.find((entry) => entry.id === id)?.level ?? 'tile'}
+                level={catalogue.find((entry) => entry.id === app.entry)?.level ?? 'tile'}
               />
             </Card>
           </Section>
         </TabPanel>
       </Tabs>
-      {asking === 'key' && <KeySheet name={name} onClose={close} />}
+      {asking === 'address' && <AddressSheet app={app} onClose={close} />}
       <ConfirmDialog
         open={asking === 'disconnect'}
         onClose={close}
@@ -291,9 +365,13 @@ export function AppSettingsPage() {
         typed={{ text: name, label: t('users.typeName', { name }) }}
         onConfirm={() => {
           close()
-          void navigate({ to: '/apps' })
-          const undo = disconnectApp(id)
-          toast.done(t('appSettings.disconnected', { name }), { undo })
+          void attempt(t('appSettings.notChanged', { name }), async () => {
+            const deed = { action: 'app.remove', object: id, typed: name } as const
+            await callConfirmed(deed, 'DELETE', `/apps/${id}`)
+            await navigate({ to: '/apps' })
+            await askAgain('/apps')
+            toast.done(t('appSettings.disconnected', { name }))
+          })
         }}
       />
     </Stage>

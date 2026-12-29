@@ -1,0 +1,12 @@
+{
+  "id": "pterodactyl",
+  "name": "Pterodactyl",
+  "category": "other",
+  "summary": {
+    "en": "Runs game servers for you and your friends",
+    "de": "Betreibt Spielserver für dich und deine Freunde"
+  },
+  "website": "https://pterodactyl.io",
+  "level": "tile",
+  "install": false
+}

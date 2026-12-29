@@ -1,9 +1,10 @@
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Menu } from '../../ui'
+import { shownKeys, useKeys } from '../keys'
 import { source } from '../source'
 import { startTour } from '../tour/tour'
-import { openShortcuts } from './Shortcuts'
+import { openShortcuts } from './open'
 
 const visit = (path: string) => () => {
   window.open(source + path, '_blank', 'noreferrer')
@@ -12,6 +13,7 @@ const visit = (path: string) => () => {
 /** The help button of the rail. The rail gives it its looks and its name. */
 export function HelpMenu(props: ComponentProps<'button'>) {
   const { t } = useTranslation()
+  const { keyFor } = useKeys()
   return (
     <Menu
       side="right"
@@ -24,7 +26,7 @@ export function HelpMenu(props: ComponentProps<'button'>) {
             {
               label: t('help.shortcuts'),
               icon: 'keyboard',
-              keys: ['?'],
+              keys: shownKeys(keyFor('shortcuts')),
               leads: true,
               onSelect: openShortcuts,
             },

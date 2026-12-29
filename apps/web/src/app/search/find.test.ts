@@ -29,6 +29,11 @@ describe('find', () => {
     expect(titles(all, 'map')).toEqual(['Map', 'My maps', 'Bitmap'])
   })
 
+  it('looks at every word, not only at the first', () => {
+    const all = [entry('App 0', 'localhost:4717'), entry('App 17'), entry('App 70'), entry('App 7')]
+    expect(titles(all, 'app 7')).toEqual(['App 7', 'App 70', 'App 17', 'App 0'])
+  })
+
   it('offers to do something to a thing only when that is typed', () => {
     const all = [{ ...entry('Restart: build-01'), verb: 'Restart' }]
     expect(titles(all, 'build')).toEqual([])

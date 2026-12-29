@@ -1,0 +1,13 @@
+{
+  "id": "pocket-id",
+  "name": "Pocket ID",
+  "category": "access",
+  "summary": {
+    "en": "One sign-in for all apps, with passkeys only",
+    "de": "Eine Anmeldung für alle Apps, nur mit Passkeys"
+  },
+  "website": "https://pocket-id.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 1411
+}

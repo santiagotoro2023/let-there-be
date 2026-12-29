@@ -1,0 +1,12 @@
+{
+  "id": "firefly",
+  "name": "Firefly III",
+  "category": "money",
+  "summary": {
+    "en": "Shows where your money goes",
+    "de": "Zeigt, wohin dein Geld geht"
+  },
+  "website": "https://firefly-iii.org",
+  "level": "tile",
+  "install": false
+}

@@ -1,0 +1,34 @@
+.quiet {
+  color: var(--ink-2);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  gap: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: 3px;
+}
+
+.what {
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.what:hover {
+  text-decoration: underline;
+}
+
+.when {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}

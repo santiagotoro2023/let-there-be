@@ -1,8 +1,9 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Artwork } from '../../art/Artwork'
-import { pictureUrl, type PictureId } from '../../art/pictures'
+import { pictureOf, pictureUrl, type Background } from '../../art/pictures'
 import { cx, Icon, type IconName } from '../../ui'
+import { useToday } from '../useToday'
 import styles from './Shell.module.css'
 
 interface ShellProps {
@@ -11,8 +12,9 @@ interface ShellProps {
   status: ReactNode
   /** What is wrong with the connection, at the left end. */
   trouble?: string | undefined
-  background: PictureId | 'none'
+  background: Background
   accent: string
+  size?: string
   names?: boolean
   /** Something that has to be answered, over every page. */
   banner?: ReactNode
@@ -23,14 +25,15 @@ interface ShellProps {
 
 /** The window: artwork, rail, frame and status bar (DESIGN.md section 6). */
 export function Shell(props: ShellProps) {
-  const { rail, status, trouble, background, accent, names, banner, side, children } = props
+  const { rail, status, trouble, background, accent, size, names, banner, side, children } = props
+  const picture = pictureOf(background, useToday())
   const { t } = useTranslation()
   return (
     <div className={styles.window} data-names={names ? '' : undefined}>
       <a className={styles.skip} href="#stage">
         {t('shell.skip')}
       </a>
-      {background !== 'none' && <Artwork url={pictureUrl(background)} accent={accent} />}
+      {picture && <Artwork url={pictureUrl(picture)} accent={accent} {...(size && { size })} />}
       {rail}
       <div className={styles.frame}>
         {banner && <div className={styles.banner}>{banner}</div>}

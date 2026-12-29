@@ -1,6 +1,6 @@
 node_modules/
 dist/
-coverage/
+/coverage/
 test-results/
 playwright-report/
 .review/
@@ -21,3 +21,6 @@ CLAUDE.local.md
 scripts/artwork/originals/
 
 .playwright-mcp/
+# The database, key and certificate of `pnpm dev`.
+.dev/
+.vitest/

@@ -1,0 +1,13 @@
+{
+  "id": "home-assistant",
+  "name": "Home Assistant",
+  "category": "home",
+  "summary": {
+    "en": "Lights, heating and sensors in one place",
+    "de": "Licht, Heizung und Sensoren an einem Ort"
+  },
+  "website": "https://home-assistant.io",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8123
+}

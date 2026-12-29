@@ -1,0 +1,9 @@
+[Unit]
+Description=Update of Let There Be
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/let-there-be/update.sh --requested

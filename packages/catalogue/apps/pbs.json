@@ -1,0 +1,13 @@
+{
+  "id": "pbs",
+  "name": "Proxmox Backup Server",
+  "category": "backup",
+  "summary": {
+    "en": "Keeps backups of whole machines",
+    "de": "Bewahrt Backups von ganzen Maschinen auf"
+  },
+  "website": "https://proxmox.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8007
+}

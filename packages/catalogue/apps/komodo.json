@@ -1,0 +1,13 @@
+{
+  "id": "komodo",
+  "name": "Komodo",
+  "category": "machines",
+  "summary": {
+    "en": "Builds and runs containers on many servers",
+    "de": "Baut und betreibt Container auf vielen Servern"
+  },
+  "website": "https://komo.do",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 9120
+}

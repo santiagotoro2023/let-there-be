@@ -1,0 +1,13 @@
+{
+  "id": "backrest",
+  "name": "Backrest",
+  "category": "backup",
+  "summary": {
+    "en": "Backups with restic, without the command line",
+    "de": "Backups mit restic, ohne Kommandozeile"
+  },
+  "website": "https://github.com/garethgeorge/backrest",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 9898
+}

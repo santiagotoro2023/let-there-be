@@ -1,0 +1,12 @@
+{
+  "id": "whisper",
+  "name": "Whisper",
+  "category": "ai",
+  "summary": {
+    "en": "Writes down what is said in a recording",
+    "de": "Schreibt auf, was in einer Aufnahme gesagt wird"
+  },
+  "website": "https://github.com/openai/whisper",
+  "level": "tile",
+  "install": false
+}

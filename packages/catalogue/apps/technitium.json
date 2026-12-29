@@ -1,0 +1,13 @@
+{
+  "id": "technitium",
+  "name": "Technitium DNS Server",
+  "category": "network",
+  "summary": {
+    "en": "A name server of your own",
+    "de": "Ein eigener Nameserver"
+  },
+  "website": "https://technitium.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 5380
+}

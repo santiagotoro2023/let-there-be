@@ -1,0 +1,13 @@
+{
+  "id": "woodpecker",
+  "name": "Woodpecker CI",
+  "category": "code",
+  "summary": {
+    "en": "Tests and builds after every change to the code",
+    "de": "Testet und baut nach jeder Änderung am Code"
+  },
+  "website": "https://woodpecker-ci.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8000
+}

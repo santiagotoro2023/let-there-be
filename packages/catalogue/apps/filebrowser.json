@@ -1,0 +1,12 @@
+{
+  "id": "filebrowser",
+  "name": "File Browser",
+  "category": "files",
+  "summary": {
+    "en": "Opens the folders of a server in the browser",
+    "de": "Öffnet die Ordner eines Servers im Browser"
+  },
+  "website": "https://github.com/filebrowser/filebrowser",
+  "level": "tile",
+  "install": false
+}

@@ -16,7 +16,7 @@ Not defended: someone with root on the machine this app runs on. Say so in the R
 
 ## 2. Reachability
 
-Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges of the first two; everything else is Internet. The zone comes from the connection's address, or from `X-Forwarded-For` only if the request comes from `LET_THERE_BE_TRUSTED_PROXY`. A wrong proxy setting must fail towards Internet, never towards Home.
+Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges of the first two; everything else is Internet. The zone comes from the connection's address, or from `X-Forwarded-For` only if the request comes from `LET_THERE_BE_TRUSTED_PROXY`. A wrong proxy setting must fail towards Internet, never towards Home: a request with a proxy's headers from an unknown address counts as Internet, and so does one from the trusted proxy without them. Home starts as the private address ranges, VPN empty. An admin can add only ranges that nobody on the internet can have; a public one, such as the fixed address of a second home, takes an owner.
 
 | | Home | VPN | Internet |
 |---|---|---|---|
@@ -28,22 +28,22 @@ Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges o
 | Consoles (VM, container) | yes | yes | off, can be switched on |
 | Sign in as owner | yes | yes | only with a passkey |
 
-Each cell can be changed by the owner, except "second factor always" for Internet. Switching Internet on shows a checklist and refuses while one point fails: valid public certificate, every account has a second factor or is blocked for Internet, trusted proxy set and tested, backup younger than 26 hours. Port 8443 (emergency entrance) answers only Home and VPN.
+Each cell can be changed by the owner, except "second factor always" for Internet. Switching Internet on shows a checklist and refuses while one point fails: valid public certificate, every account has a second factor or is blocked for Internet, trusted proxy set and tested (the request that asks came through it, and it said for whom), backup younger than 26 hours. No change is saved that would shut out the person who makes it, from where they are at that moment. Port 8443 (emergency entrance) answers only Home and VPN: from the internet, only what the trusted proxy passes on gets an answer, even when Internet is switched on.
 
 The README explains the three usual ways from outside, VPN, forwarded port and tunnel, and recommends the VPN.
 
 ## 3. Accounts and sign-in
 
-- **Password:** at least 12 characters, checked against a bundled list of common ones. Argon2id, 64 MiB, 3 passes, parallelism 1.
+- **Password:** at least 12 characters, checked against a bundled list of common ones (`scripts/common-passwords.mjs`; 46,000 as short hashes, so that nobody reads leaked passwords in our repository). Argon2id, 64 MiB, 3 passes, parallelism 1.
 - **Second factors:** passkeys, one-time codes (TOTP, 30 seconds, one step tolerance, each code once), ten recovery codes (stored hashed, each once). A person can register several passkeys and name them.
 - A passkey with user verification replaces password and code together.
 - Owner and admins must have a second factor. A role can demand it for others (D37). Without it they can only reach the page that sets it up.
 - Passkeys belong to a domain name and need HTTPS. `LET_THERE_BE_ORIGIN` gives the relying party ID. When opened by IP address, the page offers password plus code and says why.
 - **Wrong attempts:** after 5 for one account wait 1 minute, doubling up to 15. Also 20 per address per hour. Never a permanent lock. The answer takes equally long for unknown names.
 - **Invitations:** an admin creates a link that is valid for 72 hours and once, with role and groups. The link is shown to copy; e-mail is optional and needs an SMTP server in the settings. There is no open registration.
-- **Single sign-on:** OpenID Connect with `openid-client`, authorization code flow with PKCE, several providers. Settings per provider: name, address, client ID and secret, which claim holds groups, and which group gets which role. New people: refuse (default) or create with a chosen role. Link an existing account only while signed in to it, never by matching e-mail addresses. An owner always keeps a local sign-in. LDAP, SAML and passwordless e-mail links are not planned: a provider such as Authentik translates them.
+- **Single sign-on:** OpenID Connect with `openid-client`, authorization code flow with PKCE, several providers. Settings per provider: name, address, client ID and secret, which claim holds groups, and which group gets which role. New people: refuse (default, also when a group would give them a role) or create with a chosen role. The role follows the groups at every sign-in: the first group in the list decides, and whoever left all of them falls back to the role for new people. A provider never makes, changes or removes an owner. Per provider an admin says whether it asks for a second factor itself; otherwise we ask. The address and client ID of a provider cannot be changed later, because people are linked to it, and it cannot be removed while it is somebody's only way in. A certificate no authority vouches for is shown and confirmed once, as in section 8. The browser comes back to `/sign-in/back`, and only the browser that set out can finish, once and within ten minutes. Link an existing account only while signed in to it, never by matching e-mail addresses. An owner always keeps a local sign-in: nobody without a password can be appointed. LDAP, SAML and passwordless e-mail links are not planned: a provider such as Authentik translates them.
 - **Setup code:** 8 characters in the server log, valid until the first account exists.
-- **Way back in:** `node server.js reset-access <name>` inside the container.
+- **Way back in:** the command `let-there-be reset-access <name>` on the machine prints a link to a new password, valid once and for 72 hours. With its use the old password, second factors, links to providers and sessions end. Admins can make the same link under Users for people they may manage.
 
 ## 4. Roles and rights
 
@@ -80,7 +80,7 @@ Admins can copy a role and change it.
 - 256-bit random token, only its SHA-256 in the database.
 - Cookie `__Host-let-there-be`: `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`.
 - Ends as in section 2, after 30 days at the latest. People see and end their own sessions, admins everyone's.
-- New session token after signing in and after each change of rights or password. Changing the password ends all other sessions.
+- New session token after signing in, after the second factor, after signing in again and after a new password. Changing the password ends all other sessions. A changed role needs no new token: rights are never kept in a session but read at every request, and nobody but that person's browser could be handed one.
 - Actions marked "sign in again" need a sign-in younger than 10 minutes.
 - Writes need a matching `Origin` and the header `X-Requested-With: let-there-be`. WebSockets check `Origin` too, because cookies alone do not protect them.
 
@@ -88,14 +88,14 @@ Admins can copy a role and change it.
 
 - AES-256-GCM, a fresh 96-bit nonce per value. Connection ID, field name and person go in as additional data, so a ciphertext cannot be moved.
 - The 256-bit master key is in the file `LET_THERE_BE_MASTER_KEY_FILE`, outside the data folder and the backup. The server does not start if others can read the file.
-- `key_version` allows a new key. A command re-encrypts everything.
+- `let-there-be new-key` on the machine makes a new master key and encrypts everything again, in one step or not at all. The command stops the server for it. Only then the container may write the key file. The new key goes into the same file beside the old one, and the old one is removed at the end, so an interruption loses nothing. Codes on paper go on working. A database with somebody else's key does not start and says why. Backups from before need the old key.
 - After saving, a credential never goes to the browser again, not even masked.
 - The fewest rights that work. Each service file lists them. The connection test says if a credential can do more than needed.
-- One function removes credentials from logs, errors, activity and fixtures, with its own tests.
+- Every value that goes through the vault or into a header of a call is remembered in memory and removed wherever it turns up again: log, error messages, activity (`hide` and `withoutValues` in `log.ts`, with their own tests). Fields with telling names are removed even if the value is unknown. Values shorter than six characters are only caught by their field name. The recorder for fixtures has to use the same function.
 
 ## 7. Dangerous actions
 
-The server enforces the level. A confirmed action carries a token the server made for exactly this person, action and object, valid for 2 minutes and once.
+The server enforces the level (`core/confirm.ts`, `POST /api/confirmations`). For level 3 it checks the typed name itself. A confirmed action carries a token the server made for exactly this person, action and object, valid for 2 minutes and once.
 
 | Level | Behaviour | Examples |
 |---|---|---|
@@ -107,6 +107,8 @@ The server enforces the level. A confirmed action carries a token the server mad
 Several objects at once raise the level by one, up to 3.
 
 **Protected things**, marked per app: any action that stops or deletes one is level 3 and says what will stop working. The app proposes the VM it runs on, NGINX, VPN, DNS and the gateway. When a person comes through the VPN, stopping the VPN is refused. On the first connection to Proxmox the app asks which VM it runs on.
+
+**Activity log** (D43): who, what, to whom, from where and with what result, also when it failed. A route that writes does not compile without saying what the log says about it (`http/route.ts`). Sign-ins count too, right and wrong; a name nobody has is not written down, because people sometimes type their password there. Triggers in the database refuse every change to an entry, and every deletion before a year is over. Admins see everything from networks where administration is allowed, everybody else only their own.
 
 ## 8. Calling services
 
@@ -120,9 +122,9 @@ Several objects at once raise the level by one, up to 3.
 
 ## 9. This app's own answers
 
-`Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; frame-src <embedded apps only>`. `frame-src` is built from the connections that are set to embed and visible to this person, otherwise `'none'`. If a library needs inline styles (CodeMirror does), use a nonce. Plus `Referrer-Policy: no-referrer`, `nosniff`, `Cross-Origin-Opener-Policy: same-origin`, and HSTS on the domain name only.
+`Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; frame-src <embedded apps only>`. `frame-src` is built from the connections that are set to embed and visible to this person, otherwise `'none'`. A page itself also gets `'nonce-<random>'` in `style-src`, 128 bits, new for every page and written into its `<meta property="csp-nonce">`: CodeMirror and dnd-kit bring styles of their own, and `ui/nonce.ts` hands it to them. Every browser test fails if this policy blocks anything. Plus `Referrer-Policy: no-referrer`, `nosniff`, `Cross-Origin-Opener-Policy: same-origin`, and HSTS on the domain name only.
 
-Uploads (icons, backgrounds): at most 10 MB, PNG, JPEG, WebP or AVIF by content, re-encoded with sharp, metadata removed, random file name. SVG uploads are drawn to PNG on the server.
+Uploads (icons, backgrounds): at most 10 MB, PNG, JPEG, WebP or AVIF by content, re-encoded with sharp, metadata removed, random file name (128 bits). SVG uploads are drawn to pixels on the server. The file is sent as it is, one per request, so no form has to be taken apart. All other loaders of libvips are switched off, at most 120 megapixels and 20 seconds per picture, one picture after the other, 30 per hour and 20 backgrounds per person. A picture is given out only to whoever uploaded it, and to everyone once an admin has made it a default; an admin cannot do that with somebody else's. Tests: `http/uploads.test.ts`.
 
 ## 10. Add-ons (D27)
 
@@ -145,4 +147,4 @@ Lockfile, exact versions, install scripts blocked except those listed, `pnpm aud
 
 ## 14. Backup of this app
 
-Every night with SQLite's backup function into `LET_THERE_BE_BACKUP_DIR`: 14 daily, 8 weekly, plus uploads. The master key is not in it. The app says so in one sentence and tells the owner to keep the key elsewhere. Restoring is tested in CI, and once by hand in phase 10.
+Every night at 02:30 with SQLite's backup function into `LET_THERE_BE_BACKUP_DIR`: 14 daily, 8 weekly, plus uploads. The master key is not in it. The app says so in one sentence and tells the owner to keep the key elsewhere. Every backup is read again and compared before it counts. An alert tells admins when the last one is older than 26 hours. Only an owner restores one, with its name typed and a fresh sign-in; what is there is backed up first. Sessions are not brought back, so a stolen backup signs nobody in, and everybody signs in again after a restore. Restoring is tested in CI, and once by hand in phase 10.

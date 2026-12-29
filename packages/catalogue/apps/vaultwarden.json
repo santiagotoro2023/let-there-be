@@ -1,0 +1,12 @@
+{
+  "id": "vaultwarden",
+  "name": "Vaultwarden",
+  "category": "access",
+  "summary": {
+    "en": "Passwords for the whole family, with apps for phone and browser",
+    "de": "Passwörter für die ganze Familie, mit Apps für Handy und Browser"
+  },
+  "website": "https://github.com/dani-garcia/vaultwarden",
+  "level": "tile",
+  "install": false
+}

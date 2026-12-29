@@ -1,0 +1,13 @@
+{
+  "id": "node-red",
+  "name": "Node-RED",
+  "category": "code",
+  "summary": {
+    "en": "Connects devices and services by drawing lines",
+    "de": "Verbindet Geräte und Dienste mit gezeichneten Linien"
+  },
+  "website": "https://nodered.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 1880
+}

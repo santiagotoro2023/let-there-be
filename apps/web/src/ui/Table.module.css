@@ -21,6 +21,7 @@
 }
 
 .table th {
+  position: relative;
   color: var(--ink-3);
   font-size: var(--text-small);
   font-weight: 500;
@@ -119,4 +120,38 @@
 
 .table .narrow {
   width: 1px;
+}
+
+.table .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Between two columns, half over each. */
+.edge {
+  position: absolute;
+  z-index: var(--layer-seam);
+  inset: 0 -4px 0 auto;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.edge::after {
+  position: absolute;
+  inset: 12px 4px;
+  content: '';
+}
+
+.edge:hover::after,
+.edge[data-dragging]::after {
+  background-color: var(--line-control);
+}
+
+.table tr:hover > th > .edge:not(:hover, [data-dragging])::after {
+  background-color: var(--line);
+}
+
+.column[data-sort] {
+  cursor: grab;
 }

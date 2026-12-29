@@ -1,99 +1,64 @@
+import type { CatalogueEntry } from '@let-there-be/shared'
 import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { shortAddress, useApps } from '../../app/apps'
+import { Loaded } from '../../app/Loaded'
 import { Stage } from '../../app/shell'
 import type { Language } from '../../i18n'
-import { catalogue, free } from '../../sample/catalogue'
-import { useHouse } from '../../sample/house'
-import { Button, buttonClass, Card, Meter, Notice, Row, Section } from '../../ui'
+import { useCatalogue } from '../../server/queries'
+import { Button, buttonClass, Card, Notice, Row, Section } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { Abilities } from './Abilities'
 import { ConnectSheet } from './ConnectSheet'
-import { InstallSheet } from './InstallSheet'
-import styles from './apps.module.css'
 
-/** One app of the catalogue: what it does, what it needs, one button. */
+/** One app of the catalogue: what it does, and one button. */
 export function CataloguePage() {
-  const { t, i18n } = useTranslation()
   const { id } = useParams({ from: '/app/add/$id' })
-  const { apps } = useHouse()
-  const [sheet, setSheet] = useState<'install' | 'connect'>()
-  const entry = catalogue.find((one) => one.id === id)
-  if (!entry) return <NotFoundPage />
-  const { name, summary, needs, level, website } = entry
-  const here = apps.some((app) => app.id === id)
-  const enough = needs.memory <= free.memory
-  const close = () => {
-    setSheet(undefined)
-  }
+  return (
+    <Loaded from={useCatalogue()}>
+      {({ apps }) => {
+        const entry = apps.find((one) => one.id === id)
+        return entry ? <EntryPage key={id} entry={entry} /> : <NotFoundPage />
+      }}
+    </Loaded>
+  )
+}
+
+function EntryPage({ entry }: { entry: CatalogueEntry }) {
+  const { t, i18n } = useTranslation()
+  const { apps } = useApps()
+  const [connecting, setConnecting] = useState(false)
+  const { name, summary, level, website, category } = entry
+  const here = apps.find((app) => app.entry === entry.id)
   return (
     <Stage
       title={name}
       description={summary[i18n.language as Language]}
       actions={
-        here ? (
-          <Link to="/a/$app" params={{ app: id }} className={buttonClass({ look: 'primary' })}>
-            {t('apps.open', { name })}
-          </Link>
-        ) : (
-          <>
-            <Button
-              look={entry.install ? 'secondary' : 'primary'}
-              onClick={() => {
-                setSheet('connect')
-              }}
+        <>
+          <Button
+            look={here ? 'secondary' : 'primary'}
+            onClick={() => {
+              setConnecting(true)
+            }}
+          >
+            {t(here ? 'apps.another' : 'apps.haveIt')}
+          </Button>
+          {here && (
+            <Link
+              to="/a/$app"
+              params={{ app: here.id }}
+              className={buttonClass({ look: 'primary' })}
             >
-              {t('apps.haveIt')}
-            </Button>
-            {entry.install && (
-              <Button
-                look="primary"
-                icon="download"
-                disabled={!enough}
-                onClick={() => {
-                  setSheet('install')
-                }}
-              >
-                {t('apps.install')}
-              </Button>
-            )}
-          </>
-        )
+              {t('apps.open', { name: here.name })}
+            </Link>
+          )}
+        </>
       }
     >
-      {entry.install && !here && !enough && (
-        <Notice
-          title={t('apps.tooLittle', {
-            name,
-            needs: needs.memory,
-            host: free.host,
-            free: free.memory,
-          })}
-          text={t('apps.tooLittleText')}
-        />
-      )}
-      {!entry.install && !here && (
+      {!here && (
         <Notice title={t('apps.notInstallable')} text={t('apps.notInstallableText', { name })} />
-      )}
-      {entry.install && !here && (
-        <Section title={t('apps.needs')} description={t('apps.needsText', { host: free.host })}>
-          <Card>
-            <div className={styles.needs}>
-              <Meter
-                label={t('home.memory')}
-                value={needs.memory}
-                max={free.memory}
-                amount={t('apps.ofFree', { needs: needs.memory, free: free.memory, unit: 'GiB' })}
-              />
-              <Meter
-                label={t('apps.disk')}
-                value={needs.disk}
-                max={free.disk}
-                amount={t('apps.ofFree', { needs: needs.disk, free: free.disk, unit: 'GB' })}
-              />
-            </div>
-          </Card>
-        </Section>
       )}
       <Section title={t('apps.can')}>
         <Card>
@@ -102,20 +67,25 @@ export function CataloguePage() {
       </Section>
       <Section title={t('apps.about')}>
         <Card>
-          <Row title={t('apps.category')} value={t(`category.${entry.category}`)} />
+          <Row title={t('apps.category')} value={t(`category.${category}`)} />
           <Row
             title={t('apps.website')}
             end={
-              <a href={`https://${website}`} target="_blank" rel="noreferrer">
-                {website}
+              <a href={website} target="_blank" rel="noopener noreferrer">
+                {shortAddress(website)}
               </a>
             }
           />
         </Card>
       </Section>
-      {/* Mounted only while open, so that each time starts with fresh proposals. */}
-      {sheet === 'install' && <InstallSheet entry={entry} onClose={close} />}
-      <ConnectSheet open={sheet === 'connect'} onClose={close} entry={entry} />
+      {connecting && (
+        <ConnectSheet
+          entry={entry}
+          onClose={() => {
+            setConnecting(false)
+          }}
+        />
+      )}
     </Stage>
   )
 }

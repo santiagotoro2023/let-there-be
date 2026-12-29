@@ -1,0 +1,13 @@
+{
+  "id": "jitsi",
+  "name": "Jitsi Meet",
+  "category": "talk",
+  "summary": {
+    "en": "Video calls without an account",
+    "de": "Videoanrufe ohne Konto"
+  },
+  "website": "https://jitsi.org",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8443
+}

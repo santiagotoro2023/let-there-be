@@ -1,0 +1,13 @@
+{
+  "id": "wallos",
+  "name": "Wallos",
+  "category": "money",
+  "summary": {
+    "en": "Counts what your subscriptions cost",
+    "de": "Zählt, was deine Abos kosten"
+  },
+  "website": "https://wallosapp.com",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8282
+}

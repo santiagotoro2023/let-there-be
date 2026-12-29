@@ -1,0 +1,13 @@
+{
+  "id": "sonarr",
+  "name": "Sonarr",
+  "category": "media",
+  "summary": {
+    "en": "Gets new episodes of your series by itself",
+    "de": "Holt neue Folgen deiner Serien von selbst"
+  },
+  "website": "https://sonarr.tv",
+  "level": "tile",
+  "install": false,
+  "defaultPort": 8989
+}

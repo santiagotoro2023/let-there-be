@@ -1,0 +1,12 @@
+{
+  "id": "meshcentral",
+  "name": "MeshCentral",
+  "category": "other",
+  "summary": {
+    "en": "Reaches and looks after computers from afar",
+    "de": "Erreicht und verwaltet Computer aus der Ferne"
+  },
+  "website": "https://meshcentral.com",
+  "level": "tile",
+  "install": false
+}
