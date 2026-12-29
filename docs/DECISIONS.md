@@ -91,7 +91,7 @@ The only place where decisions are recorded. Other files point here by number. `
 
 | No. | Question | Until answered | Needed for |
 |---|---|---|---|
-| O2 | CPU, memory, disks and GPU of the test machine ("that we will see, it should be enough") | Read them from the Proxmox host first, before planning any test, and write them into `docs/STATUS.md`. Plan tests to fit: with less than 32 GB memory one large app at a time, without a GPU only small models | phase 3 |
+| O2 | CPU, memory, disks and GPU of the test machine ("that we will see, it should be enough"; 29.12.2026: the hypervisor has 64 GB of memory) | Read them from the Proxmox host first, before planning any test, and write them into `docs/STATUS.md`. Plan tests to fit: with less than 32 GB memory one large app at a time, without a GPU only small models | phase 3 |
 | O3 | Which domain, at which DNS provider? (The owner has a domain) | Everything is built and tested with names under `.test` and a test certificate authority | phase 4, real certificates |
 | O4 | How does the internet connection at home look: own public address, or shared by the provider (CGNAT)? | The app tests it itself and explains the result | phase 9 |
 
@@ -116,3 +116,4 @@ New decisions from D56 on, with date, status and reason.
 | D68 | 29.12.2026: Both budget apps are supported, Actual Budget and Firefly III. Both are full connectors in phase 8 and give and take the same kind, `payments`. `docs/services/actual.md`, `docs/services/firefly.md` | DECIDED, what happens with both at once is OURS |
 | D69 | 29.12.2026: Let There Be asks github.com once a day whether there is a newer version. On from the start, because otherwise it could not tell anybody (D35), with a switch beside the sentence that says what GitHub learns. Releases are signed by GitHub's identity for our workflow (cosign), so nobody has to keep a signing key | OURS |
 | D70 | 29.12.2026: A new app is installed on a chosen hypervisor, in a VM there, never on the server Let There Be runs on. With several hosts the install sheet shows "Runs on" at once, not under "Advanced", with the host that has the most room proposed. Apps of one trust group may share a VM (`docs/PROVISIONING.md` section 4). A Docker host without Proxmox is the one case where apps share a machine, and the sheet says so | DECIDED, sharing a VM and the proposal are OURS |
+| D71 | 29.12.2026: Everything installed runs as lean as it can: a container where that is enough, a VM of its own only where the service needs one, and no VM bigger than what runs in it. The hypervisor has 64 GB. How: `docs/PROVISIONING.md` section 4, "Lean" | DECIDED, the way is OURS |
