@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { startTour } from '../../app/tour/tour'
 import {
@@ -11,7 +11,6 @@ import {
   useSetup,
   type SetupStep,
 } from '../../sample/setup'
-import { signInAs } from '../../sample/people'
 import { Button, buttonClass, cx, Icon } from '../../ui'
 import { BareWindow } from './BareWindow'
 import styles from './setup.module.css'
@@ -28,14 +27,13 @@ export function useOnward(step: SetupStep): (done: boolean) => void {
       const others = finished.filter((one) => one !== step)
       changeSetup({ finished: done ? [...others, step] : others })
     }
+    // The link is used up.
+    if (step === 'account') changeSetup({ invitation: undefined })
     const steps = stepsOf(mode)
     const place = steps.indexOf(step) + 1
     const next = steps[place]
     if (mode === 'later' || !next) {
-      if (mode === 'invited') {
-        signInAs('anna')
-        startTour()
-      }
+      if (mode === 'invited') startTour()
       changeSetup({ mode: 'later' })
       void navigate({ to: '/' })
       return
@@ -86,8 +84,10 @@ interface SetupFrameProps {
   busy?: boolean
   /** The table in docs/FIRST-RUN.md says which steps can wait. */
   skip?: boolean
-  /** Before going on. Gives back false to stay. */
-  onNext?: () => boolean
+  /** Before going on. False stays. Meanwhile the button waits. */
+  onNext?: () => boolean | Promise<boolean>
+  /** Instead of going back to Home, for somebody who may not go there yet. */
+  leave?: { label: string; go: () => Promise<void> }
   /** Instead of "Back" and "Next". */
   buttons?: ReactNode
   dawn?: boolean
@@ -95,7 +95,9 @@ interface SetupFrameProps {
 }
 
 export function SetupFrame(props: SetupFrameProps) {
-  const { step, title, why, next, disabled, busy, skip, onNext, buttons, dawn, children } = props
+  const { step, title, why, next, disabled, busy, skip, onNext, leave, buttons } = props
+  const { dawn, children } = props
+  const [waits, setWaits] = useState(false)
   const { t } = useTranslation()
   const { mode } = useSetup()
   const onward = useOnward(step)
@@ -121,8 +123,12 @@ export function SetupFrame(props: SetupFrameProps) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (disabled || busy || buttons) return
-          if (onNext?.() !== false) onward(true)
+          if (disabled || busy || waits || buttons) return
+          setWaits(true)
+          void Promise.resolve(onNext?.()).then((ready) => {
+            setWaits(false)
+            if (ready !== false) onward(true)
+          })
         }}
       >
         <div>
@@ -139,7 +145,9 @@ export function SetupFrame(props: SetupFrameProps) {
         <div className={styles.buttons}>
           {buttons ?? (
             <>
-              {mode === 'later' ? (
+              {leave ? (
+                <Button onClick={() => void leave.go()}>{leave.label}</Button>
+              ) : mode === 'later' ? (
                 <Link to="/" className={buttonClass()}>
                   {t('ui.cancel')}
                 </Link>
@@ -165,7 +173,7 @@ export function SetupFrame(props: SetupFrameProps) {
                   {t('setup.skip')}
                 </Button>
               )}
-              <Button look="primary" type="submit" disabled={disabled} busy={busy ?? false}>
+              <Button look="primary" type="submit" disabled={disabled} busy={busy ?? waits}>
                 {next ?? (mode === 'later' ? t('setup.save') : t('setup.next'))}
               </Button>
             </>

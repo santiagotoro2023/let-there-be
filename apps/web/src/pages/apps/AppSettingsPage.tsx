@@ -7,7 +7,6 @@ import { logoOf } from '../../art/appLogos'
 import { agoIn, useLocale } from '../../i18n/format'
 import { catalogue } from '../../sample/catalogue'
 import { changeApp, disconnectApp, useHouse } from '../../sample/house'
-import { changeRole, levels, usePeople, useRoles } from '../../sample/people'
 import {
   Button,
   Card,
@@ -16,7 +15,6 @@ import {
   NumberField,
   Row,
   Section,
-  Segmented,
   Select,
   Sheet,
   Status,
@@ -28,6 +26,7 @@ import {
 } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { Abilities } from './Abilities'
+import { AppRights } from './AppRights'
 import styles from './apps.module.css'
 
 const tabs = ['connection', 'access', 'look', 'behaviour', 'abilities'] as const
@@ -87,8 +86,6 @@ export function AppSettingsPage() {
   const navigate = useNavigate()
   const { app: id } = useParams({ from: '/app/a/$app/settings' })
   const { appOf, problems } = useHouse()
-  const rights = useRoles()
-  const people = usePeople()
   const [tab, setTab] = useState<(typeof tabs)[number]>('connection')
   const [asking, setAsking] = useState<'key' | 'disconnect'>()
   const [shared, setShared] = useState(true)
@@ -168,37 +165,7 @@ export function AppSettingsPage() {
         </TabPanel>
         <TabPanel value="access">
           <Section title={t('apps.access')} description={t('appSettings.accessText')}>
-            <Card>
-              {(['member', 'guest', 'family'] as const).map((who) => (
-                <Row
-                  key={who}
-                  title={
-                    who === 'family'
-                      ? t('appSettings.group', { group: t('users.group.family') })
-                      : t(`appSettings.everyone.${who}`)
-                  }
-                  description={people
-                    .filter(({ role, groups }) =>
-                      who === 'family' ? groups.includes('family') : role === who,
-                    )
-                    .map((person) => person.name)
-                    .join(', ')}
-                  end={
-                    <Segmented
-                      label={t(`appSettings.rightsOf.${who}`)}
-                      value={rights[who][id] ?? 'none'}
-                      onChange={(level) => {
-                        changeRole(who, id, level)
-                      }}
-                      options={levels.map((value) => ({
-                        value,
-                        label: t(`roles.levels.${value}`),
-                      }))}
-                    />
-                  }
-                />
-              ))}
-            </Card>
+            <AppRights app={id} name={name} />
           </Section>
           <Section title={t('appSettings.accounts')}>
             <Card>

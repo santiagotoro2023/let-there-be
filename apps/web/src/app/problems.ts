@@ -1,0 +1,52 @@
+import { useTranslation } from 'react-i18next'
+import { Cancelled, refusal } from '../server/api'
+import { toast } from '../ui'
+
+/** Details that say more than their code. Others only help whoever reads the log. */
+const known = [
+  'last_owner',
+  'last_way_in',
+  'last_factor',
+  'no_password',
+  'in_use',
+  'name',
+  'network',
+  'second_factor',
+  'viewing_as',
+  'unknown_person',
+  'issuer',
+  'locked_out',
+  'public_range',
+  'checks',
+] as const
+
+/** Turns what went wrong into a sentence, and says it. */
+export function useProblems() {
+  const { t } = useTranslation()
+  /** `own` replaces the general sentence where the page knows what was typed. */
+  const say = (error: unknown, own: { wrong?: string; invalid?: string } = {}): string => {
+    const problem = refusal(error)
+    if (!problem) return t('problems.internal')
+    const { code, detail, retryAfterMs } = problem
+    const special = known.find((one) => one === detail)
+    if (special) return t(`problems.detail.${special}`)
+    if (code === 'too_many') {
+      return t('problems.too_many', { count: Math.ceil((retryAfterMs ?? 60_000) / 60_000) })
+    }
+    if ((code === 'wrong' || code === 'invalid') && own[code]) return own[code]
+    return t(`problems.${code}`)
+  }
+  return {
+    say,
+    /** Runs something. A toast says what failed. Gives back whether it worked. */
+    attempt: async (what: string, run: () => Promise<unknown>): Promise<boolean> => {
+      try {
+        await run()
+        return true
+      } catch (error) {
+        if (!(error instanceof Cancelled)) toast.failed(what, say(error))
+        return false
+      }
+    },
+  }
+}

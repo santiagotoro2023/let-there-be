@@ -1,9 +1,9 @@
 import type { Category } from '../app/categories'
 import { useAdded } from './added'
 import { catalogue } from './catalogue'
-import { useViewer } from './people'
+import { useViewer } from '../app/session'
+import { rightOf, useRoles } from './people'
 import { useScenario } from './scenario'
-import { useSetup } from './setup'
 import { createStore } from '../app/store'
 import { useTasks } from './tasks'
 
@@ -149,7 +149,8 @@ export function useHouse() {
   const scenario = useScenario()
   const first = scenario === 'first'
   const tasks = useTasks()
-  const { name: owner } = useSetup()
+  const { me, role, admin } = useViewer()
+  const rights = useRoles()
   const installed = tasks.flatMap(({ app, name, address, state }): SampleApp[] => {
     const entry = catalogue.find(({ id }) => id === app)
     if (!entry || state === 'failed') return []
@@ -161,7 +162,7 @@ export function useHouse() {
       ? [
           {
             id: `installed-${app}`,
-            person: owner || 'Marco',
+            person: me.displayName,
             app,
             kind: 'installed',
             thing: name,
@@ -181,8 +182,8 @@ export function useHouse() {
     .filter(({ id }) => !disconnected.includes(id))
     .map((app): SampleApp => ({ ...app, ...changes[app.id] }))
   // Nobody learns from a list, a number or a name that there is more than they may see.
-  const { admin, levelOf } = useViewer()
-  const may = (app: string) => levelOf(app) !== 'none'
+  const groups = role === 'member' ? (['family'] as const) : []
+  const may = (app: string) => rightOf({ role, groups }, app, rights).level !== 'none'
   return {
     scenario,
     apps: all.filter(({ id }) => may(id)),

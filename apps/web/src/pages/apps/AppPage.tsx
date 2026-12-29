@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
 import { films } from '../../sample/films'
 import { logOf } from '../../sample/logs'
-import { useViewer } from '../../sample/people'
+import { useViewer } from '../../app/session'
 import { services } from '../../services/registry'
 import { useHouse } from '../../sample/house'
 import {

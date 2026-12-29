@@ -119,3 +119,17 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  justify-content: end;
+}
+
+/* The whole fingerprint of a certificate, to compare it letter by letter. */
+.print {
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+  overflow-wrap: anywhere;
+}

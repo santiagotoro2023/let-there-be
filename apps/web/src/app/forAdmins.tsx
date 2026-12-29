@@ -1,6 +1,6 @@
 import type { RouteComponent } from '@tanstack/react-router'
 import { NotFoundPage } from '../pages/errors/ErrorPages'
-import { useViewer } from '../sample/people'
+import { useViewer } from './session'
 
 /** Everybody else gets the answer for a page that does not exist. */
 export function forAdmins(Page: RouteComponent): RouteComponent {

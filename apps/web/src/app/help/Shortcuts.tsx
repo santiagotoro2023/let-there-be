@@ -1,85 +1,19 @@
-import { useTranslation } from 'react-i18next'
-import { Dialog, KeyHint } from '../../ui'
-import { useHouse } from '../../sample/house'
-import { categories, categoryIds } from '../categories'
+import { lazy, Suspense } from 'react'
 import { useShortcut } from '../shortcuts'
-import { createStore } from '../store'
-import styles from './help.module.css'
+import { openShortcuts, useShortcutsState } from './open'
 
-const open = createStore(false)
-export const openShortcuts = (): void => {
-  open.set(true)
-}
+const ShortcutsDialog = lazy(async () => ({
+  default: (await import('./ShortcutsDialog')).ShortcutsDialog,
+}))
 
-const groups = [
-  {
-    id: 'everywhere',
-    lines: [
-      ['search', ['Ctrl', 'K']],
-      ['helper', ['Ctrl', 'J']],
-      ['panel', ['Ctrl', 'B']],
-      ['pageSearch', ['/']],
-      ['shortcuts', ['?']],
-      ['close', ['Esc']],
-    ],
-  },
-  {
-    id: 'pages',
-    lines: [
-      ['home', ['G', 'H']],
-      ['settings', ['G', ',']],
-    ],
-  },
-  {
-    id: 'lists',
-    lines: [
-      ['new', ['Alt', 'N']],
-      ['next', ['J']],
-      ['previous', ['K']],
-      ['done', ['Ctrl', '↵']],
-      ['undo', ['Ctrl', 'Z']],
-    ],
-  },
-] as const
-
+/** The overview of all shortcuts. Loaded when somebody first asks for it, then it stays. */
 export function Shortcuts() {
-  const { t } = useTranslation()
-  const { apps } = useHouse()
-  // Only groups that this person has.
-  const sections = categoryIds.filter((id) => apps.some(({ category }) => category === id))
+  const state = useShortcutsState()
   useShortcut('?', openShortcuts)
+  if (state === 'unused') return null
   return (
-    <Dialog
-      open={open.use()}
-      onClose={() => {
-        open.set(false)
-      }}
-      title={t('help.shortcuts')}
-    >
-      {groups.map(({ id, lines }) => (
-        <section key={id} className={styles.group}>
-          <h3 className={styles.heading}>{t(`help.groups.${id}`)}</h3>
-          <dl className={styles.lines}>
-            {lines.map(([name, keys]) => (
-              <div key={name} className={styles.line}>
-                <dt>{t(`help.keys.${name}`)}</dt>
-                <dd>
-                  <KeyHint keys={keys} />
-                </dd>
-              </div>
-            ))}
-            {id === 'pages' &&
-              sections.map((section) => (
-                <div key={section} className={styles.line}>
-                  <dt>{t(`category.${section}`)}</dt>
-                  <dd>
-                    <KeyHint keys={['G', categories[section].key.toUpperCase()]} />
-                  </dd>
-                </div>
-              ))}
-          </dl>
-        </section>
-      ))}
-    </Dialog>
+    <Suspense>
+      <ShortcutsDialog open={state === 'open'} />
+    </Suspense>
   )
 }

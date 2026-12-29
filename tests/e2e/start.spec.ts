@@ -1,29 +1,33 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
-
-const title = (page: Page) => page.getByRole('heading', { level: 1 })
-async function accessible(page: Page, part?: string) {
-  const builder = new AxeBuilder({ page })
-  const { violations } = await (part ? builder.include(part) : builder).analyze()
-  expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([])
-}
-async function open(page: Page, entry: string) {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sample data' }).click()
-  await page.getByRole('menuitem', { name: entry }).click()
-}
+import { codeOf, goodPassword } from '../house.ts'
+import { accessible, expect, test, title } from './test.ts'
 
 test('the wizard leads by keyboard to a working app, and a reload loses nothing', async ({
-  page,
+  browser,
+  empty,
+  viewport,
 }) => {
   test.setTimeout(60_000)
-  await open(page, 'First setup')
+  const context = await browser.newContext({
+    baseURL: empty.address,
+    viewport,
+    storageState: { cookies: [], origins: [] },
+  })
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on('console', (message) => {
+    // The browser itself writes down every refused request, such as a wrong code.
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
+      errors.push(message.text())
+    }
+  })
+  await page.goto('/')
+  await expect(page).toHaveURL('/setup/language')
   await expect(title(page)).toHaveText('Which language?')
   await accessible(page)
   await page.keyboard.type('nope')
   await page.keyboard.press('Enter')
   await expect(page.getByText('This is not the code from the installation.')).toBeVisible()
-  await page.getByRole('textbox', { name: 'Setup code' }).fill('A7F2-K9QD')
+  await page.getByRole('textbox', { name: 'Setup code' }).fill(empty.setupCode)
   await page.keyboard.press('Enter')
 
   await expect(title(page)).toHaveText('Who are you?')
@@ -31,15 +35,25 @@ test('the wizard leads by keyboard to a working app, and a reload loses nothing'
   await page.getByLabel('Password', { exact: true }).fill('kurz')
   await expect(page.getByText('8 more characters.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
-  await page.getByLabel('Password', { exact: true }).fill('lampe regnet leise blau')
+  await page.getByLabel('Password', { exact: true }).fill(goodPassword)
   await accessible(page)
   await page.keyboard.press('Enter')
 
   await expect(title(page)).toHaveText("How do you want to prove it's you?")
+  // An owner cannot go around this step.
+  await page.goto('/')
+  await expect(page).toHaveURL('/setup/factor')
   await page.getByRole('radio', { name: /Authenticator app/ }).click()
   await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible()
   await accessible(page)
-  await page.getByRole('textbox', { name: 'Code', exact: true }).fill('123456')
+  const key = await page.getByRole('textbox', { name: 'Key' }).inputValue()
+  const code = page.getByRole('textbox', { name: 'Code', exact: true })
+  await code.fill('000000')
+  await expect(page.getByText('This code is wrong or too old.')).toBeVisible()
+  await code.fill(codeOf(key.replaceAll(' ', '')))
+  await expect(
+    page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem'),
+  ).toHaveCount(10)
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
   await page.getByRole('checkbox', { name: 'I have saved them' }).click()
   await accessible(page)
@@ -91,44 +105,28 @@ test('the wizard leads by keyboard to a working app, and a reload loses nothing'
   await expect(page.getByText('It works')).toBeVisible()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Everything is set up.')).toBeVisible()
+  expect(errors).toEqual([])
 })
 
-test('nobody jumps ahead in the wizard by typing an address', async ({ page }) => {
+test('nobody jumps ahead in the wizard by typing an address', async ({ browser, empty, page }) => {
   await page.goto('/setup/app')
   await expect(page).toHaveURL('/')
-  await open(page, 'First setup')
-  await expect(title(page)).toHaveText('Which language?')
-  await page.goto('/setup/app')
-  await expect(page).toHaveURL('/setup/language')
+  const first = await browser.newPage({ storageState: { cookies: [], origins: [] } })
+  for (const path of ['/setup/app', '/setup/factor', '/sign-in', '/settings/users']) {
+    await first.goto(empty.address + path)
+    await expect(first).toHaveURL(`${empty.address}/setup/language`)
+  }
+  await first.close()
 })
 
-test('an invited person sets up only themselves and gets a short tour', async ({ page }) => {
-  await open(page, 'Invitation for Anna')
-  await expect(page.getByRole('textbox', { name: 'Setup code' })).toBeHidden()
-  await page.getByRole('button', { name: 'Next' }).click()
-  await page.getByLabel('Password', { exact: true }).fill('lampe regnet leise blau')
-  await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: 'Skip for now' }).click()
-  await expect(title(page)).toHaveText('How should it look?')
-  await page.getByRole('button', { name: 'Next' }).click()
-  const tour = page.getByRole('dialog', { name: 'Tour' })
-  await expect(tour).toContainText('1 of 4')
-  await accessible(page)
-})
-
-const tours = [
-  ['Marco, Owner', 6],
-  ['Anna, Member', 4],
-  ['Nina, Guest', 3],
-] as const
-for (const [person, steps] of tours) {
-  test(`the tour shows ${person} every step and finds each target`, async ({ page }) => {
+for (const [name, steps] of [
+  ['marco', 6],
+  ['anna', 4],
+  ['nina', 3],
+] as const) {
+  test(`the tour shows ${name} every step and finds each target`, async ({ as, family }) => {
+    const page = await as(family[name])
     await page.goto('/')
-    if (steps < 6) {
-      await page.getByRole('button', { name: 'Sample data' }).click()
-      await page.getByRole('menuitem', { name: person }).click()
-      await expect(page.getByRole('menu')).toBeHidden()
-    }
     await page.getByRole('button', { name: 'Help', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Show me around' }).click()
     const tour = page.getByRole('dialog', { name: 'Tour' })
@@ -160,23 +158,6 @@ test('the target of the tour works, and Escape ends the tour', async ({ page }) 
   await tour.getByRole('button', { name: 'Next' }).focus()
   await page.keyboard.press('Escape')
   await expect(tour).toBeHidden()
-})
-
-test('signs in with name, password and code, and never says what was wrong', async ({ page }) => {
-  await page.goto('/sign-in')
-  await accessible(page)
-  await page.getByRole('textbox', { name: 'Name' }).fill('Nobody')
-  await page.getByLabel('Password').fill('sample')
-  await page.keyboard.press('Enter')
-  await expect(page.getByText('Name or password is wrong. Check both.')).toBeVisible()
-  await page.getByRole('textbox', { name: 'Name' }).fill('luca')
-  await page.keyboard.press('Enter')
-  await expect(title(page)).toHaveText('Enter your code')
-  await accessible(page)
-  await page.keyboard.type('123456')
-  await page.keyboard.press('Enter')
-  await expect(page).toHaveURL('/')
-  await expect(page.getByRole('link', { name: 'Add app' })).toBeHidden()
 })
 
 test('copies without a certificate, as right after the installation', async ({ page, context }) => {

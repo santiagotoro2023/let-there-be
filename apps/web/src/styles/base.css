@@ -93,3 +93,9 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Base UI hides the scrollbars of its lists with a style element, which the server forbids. */
+/* stylelint-disable-next-line selector-class-pattern -- the name is theirs */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}

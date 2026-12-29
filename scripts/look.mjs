@@ -1,7 +1,7 @@
 // Pictures of pages in every view that let-there-be-check asks for, and what an eye misses:
 // text that is cut off, pages that scroll sideways, errors, requests to other servers.
 //
-//   node scripts/look.mjs                 all pages (needs pnpm dev)
+//   node scripts/look.mjs                 all pages, with a server and people of its own
 //   node scripts/look.mjs /a/nginx /apps  only these
 //
 // Pictures go to .review/look/<page>/<view>.png, one sheet per page to .review/look/<page>.png.
@@ -9,8 +9,12 @@ import { mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
+import build from '../tests/build.ts'
+import { openFamily } from '../tests/house.ts'
 
-const base = 'http://localhost:5173'
+build()
+const family = await openFamily()
+const base = family.address
 const all = [
   '/',
   '/apps',
@@ -30,10 +34,13 @@ const all = [
   '/lab/map',
   '/alerts',
   '/activity',
+  '/settings/account',
   '/settings/appearance',
   '/settings/users',
   '/settings/users/anna',
+  '/settings/groups',
   '/settings/roles',
+  '/settings/providers',
   '/settings/networks',
   '/settings/about',
   '/sign-in',
@@ -78,29 +85,38 @@ const nameOf = (path) => path.replace(/\?.*/, '').replace(/^\//, '').replaceAll(
 const found = []
 
 async function look({ name, width, height, look: chosen }) {
-  const context = await browser.newContext({ viewport: { width, height }, locale: 'en-GB' })
-  await context.addInitScript((value) => {
-    localStorage.setItem('let-there-be.preferences', JSON.stringify(value))
-  }, chosen ?? {})
-  const page = await context.newPage()
+  const options = { viewport: { width, height }, locale: 'en-GB' }
+  const inside = await browser.newContext({
+    ...options,
+    storageState: family.marco.client.state(),
+  })
+  const outside = await browser.newContext(options)
+  for (const context of [inside, outside]) {
+    await context.addInitScript((value) => {
+      localStorage.setItem('let-there-be.preferences', JSON.stringify(value))
+    }, chosen ?? {})
+    context.on('console', (message) => {
+      if (message.type() === 'error') found.push([path, name, message.text().slice(0, 160)])
+    })
+    context.on('request', (request) => {
+      const url = request.url()
+      if (!url.startsWith(base) && /^(http|ws)/.test(url)) {
+        found.push([path, name, `asked another server: ${url}`])
+      }
+    })
+  }
+  const pageOf = { inside: await inside.newPage(), outside: await outside.newPage() }
   let path = ''
-  page.on('console', (message) => {
-    if (message.type() === 'error') found.push([path, name, message.text().slice(0, 160)])
-  })
-  page.on('request', (request) => {
-    const url = request.url()
-    if (!url.startsWith(base) && /^(http|ws)/.test(url) && !url.startsWith('ws://localhost')) {
-      found.push([path, name, `asked another server: ${url}`])
-    }
-  })
   for (path of pages) {
-    await page.goto(base + path)
+    const page = path === '/sign-in' ? pageOf.outside : pageOf.inside
+    await page.goto(base + path.replace('/users/anna', `/users/${family.anna.id}`))
     await page.locator('h1').first().waitFor()
     await page.waitForTimeout(350)
     await page.screenshot({ path: `.review/look/${nameOf(path)}/${name}.png` })
     for (const problem of await page.evaluate(measure)) found.push([path, name, problem])
   }
-  await context.close()
+  await inside.close()
+  await outside.close()
 }
 
 for (const path of pages) await mkdir(`.review/look/${nameOf(path)}`, { recursive: true })
@@ -111,6 +127,7 @@ await Promise.all(
   }),
 )
 await browser.close()
+await family.close()
 
 const cell = { width: 960, height: 600 }
 for (const path of pages) {

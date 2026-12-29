@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
+  // Small files stay files: the security headers of the server allow nothing out of `data:`.
+  build: { assetsInlineLimit: 0 },
   server: {
     port: 5173,
     strictPort: true,

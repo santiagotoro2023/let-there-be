@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Menu } from '../../ui'
 import { source } from '../source'
 import { startTour } from '../tour/tour'
-import { openShortcuts } from './Shortcuts'
+import { openShortcuts } from './open'
 
 const visit = (path: string) => () => {
   window.open(source + path, '_blank', 'noreferrer')

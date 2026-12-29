@@ -2,21 +2,26 @@ import { Link, Navigate, useParams } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListPanel } from '../../app/shell'
-import { useViewer } from '../../sample/people'
+import { useViewer } from '../../app/session'
 import { Icon, PanelCard, PanelGroup } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { AboutPage } from './AboutPage'
+import { AccountPage } from './AccountPage'
 import { AppearancePage } from './AppearancePage'
 import { NetworksPage } from './NetworksPage'
+import { ProvidersPage } from './ProvidersPage'
 import { settingsGroups, settingsIcons, type SettingsPage } from './pages'
-import { RolesPage } from './RolesPage'
+import { GroupsPage, RolesPage } from './RolesPage'
 import { UserPage } from './UserPage'
 import { UsersPage } from './UsersPage'
 
 const pages: Record<SettingsPage, ComponentType> = {
+  account: AccountPage,
   appearance: AppearancePage,
   users: UsersPage,
+  groups: GroupsPage,
   roles: RolesPage,
+  providers: ProvidersPage,
   networks: NetworksPage,
   about: AboutPage,
 }
@@ -45,7 +50,7 @@ function SettingsPanel() {
 }
 
 export function SettingsStart() {
-  return <Navigate to="/settings/$page" params={{ page: 'appearance' }} replace />
+  return <Navigate to="/settings/$page" params={{ page: 'account' }} replace />
 }
 
 export function SettingsFrame() {

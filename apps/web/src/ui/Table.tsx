@@ -36,7 +36,7 @@ export interface TableProps<Entry> {
   nameOf: (entry: Entry) => string
   sortedBy?: { id: string; desc: boolean }
   /** Opens the entry: a router link without children. The whole row then leads there. */
-  link?: (entry: Entry) => ReactElement<{ className?: string; children?: ReactNode }>
+  link?: (entry: Entry) => ReactElement<{ className?: string; children?: ReactNode }> | undefined
   menu?: (entry: Entry) => MenuGroups
   /** Only if there are actions for several entries at once. */
   selection?: { chosen: ReadonlySet<string>; onChange: (chosen: ReadonlySet<string>) => void }
@@ -165,16 +165,19 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
                   </div>
                 </td>
               )}
-              {columns.map((column, index) => (
-                <td key={column.id} className={cx(column.align === 'end' && styles.end)}>
-                  {index === 0 && link
-                    ? cloneElement(link(entry), {
-                        className: styles.open ?? '',
-                        children: column.cell(entry),
-                      })
-                    : column.cell(entry)}
-                </td>
-              ))}
+              {columns.map((column, index) => {
+                const target = index === 0 ? link?.(entry) : undefined
+                return (
+                  <td key={column.id} className={cx(column.align === 'end' && styles.end)}>
+                    {target
+                      ? cloneElement(target, {
+                          className: styles.open ?? '',
+                          children: column.cell(entry),
+                        })
+                      : column.cell(entry)}
+                  </td>
+                )
+              })}
               {menu && (
                 <td className={styles.narrow}>
                   <div className={styles.control}>

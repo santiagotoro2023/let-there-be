@@ -16,7 +16,7 @@ Not defended: someone with root on the machine this app runs on. Say so in the R
 
 ## 2. Reachability
 
-Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges of the first two; everything else is Internet. The zone comes from the connection's address, or from `X-Forwarded-For` only if the request comes from `LET_THERE_BE_TRUSTED_PROXY`. A wrong proxy setting must fail towards Internet, never towards Home: a request with a proxy's headers from an unknown address counts as Internet, and so does one from the trusted proxy without them. Home starts as the private address ranges, VPN empty.
+Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges of the first two; everything else is Internet. The zone comes from the connection's address, or from `X-Forwarded-For` only if the request comes from `LET_THERE_BE_TRUSTED_PROXY`. A wrong proxy setting must fail towards Internet, never towards Home: a request with a proxy's headers from an unknown address counts as Internet, and so does one from the trusted proxy without them. Home starts as the private address ranges, VPN empty. An admin can add only ranges that nobody on the internet can have; a public one, such as the fixed address of a second home, takes an owner.
 
 | | Home | VPN | Internet |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges o
 | Consoles (VM, container) | yes | yes | off, can be switched on |
 | Sign in as owner | yes | yes | only with a passkey |
 
-Each cell can be changed by the owner, except "second factor always" for Internet. Switching Internet on shows a checklist and refuses while one point fails: valid public certificate, every account has a second factor or is blocked for Internet, trusted proxy set and tested, backup younger than 26 hours. Port 8443 (emergency entrance) answers only Home and VPN.
+Each cell can be changed by the owner, except "second factor always" for Internet. Switching Internet on shows a checklist and refuses while one point fails: valid public certificate, every account has a second factor or is blocked for Internet, trusted proxy set and tested (the request that asks came through it, and it said for whom), backup younger than 26 hours. No change is saved that would shut out the person who makes it, from where they are at that moment. Port 8443 (emergency entrance) answers only Home and VPN.
 
 The README explains the three usual ways from outside, VPN, forwarded port and tunnel, and recommends the VPN.
 

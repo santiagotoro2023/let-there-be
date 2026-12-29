@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useHouse } from '../sample/house'
-import { stopViewingAs, useViewer } from '../sample/people'
+import { stopViewingAs, useViewer } from './session'
 import { SampleChip } from '../sample/SampleChip'
 import { useTasks } from '../sample/tasks'
 import { Countdown, useRollbackNews } from '../services/nginx/Countdown'
@@ -11,7 +11,9 @@ import { Menu } from '../ui'
 import { toggleHelper, useHelperOpen } from './helper/context'
 import { Helper } from './helper/Helper'
 import { HelpMenu } from './help/HelpMenu'
-import { openShortcuts, Shortcuts } from './help/Shortcuts'
+import { PersonMenu } from './account/PersonMenu'
+import { openShortcuts } from './help/open'
+import { Shortcuts } from './help/Shortcuts'
 import { rememberPlace } from './places'
 import { openSearch } from './search/open'
 import { Search } from './search/Search'
@@ -33,7 +35,7 @@ export function AppShell() {
   const path = useRouterState({ select: ({ location }) => location.pathname })
   const { background, accent, railNames, railOrder } = usePreferences()
   const { apps, problems } = useHouse()
-  const { admin, as } = useViewer()
+  const { me, admin, as } = useViewer()
   const tasks = useTasks()
   const counting = useChange()?.phase === 'countdown' && admin
   useRollbackNews()
@@ -167,6 +169,13 @@ export function AppShell() {
                 render: <Link to="/settings" />,
                 open: () => void navigate({ to: '/settings' }),
               },
+              {
+                id: 'person',
+                label: me.displayName,
+                icon: 'user',
+                render: <PersonMenu />,
+                open: () => void navigate({ to: '/settings/$page', params: { page: 'account' } }),
+              },
             ]}
           />
         }
@@ -176,7 +185,7 @@ export function AppShell() {
               <StatusChip
                 icon="eye"
                 onClick={() => {
-                  stopViewingAs()
+                  void stopViewingAs()
                 }}
               >
                 {t('status.viewing', { name: as.name })}

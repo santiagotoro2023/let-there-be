@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import type { ChartProps } from './Chart'
 import type { CodeEditorProps } from './CodeEditor'
+import type { ConfirmProps } from './ConfirmDialog'
 import type { SortingProps } from './Sorting'
 
-/* Large libraries, loaded only by the pages that show them (docs/ARCHITECTURE.md). The room they
+/* Loaded only by the pages that show them (docs/ARCHITECTURE.md). The room they
    take is kept free meanwhile, so that nothing jumps. */
 
 const LazyChart = lazy(() => import('./Chart').then(({ Chart }) => ({ default: Chart })))
@@ -12,6 +13,22 @@ const LazyEditor = lazy(() =>
 )
 
 const LazySorting = lazy(() => import('./Sorting').then(({ Sorting }) => ({ default: Sorting })))
+
+const LazyConfirm = lazy(() =>
+  import('./ConfirmDialog').then(({ ConfirmDialog }) => ({ default: ConfirmDialog })),
+)
+
+/** Loaded when the first question is asked, then it stays, so that it can also close softly. */
+export function ConfirmDialog(props: ConfirmProps) {
+  const [used, setUsed] = useState(props.open)
+  if (props.open && !used) setUsed(true)
+  if (!used) return null
+  return (
+    <Suspense>
+      <LazyConfirm {...props} />
+    </Suspense>
+  )
+}
 
 export function Sorting(props: SortingProps) {
   return (

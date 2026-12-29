@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useHouse, type SampleEvent } from './house'
-import { useViewer } from './people'
+import { useViewer } from '../app/session'
 
 export interface Activity extends Omit<SampleEvent, 'kind'> {
   kind: SampleEvent['kind'] | 'renewal'
@@ -45,8 +45,8 @@ const earlier: readonly Activity[] = [
 /** Admins see everything, others only what they did themselves. */
 export function useActivity(): readonly Activity[] {
   const { events, scenario, problems } = useHouse()
-  const { admin, person, as } = useViewer()
-  const name = as?.name ?? person.name
+  const { admin, me } = useViewer()
+  const name = me.displayName
   return useMemo(
     () =>
       [

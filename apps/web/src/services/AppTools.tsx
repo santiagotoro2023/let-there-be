@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useHouse } from '../sample/house'
-import { useViewer } from '../sample/people'
+import { useViewer } from '../app/session'
 import { IconButton } from '../ui'
 
 /** The two ways out of an app's list: its original, and its settings here. */

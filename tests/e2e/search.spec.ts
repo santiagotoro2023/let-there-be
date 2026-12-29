@@ -1,11 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { accessible, expect, test, title, type Page } from './test.ts'
 
-const title = (page: Page) => page.getByRole('heading', { level: 1 })
-async function accessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze()
-  expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([])
-}
 async function search(page: Page, words: string) {
   await expect(title(page)).toBeVisible()
   await page.keyboard.press('Control+k')
@@ -68,11 +62,9 @@ test('remembers the last places, and says when there is nothing', async ({ page 
   await expect(page.getByText('Nothing found for "xyzzy".')).toBeVisible()
 })
 
-test('a guest finds nothing they may not see', async ({ page }) => {
+test('a guest finds nothing they may not see', async ({ as, family }) => {
+  const page = await as(family.nina)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Sample data' }).click()
-  await page.getByRole('menuitem', { name: 'Nina, Guest' }).click()
-  await expect(page.getByRole('menu')).toBeHidden()
   await search(page, 'a')
   await expect(page.getByRole('option').first()).toBeVisible()
   await expect(page.getByRole('option', { name: /apps-01|Add app|Users|Mietvertrag/ })).toHaveCount(
@@ -80,11 +72,9 @@ test('a guest finds nothing they may not see', async ({ page }) => {
   )
 })
 
-test('a guest finds a film and reads nothing about servers', async ({ page }) => {
+test('a guest finds a film and reads nothing about servers', async ({ as, family }) => {
+  const page = await as(family.nina)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Sample data' }).click()
-  await page.getByRole('menuitem', { name: 'Nina, Guest' }).click()
-  await expect(page.getByRole('menu')).toBeHidden()
   await expect(page.getByText(/Running now|Server load|Home network/)).toHaveCount(0)
   await search(page, 'metro')
   await expect(page.getByRole('option', { name: /Metropolis/ })).toBeVisible()

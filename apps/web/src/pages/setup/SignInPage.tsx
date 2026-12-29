@@ -1,60 +1,61 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import type { SessionState } from '@let-there-be/shared'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SampleChip } from '../../sample/SampleChip'
-import { getPeople, signInAs, type Person } from '../../sample/people'
+import { useProblems } from '../../app/problems'
+import { signOut, takeSession, useSession } from '../../app/session'
+import { call, Cancelled } from '../../server/api'
 import { Button, TextField } from '../../ui'
 import { BareWindow } from './BareWindow'
+import { goToProvider } from './provider'
 import styles from './setup.module.css'
 
 export function SignInPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const { say } = useProblems()
+  const session = useSession()
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
-  /** Who has given name and password and still owes the code. */
-  const [half, setHalf] = useState<Person>()
-  const [error, setError] = useState<'wrong' | 'code'>()
+  const [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const [providers, setProviders] = useState<readonly { id: string; name: string }[]>([])
+  /** Name and password were right, the code is missing. */
+  const half = session?.state === 'code'
 
-  const enter = ({ id }: Person) => {
-    signInAs(id)
-    void navigate({ to: '/' })
-  }
-  const check = () => {
-    // The prototype takes any password of somebody who exists.
-    const person = getPeople().find(
-      (one) => one.state === 'active' && one.name.toLowerCase() === name.trim().toLowerCase(),
+  useEffect(() => {
+    call<{ providers: { id: string; name: string }[] }>('GET', '/sso').then(
+      (found) => {
+        setProviders(found.providers)
+      },
+      // Everybody can still sign in here.
+      () => undefined,
     )
-    if (!person || !password) setError('wrong')
-    else if (person.factor === 'none') enter(person)
-    else {
-      setError(undefined)
-      setHalf(person)
+  }, [])
+
+  const enter = async (how: () => Promise<SessionState>) => {
+    setBusy(true)
+    setError(undefined)
+    try {
+      // The gate leads on from here.
+      takeSession(await how())
+    } catch (problem) {
+      if (!(problem instanceof Cancelled))
+        setError(say(problem, { wrong: t(half ? 'signIn.codeWrong' : 'signIn.wrong') }))
+    } finally {
+      setBusy(false)
     }
-  }
-  const checkCode = () => {
-    if (half && /^\d{6}$/.test(code.trim())) enter(half)
-    else setError('code')
   }
 
   return (
-    <BareWindow
-      title={t('signIn.title')}
-      foot={
-        <footer className={styles.foot}>
-          <SampleChip />
-        </footer>
-      }
-    >
+    <BareWindow title={t('signIn.title')}>
       <form
         className={styles.form}
         aria-labelledby="title"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (half) checkCode()
-          else check()
+          if (half) void enter(() => call<SessionState>('POST', '/session/code', { code }))
+          else void enter(() => call<SessionState>('POST', '/session', { name, password }))
         }}
       >
         <h1 id="title" className={styles.title}>
@@ -68,41 +69,51 @@ export function SignInPage() {
               label={t('signIn.code')}
               help={t('signIn.codeHelp')}
               code
-              inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
-              error={error === 'code' ? t('signIn.codeWrong') : undefined}
+              error={error}
               onChange={(event) => {
                 setCode(event.target.value)
+                setError(undefined)
               }}
             />
             <div className={styles.buttons}>
               <Button
                 onClick={() => {
-                  setHalf(undefined)
                   setPassword('')
+                  setCode('')
+                  setError(undefined)
+                  void signOut()
                 }}
               >
                 {t('setup.back')}
               </Button>
-              <Button look="primary" type="submit">
+              <Button look="primary" type="submit" busy={busy}>
                 {t('signIn.enter')}
               </Button>
             </div>
           </>
         ) : (
           <>
-            <Button
-              look="primary"
-              icon="key"
-              onClick={() => {
-                const owner = getPeople().find(({ role }) => role === 'owner')
-                if (owner) enter(owner)
-              }}
-            >
-              {t('signIn.passkey')}
-            </Button>
-            <p className={styles.or}>{t('signIn.or')}</p>
+            {session?.passkeys ? (
+              <>
+                <Button
+                  look="primary"
+                  icon="key"
+                  onClick={() =>
+                    void enter(async () => {
+                      const { signInWithPasskey } = await import('../../server/passkeys')
+                      return signInWithPasskey()
+                    })
+                  }
+                >
+                  {t('signIn.passkey')}
+                </Button>
+                <p className={styles.or}>{t('signIn.or')}</p>
+              </>
+            ) : (
+              <p className={styles.why}>{t('signIn.noPasskey')}</p>
+            )}
             <TextField
               label={t('signIn.name')}
               autoComplete="username"
@@ -116,12 +127,32 @@ export function SignInPage() {
               type="password"
               autoComplete="current-password"
               value={password}
-              error={error === 'wrong' ? t('signIn.wrong') : undefined}
+              error={error}
               onChange={(event) => {
                 setPassword(event.target.value)
+                setError(undefined)
               }}
             />
-            <Button type="submit">{t('signIn.enter')}</Button>
+            <Button
+              type="submit"
+              look={session?.passkeys ? 'secondary' : 'primary'}
+              busy={busy}
+              disabled={!name.trim() || !password}
+            >
+              {t('signIn.enter')}
+            </Button>
+            {providers.map((provider) => (
+              <Button
+                key={provider.id}
+                onClick={() => {
+                  goToProvider('sign-in', provider.id).catch((problem: unknown) => {
+                    setError(say(problem))
+                  })
+                }}
+              >
+                {t('signIn.with', { name: provider.name })}
+              </Button>
+            ))}
           </>
         )}
       </form>

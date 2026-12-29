@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
 import { agoIn, durationIn, useLocale } from '../../i18n/format'
 import { mute, unmute, useAlerts } from '../../sample/alerts'
-import { useViewer } from '../../sample/people'
+import { useViewer } from '../../app/session'
 import {
   Button,
   buttonClass,

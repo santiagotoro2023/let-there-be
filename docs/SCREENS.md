@@ -92,18 +92,23 @@ Table: time, person, action, thing, service, from where, result. Filter by each.
 
 Groups and rows as `reference/04`, list of pages in the panel:
 
-- **You:** Profile, Password, Second factors, Recovery codes, Signed-in devices, My accounts in apps.
+- **You:** Account, one page: password, second factor, recovery codes, accounts of other providers, signed-in devices, "Sign out". Later also My accounts in apps.
 - **Appearance** as `reference/05`: accent, background, density, rail names, language, clock.
 - **Sidebar and Home**, **Shortcuts**, **My alerts**, **Export and import**.
 - **Lab** (owner and admins): Hosts, Storage and libraries, Domain and certificates, DNS, Backup, Updates of apps, Agents.
 - **Administration** (owner and admins): Users, Groups, Roles, Invitations, Single sign-on, Networks and access, Defaults for everyone, Add-ons, Update Let There Be, Logs, About.
 
+The person at the foot of the rail opens a menu with their name and role, "Your account" and "Sign out" (D66).
+
 **Users:** table with name, role, groups, second factor, last sign-in, state. A user's page: role, groups, effective rights as a readable list with the reason for each ("from group Family"), devices, activity, "Reset second factor", "Block", "Delete".
 **Roles:** a table of rights per app, see `docs/SECURITY.md` section 4. "View as this role" shows the app as that role sees it, without being able to act.
+**Single sign-on:** the providers. Adding one shows the return address to copy, tests the connection before it saves, and shows a certificate that no authority vouches for to compare.
+
 **Networks and access:** the three zones with their ranges, what is allowed from each, and what the app sees right now: "You are coming from 10.0.0.5, zone Home."
 
 ## 10. Error pages
 
 - Not found: "This page does not exist." with a link to Home. The same text if the person may not know that it exists.
 - App error: "This page crashed. The rest of the app still works." with "Reload page" and "Copy details" without credentials.
-- Server down: the page stays, the status bar says "No connection to the server. Trying again.", actions are disabled.
+- No server when the app opens: "No connection to the server. Trying again." in the frame of the sign-in page. It asks every five seconds and goes on by itself.
+- Server down while somebody works: the page stays, the status bar says "No connection to the server. Trying again.", actions are disabled.

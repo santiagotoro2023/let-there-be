@@ -3,13 +3,19 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
+  Navigate,
   Outlet,
+  useRouterState,
   type RouteComponent,
 } from '@tanstack/react-router'
-import { CrashPage, NotFoundPage } from '../pages/errors/ErrorPages'
+import { useEffect } from 'react'
+import { CrashPage, NoServerPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { HomePage } from '../pages/home/HomePage'
 import { AppShell } from './AppShell'
 import { forAdmins } from './forAdmins'
+import { detour } from './gate'
+import { hasLeft, useSession } from './session'
+import { useSetup } from '../sample/setup'
 
 const waiting: (() => Promise<unknown>)[] = []
 /** A page that comes in its own file. */
@@ -31,7 +37,25 @@ export function loadPages(): void {
   window.setTimeout(next, 1000)
 }
 
-const root = createRootRoute({ component: Outlet })
+/** Whoever is not signed in sees the sign-in, whatever the address says. */
+function Gate() {
+  const session = useSession()
+  const { invitation } = useSetup()
+  // What the outlet shows, not what the address says: that is ahead for as long as a page loads.
+  const path = useRouterState({ select: ({ matches }) => matches.at(-1)?.pathname ?? '/' })
+  const goal = session && detour(session, path, invitation !== undefined)
+  useEffect(() => {
+    // After signing in, on to where they wanted to go.
+    if (goal === '/sign-in') wanted.path = hasLeft() ? '/' : window.location.pathname
+  }, [goal, path])
+  if (path.startsWith('/dev/')) return <Outlet />
+  if (!session) return <NoServerPage />
+  if (goal === '/') return <Navigate to={wanted.path} replace />
+  return goal ? <Navigate to={goal} replace /> : <Outlet />
+}
+const wanted = { path: '/' }
+
+const root = createRootRoute({ component: Gate })
 
 const app = createRoute({
   getParentRoute: () => root,
@@ -117,6 +141,16 @@ const signIn = createRoute({
   path: '/sign-in',
   component: lazily(() => import('../pages/setup/SignInPage'), 'SignInPage'),
 })
+const back = createRoute({
+  getParentRoute: () => root,
+  path: '/sign-in/back',
+  component: lazily(() => import('../pages/setup/ArrivalPages'), 'BackPage'),
+})
+const invitation = createRoute({
+  getParentRoute: () => root,
+  path: '/invitation',
+  component: lazily(() => import('../pages/setup/ArrivalPages'), 'InvitationPage'),
+})
 const setup = createRoute({
   getParentRoute: () => root,
   path: '/setup/$step',
@@ -145,6 +179,8 @@ export const router = createRouter({
   routeTree: root.addChildren([
     app.addChildren(pages),
     signIn,
+    back,
+    invitation,
     setup,
     ...(import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? [gallery, firstTwin, twins] : []),
   ]),

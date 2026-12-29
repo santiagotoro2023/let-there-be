@@ -1,7 +1,7 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useViewer } from '../../sample/people'
+import { useViewer } from '../session'
 import { Button } from '../../ui'
 import { tourSteps, type TourStep } from './steps'
 import { endTour, showStep, useTour } from './tour'

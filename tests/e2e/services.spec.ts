@@ -1,11 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
-
-const title = (page: Page) => page.getByRole('heading', { level: 1 })
-async function accessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze()
-  expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([])
-}
+import { accessible, expect, test, title, type Page } from './test.ts'
 
 for (const path of [
   '/a/nginx',

@@ -1,9 +1,11 @@
-// The three walks of docs/UX.md section 4, with numbers. Needs `pnpm dev`.
+// The three walks of docs/UX.md section 4, with numbers, against a real server.
 // Usage: node scripts/walks.mjs [new|owner|guest|member]
 // Pictures of every step: .review/walks/
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import build from '../tests/build.ts'
+import { codeOf, openFamily, openHouse } from '../tests/house.ts'
 
 const review = fileURLToPath(new URL('../.review/walks/', import.meta.url))
 mkdirSync(review, { recursive: true })
@@ -47,23 +49,24 @@ function walker(page, name) {
   }
 }
 
-const sample = async (page, entry) => {
-  await page.goto('http://localhost:5173/')
-  await page.getByRole('button', { name: 'Sample data' }).click()
-  await page.getByRole('menuitem', { name: entry }).click()
-}
+build()
+const [family, empty] = await Promise.all([openFamily(), openHouse()])
+/** Who takes the walk. Nobody: the first day. */
+const people = { owner: family.marco, guest: family.nina, member: family.anna }
 
 const walks = {
   /** Wants photos off the phone and films on the TV. */
   async new(walk) {
-    await sample(walk.page, 'First setup')
+    await walk.page.goto(empty.address)
     await walk.title('Which language?')
-    await walk.fill('Setup code', 'A7F2-K9QD')
+    await walk.fill('Setup code', empty.setupCode)
     await walk.press('Enter')
     await walk.fill('Name', 'Sam')
     await walk.fill('Password', 'lampe regnet leise')
     await walk.press('Enter')
-    await walk.click('button', 'Create passkey')
+    await walk.click('radio', /Authenticator app/)
+    const key = await walk.page.getByLabel('Key', { exact: true }).inputValue()
+    await walk.fill('Code', codeOf(key.replaceAll(' ', '')))
     await walk.click('checkbox', 'I have saved them')
     await walk.click('button', 'Next')
     await walk.title('How should it look?')
@@ -87,7 +90,7 @@ const walks = {
   },
   /** Keyboard only: a machine, a log, a restart, a site. */
   async owner(walk) {
-    await walk.page.goto('http://localhost:5173/')
+    await walk.page.goto(family.address)
     await walk.title('Everything is running.')
     const search = async (words) => {
       await walk.press('Control+k')
@@ -107,7 +110,7 @@ const walks = {
   },
   /** One film. */
   async guest(walk) {
-    await sample(walk.page, 'Nina, Guest')
+    await walk.page.goto(family.address)
     await walk.click('link', 'Jellyfin')
     await walk.see('Metropolis')
     await walk.press('Control+k')
@@ -117,7 +120,8 @@ const walks = {
   },
   /** One document. */
   async member(walk) {
-    await sample(walk.page, 'Anna, Member')
+    await walk.page.goto(family.address)
+    await walk.title('Everything is running.')
     await walk.press('Control+k')
     await walk.type('strom')
     await walk.see('Stromrechnung Dezember')
@@ -135,7 +139,10 @@ await Promise.all(
   Object.entries(walks)
     .filter(([name]) => !wanted.length || wanted.includes(name))
     .map(async ([name, run]) => {
-      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+      const page = await browser.newPage({
+        viewport: { width: 1440, height: 900 },
+        storageState: people[name]?.client.state() ?? { cookies: [], origins: [] },
+      })
       page.setDefaultTimeout(8000)
       page.on('console', (message) => {
         if (message.type() !== 'error') return
@@ -147,7 +154,7 @@ await Promise.all(
         await run(walk)
         if (name === 'guest' || name === 'member') {
           for (const path of ['/', '/alerts', '/activity', '/settings', '/a/jellyfin']) {
-            await page.goto(`http://localhost:5173${path}`)
+            await page.goto(family.address + path)
             await page.getByRole('heading', { level: 1 }).first().waitFor()
             const found = forbidden.exec(await page.locator('body').innerText())
             if (found) {
@@ -166,4 +173,5 @@ await Promise.all(
     }),
 )
 await browser.close()
+await Promise.all([family.close(), empty.close()])
 if (failed) process.exitCode = 1

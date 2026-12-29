@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { logoOf } from '../art/appLogos'
 import type { Messages } from '../i18n/en'
 import { agoIn, useLocale } from '../i18n/format'
-import { useViewer } from '../sample/people'
+import { useViewer } from '../app/session'
 import { load, loadTimes, useHouse } from '../sample/house'
 import { changeSetup, laterSteps, useSetup } from '../sample/setup'
 import {

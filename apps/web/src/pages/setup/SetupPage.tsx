@@ -1,6 +1,6 @@
 import { Navigate, useParams } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
-import { useViewer } from '../../sample/people'
+import { useSession } from '../../app/session'
 import { laterSteps, setupSteps, stepsOf, useSetup, type SetupStep } from '../../sample/setup'
 import { DataStep, DomainStep, DoneStep, FirstAppStep, HostStep, ProgressStep } from './LabSteps'
 import { AccountStep, FactorStep, LanguageStep, LookStep } from './PersonSteps'
@@ -22,11 +22,21 @@ const pages: Record<SetupStep, ComponentType> = {
 export function SetupPage() {
   const { step: wanted } = useParams({ from: '/setup/$step' })
   const { mode, reached } = useSetup()
-  const { admin } = useViewer()
+  const session = useSession()
+  const base = session && 'me' in session ? session.me.role.base : undefined
+  const admin = session?.state === 'signed_in' && (base === 'owner' || base === 'admin')
   const step = setupSteps.find((one) => one === wanted)
   if (!step) return <Navigate to="/" replace />
   // Afterwards, only the steps that can be done later still have a page.
   if (mode === 'later') {
+    // Somebody whose role or network demands a second factor, and who has none.
+    if (session?.state === 'factor') {
+      return step === 'factor' ? (
+        <FactorStep />
+      ) : (
+        <Navigate to="/setup/$step" params={{ step: 'factor' }} replace />
+      )
+    }
     if (!admin || !laterSteps.some((one) => one === step)) return <Navigate to="/" replace />
   } else {
     const steps = stepsOf(mode)

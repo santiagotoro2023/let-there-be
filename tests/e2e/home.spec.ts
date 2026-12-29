@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, title, type Page } from './test.ts'
 
 async function open(page: Page, scenario: 'well' | 'problems' | 'first') {
   await page.addInitScript((name) => {
@@ -7,7 +7,6 @@ async function open(page: Page, scenario: 'well' | 'problems' | 'first') {
   }, scenario)
   await page.goto('/')
 }
-const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const widgets = (page: Page) => page.getByRole('list', { name: 'Widgets' }).getByRole('heading')
 
 for (const [scenario, words] of [

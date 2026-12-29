@@ -1,4 +1,6 @@
+import type { SessionState } from '@let-there-be/shared'
 import { createStore } from '../app/store'
+import { setScenario } from './scenario'
 
 /** The steps of docs/FIRST-RUN.md section 1, as they stand in the address. */
 export const setupSteps = [
@@ -19,15 +21,20 @@ export type SetupStep = (typeof setupSteps)[number]
 export const laterSteps = ['host', 'data', 'domain'] as const
 type LaterStep = (typeof laterSteps)[number]
 
+export interface Invitation {
+  token: string
+  name: string
+  /** They had an account already and lost the way in. */
+  back: boolean
+}
+
 export interface Setup {
   /** `later`: one step opened from Home. */
   mode: 'first' | 'invited' | 'later'
   /** How far somebody has come. */
   reached: number
-  name: string
-  /** The prototype never keeps a password, only that there is one. */
-  hasPassword: boolean
-  factor?: 'passkey' | 'code' | undefined
+  /** The link somebody came with. Works once. */
+  invitation?: Invitation | undefined
   host: 'proxmox' | 'here' | 'none'
   data: string
   backups: string
@@ -43,8 +50,6 @@ export interface Setup {
 const fresh: Setup = {
   mode: 'later',
   reached: 0,
-  name: '',
-  hasPassword: false,
   host: 'proxmox',
   data: 'tank',
   backups: 'backup',
@@ -66,9 +71,20 @@ export const changeSetup = (change: Partial<Setup>): void => {
   sessionStorage.setItem(key, JSON.stringify(setup.get()))
 }
 
-export const beginSetup = (mode: 'first' | 'invited'): void => {
+export const beginSetup = (start: Partial<Setup>): void => {
   setup.set(fresh)
-  changeSetup({ mode, name: mode === 'invited' ? 'Anna' : '' })
+  changeSetup(start)
+}
+
+/** Puts somebody back where they closed the browser. */
+export const resumeSetup = (session: SessionState | undefined): void => {
+  const { mode } = setup.get()
+  const isNew = session?.state === 'setup' && mode !== 'first'
+  const isBack = session?.state === 'factor' && session.me.role.base === 'owner' && mode === 'later'
+  if (!isNew && !isBack) return
+  // On the first day there are no apps yet, made up or not.
+  setScenario('first')
+  beginSetup({ mode: 'first', reached: isBack ? 2 : 0 })
 }
 
 /** The steps somebody goes through. Invited people only set up themselves. */
