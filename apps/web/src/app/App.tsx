@@ -1,11 +1,14 @@
 import { CSPProvider } from '@base-ui/react/csp-provider'
 import { RouterProvider } from '@tanstack/react-router'
-import { Toasts, Tooltips } from '../ui'
+import { startToasts, Toasts, Tooltips } from '../ui'
 import { ClockContext } from '../i18n/format'
 import { Proof } from './account/Proof'
+import { soon } from './later'
 import { useLook } from './look'
 import { usePreferences } from './preferences'
 import { router } from './router'
+
+soon(startToasts)
 
 export function App() {
   useLook()
@@ -15,10 +18,9 @@ export function App() {
     <CSPProvider disableStyleElements>
       <ClockContext value={clock}>
         <Tooltips>
-          <Toasts>
-            <RouterProvider router={router} />
-            <Proof />
-          </Toasts>
+          <RouterProvider router={router} />
+          <Proof />
+          <Toasts />
         </Tooltips>
       </ClockContext>
     </CSPProvider>

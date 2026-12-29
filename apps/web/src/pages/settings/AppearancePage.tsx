@@ -1,6 +1,7 @@
 import type { PreferenceKey } from '@let-there-be/shared'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useApps } from '../../app/apps'
 import {
   cardStyles,
   clocks,
@@ -39,7 +40,7 @@ import {
   OwnBackground,
 } from './LookChoices'
 import { lookKeys } from './looks'
-import { fontNames, useSettingWords } from './settingWords'
+import { fontNames, useSettingWords, useStartName } from './settingWords'
 import { SavedLooks } from './SavedLooks'
 import { TakeAlong } from './TakeAlong'
 
@@ -50,6 +51,8 @@ export function AppearancePage() {
   const now = usePreferences()
   const { nameOf, valueOf } = useSettingWords()
   const { isChanged, isLocked } = usePreferenceState()
+  const { apps } = useApps()
+  const startName = useStartName()
   const someChanged = lookKeys.some(isChanged)
 
   /** What a row needs to say that its setting was changed, and to take that back. */
@@ -173,6 +176,21 @@ export function AppearancePage() {
               />
             }
           />
+          {row(
+            'start',
+            t('appearance.startText'),
+            <Select
+              hideLabel
+              label={nameOf('start')}
+              value={now.start}
+              onChange={(start) => {
+                setPreferences({ start })
+              }}
+              options={['home', 'alerts', 'activity', ...apps.map(({ id }) => `app:${id}`)].map(
+                (value) => ({ value, label: startName(value) }),
+              )}
+            />,
+          )}
           {row(
             'density',
             t('appearance.densityText'),

@@ -3,6 +3,7 @@ import { settingsGroups, settingsIcons } from '../../pages/settings/pages'
 import { shortAddress, useApps } from '../apps'
 import { categories } from '../categories'
 import { openShortcuts } from '../help/open'
+import { shownKeys, useKeys } from '../keys'
 import { useViewer } from '../session'
 import type { Entry } from './find'
 
@@ -19,9 +20,10 @@ export function useSources(): readonly Source[] {
   const { t } = useTranslation()
   const { apps } = useApps()
   const { admin } = useViewer()
+  const { keyFor } = useKeys()
 
   const pages: Entry[] = [
-    { id: 'home', title: t('home.title'), icon: 'home', keys: ['G', 'H'], to: '/' },
+    { id: 'home', title: t('home.title'), icon: 'home', keys: shownKeys(keyFor('home')), to: '/' },
     { id: 'apps', title: t('apps.title'), icon: 'grid-3x3', to: '/apps' },
     { id: 'alerts', title: t('alerts.title'), icon: 'bell', to: '/alerts' },
     { id: 'activity', title: t('activity.title'), icon: 'bulletlist', to: '/activity' },
@@ -41,9 +43,9 @@ export function useSources(): readonly Source[] {
     ...(admin ? [{ id: 'add', title: t('apps.add'), icon: 'plus' as const, to: '/add' }] : []),
     {
       id: 'shortcuts',
-      title: t('help.shortcuts'),
+      title: t('help.showShortcuts'),
       icon: 'keyboard',
-      keys: ['?'],
+      keys: shownKeys(keyFor('shortcuts')),
       run: openShortcuts,
     },
   ]

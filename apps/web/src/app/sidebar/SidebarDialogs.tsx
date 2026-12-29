@@ -31,6 +31,7 @@ export function SidebarDialogs({ asked, onClose }: { asked: Asked; onClose: () =
     return (
       <Dialog open onClose={onClose} title={t('sidebar.iconOf', { name })}>
         <ChoiceTiles
+          icons
           label={t('sidebar.icon')}
           value={icon}
           onChange={(value) => {

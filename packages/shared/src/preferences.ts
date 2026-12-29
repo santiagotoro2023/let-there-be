@@ -54,6 +54,15 @@ export const preferences = z
     /** Looks that somebody has saved. */
     looks: z.array(z.strictObject({ id, name, look: look.partial() })).max(20),
     clock: z.enum(['24', '12']),
+    /** What opens first: a page, or an app as `app:<id>`. */
+    start: z.union([z.enum(['home', 'alerts', 'activity']), z.string().regex(/^app:.{1,100}$/)]),
+    /** Other keys for an action, or for a place in the sidebar as `go:<its id>`. Empty: none. */
+    keys: z.record(
+      z.string().min(1).max(120),
+      z.union([z.literal(''), z.string().regex(/^(?:(?:ctrl|alt|g) )?\S{1,20}$/)]),
+    ),
+    /** Whether shortcuts without Ctrl or Alt work. */
+    singleKeys: z.boolean(),
     railNames: z.boolean(),
     /** Groups, and pinned apps as `app:<id>`. */
     railOrder: z.array(z.string().max(110)).max(400),

@@ -5,6 +5,7 @@ import { cx } from './cx'
 import field from './Field.module.css'
 import { Icon } from './Icon'
 import { KeyHint } from './KeyHint'
+import { useSearchKeys } from './searchKeys'
 import styles from './SearchField.module.css'
 
 export interface SearchFieldProps {
@@ -16,8 +17,10 @@ export interface SearchFieldProps {
   keys?: readonly string[]
 }
 
-export function SearchField({ label, value, onSearch, keys = ['/'] }: SearchFieldProps) {
+export function SearchField({ label, value, onSearch, keys: given }: SearchFieldProps) {
   const { t } = useTranslation()
+  const usual = useSearchKeys()
+  const keys = given ?? usual
   const input = useRef<HTMLInputElement>(null)
   const [typed, setTyped] = useState(value)
   const [known, setKnown] = useState(value)
@@ -53,7 +56,7 @@ export function SearchField({ label, value, onSearch, keys = ['/'] }: SearchFiel
         className={cx(field.input, styles.quiet)}
         aria-label={label}
         placeholder={label}
-        aria-keyshortcuts={keys.join('+')}
+        aria-keyshortcuts={keys.join('+') || undefined}
         data-page-search=""
         value={typed}
         onChange={(event) => {

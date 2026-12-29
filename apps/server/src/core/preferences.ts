@@ -70,11 +70,18 @@ function widgetFor(rights: Rights, widget: Widget): Widget {
 
 /** The defaults name apps. Nobody learns from them about one they may not see. */
 function forEyesOf(rights: Rights, everyone: Preferences): Preferences {
-  const { railPins, ownApps, railOrder, railGroups, widgets, homes } = everyone
+  const { railPins, ownApps, railOrder, railGroups, widgets, homes, keys } = everyone
   const seen = Object.entries(ownApps ?? {}).filter(([app]) => seesApp(rights, app))
   const inUse = new Set(seen.map(([, { group }]) => group))
+  const { start, ...rest } = everyone
   return {
-    ...everyone,
+    ...rest,
+    ...(start && seenIn(rights, [start]).length > 0 && { start }),
+    ...(keys && {
+      keys: Object.fromEntries(
+        Object.entries(keys).filter(([id]) => seenIn(rights, [id.replace(/^go:/, '')]).length > 0),
+      ),
+    }),
     ...(railPins && { railPins: railPins.filter((app) => seesApp(rights, app)) }),
     ...(ownApps && { ownApps: Object.fromEntries(seen) }),
     ...(railOrder && { railOrder: seenIn(rights, railOrder) }),

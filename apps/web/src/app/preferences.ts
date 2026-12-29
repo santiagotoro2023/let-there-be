@@ -42,6 +42,12 @@ export interface Preferences {
   /** Uses the whole width of a large screen. */
   wide: boolean
   clock: (typeof clocks)[number]
+  /** What opens first: a page, or an app as `app:<id>`. */
+  start: string
+  /** Other keys than ours, by action (`app/keys.ts`). Empty: none. */
+  keys: Readonly<Record<string, string>>
+  /** Whether shortcuts without Ctrl or Alt work. */
+  singleKeys: boolean
   density: Density
   railNames: boolean
   /** The groups of the sidebar in this person's order. New ones come after them. */
@@ -84,6 +90,9 @@ export const defaults: Preferences = {
   motion: true,
   wide: false,
   clock: '24',
+  start: 'home',
+  keys: {},
+  singleKeys: true,
   density: 'default',
   railNames: false,
   railOrder: [],
@@ -126,6 +135,10 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   motion: isOnOff,
   wide: isOnOff,
   clock: (value) => isOneOf(clocks, value),
+  start: (value) => typeof value === 'string',
+  keys: (value): value is Preferences['keys'] =>
+    isThing(value) && Object.values(value).every((one) => typeof one === 'string'),
+  singleKeys: isOnOff,
   density: (value) => isOneOf(densities, value),
   railNames: isOnOff,
   railOrder: isWords,

@@ -149,6 +149,8 @@ it('tells nobody through the defaults about apps they may not see', async () => 
   const { id } = secret.body as { id: string }
   const change = {
     railPins: [id],
+    start: `app:${id}`,
+    keys: { [`go:app:${id}`]: 'alt j', search: 'alt s' },
     railOrder: [`app:${id}`, 'media'],
     widgets: [{ ...note, id: 'actions', settings: { entries: [`app:${id}`, 'page:home'] } }],
     homes: [
@@ -163,6 +165,7 @@ it('tells nobody through the defaults about apps they may not see', async () => 
   expect((await marco.patch('/api/defaults', { preferences: change })).status).toBe(200)
   expect((await seenBy(marco)).everyone).toEqual(change)
   expect((await seenBy(anna)).everyone).toEqual({
+    keys: { search: 'alt s' },
     ...{ railPins: [], railOrder: ['media'], ownApps: {} },
     widgets: [{ ...note, id: 'actions', settings: { entries: ['page:home'] } }],
     homes: [{ id: 'own-1', name: 'Lab', widgets: [{ ...note, settings: { apps: [] } }] }],

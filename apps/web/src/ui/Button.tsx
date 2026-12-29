@@ -85,7 +85,7 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
   icon: IconName
   /** What it does. Read out, and shown as tooltip. */
   label: string
-  keys?: readonly string[]
+  keys?: readonly string[] | undefined
   /** `panel` is for the buttons beside the title of the list panel. */
   look?: 'secondary' | 'quiet' | 'panel'
   size?: 'normal' | 'small'

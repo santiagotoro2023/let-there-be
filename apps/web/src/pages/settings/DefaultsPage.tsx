@@ -11,9 +11,11 @@ import { settingKeys, useSettingWords } from './settingWords'
 
 /** Where the look ends and the sidebar begins. */
 const places = settingKeys.indexOf('railNames')
+const behaviour = settingKeys.indexOf('start')
 const parts = [
   { id: 'look', keys: settingKeys.slice(0, places) },
-  { id: 'places', keys: settingKeys.slice(places) },
+  { id: 'places', keys: settingKeys.slice(places, behaviour) },
+  { id: 'behaviour', keys: settingKeys.slice(behaviour) },
 ] as const
 
 /** What everybody begins with, taken from one's own settings (docs/CUSTOMISING.md section 1). */

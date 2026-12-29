@@ -17,7 +17,7 @@ export interface RailEntry {
   icon: IconName
   /** Instead of the icon: the logo of a pinned app. */
   tile?: ReactNode
-  keys?: readonly string[]
+  keys?: readonly string[] | undefined
   /** Counted on the icon, for example open alerts. */
   count?: number
   /** A router link or a button without children. */

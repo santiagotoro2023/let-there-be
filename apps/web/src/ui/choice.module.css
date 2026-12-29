@@ -199,6 +199,11 @@
   text-align: center;
 }
 
+.icons .preview {
+  display: grid;
+  place-items: center;
+}
+
 .tile:focus-visible {
   outline: none;
 }

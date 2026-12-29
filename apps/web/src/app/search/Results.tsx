@@ -63,10 +63,7 @@ export function Results() {
         {
           id: 'actions',
           title: t('ui.actions'),
-          entries:
-            sources
-              .find(({ id }) => id === 'actions')
-              ?.entries.filter(({ keys, to }) => keys ?? to) ?? [],
+          entries: sources.find(({ id }) => id === 'actions')?.entries ?? [],
         },
       ]
   const shown = groups.filter(({ entries }) => entries.length > 0)

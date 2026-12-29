@@ -1,22 +1,38 @@
-import { Toast as Base } from '@base-ui/react/toast'
-import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Button, IconButton } from './Button'
-import { Icon } from './Icon'
-import styles from './Toast.module.css'
-
-const manager = Base.createToastManager()
+import { useEffect, useState, type ComponentType } from 'react'
 
 interface Told {
   description?: string
   /** Only where it really undoes. */
   undo?: () => void
 }
+interface Entry {
+  title: string
+  description?: string | undefined
+  type: 'done' | 'error'
+  /** Milliseconds. 0: stays. */
+  timeout: number
+  priority?: 'high'
+  actionProps?: { onClick: () => void }
+}
+type Add = (entry: Entry) => unknown
+
+let add: Add | undefined
+let show: (() => Promise<void>) | undefined
+const waiting: Entry[] = []
+
+function tell(entry: Entry): void {
+  if (add) add(entry)
+  else {
+    waiting.push(entry)
+    // Without the server the frame says so itself, and the toast comes once it is back.
+    startToasts().catch(() => undefined)
+  }
+}
 
 export const toast = {
   /** Repeats the verb of the button: "VM stopped". Leaves after 5 seconds. */
   done: (title: string, { description, undo }: Told = {}): void => {
-    manager.add({
+    tell({
       title,
       description,
       type: 'done',
@@ -26,55 +42,37 @@ export const toast = {
   },
   /** What happened and what to do now. Stays until it is closed. */
   failed: (title: string, description: string): void => {
-    manager.add({ title, description, type: 'error', timeout: 0, priority: 'high' })
+    tell({ title, description, type: 'error', timeout: 0, priority: 'high' })
   },
 }
 
-function List() {
-  const { t } = useTranslation()
-  const { toasts, close } = Base.useToastManager()
-  return toasts.map((entry) => (
-    <Base.Root key={entry.id} toast={entry} className={styles.toast} swipeDirection="right">
-      <span className={styles.sign}>
-        <Icon name={entry.type === 'error' ? 'warning-diamond' : 'check'} size={16} />
-      </span>
-      <div className={styles.words}>
-        <Base.Title className={styles.title} />
-        <Base.Description className={styles.description} />
-      </div>
-      {entry.actionProps && (
-        <Button
-          size="small"
-          onClick={(event) => {
-            entry.actionProps?.onClick?.(event)
-            close(entry.id)
-          }}
-        >
-          {t('ui.undo')}
-        </Button>
-      )}
-      <IconButton
-        icon="close"
-        size="small"
-        label={t('ui.close')}
-        onClick={() => {
-          close(entry.id)
-        }}
-      />
-    </Base.Root>
-  ))
+/** For the list alone: what was told before it was there, and everything from now on. */
+export function takeToasts(next: Add): () => void {
+  add = next
+  waiting.splice(0).forEach(next)
+  return () => {
+    add = undefined
+  }
 }
 
-/** Goes once around the app. */
-export function Toasts({ children }: { children: ReactNode }) {
-  return (
-    <Base.Provider toastManager={manager} limit={3}>
-      {children}
-      <Base.Portal>
-        <Base.Viewport className={styles.viewport}>
-          <List />
-        </Base.Viewport>
-      </Base.Portal>
-    </Base.Provider>
-  )
+/**
+ * Fetches the list. The first page does not need it, but it has to be there before the first toast:
+ * screen readers only read what changes in a region they already know.
+ */
+export const startToasts = async (): Promise<void> => show?.()
+
+/** Goes once into the app. */
+export function Toasts() {
+  const [List, setList] = useState<ComponentType>()
+  useEffect(() => {
+    show = async () => {
+      const { ToastList } = await import('./ToastList')
+      setList(() => ToastList)
+    }
+    if (waiting.length > 0) startToasts().catch(() => undefined)
+    return () => {
+      show = undefined
+    }
+  }, [])
+  return List ? <List /> : null
 }

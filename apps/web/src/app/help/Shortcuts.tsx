@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { useKeys } from '../keys'
 import { useShortcut } from '../shortcuts'
 import { openShortcuts, useShortcutsState } from './open'
 
@@ -9,7 +10,7 @@ const ShortcutsDialog = lazy(async () => ({
 /** The overview of all shortcuts. Loaded when somebody first asks for it, then it stays. */
 export function Shortcuts() {
   const state = useShortcutsState()
-  useShortcut('?', openShortcuts)
+  useShortcut(useKeys().keyFor('shortcuts'), openShortcuts)
   if (state === 'unused') return null
   return (
     <Suspense>

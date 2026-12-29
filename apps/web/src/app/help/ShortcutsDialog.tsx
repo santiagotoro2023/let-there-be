@@ -1,55 +1,47 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { Dialog, KeyHint } from '../../ui'
-import { useSidebar } from '../sidebar/useSidebar'
+import { Button, Dialog, KeyHint } from '../../ui'
+import { shownKeys } from '../keys'
 import styles from './help.module.css'
 import { closeShortcuts } from './open'
+import { useShortcutList } from './useShortcutList'
 
-const groups = [
-  {
-    id: 'everywhere',
-    lines: [
-      ['search', ['Ctrl', 'K']],
-      ['panel', ['Ctrl', 'B']],
-      ['pageSearch', ['/']],
-      ['shortcuts', ['?']],
-      ['close', ['Esc']],
-    ],
-  },
-  {
-    id: 'pages',
-    lines: [
-      ['home', ['G', 'H']],
-      ['settings', ['G', ',']],
-    ],
-  },
-] as const
-
+/** What works now, by the names and the keys this person has given. */
 export function ShortcutsDialog({ open }: { open: boolean }) {
   const { t } = useTranslation()
-  // Only groups that this person has, by the names they gave them.
-  const sections = useSidebar().entries.flatMap((entry) =>
-    entry.kind === 'group' && entry.key ? { id: entry.id, word: entry.word, key: entry.key } : [],
-  )
+  const navigate = useNavigate()
+  const lines = [
+    ...useShortcutList(),
+    { id: 'close', group: 'everywhere', name: t('help.keys.close'), key: 'esc' },
+  ]
   return (
-    <Dialog open={open} onClose={closeShortcuts} title={t('help.shortcuts')}>
-      {groups.map(({ id, lines }) => (
-        <section key={id} className={styles.group}>
-          <h3 className={styles.heading}>{t(`help.groups.${id}`)}</h3>
+    <Dialog
+      open={open}
+      onClose={closeShortcuts}
+      title={t('help.shortcuts')}
+      actions={
+        <Button
+          icon="keyboard"
+          onClick={() => {
+            closeShortcuts()
+            void navigate({ to: '/settings/$page', params: { page: 'shortcuts' } })
+          }}
+        >
+          {t('shortcuts.change')}
+        </Button>
+      }
+    >
+      {(['everywhere', 'pages'] as const).map((part) => (
+        <section key={part} className={styles.group}>
+          <h3 className={styles.heading}>{t(`help.groups.${part}`)}</h3>
           <dl className={styles.lines}>
-            {lines.map(([name, keys]) => (
-              <div key={name} className={styles.line}>
-                <dt>{t(`help.keys.${name}`)}</dt>
-                <dd>
-                  <KeyHint keys={keys} />
-                </dd>
-              </div>
-            ))}
-            {id === 'pages' &&
-              sections.map(({ id: section, word, key }) => (
-                <div key={section} className={styles.line}>
-                  <dt>{word}</dt>
+            {lines
+              .filter(({ group, key }) => group === part && key)
+              .map(({ id, name, key }) => (
+                <div key={id} className={styles.line}>
+                  <dt>{name}</dt>
                   <dd>
-                    <KeyHint keys={['G', key.toUpperCase()]} />
+                    <KeyHint keys={shownKeys(key) ?? []} />
                   </dd>
                 </div>
               ))}

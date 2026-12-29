@@ -148,3 +148,19 @@
 .saved {
   margin-top: var(--space-4);
 }
+
+.pressed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--space-16);
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+}
+
+/* Keeps its place, so that the dialog does not grow while somebody tries keys. */
+.pressedNote {
+  min-height: var(--space-12);
+  margin-top: var(--space-3);
+  color: var(--ink-2);
+}

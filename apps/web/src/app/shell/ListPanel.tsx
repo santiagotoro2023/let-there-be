@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode
 import { useTranslation } from 'react-i18next'
 import { cx, Icon, IconButton, KeyHint, type IconName, rem, scaleNow } from '../../ui'
 import { panelLimits, setPreferences, usePreferences } from '../preferences'
+import { shownKeys, useKeys } from '../keys'
 import { useShortcut } from '../shortcuts'
 import { useMedia } from '../useMedia'
 import styles from './Shell.module.css'
@@ -86,7 +87,8 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
     if (narrow) setOpenedOver(next)
     else setPreferences({ panelHidden: !next })
   }
-  useShortcut('ctrl b', () => {
+  const key = useKeys().keyFor('panel')
+  useShortcut(key, () => {
     show(!open)
   })
   useShortcut(narrow && open ? 'escape' : undefined, () => {
@@ -100,7 +102,7 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
         className={styles.reveal}
         icon="layout"
         label={t('shell.showPanel')}
-        keys={['Ctrl', 'B']}
+        keys={shownKeys(key)}
         onClick={() => {
           show(true)
         }}

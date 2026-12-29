@@ -13,6 +13,7 @@ import { NetworksPage } from './NetworksPage'
 import { ProvidersPage } from './ProvidersPage'
 import { settingsGroups, settingsIcons, type SettingsPage } from './pages'
 import { GroupsPage, RolesPage } from './RolesPage'
+import { ShortcutsPage } from './ShortcutsPage'
 import { SidebarPage } from './SidebarPage'
 import { UserPage } from './UserPage'
 import { UsersPage } from './UsersPage'
@@ -21,6 +22,7 @@ const pages: Record<SettingsPage, ComponentType> = {
   account: AccountPage,
   appearance: AppearancePage,
   sidebar: SidebarPage,
+  shortcuts: ShortcutsPage,
   users: UsersPage,
   groups: GroupsPage,
   roles: RolesPage,

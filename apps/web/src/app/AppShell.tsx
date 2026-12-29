@@ -1,20 +1,21 @@
-import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Link, Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Task } from '@let-there-be/shared'
 import { stopViewingAs, useSession, useViewer } from './session'
 import { useLive, useLost } from '../server/live'
 import { useServer } from '../server/queries'
-import { OfflineContext } from '../ui'
+import { OfflineContext, SearchKeysContext } from '../ui'
 import { useAlertList, useAlerts } from './alerts'
-import { AppTile, useAppList } from './apps'
+import { AppTile, useAppList, useApps } from './apps'
 import { version } from './version'
 import { HelpMenu } from './help/HelpMenu'
 import { PersonMenu } from './account/PersonMenu'
 import { openShortcuts } from './help/open'
 import { Shortcuts } from './help/Shortcuts'
+import { goTo, shownKeys, useKeys } from './keys'
 import { laterOn } from './later'
-import { rememberPlace } from './places'
+import { forgetPlaces, rememberPlace, startPath, useLastPlaces } from './places'
 import { openSearch } from './search/open'
 import { Search } from './search/Search'
 import { Tour } from './tour/Tour'
@@ -30,10 +31,17 @@ const SidebarDialogs = laterOn(() =>
   import('./sidebar/SidebarDialogs').then((all) => all.SidebarDialogs),
 )
 
-/** One entry of the rail with its shortcut "g" and a letter. */
-function Shortcut({ letter, open }: { letter: string; open: () => void }) {
-  useShortcut(`g ${letter}`, open)
+/** Keys that somebody can change. */
+function Shortcut({ keys, run }: { keys: string | undefined; run: () => void }) {
+  useShortcut(keys, run)
   return null
+}
+
+/** To the field that searches this page, or the dialog above it. */
+function searchHere() {
+  Array.from(document.querySelectorAll<HTMLElement>('[data-page-search]'))
+    .findLast((field) => !field.closest('[inert], [aria-hidden="true"]'))
+    ?.focus()
 }
 
 /** Jobs that go on without a browser. Only admins may ask. */
@@ -53,6 +61,19 @@ function TasksChip() {
 export function AppShell() {
   const lists = [useAppList(), useAlertList()]
   if (lists.some(({ isPending, failureCount }) => isPending && failureCount === 0)) return null
+  return <Begin />
+}
+
+/** Whoever opens the app without an address begins where they want to. */
+function Begin() {
+  const { start } = usePreferences()
+  const { me } = useViewer()
+  const { apps } = useApps()
+  const isNew = useLastPlaces().length === 0
+  const path = useRouterState({ select: ({ location }) => location.pathname })
+  const goal = startPath(start, apps)
+  // The tour begins at Home.
+  if (isNew && me.toured && path === '/' && goal !== '/') return <Navigate to={goal} replace />
   return <Frame />
 }
 
@@ -70,18 +91,24 @@ function Frame() {
   useEffect(() => {
     rememberPlace(path)
   }, [path])
+  useEffect(() => forgetPlaces, [])
+  const { keyOf, keyFor } = useKeys()
   const { entries } = useSidebar()
   const [asked, setAsked] = useState<Asked>()
   const menuOf = useEntryMenu(setAsked)
   const isAt = (id: string) => path === `/a/${id}` || path.startsWith(`/a/${id}/`)
-  const places = entries.flatMap((entry): (RailEntry & { letter?: string })[] => {
+  const places = entries.flatMap((entry): (RailEntry & { shortcut: string | undefined })[] => {
     const inside = entry.kind === 'pin' ? [entry.app] : entry.apps
     const first = inside[0]
     if (!first) return []
     const current = inside.some(({ id }) => isAt(id))
+    const letter = entry.kind === 'group' ? entry.key : undefined
+    const shortcut = keyOf(goTo(entry.id), letter && `g ${letter}`)
     const common = {
       id: entry.id,
       movable: true,
+      shortcut,
+      keys: shownKeys(shortcut),
       render: (
         <Link
           to="/a/$app"
@@ -102,7 +129,7 @@ function Frame() {
         },
       ]
     }
-    const { id, icon, key, label, name } = entry
+    const { id, icon, label, name } = entry
     const alone = inside.length === 1 ? first : undefined
     return [
       {
@@ -111,7 +138,6 @@ function Frame() {
         icon,
         // With an icon that somebody has given the app itself.
         ...(alone?.icon && { tile: <AppTile app={alone} size="icon" /> }),
-        ...(key && { keys: ['G', key.toUpperCase()], letter: key }),
         menu: menuOf({ group: id, app: alone, isNamedByApp: Boolean(alone) && !name }),
       },
     ]
@@ -121,7 +147,7 @@ function Frame() {
     id: 'home',
     label: t('home.title'),
     icon: 'home',
-    keys: ['G', 'H'],
+    keys: shownKeys(keyFor('home')),
     render: <Link to="/" activeOptions={{ exact: true }} />,
     open: () => void navigate({ to: '/' }),
   }
@@ -132,118 +158,123 @@ function Frame() {
     render: <Link to="/add" data-tour="add" />,
     open: () => void navigate({ to: '/add' }),
   }
+  const openSettings = () => void navigate({ to: '/settings' })
 
   return (
     <OfflineContext value={lost}>
-      <Shortcut letter="h" open={home.open} />
-      {places.map(
-        ({ id, letter, open }) => letter && <Shortcut key={id} letter={letter} open={open} />,
-      )}
-      <Shell
-        {...(lost && { trouble: `${t('problems.noServer')} ${t('problems.noServerText')}` })}
-        background={background}
-        size={size}
-        accent={accentOf(accent).fill}
-        names={railNames}
-        rail={
-          <Rail
-            names={railNames}
-            {...(!isLocked('railOrder') && { onOrder: orderSidebar })}
-            home={<Link to="/" />}
-            main={[home, ...places, ...(admin ? [add] : [])]}
-            foot={[
-              {
-                id: 'search',
-                label: t('search.title'),
-                icon: 'search',
-                keys: ['Ctrl', 'K'],
-                render: <button type="button" data-tour="search" onClick={openSearch} />,
-                open: openSearch,
-              },
-              {
-                id: 'alerts',
-                label: t('alerts.title'),
-                icon: 'bell',
-                count: loud.length,
-                render: <Link to="/alerts" data-tour="alerts" />,
-                open: () => void navigate({ to: '/alerts' }),
-              },
-              {
-                id: 'help',
-                label: t('help.title'),
-                icon: 'info-box',
-                render: <HelpMenu />,
-                open: openShortcuts,
-              },
-              {
-                id: 'settings',
-                label: t('settings.title'),
-                icon: 'gear',
-                keys: ['G', ','],
-                render: <Link to="/settings" />,
-                open: () => void navigate({ to: '/settings' }),
-              },
-              {
-                id: 'person',
-                label: me.displayName,
-                icon: 'user',
-                render: <PersonMenu />,
-                open: () => void navigate({ to: '/settings/$page', params: { page: 'account' } }),
-              },
-            ]}
-          />
-        }
-        status={
-          <>
-            {as && (
-              <StatusChip
-                icon="eye"
-                onClick={() => {
-                  void stopViewingAs()
-                }}
-              >
-                {t('status.viewing', { name: as.name })}
-              </StatusChip>
-            )}
-            {admin && <TasksChip />}
-            {/* Others can do nothing with either of them. */}
-            {admin && (
-              <>
+      <SearchKeysContext value={shownKeys(keyFor('pageSearch')) ?? []}>
+        <Shortcut keys={keyFor('home')} run={home.open} />
+        <Shortcut keys={keyFor('settings')} run={openSettings} />
+        <Shortcut keys={keyFor('pageSearch')} run={searchHere} />
+        {places.map(({ id, shortcut, open }) => (
+          <Shortcut key={id} keys={shortcut} run={open} />
+        ))}
+        <Shell
+          {...(lost && { trouble: `${t('problems.noServer')} ${t('problems.noServerText')}` })}
+          background={background}
+          size={size}
+          accent={accentOf(accent).fill}
+          names={railNames}
+          rail={
+            <Rail
+              names={railNames}
+              {...(!isLocked('railOrder') && { onOrder: orderSidebar })}
+              home={<Link to="/" />}
+              main={[home, ...places, ...(admin ? [add] : [])]}
+              foot={[
+                {
+                  id: 'search',
+                  label: t('search.title'),
+                  icon: 'search',
+                  keys: shownKeys(keyFor('search')),
+                  render: <button type="button" data-tour="search" onClick={openSearch} />,
+                  open: openSearch,
+                },
+                {
+                  id: 'alerts',
+                  label: t('alerts.title'),
+                  icon: 'bell',
+                  count: loud.length,
+                  render: <Link to="/alerts" data-tour="alerts" />,
+                  open: () => void navigate({ to: '/alerts' }),
+                },
+                {
+                  id: 'help',
+                  label: t('help.title'),
+                  icon: 'info-box',
+                  render: <HelpMenu />,
+                  open: openShortcuts,
+                },
+                {
+                  id: 'settings',
+                  label: t('settings.title'),
+                  icon: 'gear',
+                  keys: shownKeys(keyFor('settings')),
+                  render: <Link to="/settings" />,
+                  open: openSettings,
+                },
+                {
+                  id: 'person',
+                  label: me.displayName,
+                  icon: 'user',
+                  render: <PersonMenu />,
+                  open: () => void navigate({ to: '/settings/$page', params: { page: 'account' } }),
+                },
+              ]}
+            />
+          }
+          status={
+            <>
+              {as && (
                 <StatusChip
-                  icon={zone === 'internet' ? 'globe' : zone === 'vpn' ? 'shield' : 'home'}
-                  onClick={() =>
-                    void navigate({ to: '/settings/$page', params: { page: 'networks' } })
-                  }
+                  icon="eye"
+                  onClick={() => {
+                    void stopViewingAs()
+                  }}
                 >
-                  {t(`activity.places.${zone}`)}
+                  {t('status.viewing', { name: as.name })}
                 </StatusChip>
-                <StatusChip
-                  onClick={() =>
-                    void navigate({ to: '/settings/$page', params: { page: 'about' } })
-                  }
-                >
-                  {version}
-                </StatusChip>
-              </>
-            )}
-          </>
-        }
-      >
-        <Outlet />
-      </Shell>
-      {asked && (
-        <Suspense>
-          <SidebarDialogs
-            asked={asked}
-            onClose={() => {
-              setAsked(undefined)
-            }}
-          />
-        </Suspense>
-      )}
-      <Search />
-      <Shortcuts />
-      <Tour />
+              )}
+              {admin && <TasksChip />}
+              {/* Others can do nothing with either of them. */}
+              {admin && (
+                <>
+                  <StatusChip
+                    icon={zone === 'internet' ? 'globe' : zone === 'vpn' ? 'shield' : 'home'}
+                    onClick={() =>
+                      void navigate({ to: '/settings/$page', params: { page: 'networks' } })
+                    }
+                  >
+                    {t(`activity.places.${zone}`)}
+                  </StatusChip>
+                  <StatusChip
+                    onClick={() =>
+                      void navigate({ to: '/settings/$page', params: { page: 'about' } })
+                    }
+                  >
+                    {version}
+                  </StatusChip>
+                </>
+              )}
+            </>
+          }
+        >
+          <Outlet />
+        </Shell>
+        {asked && (
+          <Suspense>
+            <SidebarDialogs
+              asked={asked}
+              onClose={() => {
+                setAsked(undefined)
+              }}
+            />
+          </Suspense>
+        )}
+        <Search />
+        <Shortcuts />
+        <Tour />
+      </SearchKeysContext>
     </OfflineContext>
   )
 }

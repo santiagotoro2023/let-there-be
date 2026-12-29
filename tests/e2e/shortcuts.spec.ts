@@ -1,0 +1,71 @@
+import { accessible, expect, test } from './test.ts'
+
+test('keys can be changed, taken from another and switched off', async ({ page }) => {
+  await page.goto('/settings/shortcuts')
+  const change = (name: string) => page.getByRole('button', { name: `Change keys for ${name}` })
+  const dialog = page.getByRole('dialog')
+  const search = page.getByRole('dialog', { name: 'Search' })
+  await accessible(page)
+
+  // What belongs to something else moves over.
+  await change('Settings').click()
+  await page.keyboard.press('Control+k')
+  await expect(dialog.getByText('So far these belong to Search everything.')).toBeVisible()
+  await accessible(page)
+  await dialog.getByRole('button', { name: 'Use these keys' }).click()
+  await expect(change('Search everything')).toContainText('now None')
+  await page.goto('/alerts')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alerts')
+  await page.keyboard.press('Control+k')
+  await expect(page).toHaveURL('/settings/account')
+
+  await page.goto('/settings/shortcuts')
+  await change('Home').click()
+  await page.keyboard.press('g')
+  await page.keyboard.press('z')
+  await dialog.getByRole('button', { name: 'Use these keys' }).click()
+  await page.getByRole('button', { name: 'Reset Settings to default' }).click()
+  await expect(change('Search everything')).toContainText('now Ctrl K')
+  await page.keyboard.press('Control+k')
+  await expect(search).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(search).toHaveCount(0)
+  await page.keyboard.press('g')
+  await page.keyboard.press('z')
+  await expect(page).toHaveURL('/')
+
+  await page.goto('/settings/shortcuts')
+  await page.getByRole('switch', { name: 'Shortcuts without Ctrl or Alt' }).click()
+  await expect(change('Home')).toContainText('now None')
+  await page.keyboard.press('?')
+  await expect(dialog).toHaveCount(0)
+})
+
+test('the slash leads to the search of the page, g and a comma to the settings', async ({
+  page,
+}) => {
+  await page.goto('/add')
+  const field = page.getByRole('main').getByRole('searchbox')
+  await expect(field).toBeVisible()
+  await page.keyboard.press('/')
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('g')
+  await page.keyboard.press(',')
+  await expect(page).toHaveURL('/settings/account')
+})
+
+test('the start page opens first, and Home is still there', async ({ page }) => {
+  await page.goto('/settings/appearance')
+  await page.getByRole('combobox', { name: 'Start page' }).click()
+  await page.getByRole('option', { name: 'Jellyfin' }).click()
+  await expect(page.getByRole('button', { name: 'Reset Start page to default' })).toBeVisible()
+  await page.goto('/')
+  const title = page.getByRole('heading', { level: 1 })
+  await expect(title).toHaveText('Jellyfin')
+  await page.keyboard.press('g')
+  await page.keyboard.press('h')
+  await expect(title).toHaveText('Everything is running.')
+  await expect(page).toHaveURL('/')
+})

@@ -11,7 +11,7 @@ export function Tooltips({ children }: { children: React.ReactNode }) {
 
 export interface TooltipProps {
   text: string
-  keys?: readonly string[]
+  keys?: readonly string[] | undefined
   side?: 'top' | 'right' | 'bottom' | 'left'
   children: ReactElement<Record<string, unknown>>
 }

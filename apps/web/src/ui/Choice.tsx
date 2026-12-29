@@ -140,12 +140,14 @@ export function ChoiceTiles<Value extends string>(
     options: readonly (Option<Value> & { preview: ReactNode })[]
     /** For previews with something to see in them. */
     large?: boolean
+    /** The previews are icons. */
+    icons?: boolean
   },
 ) {
-  const { label, value, onChange, options, large } = props
+  const { label, value, onChange, options, large, icons } = props
   return (
     <ToggleGroup
-      className={cx(styles.tiles, large && styles.large)}
+      className={cx(styles.tiles, large && styles.large, icons && styles.icons)}
       aria-label={label}
       value={[value]}
       onValueChange={keepOne(onChange)}

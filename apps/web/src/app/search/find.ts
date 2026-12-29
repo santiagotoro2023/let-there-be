@@ -7,7 +7,7 @@ export interface Entry {
   /** More words that find it. */
   words?: string
   icon: IconName
-  keys?: readonly string[]
+  keys?: readonly string[] | undefined
   /** Where it leads. */
   to?: string
   /** The part of that page. */

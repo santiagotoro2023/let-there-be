@@ -10,7 +10,7 @@ import { KeyHint } from './KeyHint'
 export interface MenuEntry {
   label: string
   icon?: IconName
-  keys?: readonly string[]
+  keys?: readonly string[] | undefined
   /** Shown in red. Belongs last. */
   destructive?: boolean
   disabled?: boolean

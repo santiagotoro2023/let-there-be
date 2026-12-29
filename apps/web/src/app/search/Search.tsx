@@ -1,5 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { useTranslation } from 'react-i18next'
+import { useKeys } from '../keys'
 import { useShortcut } from '../shortcuts'
 import { closeSearch, openSearch, useSearchOpen } from './open'
 import { Results } from './Results'
@@ -9,7 +10,7 @@ import styles from './Search.module.css'
 export function Search() {
   const { t } = useTranslation()
   const open = useSearchOpen()
-  useShortcut('ctrl k', open ? closeSearch : openSearch)
+  useShortcut(useKeys().keyFor('search'), open ? closeSearch : openSearch)
   return (
     <>
       <Dialog.Root
