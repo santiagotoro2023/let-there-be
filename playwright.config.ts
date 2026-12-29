@@ -6,6 +6,7 @@ export default defineConfig({
   forbidOnly: true,
   reporter: 'list',
   use: {
+    actionTimeout: 10_000,
     baseURL: 'http://localhost:5173',
     launchOptions: { executablePath: '/usr/bin/chromium' },
   },

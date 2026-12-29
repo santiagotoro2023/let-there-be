@@ -1,0 +1,121 @@
+/* As wide as the card, so that a hovered row reaches its edges. */
+.scroll {
+  margin-inline: calc(-1 * var(--card-bleed));
+  overflow-x: auto;
+  border-radius: var(--corner-card);
+  background-color: var(--card);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table th,
+.table td {
+  height: var(--row-table);
+  padding: 0 var(--space-3);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table th {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.table td {
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th:first-child,
+.table td:first-child {
+  position: sticky;
+  z-index: var(--layer-panel);
+  left: 0;
+  padding-left: var(--card-bleed);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--card-bleed);
+}
+
+/* Only when something lies behind it does the first column need a ground of its own. */
+.scrolled th:first-child,
+.scrolled td:first-child {
+  border-right: 1px solid var(--line);
+  background-color: var(--elevated);
+}
+
+.table .end {
+  text-align: end;
+}
+
+.sort {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin-inline: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--corner-tag);
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.sort:hover,
+.sorted {
+  color: var(--ink);
+}
+
+.row {
+  position: relative;
+}
+
+.row:hover {
+  background-color: var(--fill-hover);
+}
+
+.row[data-selected] {
+  background-color: var(--accent-selected);
+}
+
+.open {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The link covers its whole row. */
+.open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+
+/* Above the link of the row. */
+.control {
+  position: relative;
+  z-index: var(--layer-panel);
+}
+
+.table .narrow {
+  width: 1px;
+}

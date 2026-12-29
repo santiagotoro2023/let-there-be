@@ -45,6 +45,7 @@ import {
   type MenuGroups,
 } from '../ui'
 import styles from './Gallery.module.css'
+import { GalleryData } from './GalleryData'
 
 const nothing = () => undefined
 
@@ -100,7 +101,7 @@ function Line({ name, children }: { name: string; children: ReactNode }) {
 /** Every component in every state. Development builds only. */
 export function Gallery() {
   const { background, accent, railNames } = usePreferences()
-  const [tab, setTab] = useState<'controls' | 'content'>('controls')
+  const [tab, setTab] = useState<'controls' | 'content' | 'data'>('controls')
   const [text, setText] = useState('')
   const [size, setSize] = useState<Size>('small')
   const [on, setOn] = useState(true)
@@ -179,6 +180,7 @@ export function Gallery() {
           tabs={[
             { value: 'controls', label: 'Controls', count: 9 },
             { value: 'content', label: 'Content', count: 8 },
+            { value: 'data', label: 'Data', count: 5 },
           ]}
           end={
             <div style={{ width: 280 }}>
@@ -485,6 +487,9 @@ export function Gallery() {
             <Section title="Loading">
               <SkeletonRows />
             </Section>
+          </TabPanel>
+          <TabPanel value="data">
+            <GalleryData />
           </TabPanel>
         </Tabs>
       </Stage>

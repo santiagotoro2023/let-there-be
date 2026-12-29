@@ -36,9 +36,10 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | i18next / react-i18next | 27.2.17 / 18.0.5 |
 | uplot | 1.6.32 |
 | codemirror / @codemirror/legacy-modes | 6.0.2 / 6.5.5 |
+| @codemirror/state, view, language, lint, @lezer/highlight (the parts CodeMirror consists of, imported directly for theme, languages and error marks) | 6.7.6, 6.44.5, 6.13.1, 6.9.8, 1.2.5 |
 | react-markdown | 10.1.0 |
 | pixelarticons | 2.4.2 |
-| @dnd-kit/react | 0.5.4 |
+| @dnd-kit/react, @dnd-kit/dom (the part it is built on, imported to leave out its English announcements) | 0.5.4 |
 | pdfjs-dist | 6.5.438 |
 | @fontsource-variable/oswald, mona-sans, jetbrains-mono | 6.0.1 |
 | @simplewebauthn/browser, server | 14.2.0, 14.2.1 |

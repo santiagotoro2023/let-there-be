@@ -304,3 +304,9 @@ Use the `let-there-be-check` skill. In short: real screenshots at 1024, 1440 and
 ## 14. Parts that Hermes does not have
 
 Record here what was built without a Hermes model, in one line each: what, built from which tokens, why.
+
+- **Table.** Fills a card from edge to edge. Header in Small, `--ink-3`. Hover `--fill-hover`, chosen rows `--accent-selected`. The whole row is a link, the menu and the checkbox lie above it.
+- **Chart.** Neutral, because the accent means action and the status colours mean a state: first line `--ink`, second line `--ink-3` and dashed. The values stand above the plot and serve as legend. Arrow keys move along the line.
+- **CodeEditor.** Looks like a text field. Syntax is shown by weight and lightness, for the same reason as in the chart. An error is a `--bad` dot at the line number and a wavy line.
+- **LogView.** On `--ground` with a hairline, code font.
+- **WidgetGrid.** Widgets are cards. While editing, a dashed border in `--line-field`. Everything that dragging does is also in the widget's menu.

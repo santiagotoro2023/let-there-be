@@ -4,9 +4,9 @@
 
 **Done:** phase 0. Machine check passed, all six reference images present and seen, all documents read, contradictions between them fixed (see Surprises).
 
-Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file, contrast test). Point 3 except for one picture: nine background pictures, the grain and three logos (`scripts/artwork/`, chosen: `gap`). Point 4 in part: the shell and the components in `apps/web/src/ui/`, seen at `/dev/gallery`, with browser tests in `tests/e2e/shell.spec.ts`. Point 5: the six reference screens rebuilt at `/dev/twins/1` to `/6`; `node scripts/twins.mjs` measures them against the originals, every line is within 2px (needs `pnpm dev`).
+Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file, contrast test). Point 3 except for one picture: nine background pictures, the grain and three logos (`scripts/artwork/`, chosen: `gap`). Point 4: the shell and all components in `apps/web/src/ui/`, seen at `/dev/gallery`, with browser tests in `tests/e2e/`. Point 5: the six reference screens rebuilt at `/dev/twins/1` to `/6`; `node scripts/twins.mjs` measures them against the originals, every line is within 2px (needs `pnpm dev`).
 
-**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, the components Table, Chart, CodeEditor, LogView and WidgetGrid, the real rail and status bar in `AppShell.tsx` (it only knows Home so far), and phase 1 from point 6 on.
+**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, the real rail and status bar in `AppShell.tsx` (it only knows Home so far), an error page and a page for unknown addresses in our design, and phase 1 from point 6 on.
 
 **Surprises:** contradictions found while reading, fixed on 29.12.2026:
 
@@ -19,7 +19,7 @@ Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file
 - The selected card in the list panel is indigo in the reference, because it takes the colour of that agent. Ours takes the accent.
 - Chat text size, unit of memory and two section numbers differed between files.
 
-**Next step:** on the branch `phase-1-design`: the remaining components of point 4, then the pages of point 6 with `docs/ux/<page>.md` first.
+**Next step:** on the branch `phase-1-design`: the pages of point 6 with `docs/ux/<page>.md` first, starting with the app frame and Home.
 
 ## Phase log
 
