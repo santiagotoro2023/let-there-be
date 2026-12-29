@@ -41,7 +41,7 @@ describe('SECURITY 3: the setup code', () => {
     const made = await browser.post('/api/setup/owner', owner)
     expect(made.body).toMatchObject({
       state: 'factor',
-      me: { displayName: 'Marco', role: 'owner', language: 'de', factorDemanded: true },
+      me: { displayName: 'Marco', role: { base: 'owner' }, language: 'de', factorDemanded: true },
     })
   })
 

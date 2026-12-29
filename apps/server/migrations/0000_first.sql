@@ -5,6 +5,55 @@ CREATE TABLE `attempts` (
 	`last_at` text NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE `grants` (
+	`id` text PRIMARY KEY NOT NULL,
+	`role_id` text,
+	`group_id` text,
+	`user_id` text,
+	`app` text NOT NULL,
+	`area` text,
+	`action` text NOT NULL,
+	`object` text,
+	`effect` text NOT NULL,
+	FOREIGN KEY (`role_id`) REFERENCES `roles`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`group_id`) REFERENCES `groups`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
+	CONSTRAINT "grants_one_holder" CHECK(("grants"."role_id" is not null) + ("grants"."group_id" is not null) + ("grants"."user_id" is not null) = 1)
+);
+--> statement-breakpoint
+CREATE INDEX `grants_role` ON `grants` (`role_id`);--> statement-breakpoint
+CREATE INDEX `grants_group` ON `grants` (`group_id`);--> statement-breakpoint
+CREATE INDEX `grants_user` ON `grants` (`user_id`);--> statement-breakpoint
+CREATE TABLE `group_members` (
+	`group_id` text NOT NULL,
+	`user_id` text NOT NULL,
+	PRIMARY KEY(`group_id`, `user_id`),
+	FOREIGN KEY (`group_id`) REFERENCES `groups`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE INDEX `group_members_user` ON `group_members` (`user_id`);--> statement-breakpoint
+CREATE TABLE `groups` (
+	`id` text PRIMARY KEY NOT NULL,
+	`name` text NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `groups_name` ON `groups` (`name`);--> statement-breakpoint
+CREATE TABLE `invitations` (
+	`id` text PRIMARY KEY NOT NULL,
+	`token_hash` text NOT NULL,
+	`display_name` text NOT NULL,
+	`role_id` text NOT NULL,
+	`group_ids` text NOT NULL,
+	`user_id` text,
+	`created_at` text NOT NULL,
+	`expires_at` text NOT NULL,
+	`used_at` text,
+	FOREIGN KEY (`role_id`) REFERENCES `roles`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `invitations_token` ON `invitations` (`token_hash`);--> statement-breakpoint
 CREATE TABLE `passkeys` (
 	`id` text PRIMARY KEY NOT NULL,
 	`user_id` text NOT NULL,
@@ -73,6 +122,7 @@ CREATE TABLE `users` (
 	`state` text DEFAULT 'active' NOT NULL,
 	`language` text DEFAULT 'en' NOT NULL,
 	`created_at` text NOT NULL,
+	`last_seen_at` text,
 	FOREIGN KEY (`role_id`) REFERENCES `roles`(`id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "users_name_lower" CHECK("users"."name" = lower("users"."name"))
 );

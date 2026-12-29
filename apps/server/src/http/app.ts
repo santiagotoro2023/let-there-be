@@ -12,6 +12,7 @@ import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
 import type { Core } from '../core/core.ts'
 import type { Certificate } from './certificate.ts'
 import { ownAccountRoutes } from './routes/me.ts'
+import { peopleRoutes } from './routes/people.ts'
 import { sessionRoutes } from './routes/session.ts'
 import { cookieNames, recognise } from './access.ts'
 import { isOwnOrigin, securityHeaders } from './headers.ts'
@@ -57,6 +58,7 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
 
   const cookies = cookieNames(ownOrigin.protocol === 'https:')
   const identify = recognise(core, trustedProxies, cookies)
+  app.decorate('apiRoutes', [])
   app.decorateRequest('viewer')
   app.addHook('onRequest', async (request, reply) => {
     reply.headers(securityHeaders(ownOrigin, request.headers.host))
@@ -107,6 +109,7 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
   const routes = { app, core, strict: strict ?? false }
   sessionRoutes(routes, { cookies, setupCode })
   ownAccountRoutes(routes, { cookies })
+  peopleRoutes(routes, { cookies })
 
   if (web) {
     await app.register(staticFiles, {

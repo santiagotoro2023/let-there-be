@@ -4,6 +4,7 @@ import { and, eq, ne } from 'drizzle-orm'
 import { roles, sessions, users } from '../db/schema.ts'
 import type { Core } from './core.ts'
 import { hasFactor } from './factors.ts'
+import { rightsOf, type Rights } from './rights.ts'
 import { getSetting, networkSettings } from './settings.ts'
 
 const minute = 60_000
@@ -25,9 +26,12 @@ export interface Viewer {
   user: User
   role: Role
   zone: Zone
+  /** Looks through the eyes of somebody else and cannot change anything. */
+  viewingAs: boolean
+  rights: Rights
 }
 
-const hashOf = (token: string) => createHash('sha256').update(token).digest('base64url')
+export const hashOf = (token: string) => createHash('sha256').update(token).digest('base64url')
 
 export interface NewSession {
   userId: string
@@ -116,7 +120,7 @@ export function findSession(core: Core, token: string, zone: Zone): Viewer | und
     return undefined
   }
   // Signed in at home with a password alone, now on the way: the session waits until they are back.
-  if (session.stage !== 'code' && mayEnter(core, { role, method: session.method, zone }) !== true) {
+  if (session.stage === 'full' && mayEnter(core, { role, method: session.method, zone }) !== true) {
     return undefined
   }
   if (idle > minute || session.zone !== zone) {
@@ -124,6 +128,8 @@ export function findSession(core: Core, token: string, zone: Zone): Viewer | und
       .set({ lastUsedAt: new Date(now).toISOString(), zone })
       .where(eq(sessions.id, session.id))
       .run()
+    const lastSeenAt = new Date(now).toISOString()
+    db.update(users).set({ lastSeenAt }).where(eq(users.id, user.id)).run()
   }
   // Somebody became an admin a minute ago: before they go on, they set up a second factor.
   const owes =
@@ -131,7 +137,12 @@ export function findSession(core: Core, token: string, zone: Zone): Viewer | und
     role.factorDemanded &&
     session.method === 'password' &&
     !hasFactor(core, user.id)
-  return { session: owes ? { ...session, stage: 'factor' } : session, user, role, zone }
+  return {
+    session: owes ? { ...session, stage: 'factor' } : session,
+    ...{ user, role, zone },
+    viewingAs: false,
+    rights: rightsOf(core, { userId: user.id, role }),
+  }
 }
 
 export const isFresh = ({ now }: Core, { session }: Viewer): boolean =>

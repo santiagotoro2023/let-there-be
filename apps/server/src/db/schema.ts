@@ -1,6 +1,6 @@
 import { builtInRoles, languages, zones } from '@let-there-be/shared'
 import { sql } from 'drizzle-orm'
-import { blob, check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { blob, check, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /* Times are UTC in ISO 8601, IDs are UUIDv7 (docs/ARCHITECTURE.md, "Database"). */
 
@@ -35,6 +35,8 @@ export const users = sqliteTable(
       .default('active'),
     language: text({ enum: languages }).notNull().default('en'),
     createdAt: text().notNull(),
+    /** Kept when the sessions are gone. */
+    lastSeenAt: text(),
   },
   (table) => [check('users_name_lower', sql`${table.name} = lower(${table.name})`)],
 )
@@ -101,6 +103,68 @@ export const recoveryCodes = sqliteTable(
   },
   (table) => [index('recovery_codes_user').on(table.userId)],
 )
+
+export const groups = sqliteTable('groups', {
+  id: text().primaryKey(),
+  name: text().notNull().unique('groups_name'),
+})
+
+export const groupMembers = sqliteTable(
+  'group_members',
+  {
+    groupId: text()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    userId: userId(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.groupId, table.userId] }),
+    index('group_members_user').on(table.userId),
+  ],
+)
+
+/** One right for a role, a group or a person: exactly one of the three is set. */
+export const grants = sqliteTable(
+  'grants',
+  {
+    id: text().primaryKey(),
+    roleId: text().references(() => roles.id, { onDelete: 'cascade' }),
+    groupId: text().references(() => groups.id, { onDelete: 'cascade' }),
+    userId: text().references(() => users.id, { onDelete: 'cascade' }),
+    app: text().notNull(),
+    /** Empty: all areas of the app. */
+    area: text(),
+    /** `see`, `use`, `manage`, or one action of the area. */
+    action: text().notNull(),
+    /** Empty: all things in the area. Otherwise one VM, tag, folder or library. */
+    object: text(),
+    effect: text({ enum: ['allow', 'never'] }).notNull(),
+  },
+  (table) => [
+    check(
+      'grants_one_holder',
+      sql`(${table.roleId} is not null) + (${table.groupId} is not null) + (${table.userId} is not null) = 1`,
+    ),
+    index('grants_role').on(table.roleId),
+    index('grants_group').on(table.groupId),
+    index('grants_user').on(table.userId),
+  ],
+)
+
+export const invitations = sqliteTable('invitations', {
+  id: text().primaryKey(),
+  tokenHash: text().notNull().unique('invitations_token'),
+  displayName: text().notNull(),
+  roleId: text()
+    .notNull()
+    .references(() => roles.id, { onDelete: 'cascade' }),
+  groupIds: text({ mode: 'json' }).$type<string[]>().notNull(),
+  /** Set for somebody who exists and has lost their way in. */
+  userId: text().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: text().notNull(),
+  expiresAt: text().notNull(),
+  usedAt: text(),
+})
 
 /** Wrong attempts, so that a restart does not forget them. */
 export const attempts = sqliteTable('attempts', {

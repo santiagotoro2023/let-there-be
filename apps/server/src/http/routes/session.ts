@@ -50,8 +50,11 @@ export function describe(core: Core, request: FastifyRequest, viewer?: Viewer): 
     state: session.stage === 'factor' ? 'factor' : 'signed_in',
     me: {
       ...{ id, name, displayName, language },
-      role: role.id,
-      factors: factorsOf(core, id),
+      role: { id: role.id, name: role.name, base: role.base },
+      factors: viewer.viewingAs
+        ? { passkeys: 0, app: false, recoveryCodes: 0 }
+        : factorsOf(core, id),
+      viewingAs: viewer.viewingAs,
       factorDemanded:
         role.factorDemanded || getSetting(core, networkSettings)[zone].secondFactor === 'always',
     },

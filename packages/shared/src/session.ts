@@ -17,7 +17,7 @@ export const me = z.strictObject({
   id: z.string(),
   name: z.string(),
   displayName: z.string(),
-  role: z.string(),
+  role: z.strictObject({ id: z.string(), name: z.string().nullable(), base: z.enum(builtInRoles) }),
   language: z.enum(languages),
   factors: z.strictObject({
     passkeys: z.number().int(),
@@ -25,6 +25,8 @@ export const me = z.strictObject({
     /** How many are left. */
     recoveryCodes: z.number().int(),
   }),
+  /** An admin who borrows these eyes. Nothing can be changed meanwhile. */
+  viewingAs: z.boolean(),
   /** Whether the role or the network demands a second factor. */
   factorDemanded: z.boolean(),
 })

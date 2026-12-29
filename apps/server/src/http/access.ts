@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { getSetting, networkSettings } from '../core/settings.ts'
 import type { Core } from '../core/core.ts'
+import { viewAs } from '../core/people.ts'
 import { findSession, isFresh, longestDays, type Viewer } from '../core/sessions.ts'
 import { zoneOf } from '../core/zones.ts'
 import type { Visitor } from '../core/accounts.ts'
@@ -24,6 +25,10 @@ declare module 'fastify' {
     access?: Access
     /** Needs a sign-in younger than ten minutes. */
     fresh?: boolean
+  }
+  interface FastifyInstance {
+    /** Every route under /api. A test compares it with the table of rights. */
+    apiRoutes: string[]
   }
   interface FastifyRequest {
     visitor: Visitor
@@ -76,7 +81,9 @@ export function recognise(core: Core, proxies: readonly string[], cookies: Cooki
     const device = request.headers['user-agent'] ?? ''
     request.visitor = { address: caller.client, device, zone }
     const token = readCookie(request, cookies.session)
-    request.viewer = token ? findSession(core, token, zone) : undefined
+    const viewer = token ? findSession(core, token, zone) : undefined
+    const as = request.headers['x-view-as']
+    request.viewer = viewer && typeof as === 'string' ? viewAs(core, viewer, as) : viewer
   }
 }
 
@@ -89,6 +96,9 @@ export function authorise(core: Core, request: FastifyRequest, access: Access, f
   if (access === 'code') {
     if (stage !== 'code') throw new Problem('conflict')
     return
+  }
+  if (viewer.viewingAs && request.method !== 'GET' && request.routeOptions.url !== '/api/session') {
+    throw new Problem('forbidden', { detail: 'viewing_as' })
   }
   if (stage === 'code') throw new Problem('signed_out')
   if (stage === 'factor' && access !== 'enrolling') {

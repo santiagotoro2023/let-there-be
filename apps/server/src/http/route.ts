@@ -56,6 +56,7 @@ export function addRoute<
   { app, core, strict }: { app: FastifyInstance; core: Core; strict: boolean },
   route: Route<Who, Params, Query, Body, Reply>,
 ) {
+  app.apiRoutes.push(`${route.method} ${route.path}`)
   app.route({
     method: route.method,
     url: route.path,
