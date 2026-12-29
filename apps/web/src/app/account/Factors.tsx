@@ -143,7 +143,7 @@ export function RecoveryCodes({
                 toast.done(t('setup.factor.copied'))
               },
               () => {
-                toast.failed(t('errors.notCopied'), t('errors.notCopiedText'))
+                toast.failed(t('ui.notCopied'), t('ui.notCopiedText'))
               },
             )
           }}

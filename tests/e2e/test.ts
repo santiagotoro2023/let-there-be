@@ -138,3 +138,12 @@ export async function accessible(page: Page, part?: string): Promise<void> {
   const { violations } = await (part ? builder.include(part) : builder).analyze()
   expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([])
 }
+
+/** On a small screen the list of an app is folded away. */
+export async function showList(page: Page): Promise<void> {
+  if ((page.viewportSize()?.width ?? 0) >= 1280) return
+  await expect(title(page)).toBeVisible()
+  const button = page.getByRole('button', { name: 'Show list' })
+  // It may still be open from before.
+  if (await button.isVisible()) await button.click()
+}

@@ -1,6 +1,6 @@
 import { startOllama, type FakeOllama } from '../../fakes/ollama/index.ts'
 import { connect, type Resident } from '../house.ts'
-import { accessible, expect, test, title } from './test.ts'
+import { accessible, expect, showList, test, title } from './test.ts'
 
 let ollama: FakeOllama
 /** A download has 25 steps: long enough to see it, and in some tests to reach "Stop" for certain. */
@@ -24,6 +24,8 @@ test('a model is downloaded, also while nobody looks, and deleted after a questi
   await connected(marco)
   const page = await as(marco)
   await page.goto('/a/ollama')
+  await showList(page)
+  await page.getByRole('button', { name: 'Models', exact: true }).click()
   await expect(title(page)).toHaveText('Models')
   const table = page.getByRole('table', { name: 'Models' })
   await expect(table.getByRole('link', { name: 'qwen3:0.6b' })).toBeVisible()

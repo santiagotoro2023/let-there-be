@@ -1,13 +1,13 @@
 import type { App, AppActivity, TaskDetails } from '@let-there-be/shared'
 import { call, callConfirmed, Refused } from '../server/api'
-import { askAgain, useServer } from '../server/queries'
+import { askAgain, useServer, type Asking } from '../server/queries'
 
 /** One of the reads that the app's connector offers. */
 export const useRead = <Reply>(
   app: App,
   read: string,
   query: Record<string, string> = {},
-  options?: { every?: number },
+  options?: Asking,
 ) => {
   const asked = new URLSearchParams(query).toString()
   return useServer<Reply>(`/apps/${app.id}/reads/${read}${asked && `?${asked}`}`, options)

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from './test.ts'
+import { expect, test, title, type Page } from './test.ts'
 
 /** Fails on anything the browser complains about. */
 function quietConsole(page: Page): string[] {
@@ -60,6 +60,17 @@ test('the narrow list closes with Escape', async ({ page }) => {
   await expect(panel(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
+})
+
+test('the narrow list closes when something is chosen in it', async ({ page }) => {
+  test.skip(wide(page), 'only below 1280px')
+  await page.goto('/settings/backup')
+  const open = page.getByRole('button', { name: 'Show list' })
+  await open.click()
+  await page.getByRole('link', { name: 'Appearance', exact: true }).press('Enter')
+  await expect(title(page)).toHaveText('Appearance')
+  // Nothing lies over the page, and the keyboard is where it was.
+  await expect(open).toBeFocused()
 })
 
 test('what has no room in the rail is under More', async ({ page }) => {

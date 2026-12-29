@@ -31,3 +31,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.search {
+  padding-bottom: var(--space-4);
+}
+
+.nothing {
+  padding: var(--space-2) 11px;
+  color: var(--ink-3);
+}

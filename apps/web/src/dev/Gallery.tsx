@@ -339,8 +339,10 @@ export function Gallery() {
                       label="Message"
                       placeholder="Ask something"
                       sendLabel="Send"
+                      draft="gallery"
                       onSend={(text) => {
                         toast.done(text)
+                        return Promise.resolve(true)
                       }}
                       start={<IconButton icon="plus" label="Attach" />}
                     />

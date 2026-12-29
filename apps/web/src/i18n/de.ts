@@ -244,8 +244,6 @@ export const de: First = {
     reload: 'Seite neu laden',
     copy: 'Details kopieren',
     copied: 'Details kopiert',
-    notCopied: 'Die Details konnten nicht kopiert werden.',
-    notCopiedText: 'Der Browser erlaubt es hier nicht. Öffne die App über https.',
   },
   help: {
     title: 'Hilfe',
@@ -518,6 +516,9 @@ export const de: First = {
       space: 'Auf der Festplatte ist zu wenig Platz.',
       no_model:
         'Es gibt kein Modell mit diesem Namen. Prüfe ihn, auch was nach dem Doppelpunkt steht.',
+      restarted: 'Let There Be wurde mittendrin neu gestartet. Frag noch einmal.',
+      writing: 'Die Antwort davor ist noch nicht fertig.',
+      answers: 'Es werden schon vier Antworten geschrieben. Warte auf eine oder stoppe eine.',
       last_owner: 'Es muss immer einen Besitzer geben. Ernenne zuerst jemand anderen.',
       last_way_in: 'Es ist der einzige Weg in dieses Konto. Setz zuerst ein Passwort.',
       only_way_in:
@@ -693,6 +694,10 @@ export const de: First = {
     moveIt: '{{name}} verschieben',
     editIt: '{{name}} bearbeiten',
     newest: 'Zur neusten Zeile',
+    copyCode: 'Code kopieren',
+    codeCopied: 'Code kopiert',
+    notCopied: 'Es konnte nicht kopiert werden.',
+    notCopiedText: 'Der Browser erlaubt es hier nicht. Öffne die App über https.',
     noMatch: 'Nichts gefunden.',
     notMeasured: 'Kein Wert',
     remove: 'Entfernen',

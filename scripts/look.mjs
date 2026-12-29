@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 import build from '../tests/build.ts'
+import { setTimeout } from 'node:timers/promises'
 import { startOllama } from '../fakes/ollama/index.ts'
 import { connect, openFamily } from '../tests/house.ts'
 
@@ -26,6 +27,12 @@ const ollama = await startOllama()
 await connect(family.marco, {
   ...{ name: 'Ollama', entry: 'ollama', category: 'ai', address: ollama.address.href },
 })
+const chats = family.marco.client
+const { id: chat } = await chats.post('/apps/ollama/chats', {
+  ...{ model: 'qwen3:0.6b', text: 'When do the tomatoes on the balcony need water in a hot week?' },
+})
+while ((await chats.get(`/chats/${chat}`)).isWriting) await setTimeout(100)
+await chats.post(`/chats/${chat}/messages`, { text: 'markdown' })
 const all = [
   '/',
   '/apps',
@@ -34,6 +41,8 @@ const all = [
   '/a/jellyfin',
   '/a/jellyfin/settings',
   '/a/wiki',
+  '/a/ollama',
+  '/a/ollama/chat/one',
   '/a/ollama/models',
   '/a/ollama/models/qwen3:0.6b',
   '/alerts',
@@ -148,7 +157,12 @@ async function look({ name, width, height, look: chosen }) {
   let path = ''
   for (path of pages) {
     const page = path === '/sign-in' ? pageOf.outside : pageOf.inside
-    await page.goto(base + path.replace('/users/anna', `/users/${family.anna.id}`))
+    await page.goto(
+      base +
+        path
+          .replace('/users/anna', `/users/${family.anna.id}`)
+          .replace('/chat/one', `/chat/${chat}`),
+    )
     await page.locator('h1').first().waitFor()
     await page.waitForTimeout(350)
     await page.screenshot({ path: `.review/look/${nameOf(path)}/${name}.png` })

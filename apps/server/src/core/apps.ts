@@ -350,9 +350,11 @@ export class Apps {
     const actions = (this.#connectors.get(connector)?.actions ?? []).filter(
       ({ id: action, area, need }) => mayWithSome(rights, { app: id, area, need, action }),
     )
+    const talk = this.#connectors.get(connector)?.talk
+    const mayTalk = talk && mayWithSome(rights, { app: id, area: talk.area, need: 'use' })
     return {
       ...{ id, name, entry, category, address, embed, connector, version, state, since, problem },
-      actions: actions.map((action) => action.id),
+      actions: [...actions.map((action) => action.id), ...(mayTalk ? ['talk'] : [])],
     }
   }
 

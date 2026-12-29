@@ -194,7 +194,7 @@ This is the detail that makes Hermes look considered. A card is 24px wider than 
 
 Desktop only for now. Fully supported from 1024px. The owner wants no phone version **yet**, so:
 
-- 1024 to 1279px: the list panel opens over the stage.
+- 1024 to 1279px: the list panel opens over the stage, and closes when a page is chosen in it.
 - Below 1024px the layout may scroll sideways as a whole. No phone layout, no phone tests.
 - Do nothing that makes a phone version hard later: relative units for text, no actions that only exist on hover, no fixed heights around text, layout only in the shell components.
 

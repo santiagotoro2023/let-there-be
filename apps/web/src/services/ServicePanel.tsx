@@ -13,9 +13,12 @@ import { IconButton, PanelCard, PanelGroup } from '../ui'
 export function ServicePanel({
   app,
   action,
+  tools,
   children,
 }: {
   app: App
+  /** Beside the button for the settings, which only admins have. One more fits. */
+  tools?: ReactNode
   action?: ListPanelProps['action']
   children: ReactNode
 }) {
@@ -28,15 +31,18 @@ export function ServicePanel({
   return (
     <ListPanel
       title={app.name}
-      {...(admin && {
-        tools: (
-          <IconButton
-            icon="sliders"
-            label={t('apps.settingsOf', { name: app.name })}
-            onClick={() => void navigate({ to: '/a/$app/settings', params: { app: app.id } })}
-          />
-        ),
-      })}
+      tools={
+        <>
+          {tools}
+          {admin && (
+            <IconButton
+              icon="sliders"
+              label={t('apps.settingsOf', { name: app.name })}
+              onClick={() => void navigate({ to: '/a/$app/settings', params: { app: app.id } })}
+            />
+          )}
+        </>
+      }
       {...(action && { action })}
     >
       {children}

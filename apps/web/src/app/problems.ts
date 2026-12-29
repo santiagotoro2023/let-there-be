@@ -28,6 +28,9 @@ const known = [
   'key',
   'space',
   'no_model',
+  'restarted',
+  'writing',
+  'answers',
 ] as const
 
 /** Turns what went wrong into a sentence, and says it. */

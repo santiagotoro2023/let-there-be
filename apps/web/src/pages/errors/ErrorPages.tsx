@@ -71,7 +71,7 @@ export function CrashPage({ error }: { error: unknown }) {
                     toast.done(t('errors.copied'))
                   },
                   () => {
-                    toast.failed(t('errors.notCopied'), t('errors.notCopiedText'))
+                    toast.failed(t('ui.notCopied'), t('ui.notCopiedText'))
                   },
                 )
               }}

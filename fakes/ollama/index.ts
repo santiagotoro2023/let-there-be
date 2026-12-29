@@ -84,8 +84,8 @@ const answers: Readonly<Record<string, string>> = {
 export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOllama> {
   const models = new Map<string, Model>([['qwen3:0.6b', { listed: first, shown: show }]])
   const loaded = new Map<string, Loaded>()
-  /** What it says to the next question instead of an answer. */
-  let failure: { status: number; error: string } | undefined
+  /** What it says to the next question instead of an answer. With `path`, only to one of those. */
+  let failure: { status: number; error: string; path?: string } | undefined
   const asked: Asked[] = []
 
   const answer = async (request: IncomingMessage, reply: ServerResponse) => {
@@ -115,11 +115,11 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
     const call = `${request.method ?? ''} ${request.url ?? ''}`
 
     if (call === 'POST /__fake/fail') {
-      failure = body as unknown as { status: number; error: string }
+      failure = body as unknown as typeof failure
       json({})
       return
     }
-    if (failure) {
+    if (failure && (failure.path ?? request.url) === request.url) {
       const { status, error } = failure
       failure = undefined
       wrong(status, error)

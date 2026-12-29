@@ -1,0 +1,395 @@
+import type {
+  App,
+  Chat,
+  ChatSettings,
+  LanguageModel,
+  LanguageModelDetails,
+} from '@let-there-be/shared'
+import { useNavigate } from '@tanstack/react-router'
+import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Loaded } from '../../app/Loaded'
+import { NameDialog } from '../../app/NameDialog'
+import { BarStage } from '../../app/shell'
+import { refusal } from '../../server/api'
+import { Button, Composer, EmptyState, IconButton, Menu, type MenuGroups } from '../../ui'
+import { useChat, useChatActions, useChats, useWriting } from '../chat/chats'
+import styles from '../chat/chat.module.css'
+import { Conversation } from '../chat/Conversation'
+import { useRead } from '../service'
+import { ChatSettingsSheet } from './ChatSettingsSheet'
+import { useModels } from './models'
+
+const canWrite = ({ abilities }: LanguageModel) => abilities.includes('completion')
+/** How much a model thinks first has names of ours only for these. Others stay as the model says. */
+const known = ['low', 'medium', 'high', 'max'] as const
+
+interface Told {
+  model: string
+  settings: ChatSettings
+}
+
+/** Which model answers, and whether it thinks first. One button for both. */
+function ModelMenu({
+  app,
+  models,
+  told: { model, settings },
+  onChange,
+}: {
+  app: App
+  models: readonly LanguageModel[]
+  told: Told
+  onChange: (next: Partial<Told>) => void
+}) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const isHere = models.some(({ name }) => name === model)
+  const details = useRead<LanguageModelDetails>(
+    app,
+    'model',
+    { name: isHere ? model : '' },
+    { off: !isHere },
+  )
+  const { think, ...rest } = settings
+  const word = (value: boolean | string | undefined): string => {
+    if (value === undefined) return t('ui.automatic')
+    if (typeof value === 'boolean') return t(value ? 'chat.think.on' : 'chat.think.off')
+    const own = known.find((one) => one === value)
+    return own ? t(`chat.think.${own}`) : value
+  }
+  const values = details.data?.thinking?.values ?? []
+  const groups: MenuGroups = [
+    {
+      label: t('chat.model'),
+      entries: models.filter(canWrite).map(({ name }) => ({
+        label: name,
+        chosen: name === model,
+        onSelect: () => {
+          onChange({ model: name })
+        },
+      })),
+    },
+    ...(values.length > 1
+      ? [
+          {
+            label: t('chat.thinkFirst'),
+            entries: [undefined, ...values].map((value) => ({
+              label: word(value),
+              chosen: value === think,
+              onSelect: () => {
+                onChange({ settings: value === undefined ? rest : { ...rest, think: value } })
+              },
+            })),
+          },
+        ]
+      : []),
+    {
+      entries: [
+        {
+          label: t('chat.allModels'),
+          icon: 'database',
+          leads: true,
+          onSelect: () =>
+            void navigate({ to: '/a/$app/$', params: { app: app.id, _splat: 'models' } }),
+        },
+      ],
+    },
+  ]
+  return (
+    <Menu
+      side="top"
+      trigger={
+        <Button look="quiet" size="small">
+          {isHere ? model : t('chat.chooseModel')}
+        </Button>
+      }
+      groups={groups}
+    />
+  )
+}
+
+interface FrameProps {
+  app: App
+  title: string
+  told: Told
+  models: readonly LanguageModel[]
+  onChange: (next: Partial<Told>) => Promise<boolean>
+  onSend: (text: string) => Promise<boolean>
+  onStop?: (() => void) | undefined
+  draft: string
+  /** What can be done with a chat that exists. */
+  groups?: MenuGroups
+  children: ReactNode
+}
+
+function Frame(props: FrameProps) {
+  const { app, title, told, models, onChange, onSend, onStop, draft, groups, children } = props
+  const { t } = useTranslation()
+  const [setting, setSetting] = useState(false)
+  const isHere = models.some(({ name }) => name === told.model)
+  return (
+    <BarStage
+      title={title}
+      bar={
+        <>
+          <h1 className={styles.title}>{title}</h1>
+          {isHere && (
+            <IconButton
+              icon="sliders"
+              label={t('chat.settings')}
+              onClick={() => {
+                setSetting(true)
+              }}
+            />
+          )}
+          {groups && (
+            <Menu
+              trigger={
+                <IconButton icon="more-horizontal" label={t('ui.actionsFor', { name: title })} />
+              }
+              groups={groups}
+            />
+          )}
+        </>
+      }
+    >
+      <div className={styles.chat}>
+        {children}
+        <Composer
+          label={t('chat.message')}
+          placeholder={t('chat.placeholder')}
+          sendLabel={t('chat.send')}
+          draft={draft}
+          disabled={!isHere}
+          onSend={onSend}
+          {...(onStop && { stop: { label: t('chat.stop'), onStop } })}
+          end={
+            <ModelMenu
+              app={app}
+              models={models}
+              told={told}
+              onChange={(next) => void onChange(next)}
+            />
+          }
+        />
+      </div>
+      {setting && (
+        <ChatSettingsSheet
+          app={app}
+          model={told.model}
+          settings={told.settings}
+          onClose={() => {
+            setSetting(false)
+          }}
+          onSave={(settings) => onChange({ settings })}
+        />
+      )}
+    </BarStage>
+  )
+}
+
+function OneChat({
+  app,
+  chat,
+  models,
+  onOpen,
+}: {
+  app: App
+  chat: Chat
+  models: readonly LanguageModel[]
+  onOpen: (id?: string) => void
+}) {
+  const { t } = useTranslation()
+  const { ask, stop, change, remove } = useChatActions(app)
+  const [renaming, setRenaming] = useState(false)
+  const writing = useWriting(chat)
+  const { id, title, model, settings, messages, isWriting } = chat
+  const isHere = models.some(({ name }) => name === model)
+  return (
+    <Frame
+      app={app}
+      title={title}
+      told={{ model, settings }}
+      models={models}
+      draft={id}
+      onChange={(next) => change(id, next)}
+      onSend={(text) => ask(id, { text })}
+      onStop={isWriting ? () => void stop(id) : undefined}
+      groups={[
+        {
+          entries: [
+            {
+              label: t('chat.rename'),
+              icon: 'pencil',
+              leads: true,
+              onSelect: () => {
+                setRenaming(true)
+              },
+            },
+          ],
+        },
+        {
+          entries: [
+            {
+              label: t('chat.delete'),
+              icon: 'trash',
+              destructive: true,
+              onSelect: () =>
+                void remove(chat).then((worked) => {
+                  if (worked) onOpen()
+                }),
+            },
+          ],
+        },
+      ]}
+    >
+      <Conversation
+        messages={messages}
+        writing={writing}
+        onAgain={
+          isWriting || !isHere
+            ? undefined
+            : (instead, text) => ask(id, { instead, ...(text !== undefined && { text }) })
+        }
+      />
+      {renaming && (
+        <NameDialog
+          title={t('chat.renameTitle')}
+          description={t('chat.renameText')}
+          confirm={t('chat.rename')}
+          initial={title}
+          onClose={() => {
+            setRenaming(false)
+          }}
+          onName={(name) => change(id, { title: name.trim() })}
+        />
+      )}
+    </Frame>
+  )
+}
+
+/** Nothing is kept before the first question. */
+function NewChat({
+  app,
+  models,
+  onOpen,
+}: {
+  app: App
+  models: readonly LanguageModel[]
+  onOpen: (id?: string) => void
+}) {
+  const { t } = useTranslation()
+  const { begin } = useChatActions(app)
+  const last = useChats(app, '', 100).data?.chats[0]?.model
+  const [chosen, setChosen] = useState<Partial<Told>>({})
+  const able = models.filter(canWrite)
+  // The one of the last chat, then one that can answer at once.
+  const usual =
+    able.find(({ name }) => name === last) ?? able.find(({ loaded }) => loaded) ?? able[0]
+  const told = { settings: {}, model: usual?.name ?? '', ...chosen }
+  const isAway = models.find(({ name }) => name === told.model)?.remote
+  return (
+    <Frame
+      app={app}
+      title={t('chat.new')}
+      told={told}
+      models={models}
+      draft={`${app.id} new`}
+      onChange={(next) => {
+        setChosen({ ...chosen, ...next })
+        return Promise.resolve(true)
+      }}
+      onSend={(text) => begin({ ...told, text }, onOpen)}
+    >
+      <div className={styles.empty}>
+        <p>{isAway ? t('chat.goesAway', { where: isAway }) : t('chat.empty')}</p>
+      </div>
+    </Frame>
+  )
+}
+
+function Existing(props: { app: App; id: string; onOpen: (id?: string) => void }) {
+  const { app, id, onOpen } = props
+  const { t } = useTranslation()
+  const chat = useChat(id)
+  const models = useModels(app)
+  if (chat.data) {
+    // Without Ollama the chats are still there to read.
+    return <OneChat app={app} chat={chat.data} models={models.data?.models ?? []} onOpen={onOpen} />
+  }
+  return (
+    <BarStage title={t('chat.title')} bar={<h1 className={styles.title}>{t('chat.title')}</h1>}>
+      <div className={styles.chat}>
+        {refusal(chat.error)?.code === 'not_found' ? (
+          <EmptyState
+            title={t('chat.gone')}
+            text={t('chat.goneText')}
+            action={
+              <Button
+                onClick={() => {
+                  onOpen()
+                }}
+              >
+                {t('chat.new')}
+              </Button>
+            }
+          />
+        ) : (
+          <Loaded from={chat}>{() => null}</Loaded>
+        )}
+      </div>
+    </BarStage>
+  )
+}
+
+function Start({ app, onOpen }: { app: App; onOpen: (id?: string) => void }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const models = useModels(app)
+  const all = models.data?.models
+  if (all?.some(canWrite)) return <NewChat app={app} models={all} onOpen={onOpen} />
+  const mayDownload = app.actions.includes('model.download')
+  return (
+    <BarStage title={t('chat.new')} bar={<h1 className={styles.title}>{t('chat.new')}</h1>}>
+      <div className={styles.chat}>
+        <Loaded from={models}>
+          {() => (
+            <EmptyState
+              title={t('models.none')}
+              text={t(mayDownload ? 'models.noneText' : 'chat.noModelText')}
+              action={
+                mayDownload && (
+                  <Button
+                    look="primary"
+                    onClick={() =>
+                      void navigate({ to: '/a/$app/$', params: { app: app.id, _splat: 'models' } })
+                    }
+                  >
+                    {t('models.title')}
+                  </Button>
+                )
+              }
+            />
+          )}
+        </Loaded>
+      </div>
+    </BarStage>
+  )
+}
+
+/** Chats with a local model. Laid out as reference/01. */
+export function ChatPage({
+  app,
+  id,
+  onOpen,
+}: {
+  app: App
+  id: string | undefined
+  onOpen: (id?: string) => void
+}) {
+  return id ? (
+    <Existing key={id} app={app} id={id} onOpen={onOpen} />
+  ) : (
+    <Start app={app} onOpen={onOpen} />
+  )
+}

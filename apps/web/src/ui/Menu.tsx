@@ -14,6 +14,8 @@ export interface MenuEntry {
   /** Shown in red. Belongs last. */
   destructive?: boolean
   disabled?: boolean
+  /** One of several, of which one counts. All entries of the group say it. */
+  chosen?: boolean
   /** Opens something that takes the focus, so the menu does not give it back to its button. */
   leads?: boolean
   onSelect: () => void
@@ -22,13 +24,37 @@ export interface MenuEntry {
 /** Entries in groups. A line stands between two groups. */
 export type MenuGroups = readonly { label?: string; entries: readonly MenuEntry[] }[]
 
+/** Several to choose from. The one that counts has a sign. */
+function Choices({ entries }: { entries: readonly MenuEntry[] }) {
+  return (
+    <Base.RadioGroup value={entries.find(({ chosen }) => chosen)?.label ?? ''}>
+      {entries.map(({ label, disabled = false, onSelect }) => (
+        <Base.RadioItem
+          key={label}
+          value={label}
+          className={styles.item}
+          disabled={disabled}
+          closeOnClick
+          onClick={onSelect}
+        >
+          <span className={styles.text}>{label}</span>
+          <Base.RadioItemIndicator>
+            <Icon name="check" size={16} />
+          </Base.RadioItemIndicator>
+        </Base.RadioItem>
+      ))}
+    </Base.RadioGroup>
+  )
+}
+
 function Entries({ groups, onLead }: { groups: MenuGroups; onLead?: () => void }) {
   return groups.map((group, index) => (
     <Fragment key={group.label ?? group.entries[0]?.label ?? index}>
       {index > 0 && <Base.Separator className={styles.separator} />}
       <Base.Group>
         {group.label && <Base.GroupLabel className={styles.label}>{group.label}</Base.GroupLabel>}
-        {group.entries.map((entry) => (
+        {group.entries[0]?.chosen !== undefined && <Choices entries={group.entries} />}
+        {(group.entries[0]?.chosen === undefined ? group.entries : []).map((entry) => (
           <Base.Item
             key={entry.label}
             className={cx(styles.item, entry.destructive && styles.destructive)}
