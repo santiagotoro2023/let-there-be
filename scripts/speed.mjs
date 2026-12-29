@@ -59,7 +59,14 @@ try {
     await page.getByRole('heading', { level: 1 }).waitFor()
     times.first.push(
       await page.evaluate(
-        () => performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? Infinity,
+        // The heading can stand in the page before the browser has painted it.
+        () =>
+          new Promise((done) => {
+            new globalThis.PerformanceObserver((list) => {
+              const [paint] = list.getEntriesByName('first-contentful-paint')
+              if (paint) done(paint.startTime)
+            }).observe({ type: 'paint', buffered: true })
+          }),
       ),
     )
     scripts = await page.evaluate(() =>

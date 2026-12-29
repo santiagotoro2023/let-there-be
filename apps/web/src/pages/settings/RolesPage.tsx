@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
+import { logoOf } from '../../art/appLogos'
 import { useHouse } from '../../sample/house'
 import {
   changeRole,
@@ -60,7 +61,7 @@ export function RolesPage() {
               {allApps.map((app) => (
                 <Row
                   key={app.id}
-                  tile={<LogoTile name={app.name} />}
+                  tile={<LogoTile name={app.name} logo={logoOf(app.id)} />}
                   title={app.name}
                   end={
                     <Segmented

@@ -122,16 +122,25 @@
   overflow: hidden;
   border-radius: var(--corner-tile);
   background-color: var(--fill-selected);
+  color: var(--ink);
   font-family: var(--font-display);
   font-size: var(--text-dialog);
   font-weight: 400;
   line-height: 1;
 }
 
-.tile > img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
+/* Two screen pixels per pixel of the drawing, so that it stays as sharp as the icons. */
+.logo {
+  width: 32px;
+  height: 32px;
+  background-color: currentcolor;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+
+.small > .logo {
+  width: 16px;
+  height: 16px;
 }
 
 :root[data-density='compact'] .tile {
@@ -147,9 +156,14 @@
   font-size: var(--text-body);
 }
 
-:root[data-density='extra-compact'] .tile > img {
-  width: 18px;
-  height: 18px;
+:root[data-density='compact'] .logo {
+  width: 24px;
+  height: 24px;
+}
+
+:root[data-density='extra-compact'] .logo {
+  width: 16px;
+  height: 16px;
 }
 
 /* No room below the title, so the description moves behind it. */

@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { startTour } from '../../app/tour/tour'
+import { logoOf } from '../../art/appLogos'
 import { useLocale } from '../../i18n/format'
 import { addressOf, catalogue } from '../../sample/catalogue'
 import { hosts } from '../../sample/lab'
@@ -275,7 +276,7 @@ export function FirstAppStep() {
           value: id,
           title: name,
           text: summary[language],
-          tile: <LogoTile name={name} />,
+          tile: <LogoTile name={name} logo={logoOf(id)} />,
         }))}
       />
       <p>

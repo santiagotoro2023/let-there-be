@@ -4,7 +4,8 @@ All apps the owner wants, "bit by bit". In the app this is the page "Add app".
 
 ## How the catalogue works
 
-- One file per app: `packages/catalogue/apps/<id>.json`. Fields: `id`, `name`, `category`, `summary` (en, de, at most 90 characters, what it does, no advertising), `website`, `logo`, `defaultPort`, `detect` (path and what the answer must contain), `install` (true once a tested recipe exists), `level` (`tile`, `simple`, `full`), `testedVersions`, `missing` (link to its coverage file).
+- One file per app: `packages/catalogue/apps/<id>.json`. Fields: `id`, `name`, `category`, `summary` (en, de, at most 90 characters, what it does, no advertising), `website`, `defaultPort`, `detect` (path and what the answer must contain), `install` (true once a tested recipe exists), `level` (`tile`, `simple`, `full`), `testedVersions`, `missing` (link to its coverage file).
+- The logo is `packages/catalogue/logos/<id>.svg`, in our pixels (`DESIGN.md` section 8, D65).
 - **Phase 2 creates a file for every app below.** Everything starts at level `tile`. That is honest and already useful: status, link, embedding.
 - Two things grow per app, bit by bit: **the recipe** (`docs/RECIPES.md`), so that it can be installed, and **the connector**, so that it has pages of its own. An app may get its recipe long before its pages.
 - An app that needs special hardware, a Windows machine or a paid licence is marked so, and is not offered for installation if it cannot work.

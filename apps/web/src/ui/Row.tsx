@@ -8,16 +8,21 @@ import styles from './Row.module.css'
 
 interface LogoTileProps {
   name: string
+  /** Address of a drawing of 16 by 16 pixels. It takes the colour of the text. */
   logo?: string | undefined
   /** 50px in directories, 32px in the list panel. */
   size?: 'small' | 'normal' | 'large'
 }
 
-/** A service's own logo, or the first letter of its name. */
+/** An app's logo in our pixels (DESIGN.md section 8), or the first letter of its name. */
 export function LogoTile({ name, logo, size = 'normal' }: LogoTileProps) {
   return (
     <span className={cx(styles.tile, size !== 'normal' && styles[size])} aria-hidden="true">
-      {logo ? <img src={logo} alt="" /> : name.slice(0, 1).toUpperCase()}
+      {logo ? (
+        <span className={styles.logo} style={{ maskImage: `url("${logo}")` }} />
+      ) : (
+        name.slice(0, 1).toUpperCase()
+      )}
     </span>
   )
 }

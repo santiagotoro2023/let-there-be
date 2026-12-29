@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { categoryIds, type Category } from '../../app/categories'
 import { Stage } from '../../app/shell'
+import { logoOf } from '../../art/appLogos'
 import { agoIn, useLocale } from '../../i18n/format'
 import { catalogue } from '../../sample/catalogue'
 import { changeApp, disconnectApp, useHouse } from '../../sample/house'
@@ -214,7 +215,7 @@ export function AppSettingsPage() {
         <TabPanel value="look">
           <Section title={t('appSettings.tabs.look')} description={t('appSettings.lookText')}>
             <div className={styles.look}>
-              <LogoTile name={name || '?'} size="large" />
+              <LogoTile name={name || '?'} logo={logoOf(app.id)} size="large" />
               <div className={styles.fields}>
                 <TextField
                   label={t('apps.name')}

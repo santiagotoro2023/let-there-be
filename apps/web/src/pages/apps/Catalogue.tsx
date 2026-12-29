@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { categories, categoryIds, type Category } from '../../app/categories'
 import { ListPanel, Stage } from '../../app/shell'
+import { logoOf } from '../../art/appLogos'
 import type { Language } from '../../i18n'
 import { catalogue, type CatalogueEntry } from '../../sample/catalogue'
 import { useHouse } from '../../sample/house'
@@ -143,7 +144,7 @@ export function AddAppPage() {
                 {entries.map((entry) => (
                   <Row
                     key={entry.id}
-                    tile={<LogoTile name={entry.name} size="large" />}
+                    tile={<LogoTile name={entry.name} logo={logoOf(entry.id)} size="large" />}
                     title={entry.name}
                     description={entry.summary[language]}
                     value={t(
@@ -202,7 +203,7 @@ export function ConnectedPage() {
               return (
                 <Row
                   key={id}
-                  tile={<LogoTile name={name} size="large" />}
+                  tile={<LogoTile name={name} logo={logoOf(id)} size="large" />}
                   title={name}
                   description={`${t(`category.${category}`)}, ${address}`}
                   end={

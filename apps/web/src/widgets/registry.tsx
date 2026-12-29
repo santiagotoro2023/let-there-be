@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
+import { logoOf } from '../art/appLogos'
 import type { Messages } from '../i18n/en'
 import { agoIn, useLocale } from '../i18n/format'
 import { useViewer } from '../sample/people'
@@ -56,7 +57,7 @@ function Favourites() {
       {apps.map(({ id, name }) => (
         <li key={id}>
           <Link to="/a/$app" params={{ app: id }} className={styles.tile}>
-            <LogoTile name={name} />
+            <LogoTile name={name} logo={logoOf(id)} />
             <span className={styles.name}>{name}</span>
           </Link>
         </li>
