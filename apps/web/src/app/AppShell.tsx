@@ -2,6 +2,8 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import { useTranslation } from 'react-i18next'
 import { useHouse } from '../sample/house'
 import { SampleChip } from '../sample/SampleChip'
+import { useTasks } from '../sample/tasks'
+import { Menu } from '../ui'
 import { categories, categoryIds } from './categories'
 import { accentOf, usePreferences } from './preferences'
 import { Rail, Shell, StatusChip, type RailEntry } from './shell'
@@ -19,6 +21,8 @@ export function AppShell() {
   const path = useRouterState({ select: ({ location }) => location.pathname })
   const { background, accent, railNames } = usePreferences()
   const { apps, problems } = useHouse()
+  const tasks = useTasks()
+  const running = tasks.filter(({ state }) => state === 'running').length
 
   const groups = categoryIds.flatMap((id): (RailEntry & { letter: string })[] => {
     const inside = apps.filter(({ category }) => category === id)
@@ -31,7 +35,12 @@ export function AppShell() {
     return [
       {
         id,
-        label: inside.length === 1 ? first.name : t(`category.${id}`),
+        label:
+          inside.length > 1
+            ? t(`category.${id}`)
+            : first.installing
+              ? t('progress.running', { name: first.name })
+              : first.name,
         icon,
         keys: ['G', key.toUpperCase()],
         letter: key,
@@ -101,6 +110,25 @@ export function AppShell() {
         status={
           <>
             <SampleChip />
+            {tasks.length > 0 && (
+              <Menu
+                side="top"
+                trigger={
+                  <StatusChip icon="clock" data-tour="tasks">
+                    {running > 0 ? t('status.tasks', { count: running }) : t('status.noTasks')}
+                  </StatusChip>
+                }
+                groups={[
+                  {
+                    entries: tasks.map(({ app, name, state }) => ({
+                      label: t(`progress.${state}`, { name }),
+                      onSelect: () =>
+                        void navigate({ to: '/add/$id/progress', params: { id: app } }),
+                    })),
+                  },
+                ]}
+              />
+            )}
             <StatusChip
               icon="home"
               onClick={() => void navigate({ to: '/settings/$page', params: { page: 'networks' } })}

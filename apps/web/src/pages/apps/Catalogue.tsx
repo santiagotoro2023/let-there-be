@@ -1,0 +1,223 @@
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { categories, categoryIds, type Category } from '../../app/categories'
+import { ListPanel, Stage } from '../../app/shell'
+import type { Language } from '../../i18n'
+import { catalogue, type CatalogueEntry } from '../../sample/catalogue'
+import { useHouse } from '../../sample/house'
+import {
+  Button,
+  DirectoryCard,
+  EmptyState,
+  Icon,
+  LogoTile,
+  PanelCard,
+  Row,
+  SearchField,
+  Section,
+  Segmented,
+  Status,
+  Tabs,
+} from '../../ui'
+import { ConnectSheet } from './ConnectSheet'
+import styles from './apps.module.css'
+
+const filters = ['all', 'install', 'full', 'tile'] as const
+type Filter = (typeof filters)[number]
+
+const fits: Record<Filter, (entry: CatalogueEntry) => boolean> = {
+  all: () => true,
+  install: ({ install }) => install,
+  full: ({ level }) => level === 'full',
+  tile: ({ level }) => level === 'tile',
+}
+
+/** "Connected" and "Add app" (docs/SCREENS.md section 6). */
+function AppsTabs({
+  tab,
+  children,
+  end,
+}: { tab: 'connected' | 'add' } & Pick<Parameters<typeof Tabs>[0], 'children' | 'end'>) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { apps } = useHouse()
+  return (
+    <Tabs
+      label={t('apps.title')}
+      value={tab}
+      onChange={(next) => void navigate({ to: next === 'add' ? '/add' : '/apps' })}
+      tabs={[
+        { value: 'connected', label: t('apps.connected'), count: apps.length },
+        { value: 'add', label: t('apps.add') },
+      ]}
+      end={end}
+      panel={tab}
+    >
+      {children}
+    </Tabs>
+  )
+}
+
+export function AddAppPage() {
+  const { t, i18n } = useTranslation()
+  const { apps } = useHouse()
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [category, setCategory] = useState<Category>()
+  const [connecting, setConnecting] = useState(false)
+  const language = i18n.language as Language
+
+  const words = search.trim().toLowerCase()
+  const found = catalogue.filter(
+    (entry) =>
+      fits[filter](entry) &&
+      `${entry.name} ${entry.summary[language]} ${t(`category.${entry.category}`)}`
+        .toLowerCase()
+        .includes(words),
+  )
+  const shown = categoryIds
+    .filter((id) => !category || id === category)
+    .map((id) => ({ id, entries: found.filter((entry) => entry.category === id) }))
+    .filter(({ entries }) => entries.length > 0)
+
+  const choose = (next: Category | undefined) => ({
+    'aria-current': category === next ? ('true' as const) : undefined,
+    onClick: () => {
+      setCategory(next)
+    },
+  })
+
+  return (
+    <>
+      <ListPanel title={t('apps.categories')}>
+        <PanelCard
+          title={t('apps.all')}
+          lead={<Icon name="grid-3x3" />}
+          end={found.length}
+          link={<button type="button" {...choose(undefined)} />}
+        />
+        {categoryIds.map((id) => (
+          <PanelCard
+            key={id}
+            title={t(`category.${id}`)}
+            lead={<Icon name={categories[id].icon} />}
+            end={found.filter((entry) => entry.category === id).length}
+            link={<button type="button" {...choose(id)} />}
+          />
+        ))}
+      </ListPanel>
+      <Stage title={t('apps.title')} description={t('apps.addText')}>
+        <AppsTabs
+          tab="add"
+          end={
+            <div className={styles.search}>
+              <SearchField label={t('apps.search')} value={search} onSearch={setSearch} />
+            </div>
+          }
+        >
+          <div className={styles.filters}>
+            <Segmented
+              label={t('apps.filter')}
+              value={filter}
+              onChange={setFilter}
+              options={filters.map((value) => ({ value, label: t(`apps.filters.${value}`) }))}
+            />
+          </div>
+          {!words && !category && filter === 'all' && (
+            <DirectoryCard>
+              <Row
+                wide
+                tile={<LogoTile name="+" size="large" />}
+                title={t('apps.anyApp')}
+                description={t('apps.anyAppText')}
+                onClick={() => {
+                  setConnecting(true)
+                }}
+              />
+            </DirectoryCard>
+          )}
+          {shown.map(({ id, entries }) => (
+            <Section key={id} title={t(`category.${id}`)} count={entries.length}>
+              <DirectoryCard>
+                {entries.map((entry) => (
+                  <Row
+                    key={entry.id}
+                    tile={<LogoTile name={entry.name} size="large" />}
+                    title={entry.name}
+                    description={entry.summary[language]}
+                    value={t(
+                      apps.some((app) => app.id === entry.id)
+                        ? 'apps.alreadyHere'
+                        : `apps.level.${entry.level}`,
+                    )}
+                    link={<Link to="/add/$id" params={{ id: entry.id }} />}
+                  />
+                ))}
+              </DirectoryCard>
+            </Section>
+          ))}
+          {shown.length === 0 && (
+            <EmptyState
+              title={t('apps.nothing')}
+              text={t('apps.nothingText')}
+              action={
+                <Button
+                  onClick={() => {
+                    setSearch('')
+                    setFilter('all')
+                    setCategory(undefined)
+                  }}
+                >
+                  {t('apps.clear')}
+                </Button>
+              }
+            />
+          )}
+        </AppsTabs>
+        <ConnectSheet
+          open={connecting}
+          onClose={() => {
+            setConnecting(false)
+          }}
+        />
+      </Stage>
+    </>
+  )
+}
+
+export function ConnectedPage() {
+  const { t } = useTranslation()
+  const { apps, problems } = useHouse()
+  // In the order of the sidebar.
+  const sorted = categoryIds.flatMap((id) => apps.filter(({ category }) => category === id))
+  return (
+    <Stage title={t('apps.title')} description={t('apps.connectedText')}>
+      <AppsTabs tab="connected">
+        {apps.length === 0 && <EmptyState title={t('home.emptyTitle')} text={t('home.empty')} />}
+        {sorted.length > 0 && (
+          <DirectoryCard>
+            {sorted.map(({ id, name, address, category, installing }) => {
+              const silent = problems.some((one) => one.app === id && one.kind === 'silent')
+              return (
+                <Row
+                  key={id}
+                  tile={<LogoTile name={name} size="large" />}
+                  title={name}
+                  description={`${t(`category.${category}`)}, ${address}`}
+                  end={
+                    <Status
+                      tone={silent ? 'bad' : installing ? 'idle' : 'ok'}
+                      word={t(`state.${silent ? 'silent' : installing ? 'installing' : 'running'}`)}
+                    />
+                  }
+                  link={<Link to="/a/$app" params={{ app: id }} />}
+                />
+              )
+            })}
+          </DirectoryCard>
+        )}
+      </AppsTabs>
+    </Stage>
+  )
+}

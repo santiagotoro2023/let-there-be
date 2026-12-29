@@ -56,7 +56,7 @@
 }
 
 .box[data-disabled],
-.box:has([data-disabled]) {
+.box:has(.input[data-disabled]) {
   opacity: var(--disabled);
   cursor: not-allowed;
 }
@@ -140,4 +140,10 @@
 
 .value[data-placeholder] {
   color: var(--ink-3);
+}
+
+/* At the lowest or highest value only this button is off, not the field. */
+.input:not([data-disabled]) ~ .step[data-disabled] {
+  opacity: var(--disabled);
+  cursor: not-allowed;
 }

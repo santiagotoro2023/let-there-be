@@ -1,5 +1,8 @@
 import type { Category } from '../app/categories'
+import { useAdded } from './added'
+import { catalogue } from './catalogue'
 import { useScenario } from './scenario'
+import { useTasks } from './tasks'
 
 /*
  * One made-up house for the clickable design of phase 1. Nothing here is measured. Deleted at the
@@ -12,6 +15,8 @@ export interface SampleApp {
   category: Category
   address: string
   version: string
+  /** Still being installed. */
+  installing?: boolean
 }
 
 export const apps: readonly SampleApp[] = [
@@ -127,11 +132,23 @@ const none: readonly never[] = []
 export function useHouse() {
   const scenario = useScenario()
   const first = scenario === 'first'
+  const installed = useTasks().flatMap(({ app, name, address, state }): SampleApp[] => {
+    const entry = catalogue.find(({ id }) => id === app)
+    if (!entry || state === 'failed') return []
+    const installing = state === 'running'
+    return [{ id: app, name, address, category: entry.category, version: '1.0.0', installing }]
+  })
+  const connected = useAdded().map((app): SampleApp => ({ ...app, version: '' }))
+  const extra = [...connected, ...installed]
+  const all = [
+    ...(first ? none : apps.filter(({ id }) => !extra.some((app) => app.id === id))),
+    ...extra,
+  ]
   return {
     scenario,
-    apps: first ? none : apps,
+    apps: all,
     problems: scenario === 'problems' ? problems : none,
     events: first ? none : events,
-    appOf: (id: string) => apps.find((app) => app.id === id),
+    appOf: (id: string) => all.find((app) => app.id === id),
   }
 }

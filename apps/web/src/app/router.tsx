@@ -7,6 +7,9 @@ import {
   Outlet,
 } from '@tanstack/react-router'
 import { AppPage } from '../pages/apps/AppPage'
+import { AddAppPage, ConnectedPage } from '../pages/apps/Catalogue'
+import { CataloguePage } from '../pages/apps/CataloguePage'
+import { ProgressPage } from '../pages/apps/ProgressPage'
 import { CrashPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { HomePage } from '../pages/home/HomePage'
 import { AppShell } from './AppShell'
@@ -24,7 +27,10 @@ const page = <Path extends string>(path: Path, component: () => ReactNode) =>
 const pages = [
   page('/', HomePage),
   page('/a/$app', AppPage),
-  page('/add', NotFoundPage),
+  page('/apps', ConnectedPage),
+  page('/add', AddAppPage),
+  page('/add/$id', CataloguePage),
+  page('/add/$id/progress', ProgressPage),
   page('/alerts', NotFoundPage),
   page('/activity', NotFoundPage),
   page('/settings', NotFoundPage),

@@ -1,4 +1,4 @@
-import { useParams } from '@tanstack/react-router'
+import { Navigate, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
 import { useHouse } from '../../sample/house'
@@ -12,6 +12,7 @@ export function AppPage() {
   const { apps, problems } = useHouse()
   const app = apps.find((one) => one.id === id)
   if (!app) return <NotFoundPage />
+  if (app.installing) return <Navigate to="/add/$id/progress" params={{ id }} replace />
   const silent = problems.some((problem) => problem.app === id && problem.kind === 'silent')
   return (
     <Stage
@@ -40,7 +41,7 @@ export function AppPage() {
               />
             }
           />
-          <Row title={t('apps.version')} value={app.version} />
+          <Row title={t('apps.version')} value={app.version || t('state.unknown')} />
         </Card>
       </Section>
     </Stage>
