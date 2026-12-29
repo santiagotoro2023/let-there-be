@@ -81,6 +81,8 @@ export async function accessible(page: Page, part?: string): Promise<void> {
   // The page asks the server who is there before it shows anything.
   // Not by its role: behind an open dialog nothing else has one.
   await expect(page.locator('h1').first()).toBeVisible()
+  // A menu that is fading away is not part of the page any more, and it has to be gone at once.
+  await expect(page.locator('[data-ending-style]')).toHaveCount(0)
   const builder = new AxeBuilder({ page })
   const { violations } = await (part ? builder.include(part) : builder).analyze()
   expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([])
