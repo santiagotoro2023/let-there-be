@@ -42,7 +42,11 @@ export interface TableProps<Entry> {
   nameOf: (entry: Entry) => string
   sortedBy?: { id: string; desc: boolean }
   /** Opens the entry: a router link without children. The whole row then leads there. */
-  link?: (entry: Entry) => ReactElement<{ className?: string; children?: ReactNode }> | undefined
+  link?: (
+    entry: Entry,
+  ) =>
+    | ReactElement<{ className?: string; title?: string | undefined; children?: ReactNode }>
+    | undefined
   menu?: (entry: Entry) => MenuGroups
   /** Only if there are actions for several entries at once. */
   /** With it, people can choose the columns, and the table remembers its sorting. */
@@ -230,6 +234,7 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
               )}
               {columns.map((column, index) => {
                 const target = index === 0 ? link?.(entry) : undefined
+                const cell = column.cell(entry)
                 return (
                   <td
                     key={column.id}
@@ -242,9 +247,10 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
                     {target
                       ? cloneElement(target, {
                           className: styles.open ?? '',
-                          children: column.cell(entry),
+                          title: typeof cell === 'string' ? cell : undefined,
+                          children: cell,
                         })
-                      : column.cell(entry)}
+                      : cell}
                   </td>
                 )
               })}

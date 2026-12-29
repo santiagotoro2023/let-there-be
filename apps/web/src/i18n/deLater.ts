@@ -345,6 +345,7 @@ export const deLater: Later = {
     goneText: 'Es wurde gelöscht oder heisst jetzt anders.',
     all: 'Alle Modelle',
     madeFrom: 'Gemacht aus {{name}}',
+    originalOnly: 'So, wie es veröffentlicht wurde.',
     original: 'So, wie es veröffentlicht wurde. Deine Änderungen werden ein eigenes Modell.',
     discard: 'Verwerfen',
     save: 'Speichern',

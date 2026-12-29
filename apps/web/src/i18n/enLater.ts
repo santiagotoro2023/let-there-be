@@ -337,6 +337,7 @@ export const enLater = {
     goneText: 'It was deleted or has another name now.',
     all: 'All models',
     madeFrom: 'Made from {{name}}',
+    originalOnly: 'As its maker published it.',
     original: 'As its maker published it. Your changes become a model of your own.',
     discard: 'Discard',
     save: 'Save',

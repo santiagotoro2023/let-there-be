@@ -163,7 +163,11 @@ function Form({
   return (
     <Stage
       title={name}
-      description={isOwn ? t('models.madeFrom', { name: details.base }) : t('models.original')}
+      description={
+        isOwn
+          ? t('models.madeFrom', { name: details.base })
+          : t(mayChange ? 'models.original' : 'models.originalOnly')
+      }
       actions={
         <>
           <Menu

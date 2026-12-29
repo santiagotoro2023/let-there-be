@@ -91,9 +91,21 @@
 }
 
 .open {
+  display: inline-block;
+  overflow: hidden;
+
+  /* One very long name must not push everything else out of sight. */
+  max-width: 36ch;
   color: var(--ink);
   font-weight: 600;
   text-decoration: none;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+/* Somebody chose how wide the column is. */
+.cut .open {
+  max-width: 100%;
 }
 
 /* The link covers its whole row. */

@@ -73,8 +73,15 @@ function Details({ task }: { task: TaskDetails }) {
   const act = async (run: () => Promise<unknown>) => {
     setBusy(true)
     const worked = await attempt(t('tasks.notChanged'), async () => {
-      await run()
-      await askAgain('/tasks')
+      try {
+        await run()
+      } catch (error) {
+        // It ended by itself a moment before. The sheet shows how.
+        const isOver = canStop && error instanceof Refused && error.problem.code === 'conflict'
+        if (!isOver) throw error
+      } finally {
+        await askAgain('/tasks')
+      }
     })
     setBusy(false)
     if (worked) setAsking(false)
@@ -154,7 +161,8 @@ function Details({ task }: { task: TaskDetails }) {
         </Disclosure>
       )}
       <ConfirmDialog
-        open={asking}
+        // Nothing is left to ask when it ends in the meantime.
+        open={asking && canUndo}
         onClose={() => {
           setAsking(false)
         }}

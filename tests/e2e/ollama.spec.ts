@@ -3,9 +3,12 @@ import { connect, type Resident } from '../house.ts'
 import { accessible, expect, test, title } from './test.ts'
 
 let ollama: FakeOllama
-// Slow enough to see how far a download is.
-test.beforeEach(async () => {
-  ollama = await startOllama({ stepMs: 60 })
+/** A download has 25 steps: long enough to see it, and in some tests to reach "Stop" for certain. */
+const quick = 60
+const slow = 400
+// eslint-disable-next-line no-empty-pattern -- Playwright wants to see which fixtures it needs
+test.beforeEach(async ({}, { title }) => {
+  ollama = await startOllama({ stepMs: title.includes('stop') ? slow : quick })
 })
 test.afterEach(() => ollama.close())
 const connected = (owner: Resident, more: object = {}) =>
@@ -78,6 +81,23 @@ test('a download that fails says why, and another one can be stopped', async ({ 
   await expect(tasks.getByRole('button', { name: 'Stop', exact: true })).toBeHidden()
 })
 
+test('a question to stop goes away when the download ends first', async ({ as, empty }) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/ollama/models')
+  await page.getByRole('button', { name: 'Download model' }).click()
+  await page.getByLabel('Name of the model').fill('gemma4:12b')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Details' }).click()
+  const tasks = page.getByRole('dialog', { name: /^Download model: gemma4/ })
+  await tasks.getByRole('button', { name: 'Stop', exact: true }).click()
+  const question = page.getByRole('dialog', { name: 'Stop Download model: gemma4:12b?' })
+  await expect(question).toBeVisible()
+  await expect(question).toBeHidden({ timeout: 15_000 })
+  await expect(tasks.getByText('Done', { exact: true })).toBeVisible()
+})
+
 test('a model of one’s own: changed, saved under a name, changed again', async ({ as, empty }) => {
   const marco = await empty.setUp()
   await connected(marco)
@@ -132,6 +152,7 @@ test('whoever may only use it sees the models, and no button that would refuse t
   await expect(page.getByRole('button', { name: 'Download model' })).toBeHidden()
   await page.getByRole('link', { name: 'qwen3:0.6b' }).click()
   await expect(page.getByLabel('Instructions')).toBeDisabled()
+  await expect(page.getByText('As its maker published it.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Actions for qwen3:0.6b' }).click()
   await page.getByRole('menuitem', { name: 'For 4 hours' }).click()
   await expect(page.getByText(/^In memory until/)).toBeVisible()
