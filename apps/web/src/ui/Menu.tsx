@@ -57,8 +57,22 @@ export interface MenuProps {
   align?: 'start' | 'end'
 }
 
+/**
+ * Whether a menu that closes gives the focus back to its button. A dialog that one of its entries
+ * has opened may have it already, and somebody types there.
+ */
+function useReturn() {
+  const popup = useRef<HTMLDivElement>(null)
+  const mayReturn = () => {
+    const now = document.activeElement
+    return !now || now === document.body || Boolean(popup.current?.contains(now))
+  }
+  return { popup, mayReturn }
+}
+
 export function Menu({ trigger, groups, side = 'bottom', align = 'end' }: MenuProps) {
   const leads = useRef(false)
+  const { popup, mayReturn } = useReturn()
   return (
     <Base.Root
       onOpenChange={(open) => {
@@ -68,7 +82,11 @@ export function Menu({ trigger, groups, side = 'bottom', align = 'end' }: MenuPr
       <Base.Trigger render={trigger} />
       <Base.Portal>
         <Base.Positioner className={styles.positioner} side={side} align={align} sideOffset={4}>
-          <Base.Popup className={styles.popup} finalFocus={() => !leads.current}>
+          <Base.Popup
+            ref={popup}
+            className={styles.popup}
+            finalFocus={() => !leads.current && mayReturn()}
+          >
             <Entries
               groups={groups}
               onLead={() => {
@@ -84,12 +102,13 @@ export function Menu({ trigger, groups, side = 'bottom', align = 'end' }: MenuPr
 
 /** The same entries on right-click and on the menu key. */
 export function ContextMenu({ trigger, groups }: { trigger: Trigger; groups: MenuGroups }) {
+  const { popup, mayReturn } = useReturn()
   return (
     <BaseContext.Root>
       <BaseContext.Trigger render={trigger} />
       <BaseContext.Portal>
         <BaseContext.Positioner className={styles.positioner}>
-          <BaseContext.Popup className={styles.popup}>
+          <BaseContext.Popup ref={popup} className={styles.popup} finalFocus={mayReturn}>
             <Entries groups={groups} />
           </BaseContext.Popup>
         </BaseContext.Positioner>
