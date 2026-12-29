@@ -71,3 +71,15 @@
 :root[data-density='extra-compact'] .entry {
   border-radius: var(--corner-control);
 }
+
+.group + .group {
+  margin-top: var(--space-6);
+}
+
+.headline {
+  padding: 0 12px var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}

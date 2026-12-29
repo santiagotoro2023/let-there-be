@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react'
 import type { Category } from '../app/categories'
+import { createStore } from './store'
 
 /** An app that was connected in this visit. */
 export interface AddedApp {
@@ -9,21 +9,9 @@ export interface AddedApp {
   category: Category
 }
 
-let added: readonly AddedApp[] = []
-const listeners = new Set<() => void>()
+const added = createStore<readonly AddedApp[]>([])
 
-export function addApp(app: AddedApp): void {
-  added = [...added.filter(({ id }) => id !== app.id), app]
-  listeners.forEach((listener) => {
-    listener()
-  })
+export const addApp = (app: AddedApp): void => {
+  added.set((before) => [...before.filter(({ id }) => id !== app.id), app])
 }
-
-export const useAdded = (): readonly AddedApp[] =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => added,
-  )
+export const useAdded = added.use

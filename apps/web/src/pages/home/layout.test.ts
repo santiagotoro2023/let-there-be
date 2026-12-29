@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { readLayout, standard } from './layout'
+import { readLayout } from './layout'
 
 describe('readLayout', () => {
-  it('starts with the standard', () => {
-    expect(readLayout(null)).toBe(standard)
-    expect(readLayout('nonsense')).toBe(standard)
+  it('takes nothing from nonsense', () => {
+    expect(readLayout(null)).toBeUndefined()
+    expect(readLayout('nonsense')).toBeUndefined()
   })
 
   it('leaves out what is unknown or there twice', () => {

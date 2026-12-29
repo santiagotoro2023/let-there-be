@@ -27,3 +27,13 @@ export function PanelCard({ title, second, lead, end, link }: PanelCardProps) {
     ),
   })
 }
+
+/** A headline over some of the entries. */
+export function PanelGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={styles.group} aria-label={title}>
+      <h3 className={styles.headline}>{title}</h3>
+      {children}
+    </section>
+  )
+}

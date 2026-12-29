@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import styles from './Artwork.module.css'
 import { loadPicture, paint } from './paint'
-import { artworkStrength, brightestBehindRail } from './ramp'
+import { brightestBehindRail } from './ramp'
 
 const cssNumber = (name: string): number =>
   Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name))
@@ -60,12 +60,5 @@ export function Artwork({ url, accent, bare }: { url: string; accent: string; ba
     }
   }, [url, accent, bare])
 
-  return (
-    <canvas
-      ref={canvas}
-      className={styles.artwork}
-      style={{ opacity: artworkStrength }}
-      aria-hidden="true"
-    />
-  )
+  return <canvas ref={canvas} className={styles.artwork} aria-hidden="true" />
 }

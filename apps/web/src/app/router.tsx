@@ -12,7 +12,9 @@ import { CataloguePage } from '../pages/apps/CataloguePage'
 import { ProgressPage } from '../pages/apps/ProgressPage'
 import { CrashPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { HomePage } from '../pages/home/HomePage'
+import { SettingsFrame, SettingsStart, UserFrame } from '../pages/settings/SettingsFrame'
 import { AppShell } from './AppShell'
+import { forAdmins } from './forAdmins'
 
 const root = createRootRoute({ component: Outlet })
 
@@ -28,13 +30,14 @@ const pages = [
   page('/', HomePage),
   page('/a/$app', AppPage),
   page('/apps', ConnectedPage),
-  page('/add', AddAppPage),
-  page('/add/$id', CataloguePage),
-  page('/add/$id/progress', ProgressPage),
+  page('/add', forAdmins(AddAppPage)),
+  page('/add/$id', forAdmins(CataloguePage)),
+  page('/add/$id/progress', forAdmins(ProgressPage)),
   page('/alerts', NotFoundPage),
   page('/activity', NotFoundPage),
-  page('/settings', NotFoundPage),
-  page('/settings/$page', NotFoundPage),
+  page('/settings', SettingsStart),
+  page('/settings/$page', SettingsFrame),
+  page('/settings/users/$user', UserFrame),
   page('/setup/$step', NotFoundPage),
   // Everything else, inside the frame: whoever is lost still has the rail.
   page('$', NotFoundPage),
@@ -61,7 +64,7 @@ const twins = createRoute({
 export const router = createRouter({
   routeTree: root.addChildren([
     app.addChildren(pages),
-    ...(import.meta.env.DEV ? [gallery, firstTwin, twins] : []),
+    ...(import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? [gallery, firstTwin, twins] : []),
   ]),
   scrollRestoration: true,
   defaultErrorComponent: CrashPage,

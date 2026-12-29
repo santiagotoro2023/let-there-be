@@ -68,6 +68,13 @@ a {
   color: var(--on-accent);
 }
 
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  animation-duration: 0s !important;
+  transition-duration: 0s !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

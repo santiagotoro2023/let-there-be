@@ -183,6 +183,11 @@
   border-radius: var(--corner-menu);
 }
 
+.large .preview {
+  width: 184px;
+  height: 116px;
+}
+
 .tile:focus-visible {
   outline: none;
 }

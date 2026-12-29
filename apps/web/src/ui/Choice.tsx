@@ -6,6 +6,7 @@ import { Toggle } from '@base-ui/react/toggle'
 import { ToggleGroup } from '@base-ui/react/toggle-group'
 import { useId, type ReactNode } from 'react'
 import styles from './choice.module.css'
+import { cx } from './cx'
 import { Icon } from './Icon'
 import type { Option } from './Select'
 
@@ -133,12 +134,16 @@ export function Segmented<Value extends string>(
 
 /** Options shown as small pictures of their effect. */
 export function ChoiceTiles<Value extends string>(
-  props: OneOf<Value> & { options: readonly (Option<Value> & { preview: ReactNode })[] },
+  props: OneOf<Value> & {
+    options: readonly (Option<Value> & { preview: ReactNode })[]
+    /** For previews with something to see in them. */
+    large?: boolean
+  },
 ) {
-  const { label, value, onChange, options } = props
+  const { label, value, onChange, options, large } = props
   return (
     <ToggleGroup
-      className={styles.tiles}
+      className={cx(styles.tiles, large && styles.large)}
       aria-label={label}
       value={[value]}
       onValueChange={keepOne(onChange)}

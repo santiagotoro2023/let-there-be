@@ -1,4 +1,5 @@
 import { cloneElement, type ReactElement, type ReactNode } from 'react'
+import { IconButton } from './Button'
 import { Card } from './Card'
 import { cx } from './cx'
 import { Icon } from './Icon'
@@ -34,13 +35,15 @@ export interface RowProps {
   /** Makes the whole row a link: a router link without children. */
   link?: ReactElement<{ className?: string; children?: ReactNode }>
   onClick?: () => void
+  /** For a setting that differs from the default: a dot, and the way back. */
+  changed?: { label: string; onReset: () => void } | undefined
   /** Takes both columns of a directory. */
   wide?: boolean
 }
 
 /** One line in a card. If the row opens something, it holds no other control. */
 export function Row(props: RowProps) {
-  const { title, description, icon, tile, value, end, link, onClick, wide } = props
+  const { title, description, icon, tile, value, end, link, onClick, wide, changed } = props
   const opens = Boolean(link ?? onClick)
   const className = cx(styles.row, opens && styles.opens, wide && styles.wide)
   const content = (
@@ -49,11 +52,17 @@ export function Row(props: RowProps) {
         <span className={styles.lead}>{tile ?? (icon && <Icon name={icon} size={16} />)}</span>
       )}
       <span className={styles.words}>
-        <span className={styles.title}>{title}</span>
+        <span className={styles.title}>
+          {title}
+          {changed && <span className={styles.changed} aria-hidden="true" />}
+        </span>
         {description && <span className={styles.description}>{description}</span>}
       </span>
-      {(value ?? end ?? opens) && (
+      {(value ?? end ?? changed ?? opens) && (
         <span className={styles.end}>
+          {changed && (
+            <IconButton icon="undo" size="small" label={changed.label} onClick={changed.onReset} />
+          )}
           {value && <span className={styles.value}>{value}</span>}
           {end}
           {opens && (

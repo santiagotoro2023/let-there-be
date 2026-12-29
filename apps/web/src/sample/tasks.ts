@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { createStore } from './store'
 
 /** The steps of docs/PROVISIONING.md section 3. */
 export const installSteps = [
@@ -31,14 +31,10 @@ const failsAt = installSteps.indexOf('start')
 /** Shorter than in reality. */
 const seconds = [1, 2, 1, 4, 3, 2, 2, 1, 2]
 
-let tasks: readonly InstallTask[] = []
-const listeners = new Set<() => void>()
+const tasks = createStore<readonly InstallTask[]>([])
 
 function change(app: string, next: (task: InstallTask) => InstallTask): void {
-  tasks = tasks.map((task) => (task.app === app ? next(task) : task))
-  listeners.forEach((listener) => {
-    listener()
-  })
+  tasks.set((all) => all.map((task) => (task.app === app ? next(task) : task)))
 }
 
 function run(app: string, step: number): void {
@@ -66,19 +62,11 @@ export function install({
   name,
   address,
 }: Pick<InstallTask, 'app' | 'name' | 'address'>): void {
-  tasks = [
-    ...tasks.filter((task) => task.app !== app),
+  tasks.set((all) => [
+    ...all.filter((task) => task.app !== app),
     { app, name, address, step: 0, state: 'running', took: [] },
-  ]
-  change(app, (task) => task)
+  ])
   run(app, 0)
 }
 
-export const useTasks = (): readonly InstallTask[] =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => tasks,
-  )
+export const useTasks = tasks.use

@@ -2,7 +2,7 @@ import { converter, formatHex, interpolate, wcagContrast } from 'culori'
 
 const toRgb = converter('rgb')
 
-/** How strongly the picture shows over --ground (DESIGN.md section 9). */
+/** How strongly the picture shows over --ground at most: --artwork (DESIGN.md section 9). */
 export const artworkStrength = 0.8
 
 /**

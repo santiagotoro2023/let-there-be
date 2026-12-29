@@ -1,6 +1,7 @@
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useHouse } from '../sample/house'
+import { stopViewingAs, useViewer } from '../sample/people'
 import { SampleChip } from '../sample/SampleChip'
 import { useTasks } from '../sample/tasks'
 import { Menu } from '../ui'
@@ -21,6 +22,7 @@ export function AppShell() {
   const path = useRouterState({ select: ({ location }) => location.pathname })
   const { background, accent, railNames } = usePreferences()
   const { apps, problems } = useHouse()
+  const { admin, as } = useViewer()
   const tasks = useTasks()
   const running = tasks.filter(({ state }) => state === 'running').length
 
@@ -86,7 +88,7 @@ export function AppShell() {
           <Rail
             names={railNames}
             home={<Link to="/" />}
-            main={[home, ...groups, add]}
+            main={[home, ...groups, ...(admin ? [add] : [])]}
             foot={[
               {
                 id: 'alerts',
@@ -109,8 +111,18 @@ export function AppShell() {
         }
         status={
           <>
+            {as && (
+              <StatusChip
+                icon="eye"
+                onClick={() => {
+                  stopViewingAs()
+                }}
+              >
+                {t('status.viewing', { name: as.name })}
+              </StatusChip>
+            )}
             <SampleChip />
-            {tasks.length > 0 && (
+            {admin && tasks.length > 0 && (
               <Menu
                 side="top"
                 trigger={
@@ -131,12 +143,17 @@ export function AppShell() {
             )}
             <StatusChip
               icon="home"
-              onClick={() => void navigate({ to: '/settings/$page', params: { page: 'networks' } })}
+              {...(admin && {
+                onClick: () =>
+                  void navigate({ to: '/settings/$page', params: { page: 'networks' } }),
+              })}
             >
               {t('status.homeNetwork')}
             </StatusChip>
             <StatusChip
-              onClick={() => void navigate({ to: '/settings/$page', params: { page: 'about' } })}
+              {...(admin && {
+                onClick: () => void navigate({ to: '/settings/$page', params: { page: 'about' } }),
+              })}
             >
               0.1.0
             </StatusChip>

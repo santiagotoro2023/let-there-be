@@ -1,6 +1,7 @@
 import type { Category } from '../app/categories'
 import { useAdded } from './added'
 import { catalogue } from './catalogue'
+import { useViewer } from './people'
 import { useScenario } from './scenario'
 import { useTasks } from './tasks'
 
@@ -144,11 +145,20 @@ export function useHouse() {
     ...(first ? none : apps.filter(({ id }) => !extra.some((app) => app.id === id))),
     ...extra,
   ]
+  // Nobody learns from a list, a number or a name that there is more than they may see.
+  const { admin, levelOf } = useViewer()
+  const may = (app: string) => levelOf(app) !== 'none'
   return {
     scenario,
-    apps: all,
-    problems: scenario === 'problems' ? problems : none,
-    events: first ? none : events,
+    apps: all.filter(({ id }) => may(id)),
+    /** For those who hand out rights. */
+    allApps: all,
+    /** Others hear about it when it touches them: a certificate that still works does not. */
+    problems:
+      scenario === 'problems'
+        ? problems.filter(({ app, kind }) => may(app) && (admin || kind === 'silent'))
+        : none,
+    events: first ? none : events.filter(({ app }) => may(app)),
     appOf: (id: string) => all.find((app) => app.id === id),
   }
 }

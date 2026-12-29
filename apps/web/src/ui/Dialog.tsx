@@ -76,11 +76,13 @@ interface ConfirmProps extends Omit<Surface, 'actions'> {
   /** Something is lost or interrupted. */
   destructive?: boolean
   busy?: boolean
+  /** As long as something is missing, for example the typed name. */
+  blocked?: boolean
   wide?: boolean
 }
 
 export function ConfirmDialog(props: ConfirmProps) {
-  const { confirm, onConfirm, destructive, busy, ...rest } = props
+  const { confirm, onConfirm, destructive, busy, blocked, ...rest } = props
   const { t } = useTranslation()
   return (
     <Dialog
@@ -94,6 +96,7 @@ export function ConfirmDialog(props: ConfirmProps) {
             size="footer"
             look={destructive ? 'danger' : 'primary'}
             busy={busy ?? false}
+            disabled={blocked ?? false}
             onClick={onConfirm}
           >
             {confirm}

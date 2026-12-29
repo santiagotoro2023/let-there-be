@@ -93,6 +93,9 @@
   --corner-card: 16px;
   --corner-round: 999px;
 
+  /* How much of the background picture shows */
+  --artwork: 0.8;
+
   /* Still texture on rail and panel. Settings can switch it off. */
   --grain: url('../art/grain.png');
 
@@ -160,6 +163,41 @@
   --grain: none;
 }
 
+/* Everything that is read is measured in rem, so this moves all of it. */
+:root[data-text-size='small'] {
+  font-size: 15px;
+}
+
+:root[data-text-size='large'] {
+  font-size: 18px;
+}
+
+:root[data-corners='sharp'] {
+  --corner-tag: 0;
+  --corner-control: 0;
+  --corner-menu: 2px;
+  --corner-tile: 3px;
+  --corner-frame: 4px;
+  --corner-card: 4px;
+}
+
+:root[data-corners='round'] {
+  --corner-tag: 5px;
+  --corner-control: 9px;
+  --corner-menu: 12px;
+  --corner-tile: 14px;
+  --corner-frame: 22px;
+  --corner-card: 22px;
+}
+
+:root[data-strength='soft'] {
+  --artwork: 0.5;
+}
+
+:root[data-strength='faint'] {
+  --artwork: 0.25;
+}
+
 :root[data-density='compact'] {
   --row-card: 52px;
   --row-pad: 6px;
@@ -186,6 +224,10 @@
     --column: 1280px;
     --column-settings: 880px;
   }
+}
+
+:root[data-width='wide'] {
+  --column: 100%;
 }
 
 @media (prefers-contrast: more) {

@@ -4,6 +4,7 @@
   z-index: var(--layer-below);
   width: 100%;
   height: 100%;
+  opacity: var(--artwork);
   object-fit: cover;
   pointer-events: none;
 }

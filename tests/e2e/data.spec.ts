@@ -34,11 +34,12 @@ test('the menu of a row does not open the row', async ({ page }) => {
   await expect(page.getByRole('menuitem', { name: 'Remove' })).toBeVisible()
   expect(new URL(page.url()).hash).toBe('')
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('menuitem', { name: 'Remove' })).toHaveCount(0)
   // The row's link lies over its cells, so the click goes to a place and not to the cell.
   const cell = await page.getByRole('cell', { name: '10.0.0.10' }).boundingBox()
   if (!cell) throw new Error('The cell is not visible')
   await page.mouse.click(cell.x + 20, cell.y + 20)
-  expect(new URL(page.url()).hash).toBe('#1')
+  await expect(page).toHaveURL(/#1$/)
 })
 
 test('arrow keys read the chart, and a gap says so', async ({ page }) => {

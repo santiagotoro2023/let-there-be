@@ -3,6 +3,7 @@ import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Messages } from '../i18n/en'
 import { agoIn, useLocale } from '../i18n/format'
+import { useViewer } from '../sample/people'
 import { load, loadTimes, useHouse } from '../sample/house'
 import { buttonClass, Chart, Icon, linkClass, LogoTile, Row, Status, type WidgetSize } from '../ui'
 import styles from './widgets.module.css'
@@ -12,6 +13,7 @@ function Attention() {
   const { t } = useTranslation()
   const locale = useLocale()
   const { problems, appOf } = useHouse()
+  const { admin } = useViewer()
   if (problems.length === 0) return <p className={styles.quiet}>{t('home.nothingWrong')}</p>
   return problems.map(({ id, app, kind, minutesAgo }) => {
     const name = appOf(app)?.name ?? app
@@ -20,11 +22,15 @@ function Attention() {
         key={id}
         title={t(`home.problem.${kind}`, { name })}
         description={t(`home.problem.${kind}Since`, { time: agoIn(locale, minutesAgo) })}
-        end={
-          <Link to="/a/$app" params={{ app }} className={buttonClass({ size: 'small' })}>
-            {t(`home.problem.${kind}Fix`)}
-          </Link>
-        }
+        {...(admin
+          ? {
+              end: (
+                <Link to="/a/$app" params={{ app }} className={buttonClass({ size: 'small' })}>
+                  {t(`home.problem.${kind}Fix`)}
+                </Link>
+              ),
+            }
+          : { value: t('home.adminsKnow') })}
       />
     )
   })

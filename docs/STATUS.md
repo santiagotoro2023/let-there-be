@@ -21,7 +21,7 @@ Point 6 in part: the app frame with rail, shortcuts and status bar, Home in its 
 - The selected card in the list panel is indigo in the reference, because it takes the colour of that agent. Ours takes the accent.
 - Chat text size, unit of memory and two section numbers differed between files.
 
-**Next step:** on the branch `phase-1-design`: the pages of point 6 with `docs/ux/<page>.md` first, next: Add app with an app's page and the installation, then settings with Appearance, then hosts, map and VM, then site, document and chat, then users, sign-in, search, the wizard and the tour. Run single browser tests with `pnpm exec playwright test e2e/<name>`.
+**Next step:** on the branch `phase-1-design`: the pages of point 6 with `docs/ux/<page>.md` first, done as well: Add app, an app's page in the catalogue, installing and connecting, settings with Appearance, users, roles, networks, About. "Sample data" in the status bar also changes who is signed in. Next: an app's settings, then hosts, map and VM, then site, document and chat, then sign-in, search, the wizard and the tour. Not in the prototype on purpose: size of the interface and choice of fonts (`docs/CUSTOMISING.md` section 2), the other settings pages. Run single browser tests with `pnpm exec playwright test e2e/<name>`.
 
 ## Phase log
 

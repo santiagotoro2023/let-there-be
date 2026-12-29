@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
 import { useHouse } from '../../sample/house'
+import { useViewer } from '../../sample/people'
 import { Button, buttonClass, EmptyState, Icon, Menu, toast, WidgetGrid } from '../../ui'
-import { widgetIds, widgets } from '../../widgets/registry'
-import { loadLayout, saveLayout, standard, type Placed } from './layout'
+import { widgetIds, widgets, type WidgetId } from '../../widgets/registry'
+import { loadLayout, saveLayout, standard, standardForOthers, type Placed } from './layout'
 
 export function HomePage() {
   const { t } = useTranslation()
@@ -14,20 +15,26 @@ export function HomePage() {
   /** What is being changed, until "Done". */
   const [draft, setDraft] = useState<readonly Placed[]>()
   const editing = draft !== undefined
-  const layout = draft ?? saved
+  const { admin } = useViewer()
+  const start = admin ? standard : standardForOthers
+  const layout = draft ?? saved ?? start
 
-  const unfinished = scenario === 'first'
-  const shown = layout.filter(({ id }) => {
+  const unfinished = admin && scenario === 'first'
+  /** Server data and open points of the setup are for those who can do something about them. */
+  const may = (id: WidgetId) => {
     if (id === 'unfinished') return unfinished
+    return admin || (id !== 'load' && id !== 'actions')
+  }
+  const shown = layout.filter(({ id }) => {
+    if (!may(id)) return false
+    if (id === 'unfinished') return true
     // While editing, everything shows its place, also what has nothing to say right now.
     if (editing) return true
     return id === 'attention' ? problems.length > 0 : apps.length > 0
   })
-  const missing = widgetIds.filter(
-    (id) => (id !== 'unfinished' || unfinished) && !layout.some((placed) => placed.id === id),
-  )
+  const missing = widgetIds.filter((id) => may(id) && !layout.some((placed) => placed.id === id))
 
-  const save = (next: readonly Placed[]) => {
+  const save = (next: readonly Placed[] | undefined) => {
     setSaved(next)
     saveLayout(next)
   }
@@ -53,7 +60,7 @@ export function HomePage() {
       />
       <Button
         onClick={() => {
-          setDraft([...standard])
+          setDraft(start)
         }}
       >
         {t('home.standard')}
@@ -86,7 +93,7 @@ export function HomePage() {
       icon="sliders"
       data-tour="customise"
       onClick={() => {
-        setDraft(saved)
+        setDraft(layout)
       }}
     >
       {t('home.customise')}
@@ -108,18 +115,20 @@ export function HomePage() {
       {apps.length === 0 && !editing && (
         <EmptyState
           title={t('home.emptyTitle')}
-          text={t('home.empty')}
+          text={admin ? t('home.empty') : t('home.emptyGuest')}
           action={
-            <>
-              <Link to="/add" className={buttonClass({ look: 'primary', icon: true })}>
-                <Icon name="plus" size={16} />
-                {t('home.install')}
-              </Link>
-              <Link to="/add" className={buttonClass({ icon: true })}>
-                <Icon name="link" size={16} />
-                {t('home.connect')}
-              </Link>
-            </>
+            admin && (
+              <>
+                <Link to="/add" className={buttonClass({ look: 'primary', icon: true })}>
+                  <Icon name="plus" size={16} />
+                  {t('home.install')}
+                </Link>
+                <Link to="/add" className={buttonClass({ icon: true })}>
+                  <Icon name="link" size={16} />
+                  {t('home.connect')}
+                </Link>
+              </>
+            )
           }
         />
       )}

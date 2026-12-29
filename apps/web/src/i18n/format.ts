@@ -1,12 +1,17 @@
+import { createContext, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** The formats of docs/COPY.md: Swiss for German, British for English. */
 export const localeOf = (language: string): string => (language === 'de' ? 'de-CH' : 'en-GB')
 
-/** The locale for `Intl`, in the language the person has chosen. */
+/** 24 or 12 hours, as the person has chosen. */
+export const ClockContext = createContext<'24' | '12'>('24')
+
+/** The locale for `Intl`, in the language and with the clock the person has chosen. */
 export function useLocale(): string {
   const { i18n } = useTranslation()
-  return localeOf(i18n.language)
+  const locale = localeOf(i18n.language)
+  return useContext(ClockContext) === '12' ? `${locale}-u-hc-h12` : locale
 }
 
 const day = 24 * 60
