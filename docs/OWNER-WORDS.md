@@ -9,7 +9,7 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 | No. | What they said | Where | State |
 |---|---|---|---|
 | W01 | "I love hosting my own services but I hate having to go to a billion places to find it all" | `PRODUCT.md` | open |
-| W02 | One central web UI that can be expanded to include any web application | `docs/CONNECTORS.md`, `docs/CATALOGUE.md` | part: Add app with the whole catalogue is designed. Connecting for real comes in phase 2 |
+| W02 | One central web UI that can be expanded to include any web application | `docs/CONNECTORS.md`, `docs/CATALOGUE.md` | part: any web app can be connected by its address and stands in the sidebar, 102 known ones with logo. Pages of our own come app by app, Ollama first |
 | W03 | "Do all the things I can do in the web apps' UI, just in my own uniform UI and style" | Coverage in `docs/CONNECTORS.md` | open |
 | W04 | Services run in their own containers or VMs, not inside this app | `docs/PROVISIONING.md` | open |
 | W05 | Ollama, Hermes, Paperless, NGINX, Proxmox, Nextcloud, Jellyfin, a VPN server "and everything" | `docs/services/` | open |
@@ -24,15 +24,15 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 | No. | What they said | Where | State |
 |---|---|---|---|
 | W11 | "I do NOT want this to look vibecoded" | `DESIGN.md` section 2, `let-there-be-check` | done for phase 1: list of banned looks checked on every page, `/impeccable critique` on the four main ones |
-| W12 | No half-assed project, "do not take any shortcuts in the slightest" | `CLAUDE.md` | part: holds for phase 1, checked again after each phase |
+| W12 | No half-assed project, "do not take any shortcuts in the slightest" | `CLAUDE.md` | part: holds for phases 1 and 2, checked again after each phase |
 | W13 | "It needs to be perfect from the start, extensive, well designed, modular, not a headache to modify" | `docs/ARCHITECTURE.md`, `docs/CONNECTORS.md` | open |
-| W14 | "UX and UI need to be forefront. I need this to feel good to use and I will not compromise on that" | `docs/UX.md` | done for phase 1: three walks with numbers in `docs/STATUS.md`, everything they found is fixed |
-| W15 | "I will not tolerate terrible UI or UX or colours or padding or anything" | `DESIGN.md`, twin test in phase 1 | done for phase 1: twin test within 2px, 27 pages seen in eight views |
+| W14 | "UX and UI need to be forefront. I need this to feel good to use and I will not compromise on that" | `docs/UX.md` | done for phases 1 and 2: walks with numbers in `docs/STATUS.md`, everything they found is fixed |
+| W15 | "I will not tolerate terrible UI or UX or colours or padding or anything" | `DESIGN.md`, twin test in phase 1 | done for phases 1 and 2: twin test within 2px, every new page seen in both languages |
 | W16 | "Intuitive and beautiful, powerful and easy to use, but also allows for enough depth" | `docs/UX.md` sections 1 and 2 | part: designed, the walks show it. Depth comes with each service |
-| W17 | "Good and performant and beautiful and intuitive" | Speed limits in `docs/UX.md`, limits in `docs/ARCHITECTURE.md` | part: speed measured on the prototype, see `docs/STATUS.md` |
+| W17 | "Good and performant and beautiful and intuitive" | Speed limits in `docs/UX.md`, limits in `docs/ARCHITECTURE.md` | done for phase 2: measured on the real app, `scripts/speed.mjs`, checked on GitHub at every push |
 | W18 | "I don't mind it taking ages as long as it's as perfect as I need it to be" | D09 | open |
 | W19 | "Full functionality everywhere, no skipping corners" | Coverage | open |
-| W20 | Stages with a visible list of what is still missing: yes | Coverage | part: `docs/STATUS.md` lists what the prototype leaves out. Coverage lists start with the first service |
+| W20 | Stages with a visible list of what is still missing: yes | Coverage | part: `docs/coverage/security.md` is the first list. Lists of the apps start with Ollama |
 
 ## Look
 
@@ -44,7 +44,7 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 | W24 | Background art like theirs, "our own, make it look good like the inspo" | `DESIGN.md` section 9 | part: nine own pictures. A rose window under CC0 is still missing |
 | W25 | Dark only | D13 | done |
 | W26 | Pixel style icons like Hermes, maybe | `DESIGN.md` section 8 | done: Pixelarticons |
-| W27 | "A central theme and vibe and buttons and text, to make it all be nice and central" | `DESIGN.md`, `docs/COPY.md` | done for phase 1: all pages are built from `apps/web/src/ui/` |
+| W27 | "A central theme and vibe and buttons and text, to make it all be nice and central" | `DESIGN.md`, `docs/COPY.md` | done for phases 1 and 2: all pages are built from `apps/web/src/ui/` |
 | W28 | Home page: "just do something good looking" | `docs/SCREENS.md` section 3, `docs/CUSTOMISING.md` section 4 | done: Home, seen with everything well, two problems, first day and while arranging |
 
 ## Name and words
@@ -52,23 +52,23 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 | No. | What they said | Where | State |
 |---|---|---|---|
 | W29 | "Branding is Let There Be, in code and reference and the GitHub repo it will be let-there-be, and that needs to be consistent" | `docs/NAMING.md`, `scripts/check-name.sh` | done: `scripts/check-name.sh` runs with every check |
-| W30 | English and German, "no weird text that doesn't translate well" | `docs/COPY.md` | done for phase 1: both languages seen on every page |
+| W30 | English and German, "no weird text that doesn't translate well" | `docs/COPY.md` | done for phases 1 and 2: both languages seen on every page, the wizard and the tour read aloud |
 | W31 | English is the default. German with "du" and Swiss spelling | `docs/COPY.md` | done: `texts.test.ts` refuses "Sie" and wrong spelling. Dates follow the language too |
 
 ## Use
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W32 | "A place where you can add apps and they show up in the sidebar" | `docs/SCREENS.md` | part: designed and clickable, with sample data |
-| W33 | "Make all kinds of settings directly in the central web UI" | App settings in `docs/SCREENS.md` section 6 | part: App settings are designed. Settings of the services come with each service |
-| W34 | "EVERYTHING should be adjustable and customisable without being overwhelming" | `docs/CUSTOMISING.md`, `docs/UX.md` section 2 | part: Appearance, Home and sidebar can be arranged. Size and fonts are missing |
-| W35 | Per person, with defaults | `docs/CUSTOMISING.md` section 1 | part: kept in the browser for now, per person from phase 2 |
-| W36 | "One search across all apps, and yes, hotkeys" | `docs/SCREENS.md` section 4, `DESIGN.md` section 12 | part: designed with sample data, by keyboard, also for the log and settings of an app |
-| W37 | "A wizard when it's first set up, to guide people through setting up their first account and app" | `docs/FIRST-RUN.md` section 1 | part: designed, all ten steps clickable in both languages |
-| W38 | "A tutorial on screen that shows them where what is, that has an option to be skipped" | `docs/FIRST-RUN.md` section 2 | done for phase 1: tour for each role, can be skipped at every step |
-| W39 | People can upload backgrounds | `docs/CUSTOMISING.md`, `docs/SECURITY.md` section 9 | open |
+| W32 | "A place where you can add apps and they show up in the sidebar" | `docs/SCREENS.md` | done: `tests/e2e/apps.spec.ts`, it appears for others without a reload |
+| W33 | "Make all kinds of settings directly in the central web UI" | App settings in `docs/SCREENS.md` section 6 | part: address, name, group, rights and checks of an app are set here. The settings inside the apps come with each app (D73) |
+| W34 | "EVERYTHING should be adjustable and customisable without being overwhelming" | `docs/CUSTOMISING.md`, `docs/UX.md` section 2 | done for our own interface: colours, picture, size, fonts, corners, density, Home, sidebar, words, keys, lists. The rest comes with the apps (D73) |
+| W35 | Per person, with defaults | `docs/CUSTOMISING.md` section 1 | done: kept on the server per person, admins set and fix the defaults |
+| W36 | "One search across all apps, and yes, hotkeys" | `docs/SCREENS.md` section 4, `DESIGN.md` section 12 | part: apps, pages, settings, people and actions are found, by keyboard. What is inside the apps comes with each app |
+| W37 | "A wizard when it's first set up, to guide people through setting up their first account and app" | `docs/FIRST-RUN.md` section 1 | part: steps 1 to 4 are real, steps 5 to 10 come with hosts and installing |
+| W38 | "A tutorial on screen that shows them where what is, that has an option to be skipped" | `docs/FIRST-RUN.md` section 2 | done: `tests/e2e/start.spec.ts`, for each role, both languages, skipped at every step |
+| W39 | People can upload backgrounds | `docs/CUSTOMISING.md`, `docs/SECURITY.md` section 9 | done: `http/uploads.test.ts`, drawn anew on the server, one person's own |
 | W40 | No phone use **yet** | `DESIGN.md` section 6 | open |
-| W41 | Alerts in the UI first, phone later | `docs/SCREENS.md` section 7 | part: Alerts are designed |
+| W41 | Alerts in the UI first, phone later | `docs/SCREENS.md` section 7 | done for the interface: bell, page, muting, quiet hours. The phone comes later |
 | W42 | A chat page, and a helper with context | `docs/HELPER.md` | part: chat and helper are designed with sample answers |
 | W43 | Hermes may control the lab: "why not". Hermes is on all the time | `docs/HELPER.md` | open |
 
@@ -85,21 +85,21 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 | W50 | VM consoles | `docs/services/proxmox.md` | part: the page is designed, the console itself comes with Proxmox |
 | W51 | One Proxmox host now, could be clustered later | `docs/services/proxmox.md` | open |
 | W52 | A domain and internal DNS exist or will. Assume nothing is set up | `docs/PROVISIONING.md`, `docs/services/nginx.md` | open |
-| W53 | Runs in its own small VM with Docker, Debian 13 | `docs/ARCHITECTURE.md` | open |
-| W54 | Updates of the UI: it tells you, you press, it backs up first | `docs/ARCHITECTURE.md` | open |
+| W53 | Runs in its own small VM with Docker, Debian 13 | `docs/ARCHITECTURE.md` | part: the image and its installer run on a fresh Debian 13 (`scripts/test-deploy.sh`). Making the VM itself comes with Proxmox |
+| W54 | Updates of the UI: it tells you, you press, it backs up first | `docs/ARCHITECTURE.md` | done: page "Update Let There Be", backup first, goes back by itself. Not tried yet with a published release |
 
 ## Users and safety
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W55 | "Its own user management and rights management, the whole kaboodle including MFA" | `docs/SECURITY.md` sections 3 and 4 | part: users, roles, rights and sign-in are designed |
-| W56 | MFA: "all of it" | `docs/SECURITY.md` section 3 | open |
-| W57 | Sign-in built in, "all kinds of stuff" | Single sign-on in `docs/SECURITY.md` section 3 | open |
+| W55 | "Its own user management and rights management, the whole kaboodle including MFA" | `docs/SECURITY.md` sections 3 and 4 | done: users, groups, roles, rights per app, invitations, second factor. `docs/coverage/security.md` |
+| W56 | MFA: "all of it" | `docs/SECURITY.md` section 3 | done: passkeys, one-time codes, recovery codes. `http/factors.test.ts` |
+| W57 | Sign-in built in, "all kinds of stuff" | Single sign-on in `docs/SECURITY.md` section 3 | done: password, passkey, single sign-on with several providers, tried against a real Keycloak |
 | W58 | Own account or shared, depending on a setting | `docs/SECURITY.md` section 4 | open |
-| W59 | Reachable from home, VPN, internet: "all of it, configurable" | `docs/SECURITY.md` section 2 | open |
-| W60 | Ask before risky actions | `docs/SECURITY.md` section 7 | part: every risky action asks. The search offers one only when it is typed |
-| W61 | "Log it all" | `docs/SCREENS.md` section 8 | part: Activity is designed |
-| W62 | People outside the home: possible, off by default | D46 | open |
+| W59 | Reachable from home, VPN, internet: "all of it, configurable" | `docs/SECURITY.md` section 2 | done: three zones, each with its own rules. A real try from outside comes with the VPN |
+| W60 | Ask before risky actions | `docs/SECURITY.md` section 7 | done for what exists: dialog, typed name, new sign-in, checked by the server. `http/confirm.test.ts` |
+| W61 | "Log it all" | `docs/SCREENS.md` section 8 | done: `http/activity.test.ts`, cannot be changed, kept for a year |
+| W62 | People outside the home: possible, off by default | D46 | done: off by default, opens only when everything it needs is right. `http/networks.test.ts` |
 | W63 | This UI as sign-in for other apps: "maybe" | D40 | open |
 
 ## How it is built
