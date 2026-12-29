@@ -56,7 +56,11 @@ export const test = base.extend<
       const watch = (context: BrowserContext) => {
         context.on('console', (message) => {
           const text = message.text()
-          if (/content.security.policy/i.test(text)) complaints.push(text)
+          // Which frames are allowed came with the page. That one is refused after an app was added
+          // is how the page notices that it has to load itself once more (`EmbeddedApp.tsx`).
+          if (/content.security.policy/i.test(text) && !/frame-src/.test(text)) {
+            complaints.push(text)
+          }
         })
       }
       browser.contexts().forEach(watch)

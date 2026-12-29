@@ -42,12 +42,17 @@ Passkeys are tested in Chromium with its virtual authenticator, not yet with a r
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** `docs/FIRST-RUN.md` section 4 (every skip, every sentence in both languages), then the points at the end of a phase. New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. The first page is 245 KB of 250. Texts that it does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
+**Next step:** phase 2 is finished except for the end of the phase: the whole browser suite once green in Chromium (`pnpm e2e`) and in Firefox and WebKit (`scripts/test-browsers.sh`), then merge `phase-2-foundation` into `main`, tag `phase-2`, push, report. After that, without waiting, **Ollama and the helper** (D72) on the branch `phase-6-ollama`, which has begun: `docs/coverage/ollama.md` lists every call and setting of Ollama 0.40.26 (`scripts/check-coverage.mjs` guards it), and `Http.stream` reads answers line by line. Next there: actions and reads in `connectors/contract.ts` with one door in the core that checks right, level, confirmation and log; the Ollama connector with a fake; chat (design under the tag `prototype`, `services/chat/`), models, Settings → Helper. A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory 4g --cpus 2 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26`, model `qwen3:0.6b`.
+
+New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. The first page is 245 KB of 250. Texts that it does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
 **What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10), `app/helper/`. Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
 
+**Found by Firefox and WebKit at the end of phase 2:** our own security policy blocked the styles of the code editor and of dragging in every browser, also Chromium (now a number per page, `ui/nonce.ts`, and every browser test fails when the policy blocks something). Dragged widgets swapped back while the pointer rested. Safari lets no keyboard into its field for colours (a field for the code stands beside it). Passkeys are untested in Firefox and Safari: only Chromium can pretend to have a reader.
+
 **To remember:**
 
+- Real Ollama: a failed download answers 200 and has `{"error"}` in its last line. A wrong option answers 500.
 - Migrations: every change of the schema gets its own file (`npx drizzle-kit generate --name <what>` in `apps/server`). Old files are never made anew: there are databases with accounts in them, also `.dev/`. Do not delete `.dev/` without looking who is in it.
 - Opened from another machine, `pnpm dev` has no HTTPS. Sign-in works there, passkeys do not.
 - An ID of a removed app can be given again. Older lines in the activity log then carry the same ID.
