@@ -511,7 +511,7 @@ export const de: First = {
       no_password: 'Ein Besitzer braucht ein Passwort. Setz zuerst eines im Konto.',
       in_use: 'Jemand hat diese Rolle noch. Gib dieser Person zuerst eine andere.',
       name: 'Dieser Name ist vergeben. Wähle einen anderen.',
-      network: 'Das geht nicht aus dem Internet. Nimm das Netz zu Hause oder das VPN.',
+      network: 'Das ist aus diesem Netz nicht erlaubt. Nimm das Netz zu Hause oder das VPN.',
       second_factor: 'Das braucht einen zweiten Faktor. Füge in deinem Konto einen hinzu.',
       viewing_as: 'Du siehst gerade mit den Augen von jemand anderem. Geh zuerst zurück.',
       unknown_person: 'Mit diesem Konto ist hier niemand verknüpft. Bitte um eine Einladung.',

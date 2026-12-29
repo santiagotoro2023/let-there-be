@@ -3,7 +3,7 @@
 reference/
 pnpm-lock.yaml
 dist/
-coverage/
+/coverage/
 .review/
 .claude/
 THIRD-PARTY-LICENSES

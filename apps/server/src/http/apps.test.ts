@@ -318,6 +318,42 @@ describe('SECURITY 4: an app somebody may not see', () => {
     expect((await remove(browser, 'money', 'Money')).status).toBe(404)
   })
 
+  it('is not in any answer to a guest, whatever they ask for', async () => {
+    await add({ name: 'Films', roleIds: ['guest'] })
+    const { browser: guest } = await person('Gina')
+    const about = async (id: string) => {
+      const answers: Record<string, unknown> = {}
+      for (const route of server.app.apiRoutes) {
+        const [method, path = ''] = route.split(' ')
+        // The stream never ends. What it says to whom is in live.test.ts.
+        if (method !== 'GET' || path === '/api/events') continue
+        const { status: code, body } = await guest.get(path.replace(':id', id))
+        answers[path] = [code, body]
+      }
+      const deed = { action: 'app.remove', object: id, typed: 'Zebra' }
+      answers.confirm = (await guest.post('/api/confirmations', deed)).body
+      answers.change = (await guest.patch(`/api/apps/${id}`, { name: 'Mine' })).body
+      answers.log = (await guest.get(`/api/activity?app=${id}`)).body
+      answers.mute = (await guest.get('/api/activity?text=zebra')).body
+      return answers
+    }
+    const { id } = await add({ name: 'Zebra', address: addressOf(secure), fingerprint })
+    status = 503
+    for (let turn = 1; turn <= 3; turn++) {
+      server.wait({ minutes: 2 })
+      await round()
+    }
+    // It has everything that could give it away: an entry in the log and an alert.
+    expect(id).toBe('zebra')
+    expect((await alertsOf(marco)).open.map(({ thing }) => thing)).toContain('Zebra')
+    const answers = await about(id)
+    expect(Object.keys(answers).length).toBeGreaterThan(20)
+    expect(JSON.stringify(answers)).toContain('Films')
+    expect(JSON.stringify(answers)).not.toMatch(/zebra/i)
+    // Nor can they tell from an error that they have guessed right.
+    expect(answers).toEqual(await about('nothing-like-that'))
+  })
+
   it('and who may see but not manage it cannot change it', async () => {
     await add()
     const { browser, id } = await addAdmin(server)

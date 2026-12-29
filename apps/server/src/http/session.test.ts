@@ -172,6 +172,40 @@ describe('SECURITY 2: from the internet', () => {
     expect((await browser.get('/api/me/sessions')).status).toBe(200)
   })
 
+  it('administration is off until it is switched on', async () => {
+    const { browser } = await setUpOwner(server)
+    openInternet({ ownerSignIn: 'any' })
+    goOut(browser)
+    const refused = { code: 'forbidden', detail: 'network' }
+    for (const url of ['/api/people', '/api/networks', '/api/backups']) {
+      expect((await browser.get(url)).body).toEqual(refused)
+    }
+    openInternet({ ownerSignIn: 'any', administration: true })
+    expect((await browser.get('/api/people')).status).toBe(200)
+  })
+
+  it('nothing of level 3 is done until it is switched on, also not with a token from home', async () => {
+    const { browser } = await setUpOwner(server)
+    const anna = await addPerson(server)
+    const refused = { code: 'forbidden', detail: 'network' }
+    const deed = { action: 'person.remove', object: anna, typed: 'Anna' }
+    const ask = () => browser.post('/api/confirmations', deed)
+    const remove = async (token: unknown) => {
+      browser.headers = { 'x-confirmation': String(token) }
+      return browser.delete(`/api/people/${anna}`)
+    }
+    const { token } = (await ask()).body as { token: string }
+    openInternet({ ownerSignIn: 'any', administration: true })
+    goOut(browser)
+    expect((await ask()).body).toEqual(refused)
+    expect((await remove(token)).body).toEqual(refused)
+    expect(server.core.db.select().from(users).all()).toHaveLength(2)
+
+    openInternet({ ownerSignIn: 'any', administration: true, dangerous: true })
+    const again = (await ask()).body as { token: string }
+    expect((await remove(again.token)).status).toBe(200)
+  })
+
   it('a session ends after 12 hours without use', async () => {
     const { browser } = await setUpOwner(server)
     openInternet({ ownerSignIn: 'any' })

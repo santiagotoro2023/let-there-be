@@ -497,7 +497,7 @@ export const en = {
       no_password: 'An owner needs a password. Set one in the account first.',
       in_use: 'Somebody still has this role. Give them another one first.',
       name: 'This name is taken. Choose another one.',
-      network: 'This is not allowed from the internet. Use the home network or the VPN.',
+      network: 'This is not allowed from this network. Use the home network or the VPN.',
       second_factor: 'This needs a second factor. Add one in your account.',
       viewing_as: 'You are looking through the eyes of somebody else. Go back first.',
       unknown_person: 'Nobody here is linked to this account. Ask for an invitation.',

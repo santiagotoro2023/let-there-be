@@ -2,7 +2,7 @@ import { confirmation } from '@let-there-be/shared'
 import { z } from 'zod'
 import { giveToken } from '../../core/confirm.ts'
 import { Problem } from '../../problem.ts'
-import { authorise } from '../access.ts'
+import { authorise, mayDoLevel } from '../access.ts'
 import { addRoute, type Routes } from '../route.ts'
 
 /** Somebody has read the dialog and clicked (docs/SECURITY.md section 7). */
@@ -21,6 +21,7 @@ export function confirmationRoutes(routes: Routes): void {
       if (!wanted) throw new Problem('not_found')
       // The same door as the action itself. Otherwise names could be guessed here.
       authorise(core, request, wanted.access, wanted.fresh)
+      mayDoLevel(core, viewer, wanted.level)
       if (wanted.level === 3) {
         const name = wanted.nameOf(object, viewer)
         if (name === undefined) throw new Problem('not_found')

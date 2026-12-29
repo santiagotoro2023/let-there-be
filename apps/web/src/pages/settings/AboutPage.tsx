@@ -21,7 +21,7 @@ export function AboutPage() {
           <Row
             key={id}
             title={t(`about.${id}`)}
-            link={<a href={address} target="_blank" rel="noreferrer" />}
+            link={<a href={address} target="_blank" rel="noopener noreferrer" />}
           />
         ))}
       </Card>

@@ -55,7 +55,7 @@ function Next({ next, canInstall }: { next: Release; canInstall: boolean }) {
         }
         end={
           <>
-            <a className={buttonClass({})} href={url} target="_blank" rel="noreferrer">
+            <a className={buttonClass({})} href={url} target="_blank" rel="noopener noreferrer">
               {t('update.changes')}
             </a>
             {owner && canInstall && (

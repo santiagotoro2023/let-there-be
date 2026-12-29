@@ -8,7 +8,7 @@ import type { Core } from '../core/core.ts'
 import { publish } from '../core/events.ts'
 import { administrates, type Viewer } from '../core/sessions.ts'
 import { Problem } from '../problem.ts'
-import { authorise, type Access } from './access.ts'
+import { authorise, mayDoLevel, type Access } from './access.ts'
 
 type Input<Schema> = Schema extends z.ZodType ? z.output<Schema> : undefined
 
@@ -158,6 +158,8 @@ export function addRoute<
       try {
         const object = demand?.object({ params, body })
         if (demand && viewer && object !== undefined) {
+          // Again: they may have confirmed it at home and be somewhere else by now.
+          mayDoLevel(core, viewer, demand.level)
           const token = request.headers[confirmationHeader]
           useToken(core, viewer, token, { action: demand.action, object })
         }

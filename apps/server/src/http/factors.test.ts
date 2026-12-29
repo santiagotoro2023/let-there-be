@@ -163,13 +163,13 @@ describe('SECURITY 3: the second factor', () => {
 })
 
 describe('SECURITY 3: passkeys', () => {
-  const addKey = async (browser: Browser, key: Authenticator) => {
+  const addKey = async (browser: Browser, key: Authenticator, name = 'Laptop') => {
     const { body } = await browser.post('/api/me/passkeys/question')
     const { id, options } = body as {
       id: string
       options: Parameters<Authenticator['register']>[0]
     }
-    return browser.post('/api/me/passkeys', { id, name: 'Laptop', response: key.register(options) })
+    return browser.post('/api/me/passkeys', { id, name, response: key.register(options) })
   }
   const useKey = async (browser: Browser, key: Authenticator) => {
     const { body } = await browser.post('/api/session/passkey/question')
@@ -187,6 +187,22 @@ describe('SECURITY 3: passkeys', () => {
     expect(result.body).toMatchObject({ state: 'signed_in', me: { name: 'marco' } })
     // The same answer a second time is worth nothing.
     expect((await server.browser().post('/api/session/passkey', answer)).status).toBe(401)
+  })
+
+  it('can be several, each with a name, and one can go without the others', async () => {
+    const { browser } = await setUpOwner(server)
+    const [laptop, phone] = [new Authenticator(origin), new Authenticator(origin)]
+    await addKey(browser, laptop)
+    await addKey(browser, phone, 'Phone')
+    const keys = async () => {
+      const { body } = await browser.get('/api/me/factors')
+      return (body as { passkeys: { id: string; name: string }[] }).passkeys
+    }
+    expect((await keys()).map(({ name }) => name).sort()).toEqual(['Laptop', 'Phone'])
+    const lost = (await keys()).find(({ name }) => name === 'Phone')
+    expect((await browser.delete(`/api/me/passkeys/${lost?.id ?? ''}`)).status).toBe(200)
+    expect((await useKey(server.browser(), phone)).result.body).toEqual({ code: 'wrong' })
+    expect((await useKey(server.browser(), laptop)).result.status).toBe(200)
   })
 
   it.each([

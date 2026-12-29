@@ -30,7 +30,7 @@ Recording: a script calls the app in the test lab, which holds only our sample d
 - No snapshot tests of whole pages. Test what a person sees or does.
 - `pnpm e2e` builds the web app and gives every worker a real server of its own (`tests/house.ts`): fresh folder, random port, the real security headers, and four people made over HTTP. Marco is the owner, Luca an admin, Anna a member in the group Family, Nina a guest. A test that changes somebody makes a person of its own first. Passkeys come from Chromium's virtual authenticator. `scripts/look.mjs`, `walks.mjs` and `speed.mjs` use the same servers and need no `pnpm dev`.
 - `pnpm check` and `pnpm e2e` never reach a real service. The run fails if a request leaves the machine. Tests against the lab are separate commands.
-- Security rules in `docs/SECURITY.md` each have a test, named after the section.
+- Security rules in `docs/SECURITY.md` each have a test, named after the section. Which one: `docs/coverage/security.md`.
 - After a failure rerun only the failed tests while fixing, then the full set once before the commit.
 
 ## Browser

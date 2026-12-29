@@ -119,6 +119,13 @@ export function recognise(core: Core, proxies: readonly string[], cookies: Cooki
   }
 }
 
+/** Level 3, such as deleting somebody: only from networks where that is allowed (D42). */
+export function mayDoLevel(core: Core, { zone }: Viewer, level: 2 | 3): void {
+  if (level === 3 && !getSetting(core, networkSettings)[zone].dangerous) {
+    throw new Problem('forbidden', { detail: 'network' })
+  }
+}
+
 /** The one place where a route's demand is checked. */
 export function authorise(core: Core, request: FastifyRequest, access: Access, fresh = false) {
   if (access === 'anyone') return
