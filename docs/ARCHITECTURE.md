@@ -110,12 +110,14 @@ Boundaries, enforced with ESLint import rules: `ui` imports nothing from `pages`
 - Resource paths: `/api/connections`, `/api/connections/:id/machines`, `/api/connections/:id/actions/:action`.
 - Every route declares the right it needs. A route without one does not compile (`docs/SECURITY.md` section 4).
 - Every write needs a header `X-Requested-With: let-there-be` and an `Origin` that matches the app's own address.
+- An admin who looks through somebody else's eyes sends `X-View-As: role:<id>` or `person:<id>`. The server then answers with their rights and refuses every change.
 - Errors have one shape:
 
 ```ts
 type ApiError = {
   code: 'unreachable' | 'credential_rejected' | 'forbidden' | 'certificate_changed'
       | 'not_found' | 'conflict' | 'invalid' | 'timeout' | 'unsupported_version' | 'internal'
+      | 'signed_out' | 'wrong' | 'too_many'   // sign-in: 'wrong' never says what was wrong
   connectionId?: string
   permission?: string      // for 'forbidden', in the service's words
   detail?: string          // the service's own message, cleaned of credentials

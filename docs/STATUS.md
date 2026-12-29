@@ -23,7 +23,25 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 - The selected card in the list panel is indigo in the reference, because it takes the colour of that agent. Ours takes the accent.
 - Chat text size, unit of memory and two section numbers differed between files.
 
-**Next step:** phase 2, point 1, on the branch `phase-2-foundation`.
+**Phase 2 so far** (branch `phase-2-foundation`):
+
+| Point | State |
+|---|---|
+| 1 Server, database, migrations, configuration check | done |
+| 2 Sign-in, passkeys, codes, recovery, sessions, zones | server done and tested. **Pages still run on sample data** |
+| 3 People, groups, roles, rights, invitations | server done and tested, with a table over every route (`http/routes.test.ts`). **Missing: single sign-on, pages** |
+| 4 to 10 | not begun |
+
+Passkeys are tested with a software authenticator, not yet with a real browser. The command `reset-access` is missing; its function exists (`inviteBack`).
+
+**Next step:** single sign-on on the server, tested against Pocket ID or Keycloak in Docker. Then connect wizard steps 1 to 4, sign-in, Users and Roles to the server.
+
+**To remember:**
+
+- Migrations: until the first release there is one file, `0000_first.sql`, made anew when the schema changes. Delete `.dev/` afterwards.
+- Docker can hide who calls: with its helper process, visitors appear as the bridge's own address, which would count as Home. Decide and test this in point 8, before anything is reachable from outside.
+- Opened from another machine, `pnpm dev` has no HTTPS. Sign-in works there, passkeys do not.
+- `grants.app` and the areas and actions of a right are not checked against real apps until point 6.
 
 To look at it from another machine: `pnpm dev --host 0.0.0.0`, then the address of the build machine with port 5173.
 
