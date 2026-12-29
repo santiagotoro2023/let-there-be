@@ -84,7 +84,6 @@ apps/
     pages/          home, apps, alerts, activity, settings, sign-in, setup
     widgets/        Home widgets of the app itself
     services/<id>/  pages of one service, its logo.svg
-    sample/         prototype data, deleted at the end of phase 2
   server/src/
     http/           routes, sessions, errors, security headers
     core/           connections, vault, users, rights, zones, scheduler, events, engine,

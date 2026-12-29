@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { de } from './de'
 import { en } from './en'
@@ -38,5 +40,23 @@ describe('texts', () => {
   it('nothing is empty, shouts or uses a banned phrase', () => {
     const banned = /!|Oops|Welcome back|Something went wrong|Are you sure|Successfully|Seamless|^$/i
     expect([...english, ...german].filter(([, text]) => banned.test(text))).toEqual([])
+  })
+
+  it('none is left behind by a page that is gone', () => {
+    const root = join(import.meta.dirname, '..')
+    const code = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx?$/.test(file) && !file.startsWith('i18n'))
+      .map((file) => readFileSync(join(root, file), 'utf8'))
+      .join('\n')
+    // `apps.level.${level}` stands for every text below that place.
+    const asked = [...code.matchAll(/['`]([a-z]\w*\.[^'`\s]*(?:\$\{[^`]*)?)['`]/gi)].map(
+      ([, key = '']) =>
+        key
+          .split(/\$\{(?:[^{}]|\{[^{}]*\})*\}/)
+          .map((part) => part.replaceAll('.', '\\.'))
+          .join('[\\w.-]+'),
+    )
+    const used = new RegExp(`^(?:${[...new Set(asked)].join('|')})(?:_one|_other)?$`)
+    expect(english.map(([key]) => key).filter((key) => !used.test(key))).toEqual([])
   })
 })

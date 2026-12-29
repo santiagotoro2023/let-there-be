@@ -22,5 +22,3 @@ export const confirmation = z.strictObject({
   typed: z.string().max(300).optional(),
 })
 export type Confirmation = z.infer<typeof confirmation>
-
-export const confirmationHeader = 'x-confirmation'

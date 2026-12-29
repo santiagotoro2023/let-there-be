@@ -11,14 +11,11 @@ export function BareWindow({
   title,
   head,
   foot,
-  dawn,
   children,
 }: {
   title: string
   head?: ReactNode
   foot?: ReactNode
-  /** The light comes on, once per installation. */
-  dawn?: boolean
   children: ReactNode
 }) {
   const { background, accent } = usePreferences()
@@ -26,9 +23,7 @@ export function BareWindow({
     <div className={styles.window}>
       <title>{`${title} - ${brand.name}`}</title>
       {background !== 'none' && (
-        <div className={dawn ? styles.dawn : undefined}>
-          <Artwork url={pictureUrl(background)} accent={accentOf(accent).fill} bare />
-        </div>
+        <Artwork url={pictureUrl(background)} accent={accentOf(accent).fill} bare />
       )}
       <main className={styles.card}>
         <div className={styles.head}>

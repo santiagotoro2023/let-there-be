@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Dialog, KeyHint } from '../../ui'
-import { useHouse } from '../../sample/house'
+import { useApps } from '../apps'
 import { categories, categoryIds } from '../categories'
 import styles from './help.module.css'
 import { closeShortcuts } from './open'
@@ -10,7 +10,6 @@ const groups = [
     id: 'everywhere',
     lines: [
       ['search', ['Ctrl', 'K']],
-      ['helper', ['Ctrl', 'J']],
       ['panel', ['Ctrl', 'B']],
       ['pageSearch', ['/']],
       ['shortcuts', ['?']],
@@ -24,21 +23,11 @@ const groups = [
       ['settings', ['G', ',']],
     ],
   },
-  {
-    id: 'lists',
-    lines: [
-      ['new', ['Alt', 'N']],
-      ['next', ['J']],
-      ['previous', ['K']],
-      ['done', ['Ctrl', '↵']],
-      ['undo', ['Ctrl', 'Z']],
-    ],
-  },
 ] as const
 
 export function ShortcutsDialog({ open }: { open: boolean }) {
   const { t } = useTranslation()
-  const { apps } = useHouse()
+  const { apps } = useApps()
   // Only groups that this person has.
   const sections = categoryIds.filter((id) => apps.some(({ category }) => category === id))
   return (

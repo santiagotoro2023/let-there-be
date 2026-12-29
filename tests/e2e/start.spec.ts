@@ -1,7 +1,7 @@
 import { codeOf, goodPassword } from '../house.ts'
 import { accessible, expect, test, title } from './test.ts'
 
-test('the wizard leads by keyboard to a working app, and a reload loses nothing', async ({
+test('the wizard leads by keyboard to Home, and a reload loses nothing', async ({
   browser,
   empty,
   viewport,
@@ -68,51 +68,22 @@ test('the wizard leads by keyboard to a working app, and a reload loses nothing'
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('button', { name: 'Next' }).click()
 
-  await expect(title(page)).toHaveText('Where should your apps run?')
+  // Then the tour begins, on a Home that says what to do first.
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('dialog', { name: 'Tour' })).toContainText('1 of 6')
   await accessible(page)
-  await page.keyboard.press('Enter')
-  await expect(title(page)).toHaveText('Where should your data and backups go?')
-  await page.getByRole('combobox', { name: 'Backups' }).click()
-  // The open list floats outside of the landmarks, which axe only knows from dialogs. So the
-  // list is checked by itself, and the whole page once it is closed.
-  await accessible(page, '[role="listbox"]')
-  await page.getByRole('option', { name: /^tank/ }).click()
-  await expect(page.getByRole('listbox')).toBeHidden()
-  await expect(page.getByText('If the disk fails, both are gone.')).toBeVisible()
-  await accessible(page)
-  await page.getByRole('button', { name: 'Next' }).click()
-
-  await expect(title(page)).toHaveText('Do you have a domain?')
-  await accessible(page)
-  await page.getByRole('button', { name: 'Skip for now' }).click()
-
-  await expect(title(page)).toHaveText('What should be your first app?')
-  await page.getByRole('radio', { name: /Jellyfin/ }).click()
-  await accessible(page)
-  await page.getByRole('button', { name: 'Install Jellyfin' }).click()
-  await expect(title(page)).toHaveText('Let there be Jellyfin.', { timeout: 30_000 })
-  await accessible(page)
-  await page.getByRole('button', { name: "I'll find my way" }).click()
-
-  // What was skipped waits on Home, and only that.
-  await expect(page.getByText('Set up your domain')).toBeVisible()
-  await expect(page.getByText('Choose where your apps run')).toBeHidden()
-  await page.getByRole('link', { name: 'Set up', exact: true }).click()
-  await expect(title(page)).toHaveText('Do you have a domain?')
-  await page.getByRole('textbox', { name: 'Domain' }).fill('example.ch')
-  await page.getByLabel('Access key for its DNS').fill('sample')
-  await page.keyboard.press('Enter')
-  await expect(page.getByText('It works')).toBeVisible()
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Everything is set up.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('link', { name: 'Connect an app' })).toBeVisible()
+  await page.goto('/setup/look')
+  await expect(page).toHaveURL('/')
   expect(errors).toEqual([])
 })
 
 test('nobody jumps ahead in the wizard by typing an address', async ({ browser, empty, page }) => {
-  await page.goto('/setup/app')
+  await page.goto('/setup/look')
   await expect(page).toHaveURL('/')
   const first = await browser.newPage({ storageState: { cookies: [], origins: [] } })
-  for (const path of ['/setup/app', '/setup/factor', '/sign-in', '/settings/users']) {
+  for (const path of ['/setup/look', '/setup/factor', '/sign-in', '/settings/users']) {
     await first.goto(empty.address + path)
     await expect(first).toHaveURL(`${empty.address}/setup/language`)
   }
@@ -168,9 +139,9 @@ test('copies without a certificate, as right after the installation', async ({ p
     Object.assign(window, { readCopied: () => real.readText() })
     Object.defineProperty(navigator, 'clipboard', { value: undefined })
   })
-  await page.goto('/lab/hosts')
-  await page.getByRole('main').getByRole('button', { name: 'Add host' }).click()
-  const line = await page.getByRole('dialog').getByRole('textbox').first().inputValue()
+  await page.goto('/settings/providers')
+  await page.getByRole('button', { name: 'Add provider' }).click()
+  const line = await page.getByRole('dialog').getByLabel('Return address').inputValue()
   const copy = page.getByRole('dialog').getByRole('button', { name: /^Copy/ })
   await copy.click()
   await expect(copy).toBeFocused()

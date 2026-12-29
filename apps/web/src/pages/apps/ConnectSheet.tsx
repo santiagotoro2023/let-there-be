@@ -1,213 +1,167 @@
+import type { CatalogueEntry, NewApp } from '@let-there-be/shared'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { addApp } from '../../sample/added'
-import type { CatalogueEntry } from '../../sample/catalogue'
-import { Button, cx, Icon, Select, Sheet, Switch, Row, TextField, toast } from '../../ui'
+import { categoryIds, type Category } from '../../app/categories'
+import { useProblems } from '../../app/problems'
+import { call, refusal } from '../../server/api'
+import { askAgain, useRoles } from '../../server/queries'
+import { Button, Row, Select, Sheet, Switch, TextField, toast } from '../../ui'
 import styles from './apps.module.css'
+import { isNear } from './embedding'
+import { useAddress } from './useAddress'
 
-/** What the sample service allows the key it is given. */
-const permissions = [
-  { id: 'read', granted: true },
-  { id: 'change', granted: true },
-  { id: 'users', granted: false },
-] as const
+/** Who may use it: only admins, by role, or one group. */
+const holders = (access: string): Pick<NewApp, 'roleIds' | 'groupIds'> => {
+  if (access.startsWith('group:')) return { roleIds: [], groupIds: [access.slice(6)] }
+  const roleIds = { admins: [], members: ['member'], everyone: ['member', 'guest'] }[access] ?? []
+  return { roleIds, groupIds: [] }
+}
 
-const fingerprint = '3A:7F:0C:91:5E:22:B8:4D:16:E0:7B:9A:C3:58:F1:64'
-
-type State = 'address' | 'checking' | 'answered' | 'testing' | 'tested'
-
-/** "I already have it" (docs/SCREENS.md section 6): one question after the other in one sheet. */
+/**
+ * "I already have it" (docs/SCREENS.md section 6): one question after the other in one sheet.
+ * Mounted only while it is open, so that each time starts empty.
+ */
 export function ConnectSheet({
-  open,
   onClose,
   entry,
 }: {
-  open: boolean
   onClose: () => void
   /** Known from the catalogue. Without it: any web app. */
   entry?: CatalogueEntry
 }) {
   const { t } = useTranslation()
-  const [state, setState] = useState<State>('address')
+  const { say } = useProblems()
   const navigate = useNavigate()
-  const [address, setAddress] = useState('')
-  const [title, setTitle] = useState(entry?.name ?? '')
-  const [problem, setProblem] = useState<string>()
-  const [trusted, setTrusted] = useState(false)
-  const [secret, setSecret] = useState('')
-  const [access, setAccess] = useState<'admins' | 'family' | 'everyone'>('admins')
+  const groups = useRoles().data?.groups ?? []
+  const { fields, text, busy, found, check, refuse } = useAddress()
+  const [name, setName] = useState(entry?.name ?? '')
+  const [category, setCategory] = useState<Category>(entry?.category ?? 'other')
+  const [access, setAccess] = useState('admins')
+  /** Undefined: as proposed. */
+  const [wish, setWish] = useState<boolean>()
+  const [adding, setAdding] = useState(false)
+  // The browser asks nobody about a certificate inside a frame. It leaves the page empty.
+  const fits = found?.fingerprint === null && isNear(found.address, location)
+  const embed = found !== undefined && found.embeddable && (wish ?? fits)
 
-  const close = () => {
-    onClose()
-    setState('address')
-    setAddress('')
-    setTitle(entry?.name ?? '')
-    setProblem(undefined)
-    setTrusted(false)
-    setSecret('')
-  }
-
-  const check = () => {
-    let host: string
+  const add = async () => {
+    if (!found) return
+    const { address, fingerprint } = found
+    setAdding(true)
     try {
-      host = new URL(/^https?:\/\//.test(address) ? address : `https://${address}`).host
-    } catch {
-      setProblem(t('connect.wrong'))
-      return
+      const app = { name, entry: entry?.id ?? null, category, address, fingerprint, embed }
+      const { id } = await call<{ id: string }>('POST', '/apps', { ...app, ...holders(access) })
+      await askAgain('/apps')
+      onClose()
+      toast.done(t('connect.added', { name: name.trim() }))
+      void navigate({ to: '/a/$app', params: { app: id } })
+    } catch (problem) {
+      if (refusal(problem)?.detail === 'address_taken') refuse(say(problem))
+      else toast.failed(t('connect.notAdded', { name }), say(problem))
+      setAdding(false)
     }
-    setProblem(undefined)
-    setState('checking')
-    window.setTimeout(() => {
-      // In the prototype, addresses that end in .invalid do not answer.
-      const answers = !host.endsWith('.invalid')
-      setState(answers ? 'answered' : 'address')
-      if (!answers) setProblem(t('connect.silent', { host }))
-    }, 700)
   }
-
-  const test = () => {
-    setState('testing')
-    window.setTimeout(() => {
-      setState('tested')
-    }, 700)
-  }
-
-  const answered = state === 'answered' || state === 'testing' || state === 'tested'
-  const shown = entry?.name ?? t('connect.anyName')
 
   return (
     <Sheet
-      open={open}
-      onClose={close}
+      open
+      onClose={onClose}
       title={entry ? t('connect.title', { name: entry.name }) : t('connect.titleAny')}
       description={t('connect.text')}
       actions={
         <>
-          <Button size="footer" onClick={close}>
+          <Button size="footer" onClick={onClose}>
             {t('ui.cancel')}
           </Button>
-          {!answered && (
+          {found ? (
             <Button
               size="footer"
               look="primary"
-              busy={state === 'checking'}
-              disabled={!address.trim()}
-              onClick={check}
-            >
-              {t('connect.check')}
-            </Button>
-          )}
-          {(state === 'answered' || state === 'testing') && (
-            <Button
-              size="footer"
-              look="primary"
-              busy={state === 'testing'}
-              disabled={!trusted || !secret}
-              onClick={test}
-            >
-              {t('connect.test')}
-            </Button>
-          )}
-          {state === 'tested' && (
-            <Button
-              size="footer"
-              look="primary"
-              disabled={!title.trim()}
-              onClick={() => {
-                const app = title.trim()
-                const id = entry?.id ?? app.toLowerCase().replace(/[^\p{L}\d]+/gu, '-')
-                addApp({
-                  id,
-                  name: app,
-                  address: address.trim().replace(/^https?:\/\//, ''),
-                  category: entry?.category ?? 'other',
-                })
-                close()
-                toast.done(t('connect.added', { name: app }))
-                void navigate({ to: '/a/$app', params: { app: id } })
-              }}
+              type="submit"
+              form="connect"
+              busy={adding}
+              disabled={!name.trim()}
             >
               {t('connect.add')}
+            </Button>
+          ) : (
+            <Button
+              size="footer"
+              look="primary"
+              type="submit"
+              form="connect"
+              busy={busy}
+              disabled={!text.trim()}
+            >
+              {t('connect.check')}
             </Button>
           )}
         </>
       }
     >
       <form
+        id="connect"
         className={styles.fields}
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (!answered && address.trim()) check()
+          if (busy || adding) return
+          if (!found) {
+            if (text.trim()) check()
+          } else if (name.trim()) void add()
         }}
       >
-        <TextField
-          label={t('connect.address')}
-          help={t('connect.addressHelp')}
-          placeholder="10.0.0.12:8096"
-          code
-          value={address}
-          error={problem}
-          disabled={state === 'checking'}
-          onChange={(event) => {
-            setAddress(event.target.value)
-            setState('address')
-            setProblem(undefined)
-          }}
-        />
-        {answered && (
+        {fields}
+        {found && (
           <>
-            <div className={styles.check}>
-              <Row
-                title={t('connect.certificate')}
-                description={t('connect.certificateText')}
-                end={<Switch label={t('connect.trust')} checked={trusted} onChange={setTrusted} />}
-              />
-              <p className={styles.fingerprint}>{fingerprint}</p>
-            </div>
-            <TextField
-              label={t('connect.key')}
-              help={t('connect.keyHelp', { name: shown })}
-              type="password"
-              autoComplete="off"
-              value={secret}
-              onChange={(event) => {
-                setSecret(event.target.value)
-                setState('answered')
-              }}
-            />
-          </>
-        )}
-        {state === 'tested' && (
-          <>
-            <ul className={styles.can}>
-              {permissions.map(({ id, granted }) => (
-                <li key={id}>
-                  <span className={cx(styles.sign, granted ? styles.yes : styles.no)}>
-                    <Icon name={granted ? 'check' : 'warning-diamond'} size={16} />
-                  </span>
-                  {t(`connect.${granted ? 'granted' : 'denied'}.${id}`)}
-                </li>
-              ))}
-            </ul>
             <TextField
               label={t('apps.name')}
-              value={title}
-              error={title.trim() ? undefined : t('apps.nameMissing')}
+              value={name}
+              maxLength={60}
+              error={name.trim() || !entry ? undefined : t('apps.nameMissing')}
               onChange={(event) => {
-                setTitle(event.target.value)
+                setName(event.target.value)
               }}
             />
+            {!entry && (
+              <Select<Category>
+                label={t('apps.category')}
+                value={category}
+                onChange={setCategory}
+                options={categoryIds.map((value) => ({ value, label: t(`category.${value}`) }))}
+              />
+            )}
             <Select
               label={t('apps.access')}
               help={t('apps.accessHelp')}
               value={access}
               onChange={setAccess}
-              options={(['admins', 'family', 'everyone'] as const).map((value) => ({
-                value,
-                label: t(`apps.accesses.${value}`),
-              }))}
+              options={[
+                ...(['admins', 'members', 'everyone'] as const).map((value) => ({
+                  value: value,
+                  label: t(`apps.accesses.${value}`),
+                })),
+                ...groups.map((group) => ({
+                  value: `group:${group.id}`,
+                  label: t('appSettings.group', { group: group.name }),
+                })),
+              ]}
             />
+            <div className={styles.check}>
+              <Row
+                title={t('apps.embed')}
+                description={t(found.embeddable ? 'apps.embedText' : 'apps.embedRefused')}
+                end={
+                  <Switch
+                    label={t('apps.embed')}
+                    checked={embed}
+                    disabled={!found.embeddable}
+                    onChange={setWish}
+                  />
+                }
+              />
+            </div>
           </>
         )}
       </form>

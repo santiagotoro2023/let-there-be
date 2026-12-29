@@ -159,7 +159,7 @@ test('a group gives rights, and the page of a person says where they come from',
   await page.getByRole('dialog').getByLabel('Name').fill(name)
   await page.keyboard.press('Enter')
   const group = page.getByRole('region', { name })
-  const use = group.getByRole('group', { name: 'Rights for Jellyfin' }).getByRole('button', {
+  const use = group.getByRole('group', { name: 'Rights for NGINX' }).getByRole('button', {
     name: 'Use',
   })
   await use.click()
@@ -167,7 +167,7 @@ test('a group gives rights, and the page of a person says where they come from',
 
   await page.goto(`/settings/users/${ida.id}`)
   await page.getByRole('checkbox', { name }).click()
-  await expect(page.getByText('Use Jellyfin')).toBeVisible()
+  await expect(page.getByText('Use NGINX')).toBeVisible()
   await expect(page.getByText(`From the group ${name}`)).toBeVisible()
 })
 

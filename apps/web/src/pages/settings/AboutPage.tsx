@@ -2,6 +2,7 @@ import { brand } from '@let-there-be/shared'
 import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
 import { source } from '../../app/source'
+import { version } from '../../app/version'
 import { Card, Row } from '../../ui'
 
 export function AboutPage() {
@@ -14,7 +15,7 @@ export function AboutPage() {
   return (
     <Stage width="settings" title={brand.name} description={t('about.text')}>
       <Card>
-        <Row title={t('apps.version')} value="0.1.0" />
+        <Row title={t('apps.version')} value={version} />
         <Row title={t('about.licence')} value="MIT" />
         {links.map(([id, address]) => (
           <Row

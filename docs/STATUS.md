@@ -6,7 +6,7 @@
 
 Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file, contrast test). Point 3 except for one picture: nine background pictures, the grain and the logo (`scripts/artwork/`, the hand, D60). Point 4: the shell and all components in `apps/web/src/ui/`, seen at `/dev/gallery`, with browser tests in `tests/e2e/`. Point 5: the six reference screens rebuilt at `/dev/twins/1` to `/6`; `node scripts/twins.mjs` measures them against the originals, every line is within 2px (needs `pnpm dev`).
 
-Point 6: all main screens, clickable, with sample data from `apps/web/src/sample/`.
+Point 6: all main screens, clickable, with sample data. They are kept under the Git tag `prototype`.
 
 Points 7 and 8: every page seen in both languages, at three widths and densities. Critique, walks and measurements below.
 
@@ -31,17 +31,18 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 | 2 Sign-in, passkeys, codes, recovery, sessions, zones | done, also in the browser: wizard steps 1 to 4, sign-in, account page, "sign in again", "Sign out" in the rail |
 | 3 People, groups, roles, rights, invitations | done. Server tested, with a table over every route (`http/routes.test.ts`). Single sign-on tested against the real Keycloak 26.8.4 (`pnpm test:real`). Pages for users, groups, roles, rights per app, single sign-on and networks are real |
 | 4 Credentials, calls to services, activity log | done. The credential store (`core/credentials.ts`) waits for the first connector to use it. Deleting a person, resetting factors, removing a provider and opening the internet need a confirmation from the server |
-| 5 Tasks, scheduler, events, alerts | server done and tested. In the browser: open pages follow what others change, and the status bar says when the server is gone. The alerts page and the list of tasks still show sample data: they become real with the first thing that raises an alert (point 6, an app that does not answer) and the first real task (point 8, the backup) |
-| 6 Connectors, tiles, catalogue, connecting, embedding | begun. The catalogue is done: 102 files in `packages/catalogue/apps`, each with its logo, served by `GET /api/catalogue`. `defaultPort` and `detect` are still empty in all of them: look them up per app. **Missing:** everything else |
-| 7 to 10 | not begun |
+| 5 Tasks, scheduler, events, alerts | done. Open pages follow what others change, the status bar says when the server is gone, alerts are real. The chip for tasks counts real ones and leads to the activity; the list with steps comes with the first real task (point 8, the backup) |
+| 6 Connectors, tiles, catalogue, connecting, embedding | tiles, catalogue (102 apps, each with its logo), connecting, embedding, settings per app: done, on the server and in the browser. **Missing:** `defaultPort` and `detect` are empty in all catalogue files: look them up per app in its documentation. The gate for actions and protected things comes with the first connector that has an action (phase 3) |
+| 7 to 9 | not begun |
+| 10 Sample data | done, brought forward: mixing real and made-up apps would have been wasted work |
 
 Passkeys are tested in Chromium with its virtual authenticator, not yet with a real fingerprint reader. The commands `reset-access <name>` and `new-key` exist in `main.ts`; their place in the image follows in point 8.
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** the rest of point 6: connector contract, tiles, connecting an existing app, embedding. The page "Add app" still reads `sample/catalogue.ts`. `docs/CONNECTORS.md` first. The status of an app is polled by a `Job` (`every` with `isWatched`), and raises alerts of the kind `silent`.
+**Next step:** point 7, customising: preferences, sidebar, Home, widgets and looks on the server instead of in the browser, export and import, then the tour. `docs/CUSTOMISING.md` first.
 
-**What is still made up:** the apps and everything in them, tasks, alerts, wizard steps 5 to 10, and who may see which app in the sidebar (a small table by role in `sample/people.ts`; the rights set on the pages are real, but do not steer the made-up apps). "Sample data" in the status bar switches between their states.
+**What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10), `app/helper/`. Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
 
 **To remember:**
 
@@ -49,7 +50,7 @@ All apps of the catalogue have their pixel logo (D65). The ecosystem is planned 
 - Docker can hide who calls: with its helper process, visitors appear as the bridge's own address, which would count as Home. Decide and test this in point 8, before anything is reachable from outside.
 - Opened from another machine, `pnpm dev` has no HTTPS. Sign-in works there, passkeys do not.
 - Sign-in from the internet cannot be switched on yet: its checklist wants a backup, and backups come in point 8 (`checkInternet` in `core/networks.ts`).
-- `grants.app` and the areas and actions of a right are not checked against real apps until point 6.
+- An ID of a removed app can be given again. Older lines in the activity log then carry the same ID.
 
 To look at it from another machine: `DEV_ORIGIN=http://<address>:5173 pnpm dev --host 0.0.0.0`, then that address. The first page asks for the setup code, which the server prints when it starts. Delete `.dev/` to begin again, which also deletes the accounts in it.
 
@@ -57,24 +58,24 @@ To look at it from another machine: `DEV_ORIGIN=http://<address>:5173 pnpm dev -
 
 | Who | Wants | Steps | Seconds | Stumbled over, now fixed |
 |---|---|---|---|---|
-| Somebody new | Photos off the phone, films on the TV | 21 | 65 | Nothing said how to get the photos off the phone. An address under a domain they had skipped. A message lay over "Install" |
-| The owner | A machine, a log, a restart, a site, by keyboard | 14 | 33 | A machine's name and Enter offered a restart. No log to be found |
-| Guest | One film | 4 | 9 | No film to be found. Running, version and network were on the page |
-| Member | One document | 3 | 6 | Nothing |
+| Somebody new | Set up, then their Jellyfin in here | 17 | 60 | Nothing |
+| The owner | An app, its settings, the users, by keyboard | 9 | 21 | Nothing |
+| Guest | Jellyfin | 1 | 3 | Nothing |
+| Member | Paperless-ngx | 3 | 6 | Nothing |
 
-Not walked: a file for the guest. Files come with Nextcloud (`docs/CATALOGUE.md`).
+The walks of the prototype (installing, a machine, a log, a film, a document) come back with their pages. What they had shown is fixed there.
 
 **Speed** (`pnpm build && node scripts/speed.mjs`, limits in `docs/UX.md` section 5):
 
 | What | Measured | Limit |
 |---|---|---|
-| First content after opening | 304 ms | 1000 ms |
-| Page change, data known | 48 ms | 100 ms |
-| Reaction to a shortcut | 31 ms | 100 ms |
+| First content after opening | 256 ms | 1000 ms |
+| Page change, data known | 45 ms | 100 ms |
+| Reaction to a shortcut | 28 ms | 100 ms |
 | Search, pages and actions | 14 ms | 150 ms |
-| JavaScript of the first page | 247 KB | 250 KB |
+| JavaScript of the first page | 242 KB | 250 KB |
 
-The size is tight. Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand. The sample data still goes away in this phase; search, helper and tour can follow into files of their own.
+The size is tight. Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand; search and tour can follow into files of their own. A lint rule keeps zod out of the browser: values that both sides need are in `packages/shared/src/wire.ts`.
 
 Not measured: scrolling 5,000 rows and pages with new data. Both need a real service.
 

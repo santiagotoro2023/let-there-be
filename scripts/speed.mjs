@@ -100,15 +100,7 @@ try {
   report('search, pages and actions', middle(times.search), 150, 'ms')
   const sizeOf = (paths) =>
     paths.reduce((sum, path) => sum + gzipSync(readFileSync(`${web}dist${path}`)).length, 0) / 1024
-  // The chart of Home is loaded once the page stands. Its place is kept free until then.
-  const isChart = (path) => path.includes('/Chart-')
-  report(
-    'JavaScript of the first page, compressed',
-    sizeOf(scripts.filter((path) => !isChart(path))),
-    250,
-    'KB',
-  )
-  console.log(`     and afterwards the chart: ${Math.round(sizeOf(scripts.filter(isChart)))} KB`)
+  report('JavaScript of the first page, compressed', sizeOf(scripts), 250, 'KB')
   const largest = readdirSync(`${web}dist/assets`)
     .filter((name) => name.endsWith('.js'))
     .map((name) => [name, gzipSync(readFileSync(`${web}dist/assets/${name}`)).length / 1024])

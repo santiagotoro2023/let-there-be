@@ -4,6 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import type { NewApp } from '../packages/shared/src/index.ts'
+import { openNeighbour } from './neighbour.ts'
 
 const root = join(import.meta.dirname, '..')
 /** Built by tests/build.ts, with the pages under /dev in it. */
@@ -87,6 +89,19 @@ export interface Resident {
   client: Client
   /** Of the authenticator app, if they have one. */
   key: string | undefined
+}
+
+/** Connects an app that runs at this address. Without more, only admins see it. */
+export const connect = async (
+  { client }: Resident,
+  app: Pick<NewApp, 'name' | 'address'> & Partial<NewApp>,
+): Promise<string> => {
+  const rest = { entry: null, category: 'other', fingerprint: null, embed: false }
+  const { id } = await client.post<{ id: string }>('/apps', {
+    ...{ ...rest, roleIds: [], groupIds: [] },
+    ...app,
+  })
+  return id
 }
 
 export interface House {
@@ -183,7 +198,10 @@ export async function openHouse(web = builtPages): Promise<House> {
   }
 }
 
-/** The four people that most tests need: Marco owns it, Luca helps, Anna is family, Nina a guest. */
+/**
+ * The four people that most tests need: Marco owns it, Luca helps, Anna is family, Nina a guest.
+ * And four apps: films for everybody, documents for the family, the rest for admins.
+ */
 export async function openFamily(web?: string) {
   const house = await openHouse(web)
   const marco = await house.setUp('Marco')
@@ -191,6 +209,20 @@ export async function openFamily(web?: string) {
   const luca = await house.add(marco, 'Luca', { roleId: 'admin', app: true })
   const anna = await house.add(marco, 'Anna', { groupIds: [family] })
   const nina = await house.add(marco, 'Nina', { roleId: 'guest' })
-  return { ...house, family, marco, luca, anna, nina }
+  const neighbour = await openNeighbour()
+  const apps: [string, string, NewApp['category'], Partial<NewApp>][] = [
+    ['proxmox', 'Proxmox', 'machines', {}],
+    ['nginx', 'NGINX', 'sites', {}],
+    ['paperless', 'Paperless-ngx', 'documents', { groupIds: [family] }],
+    ['jellyfin', 'Jellyfin', 'media', { roleIds: ['member', 'guest'] }],
+  ]
+  for (const [entry, name, category, holders] of apps) {
+    await connect(marco, { entry, name, category, address: neighbour.at(entry), ...holders })
+  }
+  const close = async () => {
+    await house.close()
+    neighbour.close()
+  }
+  return { ...house, close, family, marco, luca, anna, nina, neighbour }
 }
 export type Family = Awaited<ReturnType<typeof openFamily>>

@@ -1,25 +1,9 @@
 import type { SessionState } from '@let-there-be/shared'
-import { createStore } from '../app/store'
-import { setScenario } from './scenario'
+import { createStore } from '../../app/store'
 
-/** The steps of docs/FIRST-RUN.md section 1, as they stand in the address. */
-export const setupSteps = [
-  'language',
-  'account',
-  'factor',
-  'look',
-  'host',
-  'data',
-  'domain',
-  'app',
-  'progress',
-  'done',
-] as const
+/** The steps of docs/FIRST-RUN.md section 1, as they stand in the address. The next ones follow with their phase. */
+export const setupSteps = ['language', 'account', 'factor', 'look'] as const
 export type SetupStep = (typeof setupSteps)[number]
-
-/** Steps that can wait on Home. */
-export const laterSteps = ['host', 'data', 'domain'] as const
-type LaterStep = (typeof laterSteps)[number]
 
 export interface Invitation {
   token: string
@@ -29,35 +13,15 @@ export interface Invitation {
 }
 
 export interface Setup {
-  /** `later`: one step opened from Home. */
+  /** `later`: somebody who has been here before. */
   mode: 'first' | 'invited' | 'later'
   /** How far somebody has come. */
   reached: number
   /** The link somebody came with. Works once. */
   invitation?: Invitation | undefined
-  host: 'proxmox' | 'here' | 'none'
-  data: string
-  backups: string
-  domain: string
-  app?: string
-  finished: readonly LaterStep[]
-  /** Not wanted, not even later. */
-  hidden: readonly LaterStep[]
-  /** The light has come on once. */
-  lit: boolean
 }
 
-const fresh: Setup = {
-  mode: 'later',
-  reached: 0,
-  host: 'proxmox',
-  data: 'tank',
-  backups: 'backup',
-  domain: '',
-  finished: [],
-  hidden: [],
-  lit: false,
-}
+const fresh: Setup = { mode: 'later', reached: 0 }
 
 // A reloaded page goes on where it was.
 const key = 'let-there-be.setup'
@@ -82,11 +46,5 @@ export const resumeSetup = (session: SessionState | undefined): void => {
   const isNew = session?.state === 'setup' && mode !== 'first'
   const isBack = session?.state === 'factor' && session.me.role.base === 'owner' && mode === 'later'
   if (!isNew && !isBack) return
-  // On the first day there are no apps yet, made up or not.
-  setScenario('first')
   beginSetup({ mode: 'first', reached: isBack ? 2 : 0 })
 }
-
-/** The steps somebody goes through. Invited people only set up themselves. */
-export const stepsOf = (mode: Setup['mode']): readonly SetupStep[] =>
-  mode === 'invited' ? setupSteps.slice(0, 4) : setupSteps

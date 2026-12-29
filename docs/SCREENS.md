@@ -66,7 +66,9 @@ As `reference/03`: tabs "Connected" and "Add app", search, groups by category.
 
 **App settings**, the same page for every app: Connection, Certificate, Credential (the old one is never shown), Accounts (shared or one per person), Access (who may do what), Look (name, icon, group, tabs), Refresh, Protected things, Alerts, Coverage ("What this app can do here" and "Not yet"), Activity, "Disconnect". Below it the settings **of the service itself**, if its API offers them, as in `reference/04`, so that they are made here and not in the original.
 
-**Embedded apps** (D26) fill the stage under a 48px bar with name, reload and "Open in new tab". If the app refuses to be embedded, the page says so and offers the link. Detect it from its answer headers when connecting, not by showing an empty frame.
+Of these a linked app without a connector has: Connection with its certificate, Access, Look (name, category), Behaviour (inside or in a new tab, how often it is asked, which answers count) and what it can do.
+
+**Embedded apps** (D26) fill the stage under a 48px bar with name, reload and "Open in new tab". If the app refuses to be embedded, the page says so and offers the link. Detect it from its answer headers when connecting, not by showing an empty frame. An open app stays open when it stops answering: somebody may have typed something into it. One that is away when it is opened says so, and opens by itself when it is back.
 
 ## 6b. Lab
 

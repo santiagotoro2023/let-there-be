@@ -1,12 +1,15 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test as base, expect, type Browser, type Page } from '@playwright/test'
+import { openNeighbour, type Neighbour } from '../neighbour.ts'
 import { openFamily, openHouse, type Family, type House, type Resident } from '../house.ts'
 
 interface Extras {
-  /** Opens a page as somebody else, in a browser of their own. */
+  /** Opens a page as somebody else, in a browser of their own, at their server. */
   as: (who: Resident | undefined) => Promise<Page>
   /** A server on its first day. */
   empty: House
+  /** Apps that run somewhere else. */
+  neighbour: Neighbour
 }
 
 /** Every test starts signed in as Marco, the owner, at a real server that its worker shares. */
@@ -26,6 +29,12 @@ export const test = base.extend<Extras, { family: Family }>({
     await use(house)
     await house.close()
   },
+  // eslint-disable-next-line no-empty-pattern -- as above
+  neighbour: async ({}, use) => {
+    const neighbour = await openNeighbour()
+    await use(neighbour)
+    neighbour.close()
+  },
   baseURL: async ({ family }, use) => {
     await use(family.address)
   },
@@ -36,7 +45,7 @@ export const test = base.extend<Extras, { family: Family }>({
     const opened: Awaited<ReturnType<Browser['newContext']>>[] = []
     await use(async (who) => {
       const context = await browser.newContext({
-        baseURL: family.address,
+        baseURL: who?.client.address ?? family.address,
         viewport,
         storageState: who?.client.state() ?? { cookies: [], origins: [] },
       })

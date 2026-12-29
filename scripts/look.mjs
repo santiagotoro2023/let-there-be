@@ -2,7 +2,7 @@
 // text that is cut off, pages that scroll sideways, errors, requests to other servers.
 //
 //   node scripts/look.mjs                 all pages, with a server and people of its own
-//   node scripts/look.mjs /a/nginx /apps  only these
+//   node scripts/look.mjs /a/wiki /apps   only these
 //
 // Pictures go to .review/look/<page>/<view>.png, one sheet per page to .review/look/<page>.png.
 import { mkdir } from 'node:fs/promises'
@@ -10,28 +10,25 @@ import { existsSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 import build from '../tests/build.ts'
-import { openFamily } from '../tests/house.ts'
+import { connect, openFamily } from '../tests/house.ts'
 
 build()
 const family = await openFamily()
 const base = family.address
+// One that is shown inside, and one that needs attention.
+await connect(family.marco, {
+  ...{ name: 'Wiki', category: 'documents', embed: true },
+  address: family.neighbour.at('wiki'),
+})
+family.neighbour.let('nginx', { down: true })
 const all = [
   '/',
   '/apps',
   '/add',
   '/add/immich',
   '/a/jellyfin',
-  '/a/immich/settings',
-  '/a/proxmox',
-  '/a/proxmox/vm/102',
-  '/a/nginx',
-  '/a/nginx/site/films.example.ch',
-  '/a/paperless?view=all',
-  '/a/paperless/document/241?view=inbox',
-  '/a/ollama',
-  '/a/ollama/chat/backup',
-  '/lab/hosts',
-  '/lab/map',
+  '/a/jellyfin/settings',
+  '/a/wiki',
   '/alerts',
   '/activity',
   '/settings/account',
@@ -44,7 +41,6 @@ const all = [
   '/settings/networks',
   '/settings/about',
   '/sign-in',
-  '/setup/host',
   '/nothing-here',
 ]
 const views = [
@@ -100,7 +96,8 @@ async function look({ name, width, height, look: chosen }) {
     })
     context.on('request', (request) => {
       const url = request.url()
-      if (!url.startsWith(base) && /^(http|ws)/.test(url)) {
+      const own = url.startsWith(base) || url === family.neighbour.at('wiki')
+      if (!own && /^(http|ws)/.test(url)) {
         found.push([path, name, `asked another server: ${url}`])
       }
     })

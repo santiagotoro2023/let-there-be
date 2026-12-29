@@ -26,7 +26,7 @@ interface Known {
   http: Http
 }
 
-/** One missed answer is no news. */
+/** One missed answer is no news. So many in a row change its state and raise an alert. */
 const worrying = 3
 const certificateProblems: readonly App['problem'][] = [
   'certificate_changed',
@@ -255,6 +255,7 @@ export class Apps {
   remove(viewer: Viewer, id: string): void {
     this.#manageable(viewer, id)
     this.#forget(id)
+    resolve(this.#core, `app:${id}`)
     this.#core.db.transaction((tx) => {
       // Otherwise the next app with this ID would be open to the same people.
       tx.delete(grants).where(eq(grants.app, id)).run()
@@ -290,7 +291,7 @@ export class Apps {
     }
     const same = eq(connections.address, address)
     const other = this.#core.db.select().from(connections).where(same).get()
-    if (other && other.id !== self) throw new Problem('conflict', { detail: 'address' })
+    if (other && other.id !== self) throw new Problem('conflict', { detail: 'address_taken' })
   }
 
   /** To everybody: whoever may no longer see it has to hear of it too. It says nothing about which. */
@@ -314,11 +315,11 @@ export class Apps {
     return fresh
   }
 
+  /** Begins anew. An open alert stays until it has answered. */
   #forget(id: string): void {
     const known = this.#known.get(id)
     this.#known.delete(id)
     void known?.http.close()
-    resolve(this.#core, `app:${id}`)
   }
 
   #describe(row: Row): App {
@@ -358,30 +359,32 @@ export class Apps {
     this.#note(row, known, problem, connector)
   }
 
-  #note(row: Row, known: Known, problem: App['problem'], connector: Connector | undefined): void {
+  #note(row: Row, known: Known, found: App['problem'], connector: Connector | undefined): void {
     const core = this.#core
     const now = core.now()
-    const state = problem ? 'unreachable' : 'online'
-    const isNew = state !== known.state || problem !== known.problem
-    if (state !== known.state) known.since = now.toISOString()
-    known.failures = problem ? known.failures + 1 : 0
+    known.failures = found ? known.failures + 1 : 0
     const { watched, otherwise } = connector?.every(withoutEmbed(row.settings)) ?? {
       watched: 60,
       otherwise: 60,
     }
-    const wait = problem
+    const wait = found
       ? pause(known.failures, false)
       : (isWatched(core) ? watched : otherwise) * 1000
-    Object.assign(known, { state, problem, nextAt: now.getTime() + wait })
-    if (!problem) resolve(core, `app:${row.id}`)
+    known.nextAt = now.getTime() + wait
+
+    const key = `app:${row.id}`
+    const certificate = certificateProblems.includes(found)
+    // Another certificate is never an accident of the network: say so at once.
+    if (found && !certificate && known.failures < worrying) return
+    if (!found) resolve(core, key)
     else {
-      const certificate = certificateProblems.includes(problem)
-      // Another certificate is never an accident of the network: say so at once.
-      if (certificate || known.failures >= worrying) {
-        const kind = certificate ? 'certificate' : 'silent'
-        raise(core, { key: `app:${row.id}`, kind, app: row.id, thing: row.name })
-      }
+      const kind = certificate ? 'certificate' : 'silent'
+      raise(core, { key, kind, app: row.id, thing: row.name })
     }
-    if (isNew) publish(core, ['/apps'], ({ rights }) => seesApp(rights, row.id))
+    const state = found ? 'unreachable' : 'online'
+    if (state === known.state && found === known.problem) return
+    if (state !== known.state) known.since = now.toISOString()
+    Object.assign(known, { state, problem: found })
+    publish(core, ['/apps'], ({ rights }) => seesApp(rights, row.id))
   }
 }

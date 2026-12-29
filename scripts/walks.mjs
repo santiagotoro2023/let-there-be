@@ -55,7 +55,7 @@ const [family, empty] = await Promise.all([openFamily(), openHouse()])
 const people = { owner: family.marco, guest: family.nina, member: family.anna }
 
 const walks = {
-  /** Wants photos off the phone and films on the TV. */
+  /** Has Jellyfin already and wants it here. */
   async new(walk) {
     await walk.page.goto(empty.address)
     await walk.title('Which language?')
@@ -71,24 +71,17 @@ const walks = {
     await walk.click('button', 'Next')
     await walk.title('How should it look?')
     await walk.click('button', 'Next')
-    await walk.click('button', 'Looks good')
-    await walk.click('button', 'Next')
-    await walk.click('button', 'Skip for now')
-    await walk.click('radio', /Immich/)
-    await walk.click('button', 'Install Immich')
-    await walk.title('Let there be Immich.')
-    await walk.see('Photos from your phone')
-    await walk.click('button', 'Copy address')
-    await walk.click('button', "I'll find my way")
-    await walk.click('link', 'Add app')
+    await walk.click('button', 'Skip tour')
+    await walk.click('link', 'Connect an app')
     await walk.click('link', /Jellyfin/)
-    await walk.click('button', 'Install')
-    await walk.click('button', 'Install')
-    await walk.title('Jellyfin is ready.')
-    await walk.click('link', 'Open Jellyfin')
-    await walk.see('Films on your TV')
+    await walk.click('button', 'I already have it')
+    await walk.fill('Address', family.neighbour.at('films'))
+    await walk.press('Enter')
+    await walk.see('Who may use it')
+    await walk.click('button', 'Add')
+    await walk.title('Jellyfin')
   },
-  /** Keyboard only: a machine, a log, a restart, a site. */
+  /** Keyboard only: an app, its settings, a person. */
   async owner(walk) {
     await walk.page.goto(family.address)
     await walk.title('Everything is running.')
@@ -97,41 +90,32 @@ const walks = {
       await walk.type(words)
       await walk.press('Enter')
     }
-    await search('build')
-    await walk.title('build-01')
-    await search('jelly log')
-    await walk.see('Listening on')
-    await search('restart build')
-    await walk.page.getByRole('dialog', { name: 'Restart build-01?' }).waitFor()
-    await walk.press('Tab')
-    await walk.press('Enter')
-    await search('films.ex')
-    await walk.title('films.example.ch')
+    await search('proxm')
+    await walk.title('Proxmox')
+    await search('jellyfin set')
+    await walk.title('Settings of Jellyfin')
+    await search('users')
+    await walk.title('Users')
   },
-  /** One film. */
+  /** The films. */
   async guest(walk) {
     await walk.page.goto(family.address)
     await walk.click('link', 'Jellyfin')
-    await walk.see('Metropolis')
-    await walk.press('Control+k')
-    await walk.type('metro')
-    await walk.see('Metropolis')
-    await walk.press('Enter')
+    await walk.title('Jellyfin')
   },
-  /** One document. */
+  /** The documents. */
   async member(walk) {
     await walk.page.goto(family.address)
     await walk.title('Everything is running.')
     await walk.press('Control+k')
-    await walk.type('strom')
-    await walk.see('Stromrechnung Dezember')
+    await walk.type('paper')
     await walk.press('Enter')
-    await walk.title('Stromrechnung Dezember')
+    await walk.title('Paperless-ngx')
   },
 }
 
 /** What nobody without the keys to the house should read. */
-const forbidden = /server|host|proxmox|nginx|container|\bVM\b|memory|processor|version|\blog\b/i
+const forbidden = /server|\bhost|proxmox|nginx|container|\bVM\b|memory|processor|version|\blog\b/i
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium' })
 let failed = false
@@ -146,6 +130,8 @@ await Promise.all(
       page.setDefaultTimeout(8000)
       page.on('console', (message) => {
         if (message.type() !== 'error') return
+        // The page then loads itself once more, with the new app among the allowed ones.
+        if (message.text().includes('"frame-src')) return
         failed = true
         console.log(`${name}: ${message.text().slice(0, 200)}`)
       })

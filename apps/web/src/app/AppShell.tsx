@@ -1,16 +1,14 @@
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useHouse } from '../sample/house'
-import { stopViewingAs, useViewer } from './session'
+import type { Task } from '@let-there-be/shared'
+import { stopViewingAs, useSession, useViewer } from './session'
 import { useLive, useLost } from '../server/live'
-import { SampleChip } from '../sample/SampleChip'
-import { useTasks } from '../sample/tasks'
-import { Countdown, useRollbackNews } from '../services/nginx/Countdown'
-import { useChange } from '../sample/sites'
-import { Menu, OfflineContext } from '../ui'
-import { toggleHelper, useHelperOpen } from './helper/context'
-import { Helper } from './helper/Helper'
+import { useServer } from '../server/queries'
+import { OfflineContext } from '../ui'
+import { useAlertList, useAlerts } from './alerts'
+import { useAppList, useApps } from './apps'
+import { version } from './version'
 import { HelpMenu } from './help/HelpMenu'
 import { PersonMenu } from './account/PersonMenu'
 import { openShortcuts } from './help/open'
@@ -30,45 +28,53 @@ function Shortcut({ letter, open }: { letter: string; open: () => void }) {
   return null
 }
 
+/** Jobs that go on without a browser. Only admins may ask. */
+function TasksChip() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const tasks = useServer<{ tasks: Task[] }>('/tasks').data?.tasks ?? []
+  const running = tasks.filter(({ endedAt }) => endedAt === null).length
+  return (
+    <StatusChip icon="clock" data-tour="tasks" onClick={() => void navigate({ to: '/activity' })}>
+      {running > 0 ? t('status.tasks', { count: running }) : t('status.noTasks')}
+    </StatusChip>
+  )
+}
+
+/** Waits for the apps and alerts once, so that nothing jumps when they come. */
 export function AppShell() {
+  const lists = [useAppList(), useAlertList()]
+  if (lists.some(({ isPending, failureCount }) => isPending && failureCount === 0)) return null
+  return <Frame />
+}
+
+function Frame() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const path = useRouterState({ select: ({ location }) => location.pathname })
   const { background, accent, railNames, railOrder } = usePreferences()
-  const { apps, problems } = useHouse()
+  const { apps } = useApps()
+  const { loud } = useAlerts()
+  const zone = useSession()?.zone ?? 'home'
   const { me, admin, as } = useViewer()
   useLive()
   const lost = useLost()
-  const tasks = useTasks()
-  const counting = useChange()?.phase === 'countdown' && admin
-  useRollbackNews()
-  // Without a model there is no trace of the helper.
-  const model = apps.some(({ id }) => id === 'ollama')
-  const helping = useHelperOpen() && model
-  useShortcut(model ? 'ctrl j' : undefined, toggleHelper)
   useEffect(() => {
     rememberPlace(path)
   }, [path])
-  const running = tasks.filter(({ state }) => state === 'running').length
-
   const groups = categoryIds.flatMap((id): (RailEntry & { letter: string })[] => {
     const inside = apps.filter(({ category }) => category === id)
     const first = inside[0]
     if (!first) return []
     const { icon, key } = categories[id]
-    const current =
-      (id === 'machines' && path.startsWith('/lab/')) ||
-      inside.some((app) => path === `/a/${app.id}` || path.startsWith(`/a/${app.id}/`))
+    const current = inside.some(
+      (app) => path === `/a/${app.id}` || path.startsWith(`/a/${app.id}/`),
+    )
     return [
       {
         id,
         movable: true,
-        label:
-          inside.length > 1
-            ? t(`category.${id}`)
-            : first.installing
-              ? t('progress.running', { name: first.name })
-              : first.name,
+        label: inside.length > 1 ? t(`category.${id}`) : first.name,
         icon,
         keys: ['G', key.toUpperCase()],
         letter: key,
@@ -117,8 +123,6 @@ export function AppShell() {
         background={background}
         accent={accentOf(accent).fill}
         names={railNames}
-        banner={counting && <Countdown />}
-        side={helping && <Helper />}
         rail={
           <Rail
             names={railNames}
@@ -136,25 +140,11 @@ export function AppShell() {
                 render: <button type="button" data-tour="search" onClick={openSearch} />,
                 open: openSearch,
               },
-              ...(model
-                ? [
-                    {
-                      id: 'helper',
-                      label: t('helper.title'),
-                      icon: 'robot' as const,
-                      keys: ['Ctrl', 'J'],
-                      render: (
-                        <button type="button" aria-expanded={helping} onClick={toggleHelper} />
-                      ),
-                      open: toggleHelper,
-                    },
-                  ]
-                : []),
               {
                 id: 'alerts',
                 label: t('alerts.title'),
                 icon: 'bell',
-                count: problems.length,
+                count: loud.length,
                 render: <Link to="/alerts" data-tour="alerts" />,
                 open: () => void navigate({ to: '/alerts' }),
               },
@@ -195,56 +185,24 @@ export function AppShell() {
                 {t('status.viewing', { name: as.name })}
               </StatusChip>
             )}
-            <SampleChip />
-            {admin && (
-              <Menu
-                side="top"
-                trigger={
-                  <StatusChip icon="clock" data-tour="tasks">
-                    {running > 0 ? t('status.tasks', { count: running }) : t('status.noTasks')}
-                  </StatusChip>
-                }
-                groups={[
-                  ...(tasks.length > 0
-                    ? [
-                        {
-                          entries: tasks.map(({ app, name, state }) => ({
-                            label: t(`progress.${state}`, { name }),
-                            onSelect: () =>
-                              void navigate({ to: '/add/$id/progress', params: { id: app } }),
-                          })),
-                        },
-                      ]
-                    : []),
-                  {
-                    entries: [
-                      {
-                        label: t('home.action.activity'),
-                        icon: 'bulletlist' as const,
-                        onSelect: () => void navigate({ to: '/activity' }),
-                      },
-                    ],
-                  },
-                ]}
-              />
-            )}
+            {admin && <TasksChip />}
             {/* Others can do nothing with either of them. */}
             {admin && (
               <>
                 <StatusChip
-                  icon="home"
+                  icon={zone === 'internet' ? 'globe' : zone === 'vpn' ? 'shield' : 'home'}
                   onClick={() =>
                     void navigate({ to: '/settings/$page', params: { page: 'networks' } })
                   }
                 >
-                  {t('status.homeNetwork')}
+                  {t(`activity.places.${zone}`)}
                 </StatusChip>
                 <StatusChip
                   onClick={() =>
                     void navigate({ to: '/settings/$page', params: { page: 'about' } })
                   }
                 >
-                  0.1.0
+                  {version}
                 </StatusChip>
               </>
             )}

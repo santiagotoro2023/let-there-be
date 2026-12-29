@@ -15,7 +15,7 @@ import { AppShell } from './AppShell'
 import { forAdmins } from './forAdmins'
 import { detour } from './gate'
 import { hasLeft, useSession } from './session'
-import { useSetup } from '../sample/setup'
+import { useSetup } from '../pages/setup/state'
 
 const waiting: (() => Promise<unknown>)[] = []
 /** A page that comes in its own file. */
@@ -65,52 +65,22 @@ const app = createRoute({
 const page = <Path extends string>(path: Path, component: RouteComponent) =>
   createRoute({ getParentRoute: () => app, path, component })
 
-const validateSearch = ({ view }: Record<string, unknown>): { view?: string } =>
-  typeof view === 'string' ? { view } : {}
-
-/** Shows a part of a list or opens one entry: `?view=inbox`. */
-const pageWithView = <Path extends string>(path: Path, component: RouteComponent) =>
-  createRoute({ getParentRoute: () => app, path, component, validateSearch })
-
 const pages = [
   page('/', HomePage),
-  pageWithView(
+  page(
     '/a/$app',
     lazily(() => import('../pages/apps/AppPage'), 'AppPage'),
-  ),
-  pageWithView(
-    '/a/$app/document/$document',
-    lazily(() => import('../services/paperless/DocumentPage'), 'DocumentPage'),
-  ),
-  page(
-    '/a/$app/chat/$chat',
-    lazily(() => import('../services/chat/ChatPage'), 'ChatPage'),
-  ),
-  page(
-    '/a/$app/change',
-    forAdmins(lazily(() => import('../services/nginx/ChangePage'), 'ChangePage')),
   ),
   page(
     '/a/$app/settings',
     forAdmins(lazily(() => import('../pages/apps/AppSettingsPage'), 'AppSettingsPage')),
   ),
-  page('/a/$app/vm/$vm', forAdmins(lazily(() => import('../services/proxmox/VmPage'), 'VmPage'))),
-  page(
-    '/a/$app/site/$site',
-    forAdmins(lazily(() => import('../services/nginx/SitePage'), 'SitePage')),
-  ),
-  page('/lab/hosts', forAdmins(lazily(() => import('../pages/lab/HostsPage'), 'HostsPage'))),
-  page('/lab/map', forAdmins(lazily(() => import('../pages/lab/MapPage'), 'MapPage'))),
   page(
     '/apps',
     lazily(() => import('../pages/apps/Catalogue'), 'ConnectedPage'),
   ),
   page('/add', forAdmins(lazily(() => import('../pages/apps/Catalogue'), 'AddAppPage'))),
   page('/add/$id', forAdmins(lazily(() => import('../pages/apps/CataloguePage'), 'CataloguePage'))),
-  page(
-    '/add/$id/progress',
-    forAdmins(lazily(() => import('../pages/apps/ProgressPage'), 'ProgressPage')),
-  ),
   page(
     '/alerts',
     lazily(() => import('../pages/alerts/AlertsPage'), 'AlertsPage'),

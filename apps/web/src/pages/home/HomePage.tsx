@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
-import { useHouse } from '../../sample/house'
+import { useAlerts } from '../../app/alerts'
+import { useApps } from '../../app/apps'
 import { useViewer } from '../../app/session'
 import { useRecentActivity } from '../../server/queries'
 import { Button, buttonClass, EmptyState, Icon, Menu, toast, WidgetGrid } from '../../ui'
@@ -11,7 +12,8 @@ import { loadLayout, saveLayout, standard, standardForOthers, type Placed } from
 
 export function HomePage() {
   const { t } = useTranslation()
-  const { apps, problems, scenario } = useHouse()
+  const { apps } = useApps()
+  const { loud, open } = useAlerts()
   const [saved, setSaved] = useState(loadLayout)
   /** What is being changed, until "Done". */
   const [draft, setDraft] = useState<readonly Placed[]>()
@@ -21,18 +23,13 @@ export function HomePage() {
   const start = admin ? standard : standardForOthers
   const layout = draft ?? saved ?? start
 
-  const unfinished = admin && scenario === 'first'
-  /** Server data and open points of the setup are for those who can do something about them. */
-  const may = (id: WidgetId) => {
-    if (id === 'unfinished') return unfinished
-    return admin || (id !== 'load' && id !== 'actions' && id !== 'running')
-  }
+  /** What runs and what can be added is for those who can do something about it. */
+  const may = (id: WidgetId) => admin || (id !== 'actions' && id !== 'running')
   const shown = layout.filter(({ id }) => {
     if (!may(id)) return false
-    if (id === 'unfinished') return true
     // While editing, everything shows its place, also what has nothing to say right now.
     if (editing) return true
-    if (id === 'attention') return problems.length > 0
+    if (id === 'attention') return loud.length > 0
     // Somebody who only watches films would look at an empty card for ever.
     if (id === 'recent' && !admin) return recent.length > 0
     return apps.length > 0
@@ -108,9 +105,10 @@ export function HomePage() {
   return (
     <Stage
       title={
-        problems.length > 0
-          ? t('home.attention', { count: problems.length })
-          : apps.length > 0
+        loud.length > 0
+          ? t('home.attention', { count: loud.length })
+          : // Muted is quiet, but not well.
+            apps.length > 0 && open.length === 0
             ? t('home.allWell')
             : t('home.title')
       }
@@ -123,16 +121,10 @@ export function HomePage() {
           text={admin ? t('home.empty') : t('home.emptyGuest')}
           action={
             admin && (
-              <>
-                <Link to="/add" className={buttonClass({ look: 'primary', icon: true })}>
-                  <Icon name="plus" size={16} />
-                  {t('home.install')}
-                </Link>
-                <Link to="/add" className={buttonClass({ icon: true })}>
-                  <Icon name="link" size={16} />
-                  {t('home.connect')}
-                </Link>
-              </>
+              <Link to="/add" className={buttonClass({ look: 'primary', icon: true })}>
+                <Icon name="plus" size={16} />
+                {t('home.connect')}
+              </Link>
             )
           }
         />
@@ -147,7 +139,7 @@ export function HomePage() {
             size,
             sizes,
             title: t(`home.widget.${title}`),
-            ...(id === 'attention' && problems.length > 0 && { keep: t('home.keepAttention') }),
+            ...(id === 'attention' && loud.length > 0 && { keep: t('home.keepAttention') }),
             content: <Content />,
           }
         })}

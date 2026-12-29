@@ -2,8 +2,6 @@ import { Dialog } from '@base-ui/react/dialog'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useGuests } from '../../sample/lab'
-import { useGuestMenu } from '../../services/proxmox/useGuestActions'
 import { Icon, KeyHint, Spinner } from '../../ui'
 import { useLastPlaces } from '../places'
 import { useShortcut } from '../shortcuts'
@@ -34,7 +32,7 @@ function useAnswers(query: string, sources: readonly Source[]): (source: Source)
   return ({ after }) => after === 0 || (passed.query === query && passed.time >= after)
 }
 
-function Results({ ask }: { ask: (id: string, what: 'shutDown' | 'restart') => void }) {
+function Results() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const path = useRouterState({ select: ({ location }) => location.pathname })
@@ -45,7 +43,7 @@ function Results({ ask }: { ask: (id: string, what: 'shutDown' | 'restart') => v
   const [chosen, setChosen] = useState<string>()
   /** Enter came before the first answer. */
   const [early, setEarly] = useState<string>()
-  const { sources } = useSources(ask)
+  const sources = useSources()
   const words = query.trim()
   const answered = useAnswers(words, sources)
 
@@ -208,8 +206,6 @@ function Results({ ask }: { ask: (id: string, what: 'shutDown' | 'restart') => v
 export function Search() {
   const { t } = useTranslation()
   const open = useSearchOpen()
-  const guests = useGuests()
-  const { ask, dialog } = useGuestMenu()
   useShortcut('ctrl k', open ? closeSearch : openSearch)
   return (
     <>
@@ -223,16 +219,10 @@ export function Search() {
           <Dialog.Backdrop className={styles.scrim} />
           <Dialog.Popup className={styles.dialog}>
             <Dialog.Title className="visuallyHidden">{t('search.title')}</Dialog.Title>
-            <Results
-              ask={(id, what) => {
-                const guest = guests.find((one) => one.id === id)
-                if (guest) ask(guest, what)
-              }}
-            />
+            <Results />
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
-      {dialog}
     </>
   )
 }

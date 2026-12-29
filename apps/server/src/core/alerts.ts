@@ -35,6 +35,10 @@ const concerns =
 export function raise(core: Core, cause: Cause): void {
   const { key, kind, app = null, thing = '', userId = null } = cause
   const row = { key, kind, app, thing: withoutValues(thing), userId }
+  // The same thing, but broken in another way now.
+  const open = and(eq(alerts.key, key), isNull(alerts.endedAt))
+  const before = core.db.select().from(alerts).where(open).get()
+  if (before && before.kind !== kind) resolve(core, key)
   const { changes } = core.db
     .insert(alerts)
     .values({ ...row, id: randomUUIDv7(), startedAt: core.now().toISOString() })

@@ -2,24 +2,23 @@ import type { Grant } from '@let-there-be/shared'
 import { useTranslation } from 'react-i18next'
 import { useProblems } from '../../app/problems'
 import { levelOf, levels, setLevel, type Holder } from '../../app/rights'
-import { logoOf } from '../../art/appLogos'
-import { useHouse } from '../../sample/house'
-import { Card, EmptyState, LogoTile, Row, Segmented } from '../../ui'
+import { AppTile, useApps } from '../../app/apps'
+import { Card, EmptyState, Row, Segmented } from '../../ui'
 
 /** One line per app: what a role, a group or a person may do there. */
 export function RightsCard({ holder, grants }: { holder: Holder; grants: readonly Grant[] }) {
   const { t } = useTranslation()
   const { attempt } = useProblems()
-  const { allApps } = useHouse()
-  if (allApps.length === 0) {
+  const { apps } = useApps()
+  if (apps.length === 0) {
     return <EmptyState title={t('roles.noApps')} text={t('roles.noAppsText')} />
   }
   return (
     <Card>
-      {allApps.map(({ id, name }) => (
+      {apps.map(({ id, name, entry }) => (
         <Row
           key={id}
-          tile={<LogoTile name={name} logo={logoOf(id)} />}
+          tile={<AppTile app={{ name, entry }} />}
           title={name}
           end={
             <Segmented

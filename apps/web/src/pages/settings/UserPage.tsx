@@ -9,7 +9,7 @@ import { reasonFor } from '../../app/rights'
 import { useViewer, viewAs } from '../../app/session'
 import { Stage } from '../../app/shell'
 import { agoIn, minutesSince, useLocale } from '../../i18n/format'
-import { useHouse } from '../../sample/house'
+import { useApps } from '../../app/apps'
 import { call, callConfirmed } from '../../server/api'
 import { askAgain, usePeople, useRecentActivity, useRoles, useServer } from '../../server/queries'
 import {
@@ -46,7 +46,7 @@ function PersonStage({ person, roles, groups, grants }: House & { person: Person
   const navigate = useNavigate()
   const { attempt } = useProblems()
   const { me, role: mine } = useViewer()
-  const { allApps } = useHouse()
+  const { apps } = useApps()
   const { change, block } = usePersonActions()
   const { roleName } = useNames()
   const recent = useRecentActivity({ person: person.id })
@@ -60,7 +60,7 @@ function PersonStage({ person, roles, groups, grants }: House & { person: Person
   const mayTouch = role.base !== 'owner' || mine === 'owner'
   const self = id === me.id
   const everything = role.base === 'owner' || role.base === 'admin' ? role.base : undefined
-  const rights = allApps.flatMap((app) => {
+  const rights = apps.flatMap((app) => {
     const { level, from } = reasonFor(person, role, grants, app.id)
     return level === 'none' ? [] : [{ app, level, from }]
   })

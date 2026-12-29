@@ -8,13 +8,13 @@ describe('readLayout', () => {
   })
 
   it('leaves out what is unknown or there twice', () => {
-    const load = { id: 'load', size: { w: 2, h: 2 } }
-    expect(readLayout([load, { id: 'weather' }, {}, load])).toEqual([load])
+    const recent = { id: 'recent', size: { w: 2, h: 2 } }
+    expect(readLayout([recent, { id: 'weather' }, {}, recent])).toEqual([recent])
   })
 
   it('corrects a size the widget does not have', () => {
-    expect(readLayout([{ id: 'load', size: { w: 9, h: 9 } }])).toEqual([
-      { id: 'load', size: { w: 2, h: 2 } },
+    expect(readLayout([{ id: 'recent', size: { w: 9, h: 9 } }])).toEqual([
+      { id: 'recent', size: { w: 2, h: 2 } },
     ])
   })
 

@@ -166,7 +166,7 @@ describe('a connected app', () => {
     ].map(({ id }) => id)
     expect(ids).toEqual(['bucher-co', 'jellyfin', 'jellyfin-2', 'app'])
     expect((await add({ address: 'https://one.example.com/' })).body).toEqual({
-      ...{ code: 'conflict', detail: 'address' },
+      ...{ code: 'conflict', detail: 'address_taken' },
     })
   })
 
@@ -179,9 +179,17 @@ describe('a connected app', () => {
     for (let turn = 1; turn <= 3; turn++) {
       server.wait({ minutes: 2 })
       await round()
-      expect(await appsOf(marco)).toMatchObject([{ state: 'unreachable', problem: 'unreachable' }])
+      // Never one without the other: a page that says "Everything is running." has to be right.
+      expect(await appsOf(marco)).toMatchObject([
+        turn < 3
+          ? { state: 'online', problem: null }
+          : { state: 'unreachable', problem: 'unreachable' },
+      ])
       expect((await alertsOf(marco)).open).toHaveLength(turn < 3 ? 0 : 1)
     }
+    // Another setting does not mean that it is well again.
+    await marco.patch('/api/apps/films', { settings: { minutes: 5 } })
+    expect((await alertsOf(marco)).open).toHaveLength(1)
     expect((await alertsOf(marco)).open).toMatchObject([
       { kind: 'silent', app: 'films', thing: 'Films' },
     ])
@@ -214,7 +222,10 @@ describe('a connected app', () => {
     expect(await appsOf(marco)).toMatchObject([{ state: 'online' }])
     status = 418
     await marco.patch('/api/apps/films', { address: addressOf(plain) })
-    await round()
+    for (let turn = 1; turn <= 3; turn++) {
+      await round()
+      server.wait({ minutes: 2 })
+    }
     expect(await appsOf(marco)).toMatchObject([{ state: 'unreachable' }])
     await marco.patch('/api/apps/films', { settings: { expected: [418] } })
     await round()
@@ -235,6 +246,15 @@ describe('a connected app', () => {
     await round()
     expect(await appsOf(marco)).toMatchObject([{ problem: 'certificate_changed' }])
     expect((await alertsOf(marco)).open).toMatchObject([{ kind: 'certificate' }])
+
+    // Then it does not answer at all: another problem, so another alert.
+    await marco.patch('/api/apps/films', { address: 'http://localhost:1/' })
+    for (let turn = 1; turn <= 3; turn++) {
+      await round()
+      server.wait({ minutes: 2 })
+    }
+    expect((await alertsOf(marco)).open).toMatchObject([{ kind: 'silent' }])
+    expect((await alertsOf(marco)).resolved).toMatchObject([{ kind: 'certificate' }])
   })
 
   it('that moves takes neither its certificate nor its credentials along', async () => {

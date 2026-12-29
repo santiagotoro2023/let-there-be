@@ -56,7 +56,7 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 7. Customising: preferences, sidebar, Home, widgets, looks, export and import. The tour.
 8. Image, `deploy/`, backup, restore, update.
 9. CI on GitHub: check, end-to-end, build for amd64 and arm64.
-10. Delete `apps/web/src/sample/` and every use of it. Pages of later phases disappear until their phase.
+10. Delete `apps/web/src/sample/` and every use of it. Pages of later phases disappear until their phase. They are kept under the Git tag `prototype`: `git show prototype:<path>` brings one back when its phase begins.
 
 **Done when:**
 - [ ] Every rule in `docs/SECURITY.md` has a passing test.

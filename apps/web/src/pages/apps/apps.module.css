@@ -12,17 +12,6 @@
   gap: var(--space-4);
 }
 
-.needs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-  padding-block: var(--space-4);
-}
-
-.more {
-  align-self: flex-start;
-}
-
 .can {
   margin: 0;
   padding: var(--space-2) 0;
@@ -43,48 +32,6 @@
 
 .yes {
   color: var(--ok);
-}
-
-.no {
-  color: var(--warn);
-}
-
-.steps {
-  margin: 0;
-  padding: var(--space-2) 0;
-  list-style: none;
-}
-
-.step {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  min-height: 36px;
-  color: var(--ink-3);
-}
-
-.reached {
-  color: var(--ink);
-}
-
-.failed,
-.failed > .sign {
-  color: var(--bad);
-}
-
-.took {
-  margin-left: auto;
-  color: var(--ink-3);
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
-}
-
-.waiting {
-  width: 6px;
-  height: 6px;
-  margin: 5px;
-  border-radius: var(--corner-round);
-  background-color: var(--ink-4);
 }
 
 .check {
@@ -109,4 +56,47 @@
 
 .look > .fields {
   flex: 1;
+}
+
+.issued {
+  margin-top: var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.saved {
+  display: flex;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.saved > :first-child {
+  flex: 1;
+}
+
+/* Beside the field, not beside its label. */
+.saved > button {
+  margin-top: 26px;
+}
+
+.barTitle {
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barEnd {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-left: auto;
+}
+
+/* The app brings its own colours. Without a page of its own the browser's white shows. */
+.frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
 }

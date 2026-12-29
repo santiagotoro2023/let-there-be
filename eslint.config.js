@@ -25,6 +25,32 @@ export default tseslint.config(
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
   },
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@let-there-be/shared',
+              allowTypeImports: true,
+              allowImportNames: [
+                'adviceOn',
+                'brand',
+                'confirmationHeader',
+                'heartbeatMs',
+                'idleHeader',
+                'leastLength',
+              ],
+              message:
+                'Only types: a value from a file with schemas brings all of zod into the browser.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // The boundaries from docs/ARCHITECTURE.md, "Folders".
   forbid(
     ['apps/web/src/ui/**'],

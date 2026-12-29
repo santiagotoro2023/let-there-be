@@ -1,4 +1,5 @@
 import type {
+  CatalogueEntry,
   ActivityFilter,
   ActivityPage,
   Grant,
@@ -40,7 +41,11 @@ export function useServer<Reply>(path: string): UseQueryResult<Reply> {
 export const askAgain = (...paths: readonly string[]): Promise<unknown> =>
   client.invalidateQueries({
     predicate: ({ queryKey: [key] }) =>
-      typeof key === 'string' && paths.includes(key.split('?', 1)[0] ?? key),
+      typeof key === 'string' &&
+      // What belongs to one of them changes with the list: `/apps/films/settings` with `/apps`.
+      paths.some(
+        (path) => key === path || (/^[/?]/.test(key.slice(path.length)) && key.startsWith(path)),
+      ),
   })
 
 /** After a time without news. */
@@ -49,6 +54,9 @@ export const askEverythingAgain = (): Promise<unknown> => client.invalidateQueri
 export const usePeople = () => useServer<{ people: Person[]; invitations: Invitation[] }>('/people')
 export const useRoles = () =>
   useServer<{ roles: Role[]; groups: Group[]; grants: Grant[] }>('/roles')
+
+/** Everything that can be added. Changes only with a new version. */
+export const useCatalogue = () => useServer<{ apps: CatalogueEntry[] }>('/catalogue')
 
 /** What is asked of the activity log. Everything goes into an address, so everything is text. */
 export type ActivityQuery = Partial<Record<Exclude<keyof ActivityFilter, 'before'>, string>>

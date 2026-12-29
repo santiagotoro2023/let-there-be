@@ -20,6 +20,9 @@ const known = [
   'public_range',
   'checks',
   'typed',
+  'address_taken',
+  'own_address',
+  'insecure',
   'unconfirmed',
 ] as const
 

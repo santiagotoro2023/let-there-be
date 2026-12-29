@@ -1,12 +1,12 @@
 import type { ActivityEntry, OwnActivity } from '@let-there-be/shared'
 import { useTranslation } from 'react-i18next'
-import { useHouse } from '../sample/house'
+import { useApps } from './apps'
 import { deviceName } from './device'
 
 /** The words for one line of the activity log. */
 export function useActivityWords() {
   const { t } = useTranslation()
-  const { appOf } = useHouse()
+  const { appOf } = useApps()
 
   const appName = (id: string | null) => (id === null ? 'Let There Be' : (appOf(id)?.name ?? id))
   const kindName = (kind: string) => t(`activity.kinds.${kind as OwnActivity}`)

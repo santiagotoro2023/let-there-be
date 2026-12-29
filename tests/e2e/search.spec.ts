@@ -7,51 +7,16 @@ async function search(page: Page, words: string) {
   await page.getByRole('combobox', { name: 'Search' }).fill(words)
 }
 
-test('finds a document by what stands in it and opens it by keyboard', async ({ page }) => {
+test('an app is one search away, and so are its settings', async ({ page }) => {
   await page.goto('/')
-  await search(page, 'elternv')
-  await expect(page.getByText('Searching Paperless-ngx')).toBeVisible()
-  await expect(page.getByRole('option', { name: /Scan 2026-12-18/ })).toBeVisible()
+  await search(page, 'jelly')
+  await expect(page.getByRole('option').first()).toContainText('Jellyfin')
   await accessible(page)
   await page.keyboard.press('Enter')
-  await expect(title(page)).toHaveText('Scan 2026-12-18')
-})
-
-test('the chosen line stays chosen while slower apps answer', async ({ page }) => {
-  await page.goto('/')
-  await search(page, 'ap')
-  await page.keyboard.press('ArrowDown')
-  const chosen = page.getByRole('option', { selected: true })
-  const before = await chosen.textContent()
-  await expect(page.getByRole('option', { name: /Mietvertrag/ })).toBeVisible()
-  await expect(chosen).toHaveText(before ?? '')
-})
-
-test('an action still asks first', async ({ page }) => {
-  await page.goto('/')
-  await search(page, 'restart build')
+  await expect(title(page)).toHaveText('Jellyfin')
+  await search(page, 'jellyfin settings')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Restart build-01?' })).toBeVisible()
-})
-
-test('the name of a machine leads to it, also when Enter comes before the answer', async ({
-  page,
-}) => {
-  await page.goto('/')
-  await search(page, 'build-01')
-  await page.keyboard.press('Enter')
-  await expect(title(page)).toHaveText('build-01')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-})
-
-test('the log of an app is one search away', async ({ page }) => {
-  await page.goto('/')
-  await search(page, 'jellyfin log')
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('log', { name: 'Log' })).toBeVisible()
-  await accessible(page)
-  await page.getByRole('tab', { name: 'Overview' }).click()
-  await expect(page).toHaveURL('/a/jellyfin')
+  await expect(title(page)).toHaveText('Settings of Jellyfin')
 })
 
 test('remembers the last places, and says when there is nothing', async ({ page }) => {
@@ -63,26 +28,28 @@ test('remembers the last places, and says when there is nothing', async ({ page 
   await expect(page.getByText('Nothing found for "xyzzy".')).toBeVisible()
 })
 
-test('a guest finds nothing they may not see', async ({ as, family }) => {
+test('a guest finds only what they may see and reads nothing about servers', async ({
+  as,
+  family,
+}) => {
   const page = await as(family.nina)
   await page.goto('/')
-  await search(page, 'a')
-  await expect(page.getByRole('option').first()).toBeVisible()
-  await expect(page.getByRole('option', { name: /apps-01|Add app|Users|Mietvertrag/ })).toHaveCount(
-    0,
-  )
-})
-
-test('a guest finds a film and reads nothing about servers', async ({ as, family }) => {
-  const page = await as(family.nina)
-  await page.goto('/')
-  await expect(page.getByText(/Running now|Server load|Home network/)).toHaveCount(0)
-  await search(page, 'metro')
-  await expect(page.getByRole('option', { name: /Metropolis/ })).toBeVisible()
+  await expect(page.getByText(/Running now|Add app/)).toHaveCount(0)
+  for (const words of ['a', 'e', 'p', 's']) {
+    await search(page, words)
+    await expect(page.getByRole('option').first()).toBeVisible()
+    await expect(
+      page.getByRole('option', { name: /Proxmox|NGINX|Paperless|Add app|Users|: Settings/ }),
+    ).toHaveCount(0)
+    await page.keyboard.press('Escape')
+  }
+  await search(page, 'jelly')
   await page.keyboard.press('Enter')
-  await expect(page.getByText('Metropolis')).toBeVisible()
-  await expect(page.getByText(/Version|Log|State|Running/)).toHaveCount(0)
+  await expect(title(page)).toHaveText('Jellyfin')
+  await expect(page.getByRole('link', { name: 'Open Jellyfin' })).toBeVisible()
   await accessible(page)
+  await page.goto('/a/proxmox')
+  await expect(page.getByText('This page does not exist.')).toBeVisible()
 })
 
 for (const path of ['/alerts', '/activity']) {
@@ -94,24 +61,11 @@ for (const path of ['/alerts', '/activity']) {
 }
 
 test('the whole row of a table leads to its entry', async ({ page }) => {
-  await page.goto('/a/nginx')
-  const cells = page.getByRole('row', { name: /films/ }).getByRole('cell')
+  await page.goto('/settings/users')
+  const cells = page.getByRole('row', { name: /Anna/ }).getByRole('cell')
   // The link of the row lies over the cell, so the cell itself never gets the click.
-  await cells.last().click({ force: true })
-  await expect(title(page)).toHaveText('films.example.ch')
-})
-
-test('mutes an alert for a day and takes it back', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sample data' }).click()
-  await page.getByRole('menuitem', { name: 'Two problems' }).click()
-  await page.getByRole('link', { name: 'Alerts, 2' }).click()
-  await accessible(page)
-  await page.getByRole('button', { name: 'Actions for Immich does not answer.' }).click()
-  await page.getByRole('menuitem', { name: '1 day' }).click()
-  await expect(page.getByText(/Muted until/)).toBeVisible()
-  await page.getByRole('button', { name: 'Unmute' }).click()
-  await expect(page.getByText(/Muted until/)).toBeHidden()
+  await cells.nth(2).click({ force: true })
+  await expect(title(page)).toHaveText('Anna')
 })
 
 test('activity shows what somebody did, finds it and saves it', async ({ page, family }, info) => {

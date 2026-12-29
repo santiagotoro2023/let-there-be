@@ -9,11 +9,9 @@ export interface Placed {
 /** What every Home starts with (D18). */
 export const standard: readonly Placed[] = [
   { id: 'attention', size: { w: 4, h: 2 } },
-  { id: 'unfinished', size: { w: 4, h: 1 } },
   { id: 'favourites', size: { w: 4, h: 1 } },
-  { id: 'load', size: { w: 2, h: 2 } },
   { id: 'running', size: { w: 2, h: 2 } },
-  { id: 'recent', size: { w: 4, h: 2 } },
+  { id: 'recent', size: { w: 2, h: 2 } },
 ]
 
 /** Their apps and what they did in them. Nothing about what runs. */
