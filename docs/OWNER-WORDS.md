@@ -130,3 +130,4 @@ New sentences from here on, with date.
 | W78 | 29.12.2026, on a network folder for films: "yes" | D61, `docs/PROVISIONING.md` section 7 | open |
 | W79 | 29.12.2026: "add torrent support like as an app, add a way to add both jellyfin AND a torrent server and to connect the two together" | D62, `docs/services/qbittorrent.md` | open |
 | W80 | 29.12.2026: "the design is a yes indeed, merge it and start phase 2" | D63 | done: merged, tag `phase-1` |
+| W81 | 29.12.2026: "if a torrent server is configured people can request movies and stuff and settings for automatically downloading requested movies and shows and music", "all nice and configurable", "that you can manually download from the torrents", "make it a nice experience" | D64, `docs/services/requests.md` | open |

@@ -13,7 +13,7 @@ All apps the owner wants, "bit by bit". In the app this is the page "Add app".
 
 ## Core, phases 3 to 9
 
-Proxmox VE, NGINX, Paperless-ngx, Ollama, Hermes Agent, Jellyfin, qBittorrent, Nextcloud, WireGuard, OpenVPN, Tailscale.
+Proxmox VE, NGINX, Paperless-ngx, Ollama, Hermes Agent, Jellyfin, qBittorrent, Radarr, Sonarr, Lidarr, Prowlarr (`docs/services/requests.md`), Nextcloud, WireGuard, OpenVPN, Tailscale.
 
 ## Wave 1, phase 11
 
@@ -28,7 +28,7 @@ Immich, Vaultwarden, AdGuard Home (its recipe already comes in phase 5, D57), Up
 | Category | Apps |
 |---|---|
 | Photos and files | Syncthing, Seafile, File Browser, Stirling PDF |
-| Media | Navidrome, Audiobookshelf, Kavita, Komga, Calibre-Web, Jellyseerr, Tube Archivist |
+| Media | Navidrome, Audiobookshelf, Kavita, Komga, Calibre-Web, Tube Archivist |
 | Notes and reading | BookStack, Outline, Joplin Server, Memos, Karakeep, Linkwarden, FreshRSS, Wallabag |
 | Home | Home Assistant, Frigate, Mealie, Grocy, Homebox, Vikunja, Baïkal |
 | Money | Actual Budget, Firefly III, Ghostfolio, Wallos |

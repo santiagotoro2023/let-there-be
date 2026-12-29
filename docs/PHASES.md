@@ -103,11 +103,11 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 
 **Read first:** `docs/services/ollama.md`, `docs/services/hermes.md`, `docs/HELPER.md`.
 
-## Phase 7: Jellyfin and torrents
+## Phase 7: Jellyfin, torrents and requests
 
-**Read first:** `docs/services/jellyfin.md`, `docs/services/qbittorrent.md`.
+**Read first:** `docs/services/jellyfin.md`, `docs/services/qbittorrent.md`, `docs/services/requests.md`.
 
-Jellyfin first, then qBittorrent, then the two connected (D62). Both lists have to be done.
+Jellyfin first, then qBittorrent, then the two connected (D62), then requests (D64). The new pages are designed like those of phase 1 before they are built. All three lists have to be done.
 
 ## Phase 8: Nextcloud
 
