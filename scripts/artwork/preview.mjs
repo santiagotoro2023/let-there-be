@@ -2,7 +2,8 @@
 import { mkdirSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import { rampOf, rgbBytes } from '../../apps/web/src/art/ramp.ts'
+import { rgbBytes } from '../../apps/web/src/art/colour.ts'
+import { rampOf } from '../../apps/web/src/art/ramp.ts'
 
 const accent = process.argv[2] ?? '#6d28d9'
 const pictures = fileURLToPath(new URL('../../apps/web/src/art/pictures/', import.meta.url))

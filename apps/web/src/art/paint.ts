@@ -1,4 +1,5 @@
-import { rampOf, rgbBytes } from './ramp'
+import { rgbBytes } from './colour'
+import { rampOf } from './ramp'
 
 /** One colour per brightness, 0 to 255, three bytes each. */
 function tableOf(accent: string, limit = 1): Uint8ClampedArray {

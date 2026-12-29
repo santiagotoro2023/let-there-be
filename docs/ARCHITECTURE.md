@@ -51,7 +51,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | qr (the QR code for authenticator apps: no dependencies, MIT; 0.7.3 was only hours old) | 0.7.2 |
 | openid-client / nodemailer | 6.9.1 / 11.4.1 |
 | sharp | 0.35.6 |
-| culori (custom accents) | 4.0.2 |
+| culori (only in tests: it checks our own colour sums in `art/colour.ts`, because it would be 7 KB of the first page) | 4.0.2 |
 | yaml | 2.9.1 |
 | ssh2 (setting up new VMs) | **1.17.0** |
 | @modelcontextprotocol/sdk | 1.32.3 |
