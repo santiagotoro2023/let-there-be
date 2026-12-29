@@ -14,27 +14,14 @@ import { HomePage } from '../pages/home/HomePage'
 import { AppShell } from './AppShell'
 import { forAdmins } from './forAdmins'
 import { detour } from './gate'
+import { soon } from './later'
 import { hasLeft, useSession } from './session'
 import { useSetup } from '../pages/setup/state'
 
-const waiting: (() => Promise<unknown>)[] = []
 /** A page that comes in its own file. */
 const lazily: typeof lazyRouteComponent = (load, name) => {
-  waiting.push(load)
+  soon(load)
   return lazyRouteComponent(load, name)
-}
-
-/** Loads all pages one by one once the first one stands, so that no change of page waits for a file. */
-export function loadPages(): void {
-  const next = () => {
-    const load = waiting.shift()
-    // Without a network the page itself says so when somebody opens it.
-    if (load) void load().then(later, later)
-  }
-  const later = () => {
-    window.setTimeout(next, 50)
-  }
-  window.setTimeout(next, 1000)
 }
 
 /** Whoever is not signed in sees the sign-in, whatever the address says. */

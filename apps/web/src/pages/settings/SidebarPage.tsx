@@ -1,6 +1,7 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppTile, useApps } from '../../app/apps'
+import { laterOn } from '../../app/later'
 import { NameDialog } from '../../app/NameDialog'
 import { setPreferences, usePreferences, usePreferenceState } from '../../app/preferences'
 import { Stage } from '../../app/shell'
@@ -34,8 +35,8 @@ import {
 } from '../../ui'
 import styles from './settings.module.css'
 
-const SidebarDialogs = lazy(() =>
-  import('../../app/sidebar/SidebarDialogs').then((all) => ({ default: all.SidebarDialogs })),
+const SidebarDialogs = laterOn(() =>
+  import('../../app/sidebar/SidebarDialogs').then((all) => all.SidebarDialogs),
 )
 const keys = ['railOrder', 'railHidden', 'railPins', 'railGroups', 'ownApps'] as const
 

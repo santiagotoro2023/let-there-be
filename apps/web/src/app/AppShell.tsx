@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Task } from '@let-there-be/shared'
 import { stopViewingAs, useSession, useViewer } from './session'
@@ -13,6 +13,7 @@ import { HelpMenu } from './help/HelpMenu'
 import { PersonMenu } from './account/PersonMenu'
 import { openShortcuts } from './help/open'
 import { Shortcuts } from './help/Shortcuts'
+import { laterOn } from './later'
 import { rememberPlace } from './places'
 import { openSearch } from './search/open'
 import { Search } from './search/Search'
@@ -25,8 +26,8 @@ import { orderSidebar } from './sidebar/change'
 import { useEntryMenu } from './sidebar/useEntryMenu'
 import { useSidebar } from './sidebar/useSidebar'
 
-const SidebarDialogs = lazy(() =>
-  import('./sidebar/SidebarDialogs').then((all) => ({ default: all.SidebarDialogs })),
+const SidebarDialogs = laterOn(() =>
+  import('./sidebar/SidebarDialogs').then((all) => all.SidebarDialogs),
 )
 
 /** One entry of the rail with its shortcut "g" and a letter. */

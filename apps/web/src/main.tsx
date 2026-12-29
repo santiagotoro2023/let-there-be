@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
-import { loadPages } from './app/router'
+import { loadTheRest } from './app/later'
 import { keepPreferences } from './app/keep'
 import { applyLook, getPreferences } from './app/preferences'
 import { getSession, loadSession } from './app/session'
@@ -31,4 +31,4 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 )
-loadPages()
+loadTheRest()

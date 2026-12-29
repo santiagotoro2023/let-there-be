@@ -67,7 +67,7 @@ try {
         .filter(({ name }) => name.endsWith('.js'))
         .map(({ name }) => new URL(name).pathname),
     )
-    // The other pages follow in the background after a second (apps/web/src/app/router.tsx).
+    // The other pages follow in the background after a second (apps/web/src/app/later.ts).
     if ((await page.evaluate(() => performance.now())) > 1000) throw new Error('Too slow to count.')
     times.known.push(
       await untilSeen(
