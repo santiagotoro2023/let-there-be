@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { loadTheRest } from './app/later'
 import { keepPreferences } from './app/keep'
+import { keepFocus } from './app/keepFocus'
 import { applyLook, getPreferences } from './app/preferences'
 import { getSession, loadSession } from './app/session'
 import { changeTexts, startTexts } from './i18n'
@@ -14,6 +15,7 @@ import './styles/base.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root')
+keepFocus(root)
 
 // Before the first picture, so that nothing changes colour in front of the person.
 applyLook(getPreferences())

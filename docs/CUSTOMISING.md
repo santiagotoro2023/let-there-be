@@ -66,7 +66,7 @@ All of it is stored as one validated document per person (`preferences` table, `
 ## 6. Done when
 
 - [x] A person arranges sidebar and Home, signs in on another computer and finds the same.
-- [ ] Everything works by keyboard alone.
+- [x] Everything works by keyboard alone (`tests/e2e/keyboard.spec.ts`).
 - [x] An export from one installation can be imported into an empty one.
 - [x] A guest cannot make a hidden app visible, neither in the UI nor by editing the imported file.
 - [x] An empty Home, 40 widgets and 80 apps in the sidebar all look right.

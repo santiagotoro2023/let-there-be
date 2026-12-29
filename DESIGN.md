@@ -297,7 +297,7 @@ Easing `cubic-bezier(0.2, 0.8, 0.2, 1)`. Pages change at once. Numbers, status a
 
 ## 12. Accessibility
 
-WCAG 2.2 AA, with the one exception noted for `--line-field`. Everything works by keyboard. Focus ring: 2px `--accent-ink`, 1px away, never removed. Focus moves into dialogs and back. Important live changes go to a polite live region, at most one every five seconds. `lang` follows the chosen language.
+WCAG 2.2 AA, with the one exception noted for `--line-field`. Everything works by keyboard. Focus ring: 2px `--accent-ink`, 1px away, never removed. Focus moves into dialogs and back, and to the nearest thing if what had it is gone (`app/keepFocus.ts`). Important live changes go to a polite live region, at most one every five seconds. `lang` follows the chosen language.
 
 Shortcuts: `Ctrl K` search, `/` search on the page, `Ctrl B` list panel, `g` then a letter for a section, `?` list of shortcuts, `Esc` closes. Single-letter shortcuts are off while typing and can be switched off. Every one can be given other keys, also a place in the sidebar that has none (`app/keys.ts`); keys given to something new no longer do the old thing.
 
