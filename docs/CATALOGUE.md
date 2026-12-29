@@ -32,7 +32,7 @@ Immich, Vaultwarden, AdGuard Home (its recipe already comes in phase 5, D57), Up
 | Media | Navidrome, Audiobookshelf, Kavita, Komga, Calibre-Web, Tube Archivist |
 | Notes and reading | BookStack, Outline, Joplin Server, Memos, Karakeep, Linkwarden, FreshRSS, Wallabag |
 | Home | Home Assistant, Frigate, Mealie, Grocy, Homebox, Vikunja, Baïkal |
-| Money | Actual Budget, Firefly III, Ghostfolio, Wallos |
+| Money | Ghostfolio, Wallos (Actual Budget and Firefly III come in phase 8, D68) |
 | AI | Open WebUI, ComfyUI, LiteLLM, SearXNG, Whisper, Qdrant |
 | Sign-in | Authentik, Authelia, Pocket ID, Keycloak |
 | Network | Pi-hole, Technitium DNS, Headscale, NetBird, NetBox, UniFi Network, OPNsense |

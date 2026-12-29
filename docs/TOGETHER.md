@@ -31,6 +31,15 @@ The owner: "it needs to be a whole ecosystem centrally used from let there be", 
 
 Later apps join by saying what they give and take. For everything that is more special than this table there are Home Assistant and n8n in the catalogue. We do not build an editor for rules.
 
+## Two budget apps
+
+Actual Budget and Firefly III are both supported (D68). Most people have one of them. The connector says `payments`, and nothing else in the app knows which one it is.
+
+- With both, a new payment goes to one of them. Each person chooses which, once, at the first booking, and changes it under "Works with". Never to both: money would count twice.
+- Pages, search and the helper show both, and say where a number comes from. They never add up amounts across the two.
+- A document knows in which app its payment stands. Changing the choice later moves nothing.
+- What only one of them can do stays with that one, and is not imitated for the other.
+
 ## Games
 
 - Games are a fourth kind in "Requests and downloads" (`docs/services/requests.md`), with the console as an extra question. The page, approval, limits and alerts are the same.

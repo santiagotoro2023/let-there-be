@@ -132,5 +132,6 @@ New sentences from here on, with date.
 | W80 | 29.12.2026: "the design is a yes indeed, merge it and start phase 2" | D63 | done: merged, tag `phase-1` |
 | W81 | 29.12.2026: "if a torrent server is configured people can request movies and stuff and settings for automatically downloading requested movies and shows and music", "all nice and configurable", "that you can manually download from the torrents", "make it a nice experience" | D64, `docs/services/requests.md` | open |
 | W82 | 29.12.2026: "the applications just have their logo be the first letter, why not give them all their fitting logo but put into a style that is uniform and fits with the rest of the design like a little pixel-y like the other icons too" | D65, `DESIGN.md` section 8 | done |
-| W83 | 29.12.2026: "there is no log out button at the moment?" | D66, `docs/SCREENS.md` | open |
+| W83 | 29.12.2026: "there is no log out button at the moment?" | D66, `docs/SCREENS.md` | done |
 | W84 | 29.12.2026: "using torrents to also be able to get games for RomM", "if there is a way to connect these different services, get it to be integrated into let there be", "a whole ecosystem centrally used from let there be", "a connection between jellyfin, torrent and romm and my local agent on ollama and my budget and the paperless stuff", "make it all synergize" | D67, `docs/TOGETHER.md` | open |
+| W85 | 29.12.2026: "Plan for both of them" (Actual Budget and Firefly III) | D68 | open |

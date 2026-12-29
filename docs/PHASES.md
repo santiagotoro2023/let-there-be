@@ -109,9 +109,9 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 
 Jellyfin first, then qBittorrent, then the two connected (D62), then requests (D64), then RomM and games (D67). RomM needs its own service file first. The new pages are designed like those of phase 1 before they are built. All three lists have to be done.
 
-## Phase 8: Nextcloud and the budget
+## Phase 8: Nextcloud and the two budget apps
 
-**Read first:** `docs/services/nextcloud.md`, `docs/TOGETHER.md`. The budget (D68) needs its own service file first. Then the connections of the table in `docs/TOGETHER.md` that belong here.
+**Read first:** `docs/services/nextcloud.md`, `docs/TOGETHER.md`. `docs/services/actual.md`, `docs/services/firefly.md` (D68). Firefly's file has to be filled in first. Actual Budget before Firefly III, because its way in is the unusual one. Then the connections of the table in `docs/TOGETHER.md` that belong here.
 
 ## Phase 9: VPN and access from outside
 
