@@ -5,7 +5,7 @@ import { brand } from '@let-there-be/shared'
 import { setPreferences, usePreferences } from '../../app/preferences'
 import { changePerson } from '../../sample/people'
 import { changeSetup, useSetup } from '../../sample/setup'
-import { Button, Checkbox, cx, Notice, TextField, toast } from '../../ui'
+import { copyText, Button, Checkbox, cx, Notice, TextField, toast } from '../../ui'
 import { AccentChoice, BackgroundChoice, LookPresets } from '../settings/LookChoices'
 import { Choices } from './Choices'
 import { adviceOn, leastLength } from './passwordAdvice'
@@ -190,7 +190,7 @@ function RecoveryCodes({ saved, onSaved }: { saved: boolean; onSaved: (on: boole
         <Button
           icon="copy"
           onClick={() => {
-            navigator.clipboard.writeText(text).then(
+            copyText(text).then(
               () => {
                 toast.done(t('setup.factor.copied'))
               },

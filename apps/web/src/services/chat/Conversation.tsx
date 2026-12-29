@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Message, Part } from '../../sample/chats'
-import { Button, cx, Icon, IconButton, toast } from '../../ui'
+import { copyText, Button, cx, Icon, IconButton, toast } from '../../ui'
 import styles from './chat.module.css'
 
 function Code({ code }: { code: string }) {
@@ -16,7 +16,7 @@ function Code({ code }: { code: string }) {
         size="small"
         label={t('chat.copyCode')}
         onClick={() => {
-          navigator.clipboard.writeText(code).then(
+          copyText(code).then(
             () => {
               toast.done(t('chat.codeCopied'))
             },

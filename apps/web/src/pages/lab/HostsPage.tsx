@@ -6,6 +6,7 @@ import { durationIn, useLocale } from '../../i18n/format'
 import { hosts, useGuests, type Host } from '../../sample/lab'
 import { MachinesPanel } from '../../services/proxmox/MachinesPanel'
 import {
+  copyText,
   Button,
   Card,
   Icon,
@@ -64,7 +65,7 @@ export function AddHostSheet({ onClose }: { onClose: () => void }) {
         <Button
           icon="copy"
           onClick={() => {
-            navigator.clipboard.writeText(line).then(
+            copyText(line).then(
               () => {
                 toast.done(t('hosts.lineCopied'))
               },

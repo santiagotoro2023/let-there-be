@@ -1,7 +1,7 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
-import { Button, EmptyState, linkClass, toast } from '../../ui'
+import { copyText, Button, EmptyState, linkClass, toast } from '../../ui'
 
 /** Also shown for what a person may not know about (docs/SCREENS.md section 10). */
 export function NotFoundPage() {
@@ -43,7 +43,7 @@ export function CrashPage({ error }: { error: unknown }) {
             </Button>
             <Button
               onClick={() => {
-                navigator.clipboard.writeText(details).then(
+                copyText(details).then(
                   () => {
                     toast.done(t('errors.copied'))
                   },

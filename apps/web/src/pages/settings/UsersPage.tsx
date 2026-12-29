@@ -12,6 +12,7 @@ import {
   type RoleId,
 } from '../../sample/people'
 import {
+  copyText,
   Button,
   Checkbox,
   RadioGroup,
@@ -71,7 +72,7 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
           <Button
             icon="copy"
             onClick={() => {
-              navigator.clipboard.writeText(link).then(
+              copyText(link).then(
                 () => {
                   toast.done(t('users.linkCopied'))
                 },

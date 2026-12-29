@@ -178,3 +178,21 @@ test('signs in with name, password and code, and never says what was wrong', asy
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('link', { name: 'Add app' })).toBeHidden()
 })
+
+test('copies without a certificate, as right after the installation', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.addInitScript(() => {
+    // What browsers do when the page is opened by its IP address.
+    const real = navigator.clipboard
+    Object.assign(window, { readCopied: () => real.readText() })
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await page.goto('/lab/hosts')
+  await page.getByRole('main').getByRole('button', { name: 'Add host' }).click()
+  const line = await page.getByRole('dialog').getByRole('textbox').first().inputValue()
+  const copy = page.getByRole('dialog').getByRole('button', { name: /^Copy/ })
+  await copy.click()
+  await expect(copy).toBeFocused()
+  expect(line).not.toBe('')
+  expect(await page.evaluate('readCopied()')).toBe(line)
+})

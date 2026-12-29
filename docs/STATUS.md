@@ -24,8 +24,9 @@ Point 6: all main screens, clickable, with sample data from `apps/web/src/sample
 **Next step:** finish points 7 and 8 of phase 1 on the branch `phase-1-design`.
 
 - Done: all 27 pages pictured in eight views (`node scripts/look.mjs`, needs `pnpm dev`, writes `.review/look/`). Nothing scrolls sideways, the console is empty, no request to another server. Home, wizard, Add app and VM were looked at closely, the pictures of the other pages were not yet.
-- `/impeccable critique`, in one pass: the wizard card jumped between steps and hid the figure, descriptions in Add app were cut off, widgets on Home hid their last line, times on the chart were cut off at the edge, yellow meters did not say what they mean. All changed, but the changes were not yet looked at in pictures. Rejected: "AI purple" for the selected card and the 2px offset of the list title, both are as in Hermes (`DESIGN.md`).
-- Open: look at those changes (wizard in English at 1440 and German at 1024, also with a low window, Home, Add app, VM), the pictures of the other pages, the three walks with their numbers, the report of the critique, then show the owner and wait.
+- `/impeccable critique`, in one pass: the wizard card jumped between steps and hid the figure, descriptions in Add app were cut off, widgets on Home hid their last line, times on the chart were cut off at the edge, yellow meters did not say what they mean. All changed and seen in pictures. Copy buttons did nothing when the page was opened by IP address; `copyText` in `ui/` solves that. Rejected: "AI purple" for the selected card and the 2px offset of the list title, both are as in Hermes (`DESIGN.md`).
+- To look at it from another machine: `pnpm dev --host 0.0.0.0`, then the address of the build machine with port 5173.
+- Open: the pictures of the other pages, the three walks with their numbers, the report of the critique, then show the owner and wait.
 
 All pages of point 6 exist and are clickable. "Sample data" in the status bar switches between the states, changes who is signed in, and opens the first setup, an invitation and the sign-in page. Two endings show what goes wrong: a target or a domain that ends in `.invalid` is refused. Nextcloud fails to install.
 
