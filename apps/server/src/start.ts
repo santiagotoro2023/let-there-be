@@ -46,11 +46,16 @@ const openData = ({ dataDir, backupDir }: Config) =>
     backupDir,
   })
 
+const placesOf = ({ origin, dataDir }: Config) => ({
+  origin,
+  uploadsDir: join(dataDir, 'uploads'),
+})
+
 async function openCore(config: Config, log: Logger, allowLocal: boolean): Promise<Core> {
   const db = await openData(config)
   try {
     const { vault } = openKeys(db, config.masterKeys)
-    return { db, log, vault, origin: config.origin, now: () => new Date(), allowLocal }
+    return { ...{ db, log, vault, allowLocal }, ...placesOf(config), now: () => new Date() }
   } catch (error) {
     db.$client.close()
     throw error
@@ -84,7 +89,7 @@ export async function newKey(config: Config, log: Logger): Promise<string> {
     changeKey(db, opened, next)
     keepMasterKey(file, next)
     const { vault } = openKeys(db, [next])
-    const core = { db, log, vault, origin: config.origin, now: () => new Date(), allowLocal: false }
+    const core = { db, log, vault, ...placesOf(config), now: () => new Date(), allowLocal: false }
     record(core, { userId: null, kind: 'key.changed', from: 'console' })
     return [
       'There is a new master key, and everything is encrypted with it.',

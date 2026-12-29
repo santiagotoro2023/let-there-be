@@ -64,9 +64,10 @@ export function removeGroup(id: string): void {
     railOrder: railOrder.filter((one) => one !== id),
     railHidden: railHidden.filter((one) => one !== id),
     ownApps: Object.fromEntries(
-      Object.entries(ownApps).flatMap(([app, { name, group }]) => {
-        if (group !== id) return [[app, tidy({ name, group })]]
-        return name ? [[app, { name }]] : []
+      Object.entries(ownApps).flatMap(([app, own]) => {
+        if (own.group !== id) return [[app, own]]
+        const rest = tidy({ ...own, group: undefined })
+        return Object.keys(rest).length > 0 ? [[app, rest]] : []
       }),
     ),
   })

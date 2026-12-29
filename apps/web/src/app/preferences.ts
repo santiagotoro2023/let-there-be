@@ -5,7 +5,7 @@ import type {
   Preferences as Stored,
 } from '@let-there-be/shared'
 import { accents, cardStrength, customAccent, type Accent, type AccentName } from '../art/accent'
-import { pictureIds, type Background } from '../art/pictures'
+import { isOwnPicture, pictureIds, type Background } from '../art/pictures'
 import { languages, type Language } from '../i18n'
 import type { OwnApp, OwnGroup } from './sidebar/arrange'
 import { createStore } from './store'
@@ -108,7 +108,9 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   language: (value) => isOneOf(languages, value),
   accent: (value): value is Preferences['accent'] =>
     typeof value === 'string' && (value in accents || /^#[\da-f]{6}$/i.test(value)),
-  background: (value) => value === 'none' || value === 'daily' || isOneOf(pictureIds, value),
+  background: (value): value is Background =>
+    typeof value === 'string' &&
+    (value === 'none' || value === 'daily' || isOneOf(pictureIds, value) || isOwnPicture(value)),
   strength: (value) => isOneOf(strengths, value),
   size: (value) => isOneOf(sizes, value),
   textSize: (value) => isOneOf(textSizes, value),

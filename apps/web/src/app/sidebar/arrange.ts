@@ -10,6 +10,8 @@ export interface OwnGroup {
 export interface OwnApp {
   name?: string | undefined
   group?: string | undefined
+  /** One of ours, or `upload:` and the ID of a picture. */
+  icon?: string | undefined
 }
 export interface Arrangement {
   railOrder: readonly string[]
@@ -38,11 +40,15 @@ export interface SidebarGroup<App extends Known> {
 /** Pins stand in the same order as the groups, so they need a name that no group can have. */
 export const pinId = (app: string): string => `app:${app}`
 
-/** With the names somebody has given them. */
+/** With the names and icons somebody has given them. */
 export const named = <App extends Known>(
   apps: readonly App[],
   { ownApps }: Pick<Arrangement, 'ownApps'>,
-): App[] => apps.map((app) => ({ ...app, name: ownApps[app.id]?.name ?? app.name }))
+): (App & Pick<OwnApp, 'icon'>)[] =>
+  apps.map((app) => {
+    const { name = app.name, icon } = ownApps[app.id] ?? {}
+    return { ...app, name, ...(icon && { icon }) }
+  })
 
 const isCategory = (id: string): id is Category => id in categories
 

@@ -57,6 +57,8 @@ export const ownHeaders = (): Record<string, string> => ({
 })
 
 async function send(method: Method, path: string, body?: object, token?: string): Promise<unknown> {
+  // A file goes as it is.
+  const isFile = body instanceof Blob
   let answer: Response
   let content: unknown
   try {
@@ -65,9 +67,11 @@ async function send(method: Method, path: string, body?: object, token?: string)
       headers: {
         ...ownHeaders(),
         ...(token && { [confirmationHeader]: token }),
-        ...(body && { 'content-type': 'application/json' }),
+        ...(body && {
+          'content-type': isFile ? 'application/octet-stream' : 'application/json',
+        }),
       },
-      ...(body && { body: JSON.stringify(body) }),
+      ...(body && { body: isFile ? body : JSON.stringify(body) }),
     })
     content = await answer.json()
   } catch {

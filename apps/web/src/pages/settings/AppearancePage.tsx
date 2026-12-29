@@ -36,6 +36,7 @@ import {
   densityOptions,
   isCorrected,
   LookPresets,
+  OwnBackground,
 } from './LookChoices'
 import { lookKeys } from './looks'
 import { fontNames, useSettingWords } from './settingWords'
@@ -128,7 +129,15 @@ export function AppearancePage() {
       <Section title={t('appearance.background')}>
         {!isLocked('background') && <BackgroundChoice />}
         <Card>
-          {isLocked('background') && row('background', undefined, null)}
+          {isLocked('background') ? (
+            row('background', undefined, null)
+          ) : (
+            <Row
+              title={t('appearance.ownPicture')}
+              description={t('appearance.ownPictureText')}
+              end={<OwnBackground />}
+            />
+          )}
           {row(
             'strength',
             t('appearance.strengthText'),

@@ -35,7 +35,12 @@ const open = () =>
   })
 const coreOf = (keys: readonly Buffer[]): Core => ({
   ...{ db, vault: openKeys(db, keys).vault, log: quiet },
-  ...{ origin: new URL('https://home.example.com'), now: () => new Date(), allowLocal: false },
+  ...{
+    origin: new URL('https://home.example.com'),
+    now: () => new Date(),
+    uploadsDir: '',
+    allowLocal: false,
+  },
 })
 
 beforeEach(async () => {

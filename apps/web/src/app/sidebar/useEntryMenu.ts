@@ -55,17 +55,27 @@ export function useEntryMenu(ask: (asked: Asked) => void): (place: Place) => Men
                   },
                 },
               ]),
-          ...(group && !isLocked('railGroups')
+          ...(byApp && !isLocked('ownApps')
             ? [
                 {
                   label: t('sidebar.changeIcon'),
                   icon: 'shapes' as const,
                   onSelect: () => {
-                    ask({ what: 'icon', of: 'group', id: group })
+                    ask({ what: 'icon', of: 'app', id: app.id })
                   },
                 },
               ]
-            : []),
+            : group && !isLocked('railGroups')
+              ? [
+                  {
+                    label: t('sidebar.changeIcon'),
+                    icon: 'shapes' as const,
+                    onSelect: () => {
+                      ask({ what: 'icon', of: 'group', id: group })
+                    },
+                  },
+                ]
+              : []),
           ...(group && !isLocked('railHidden')
             ? [
                 {

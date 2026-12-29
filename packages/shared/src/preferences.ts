@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { uploadName } from './uploads.ts'
 
 /** Only addresses a browser may open. `javascript:` would run in this page. */
 const webAddress = z.url({ protocol: /^https?$/ }).max(2000)
@@ -32,7 +33,8 @@ export const preferences = z
   .strictObject({
     /** One of the eight, or a colour of one's own. */
     accent: z.union([word, z.string().regex(/^#[\da-f]{6}$/i)]),
-    background: word,
+    /** One that comes with the app, `none`, `daily`, or a picture of one's own. */
+    background: z.union([word, uploadName]),
     strength: z.enum(['full', 'soft', 'faint']),
     size: z.enum(['90', '100', '110', '125']),
     textSize: z.enum(['small', 'normal', 'large']),
@@ -57,7 +59,14 @@ export const preferences = z
       .array(z.strictObject({ id, name: name.optional(), icon: word.optional() }))
       .max(100),
     /** What somebody calls an app, and the group they look for it in. */
-    ownApps: z.record(id, z.strictObject({ name: name.optional(), group: id.optional() })),
+    ownApps: z.record(
+      id,
+      z.strictObject({
+        name: name.optional(),
+        group: id.optional(),
+        icon: z.union([word, uploadName]).optional(),
+      }),
+    ),
     /** The first page of Home. */
     widgets: z.array(placedWidget).max(100),
     /** More pages of Home, each with a tab. */
@@ -65,6 +74,12 @@ export const preferences = z
   })
   .partial()
 export type Preferences = z.infer<typeof preferences>
+
+/** The pictures of people that these settings show. */
+export const uploadsIn = ({ background, ownApps }: Preferences): string[] =>
+  [background, ...Object.values(ownApps ?? {}).map(({ icon }) => icon)].flatMap((one) =>
+    one?.startsWith('upload:') ? one.slice('upload:'.length) : [],
+  )
 
 export const preferenceKey = preferences.keyof()
 export type PreferenceKey = z.infer<typeof preferenceKey>

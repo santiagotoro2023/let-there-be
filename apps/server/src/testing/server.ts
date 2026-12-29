@@ -65,12 +65,20 @@ export class Browser {
       if (maxAge === 0) this.cookies.delete(name)
       else this.cookies.set(name, value)
     }
-    const body: unknown = answer.body ? JSON.parse(answer.body) : undefined
+    const isJson = String(answer.headers['content-type']).startsWith('application/json')
+    const body: unknown = !answer.body
+      ? undefined
+      : isJson
+        ? JSON.parse(answer.body)
+        : answer.rawPayload
     return { status: answer.statusCode, body, headers: answer.headers }
   }
 
   get = (url: string) => this.#send('GET', url)
   post = (url: string, body: object = {}) => this.#send('POST', url, body)
+  /** A file as it is. */
+  send = (url: string, file: Buffer) =>
+    this.#send('POST', url, file, { 'content-type': 'application/octet-stream' })
   patch = (url: string, body: object) => this.#send('PATCH', url, body)
   delete = (url: string) => this.#send('DELETE', url)
 
@@ -126,6 +134,7 @@ export async function startTestServer({
     vault: openKeys(db, [randomBytes(32)]).vault,
     log: createLog({ write: (line) => void lines.push(line) }, 'debug'),
     origin: new URL(origin),
+    uploadsDir: join(dir, 'uploads'),
     now: () => new Date((real ? Date.now() : start) + waited),
     allowLocal: !real,
   }

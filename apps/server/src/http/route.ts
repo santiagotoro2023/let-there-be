@@ -49,6 +49,8 @@ interface Common<
   access: Who
   /** Needs a sign-in younger than ten minutes (docs/SECURITY.md section 5). */
   fresh?: boolean
+  /** In bytes. Without it, what Fastify allows: 1 MB. */
+  bodyLimit?: number
   params?: Params
   query?: Query
   body?: Body
@@ -128,6 +130,7 @@ export function addRoute<
     method: route.method,
     url: route.path,
     config: { access, fresh },
+    ...(route.bodyLimit && { bodyLimit: route.bodyLimit }),
     // Before the body is read: strangers do not get to send anything.
     onRequest: (request, _reply, done) => {
       authorise(core, request, access, fresh)
@@ -179,7 +182,8 @@ export function addRoute<
         publish(core, ['/session', '/apps'], () => true)
       }
       const checked = route.reply.safeParse(answer)
-      void reply.header('cache-control', 'no-store')
+      // Unless the route knows better.
+      if (!reply.hasHeader('cache-control')) void reply.header('cache-control', 'no-store')
       if (checked.success) return reply.send(checked.data)
       if (strict)
         throw new Error(`${route.path} answered something else than it promises`, {

@@ -3,6 +3,7 @@ import { activity, alertMutes, alerts, sessions, tasks } from '../db/schema.ts'
 import type { Core } from './core.ts'
 import type { Job } from './schedule.ts'
 import { longestDays } from './sessions.ts'
+import { tidyUploads } from './uploads.ts'
 
 /** One day more than the database itself insists on (`db/open.ts`), so that the clocks agree. */
 const activityDays = 366
@@ -10,7 +11,8 @@ const activityDays = 366
 const pastDays = 90
 
 /** Throws away what nobody needs any more. */
-export function tidyUp({ db, now }: Core): void {
+export function tidyUp(core: Core): void {
+  const { db, now } = core
   const before = (days: number) => new Date(now().getTime() - days * 24 * 60 * 60_000).toISOString()
   db.delete(activity)
     .where(lt(activity.at, before(activityDays)))
@@ -27,6 +29,7 @@ export function tidyUp({ db, now }: Core): void {
   db.delete(alerts)
     .where(and(isNotNull(alerts.endedAt), lt(alerts.endedAt, before(pastDays))))
     .run()
+  tidyUploads(core)
   db.delete(alertMutes).where(lt(alertMutes.until, now().toISOString())).run()
 }
 

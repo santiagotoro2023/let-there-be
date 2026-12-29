@@ -1,11 +1,15 @@
 import { useTranslation } from 'react-i18next'
-import { ChoiceTiles, Dialog, Icon, type IconName } from '../../ui'
-import { useApps } from '../apps'
+import { ChoiceTiles, Dialog, Icon } from '../../ui'
+import { AppTile, useApps } from '../apps'
 import { NameDialog } from '../NameDialog'
+import { UploadButton } from '../UploadButton'
 import { changeApp, changeGroup } from './change'
 import { groupIcons } from './groupIcons'
 import type { Asked } from './asked'
 import { useSidebar } from './useSidebar'
+
+/** An app that has kept its logo. */
+const logo = 'logo'
 
 /** The two questions about an entry of the sidebar: its name, and its icon. */
 export function SidebarDialogs({ asked, onClose }: { asked: Asked; onClose: () => void }) {
@@ -14,24 +18,49 @@ export function SidebarDialogs({ asked, onClose }: { asked: Asked; onClose: () =
   const { groupById } = useSidebar()
   const { what, of, id } = asked
   const group = groupById(id)
-  const name = of === 'app' ? appOf(id)?.name : group?.word
+  const app = of === 'app' ? appOf(id) : undefined
+  const name = of === 'app' ? app?.name : group?.word
   if (name === undefined) return null
   if (what === 'icon') {
+    const icon = (app ? app.icon : group?.icon) ?? (app ? logo : 'folder')
+    const choose = (next: string | undefined) => {
+      if (app) changeApp(id, { icon: next })
+      else changeGroup(id, { icon: next })
+      onClose()
+    }
     return (
       <Dialog open onClose={onClose} title={t('sidebar.iconOf', { name })}>
-        <ChoiceTiles<IconName>
+        <ChoiceTiles
           label={t('sidebar.icon')}
-          value={group?.icon ?? 'folder'}
-          onChange={(icon) => {
-            changeGroup(id, { icon })
-            onClose()
+          value={icon}
+          onChange={(value) => {
+            choose(value === logo ? undefined : value)
           }}
-          options={groupIcons.map((value) => ({
-            value,
-            label: t(`sidebar.icons.${value}`),
-            preview: <Icon name={value} />,
-          }))}
+          options={[
+            ...(app
+              ? [
+                  {
+                    value: logo,
+                    label: t('sidebar.ownLogo'),
+                    preview: <AppTile app={{ ...app, icon: undefined }} size="icon" />,
+                  },
+                ]
+              : []),
+            ...groupIcons.map((value) => ({
+              value,
+              label: t(`sidebar.icons.${value}`),
+              preview: <Icon name={value} />,
+            })),
+          ]}
         />
+        {app && (
+          <UploadButton
+            kind="icon"
+            onUploaded={(name) => {
+              choose(name)
+            }}
+          />
+        )}
       </Dialog>
     )
   }

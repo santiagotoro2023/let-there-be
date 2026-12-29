@@ -5,6 +5,7 @@ import {
   errorCodes,
   languages,
   stepStates,
+  uploadKinds,
   zones,
   type ActivityEntry,
   type Preferences,
@@ -387,6 +388,16 @@ export const preferences = sqliteTable('preferences', {
   /** From before the last change. */
   previous: text({ mode: 'json' }).$type<Preferences>(),
   version: integer().notNull(),
+})
+
+/** Pictures that people have brought along. The file has the ID as its name. */
+export const uploads = sqliteTable('uploads', {
+  id: text().primaryKey(),
+  /** Null: they are gone, but everyone still begins with their picture. */
+  userId: text().references(() => users.id, { onDelete: 'set null' }),
+  kind: text({ enum: uploadKinds }).notNull(),
+  size: integer().notNull(),
+  createdAt: text().notNull(),
 })
 
 /** Each person for themselves. By cause: what comes and goes stays quiet. */

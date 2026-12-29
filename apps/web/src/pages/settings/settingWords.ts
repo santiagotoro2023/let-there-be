@@ -4,6 +4,7 @@ import { useApps } from '../../app/apps'
 import { categories, type Category } from '../../app/categories'
 import type { Preferences } from '../../app/preferences'
 import { accents } from '../../art/accent'
+import { isOwnPicture } from '../../art/pictures'
 import { readLayout } from '../home/layout'
 
 /** Names of fonts are the same in every language. */
@@ -56,6 +57,7 @@ export function useSettingWords() {
           : all.accent
       case 'background':
         if (all.background === 'daily') return t('appearance.daily')
+        if (isOwnPicture(all.background)) return t('appearance.ownPicture')
         return all.background === 'none'
           ? t('appearance.noPicture')
           : t(`appearance.pictures.${all.background}`)

@@ -46,7 +46,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | @simplewebauthn/browser, server | 14.2.0, 14.2.1 |
 | @novnc/novnc / @xterm/xterm | 1.7.0 / 6.0.0 |
 | fastify | 5.12.10 |
-| @fastify/static, rate-limit, websocket, multipart | 11.0.0, 11.3.1, 11.3.8, 10.1.10 |
+| @fastify/static, rate-limit, websocket | 11.0.0, 11.3.1, 11.3.8 |
 | better-sqlite3 / drizzle-orm / drizzle-kit | 13.2.0 / 0.45.4 / 0.31.11 |
 | argon2 / otpauth | 0.45.3 / 9.6.0 |
 | qr (the QR code for authenticator apps: no dependencies, MIT; 0.7.3 was only hours old) | 0.7.2 |
@@ -155,7 +155,7 @@ SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
 | `settings` | one JSON document per area for the whole installation, for example the networks |
 | `attempts` | wrong sign-ins, counted per account and address, keys hashed. A day |
 | `preferences` | person, JSON document with only what differs from the default, the document before the last change, schema version. What everybody begins with, and what is fixed, is in `settings` under `defaults` |
-| `uploads` | icons and backgrounds: owner, type, size, file name in `/data/uploads` |
+| `uploads` | icons and backgrounds: ID, which is also the name of the file in `/data/uploads`, owner (empty: gone, but still everyone's default), kind, size, time |
 | `connections` | connector ID, name, icon, category, base address, pinned certificate fingerprint, account mode (shared or per person), settings |
 | `agents` | address, pinned certificate, hashed token, modules |
 | `credentials` | connection, person (empty if shared), field name, sealed value (nonce, tag and ciphertext in one), changed. Never leaves the server |

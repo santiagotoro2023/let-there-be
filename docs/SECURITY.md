@@ -124,7 +124,7 @@ Several objects at once raise the level by one, up to 3.
 
 `Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; frame-src <embedded apps only>`. `frame-src` is built from the connections that are set to embed and visible to this person, otherwise `'none'`. If a library needs inline styles (CodeMirror does), use a nonce. Plus `Referrer-Policy: no-referrer`, `nosniff`, `Cross-Origin-Opener-Policy: same-origin`, and HSTS on the domain name only.
 
-Uploads (icons, backgrounds): at most 10 MB, PNG, JPEG, WebP or AVIF by content, re-encoded with sharp, metadata removed, random file name. SVG uploads are drawn to PNG on the server.
+Uploads (icons, backgrounds): at most 10 MB, PNG, JPEG, WebP or AVIF by content, re-encoded with sharp, metadata removed, random file name (128 bits). SVG uploads are drawn to pixels on the server. The file is sent as it is, one per request, so no form has to be taken apart. All other loaders of libvips are switched off, at most 120 megapixels and 20 seconds per picture, one picture after the other, 30 per hour and 20 backgrounds per person. A picture is given out only to whoever uploaded it, and to everyone once an admin has made it a default; an admin cannot do that with somebody else's. Tests: `http/uploads.test.ts`.
 
 ## 10. Add-ons (D27)
 

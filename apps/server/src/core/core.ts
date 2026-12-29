@@ -8,6 +8,8 @@ export interface Core {
   vault: Vault
   log: Logger
   origin: URL
+  /** Pictures that people have brought along. */
+  uploadsDir: string
   now: () => Date
   /** Lets the server call programs on this machine: fakes and tests. */
   allowLocal: boolean

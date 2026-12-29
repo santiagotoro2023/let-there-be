@@ -3,6 +3,8 @@ import {
   everyonesDefaults,
   ownPreferencesChange,
   preferences,
+  uploadsIn,
+  type PreferencesChange,
 } from '@let-there-be/shared'
 import { z } from 'zod'
 import {
@@ -12,12 +14,19 @@ import {
   rememberTour,
   undoPreferences,
 } from '../../core/preferences.ts'
+import type { Viewer } from '../../core/sessions.ts'
+import { maySeeUpload } from '../../core/uploads.ts'
+import { Problem } from '../../problem.ts'
 import { addRoute, type Routes } from '../route.ts'
 import { nothing } from './session.ts'
 
 /** How people arrange things for themselves, and what everybody begins with. */
 export function preferenceRoutes(routes: Routes): void {
   const { core } = routes
+  const mayShow = (viewer: Viewer, { background, ownApps }: PreferencesChange): boolean =>
+    uploadsIn({ ...(background && { background }), ...(ownApps && { ownApps }) }).every((id) =>
+      maySeeUpload(core, viewer, id),
+    )
 
   addRoute(routes, {
     method: 'PATCH',
@@ -28,6 +37,7 @@ export function preferenceRoutes(routes: Routes): void {
     body: ownPreferencesChange,
     reply: nothing,
     handle: ({ viewer, body }) => {
+      if (!mayShow(viewer, body)) throw new Problem('invalid', { detail: 'picture' })
       changePreferences(core, viewer, body)
       return {}
     },
@@ -51,9 +61,13 @@ export function preferenceRoutes(routes: Routes): void {
     // A file that somebody chose. The browser shows what it would change before it sends it.
     body: z.strictObject({ preferences: z.record(z.string().max(100), z.unknown()) }),
     reply: z.strictObject({ preferences, unusable: z.array(z.string()) }),
-    handle: ({ body }) => {
+    handle: ({ viewer, body }) => {
       const all = Object.entries(body.preferences)
-      const good = all.filter(([key, value]) => preferences.safeParse({ [key]: value }).success)
+      const good = all.filter(([key, value]) => {
+        const read = preferences.safeParse({ [key]: value })
+        // A picture stays in the installation in which somebody has uploaded it.
+        return read.success && mayShow(viewer, read.data)
+      })
       return {
         preferences: preferences.parse(Object.fromEntries(good)),
         unusable: all.filter((one) => !good.includes(one)).map(([key]) => key),
@@ -86,7 +100,10 @@ export function preferenceRoutes(routes: Routes): void {
     access: 'admin',
     body: defaultsChange,
     reply: nothing,
-    handle: ({ body }) => {
+    handle: ({ viewer, body }) => {
+      if (!mayShow(viewer, body.preferences ?? {})) {
+        throw new Problem('invalid', { detail: 'picture' })
+      }
       changeDefaults(core, body)
       return {}
     },

@@ -272,7 +272,11 @@ export function SidebarPage() {
                       ? {
                           label: t('appearance.reset', { name: app.name }),
                           onReset: () => {
-                            changeApp(app.id, { name: undefined, group: undefined })
+                            changeApp(app.id, {
+                              name: undefined,
+                              group: undefined,
+                              icon: undefined,
+                            })
                           },
                         }
                       : undefined
@@ -308,6 +312,14 @@ export function SidebarPage() {
                                 disabled: isLocked('ownApps'),
                                 onSelect: () => {
                                   setAsked({ what: 'name', of: 'app', id: app.id })
+                                },
+                              },
+                              {
+                                label: t('sidebar.changeIcon'),
+                                icon: 'shapes',
+                                disabled: isLocked('ownApps'),
+                                onSelect: () => {
+                                  setAsked({ what: 'icon', of: 'app', id: app.id })
                                 },
                               },
                               now.railPins.includes(app.id)

@@ -26,6 +26,7 @@ import { peopleRoutes } from './routes/people.ts'
 import { sessionRoutes } from './routes/session.ts'
 import { ssoRoutes } from './routes/sso.ts'
 import { taskRoutes } from './routes/tasks.ts'
+import { uploadRoutes } from './routes/uploads.ts'
 import { cookieNames, recognise } from './access.ts'
 import { contentPolicy, isOwnOrigin, securityHeaders } from './headers.ts'
 import { withoutSecrets } from '../log.ts'
@@ -142,6 +143,7 @@ export async function createApp({
   ownAccountRoutes(routes, { cookies })
   peopleRoutes(routes, { cookies, apps })
   preferenceRoutes(routes)
+  uploadRoutes(routes)
   ssoRoutes(routes, { cookies })
   networkRoutes(routes, trustedProxies)
   activityRoutes(routes)

@@ -13,6 +13,8 @@ interface PictureStripProps<Value extends string> {
     label: string
     /** Without a picture, the label is written on the tile. */
     picture?: ReactNode
+    /** Writes the label over the picture, if that alone does not say what the tile does. */
+    named?: boolean
   }[]
   backLabel: string
   onwardLabel: string
@@ -65,7 +67,13 @@ export function PictureStrip<Value extends string>(props: PictureStripProps<Valu
             className={styles.picture}
             {...(option.picture !== undefined && { 'aria-label': option.label })}
           >
-            {option.picture ?? <span className={styles.words}>{option.label}</span>}
+            {option.picture}
+            {option.picture === undefined && <span className={styles.words}>{option.label}</span>}
+            {option.named && (
+              <span className={styles.caption} aria-hidden="true">
+                {option.label}
+              </span>
+            )}
           </Toggle>
         ))}
       </ToggleGroup>

@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { loadPicture, paint } from './paint'
-import { thumbnailUrl, type PictureId } from './pictures'
+import { thumbnailUrl, type Picture } from './pictures'
 
 /** Measured in reference/05, in CSS pixels. */
 const width = 133
 const height = 197
 
 /** A small background picture in the colours of the accent, for choosing one. */
-export function Thumbnail({ id, accent }: { id: PictureId; accent: string }) {
+export function Thumbnail({ id, accent }: { id: Picture; accent: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
