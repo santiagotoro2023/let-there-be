@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import type { OwnActivity } from '@let-there-be/shared'
 import type { z } from 'zod'
 import type { Visitor } from '../core/accounts.ts'
+import { record, type Details } from '../core/activity.ts'
 import type { Core } from '../core/core.ts'
 import type { Viewer } from '../core/sessions.ts'
 import { Problem } from '../problem.ts'
@@ -8,14 +10,20 @@ import { authorise, type Access } from './access.ts'
 
 type Input<Schema> = Schema extends z.ZodType ? z.output<Schema> : undefined
 
-export interface Route<
+/** What the activity log says. */
+export interface Logged {
+  kind: OwnActivity
+  thing?: string | undefined
+  details?: Details | undefined
+}
+
+interface Common<
   Who extends Access,
   Params extends z.ZodType | undefined,
   Query extends z.ZodType | undefined,
   Body extends z.ZodType | undefined,
   Reply extends z.ZodType,
 > {
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: `/api/${string}`
   access: Who
   /** Needs a sign-in younger than ten minutes (docs/SECURITY.md section 5). */
@@ -45,6 +53,29 @@ function read<Schema extends z.ZodType | undefined>(schema: Schema, value: unkno
   throw new Problem('invalid', { detail: result.error.issues[0]?.path.join('.') ?? '' })
 }
 
+/**
+ * A route that writes has to say what the activity log will say. `false` is for those that change
+ * nothing yet, and for sign-ins, which know only afterwards who it was. A function is asked before
+ * anything happens, while what is about to be deleted still has a name.
+ */
+type Writes<Params extends z.ZodType | undefined, Body extends z.ZodType | undefined> =
+  | { method: 'GET' }
+  | {
+      method: 'POST' | 'PATCH' | 'DELETE'
+      log:
+        | false
+        | OwnActivity
+        | ((input: { params: Input<Params>; body: Input<Body>; viewer: Viewer }) => Logged)
+    }
+
+export type Route<
+  Who extends Access,
+  Params extends z.ZodType | undefined,
+  Query extends z.ZodType | undefined,
+  Body extends z.ZodType | undefined,
+  Reply extends z.ZodType,
+> = Common<Who, Params, Query, Body, Reply> & Writes<Params, Body>
+
 /** The only way to add something under /api. Checks what comes in and what goes out. */
 export function addRoute<
   const Who extends Access,
@@ -67,15 +98,39 @@ export function addRoute<
       done()
     },
     handler: async (request, reply) => {
-      const answer = await route.handle({
-        params: read(route.params, request.params) as Input<Params>,
-        query: read(route.query, request.query) as Input<Query>,
-        body: read(route.body, request.body) as Input<Body>,
-        visitor: request.visitor,
-        viewer: request.viewer as Who extends 'anyone' ? Viewer | undefined : Viewer,
-        request,
-        reply,
-      })
+      const { visitor, viewer } = request
+      const params = read(route.params, request.params) as Input<Params>
+      const body = read(route.body, request.body) as Input<Body>
+      const log = route.method === 'GET' ? false : route.log
+      const describe = typeof log === 'string' ? () => ({ kind: log }) : log
+      const said = viewer && describe ? describe({ params, body, viewer }) : undefined
+      const write = (problem?: Problem) => {
+        if (!said || !viewer) return
+        record(core, {
+          ...said,
+          // Not `viewer.user`, who may be somebody an admin is looking as.
+          userId: viewer.session.userId,
+          from: visitor.zone,
+          address: visitor.address,
+          problem: problem?.body.code,
+        })
+      }
+      let answer: z.input<Reply>
+      try {
+        answer = await route.handle({
+          params,
+          query: read(route.query, request.query) as Input<Query>,
+          body,
+          visitor,
+          viewer: viewer as Who extends 'anyone' ? Viewer | undefined : Viewer,
+          request,
+          reply,
+        })
+      } catch (error) {
+        write(error instanceof Problem ? error : new Problem('internal'))
+        throw error
+      }
+      write()
       const checked = route.reply.safeParse(answer)
       void reply.header('cache-control', 'no-store')
       if (checked.success) return reply.send(checked.data)

@@ -3,9 +3,12 @@ import {
   passwordInput,
   personName,
   sessionState,
+  type ErrorCode,
+  type OwnActivity,
   type SessionState,
 } from '@let-there-be/shared'
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server'
+import { eq } from 'drizzle-orm'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { isIP } from 'node:net'
 import { z } from 'zod'
@@ -13,15 +16,19 @@ import {
   createOwner,
   hasPeople,
   proveAgain,
+  signInName,
   signInWithCode,
   signInWithPasskey,
   signInWithPassword,
   type SetupCode,
+  type Visitor,
 } from '../../core/accounts.ts'
+import { record } from '../../core/activity.ts'
 import type { Core } from '../../core/core.ts'
 import { askForPasskey, factorsOf } from '../../core/factors.ts'
 import { endSession, findSession, type Viewer } from '../../core/sessions.ts'
 import { getSetting, networkSettings } from '../../core/settings.ts'
+import { passkeys, users } from '../../db/schema.ts'
 import { Problem } from '../../problem.ts'
 import { readCookie, writeCookie, type Cookies } from '../access.ts'
 import { addRoute, type Routes } from '../route.ts'
@@ -62,6 +69,17 @@ export function describe(core: Core, request: FastifyRequest, viewer?: Viewer): 
   }
 }
 
+/** Somebody has come in, or tried to. The log hears of it here: before, nobody knew who it was. */
+export function recordArrival(
+  core: Core,
+  { zone, address, device }: Visitor,
+  kind: OwnActivity,
+  userId: string | undefined,
+  problem?: ErrorCode,
+): void {
+  record(core, { userId: userId ?? null, kind, from: zone, address, problem, details: { device } })
+}
+
 export function sessionRoutes(
   routes: Routes,
   { cookies, setupCode }: { cookies: Cookies; setupCode: SetupCode },
@@ -69,9 +87,31 @@ export function sessionRoutes(
   const { core } = routes
 
   /** Puts the new token into the browser and says what comes next. */
-  const signedIn = (request: FastifyRequest, reply: FastifyReply, token: string): SessionState => {
+  const signedIn = (request: FastifyRequest, reply: FastifyReply, token: string) => {
     writeCookie(reply, cookies.session, token)
-    return describe(core, request, findSession(core, token, request.visitor.zone))
+    const viewer = findSession(core, token, request.visitor.zone)
+    return { viewer, state: describe(core, request, viewer) }
+  }
+
+  /** `whose`: the account it was tried with, if there is one. A name that nobody has may be a password. */
+  const enter = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    whose: () => string | undefined,
+    prove: () => Promise<string> | string,
+  ): Promise<SessionState> => {
+    const { visitor, viewer: before } = request
+    try {
+      const { viewer, state } = signedIn(request, reply, await prove())
+      // The second half is still missing: not in yet.
+      if (state.state !== 'code') recordArrival(core, visitor, 'sign_in', viewer?.user.id)
+      return state
+    } catch (error) {
+      if (error instanceof Problem && error.body.code !== 'too_many') {
+        recordArrival(core, visitor, 'sign_in', whose() ?? before?.user.id, error.body.code)
+      }
+      throw error
+    }
   }
 
   addRoute(routes, {
@@ -96,6 +136,7 @@ export function sessionRoutes(
   addRoute(routes, {
     method: 'POST',
     path: '/api/setup/code',
+    log: false,
     access: 'anyone',
     body: z.strictObject({ code: z.string().max(40) }),
     reply: nothing,
@@ -108,6 +149,7 @@ export function sessionRoutes(
   addRoute(routes, {
     method: 'POST',
     path: '/api/setup/owner',
+    log: false,
     access: 'anyone',
     body: z.strictObject({
       name: personName,
@@ -117,36 +159,57 @@ export function sessionRoutes(
     reply: sessionState,
     handle: async ({ body, visitor, request, reply }) => {
       if (!setupCode.has(readCookie(request, cookies.setup))) throw new Problem('forbidden')
-      return signedIn(request, reply, await createOwner(core, visitor, body))
+      const { viewer, state } = signedIn(request, reply, await createOwner(core, visitor, body))
+      recordArrival(core, visitor, 'account.created', viewer?.user.id)
+      return state
     },
   })
 
   addRoute(routes, {
     method: 'POST',
     path: '/api/session',
+    log: false,
     access: 'anyone',
     body: z.strictObject({ name: z.string().max(200), password: passwordInput }),
     reply: sessionState,
-    handle: async ({ body, visitor, viewer, request, reply }) => {
-      const token = await signInWithPassword(core, visitor, body)
-      if (viewer) endSession(core, viewer.session.id)
-      return signedIn(request, reply, token)
-    },
+    handle: ({ body, visitor, viewer, request, reply }) =>
+      enter(
+        request,
+        reply,
+        () =>
+          core.db
+            .select()
+            .from(users)
+            .where(eq(users.name, signInName(body.name)))
+            .get()?.id,
+        async () => {
+          const token = await signInWithPassword(core, visitor, body)
+          if (viewer) endSession(core, viewer.session.id)
+          return token
+        },
+      ),
   })
 
   addRoute(routes, {
     method: 'POST',
     path: '/api/session/code',
+    log: false,
     access: 'code',
     body: z.strictObject({ code: z.string().max(40) }),
     reply: sessionState,
     handle: ({ body, visitor, viewer, request, reply }) =>
-      signedIn(request, reply, signInWithCode(core, visitor, viewer, body.code)),
+      enter(
+        request,
+        reply,
+        () => viewer.user.id,
+        () => signInWithCode(core, visitor, viewer, body.code),
+      ),
   })
 
   addRoute(routes, {
     method: 'POST',
     path: '/api/session/passkey/question',
+    log: false,
     access: 'anyone',
     reply: z.strictObject({ id: z.uuid(), options: z.looseObject({ challenge: z.string() }) }),
     handle: async ({ request }) => {
@@ -158,19 +221,28 @@ export function sessionRoutes(
   addRoute(routes, {
     method: 'POST',
     path: '/api/session/passkey',
+    log: false,
     access: 'anyone',
     body: passkeyAnswer,
     reply: sessionState,
-    handle: async ({ body, visitor, viewer, request, reply }) => {
-      const token = await signInWithPasskey(core, visitor, body)
-      if (viewer) endSession(core, viewer.session.id)
-      return signedIn(request, reply, token)
-    },
+    handle: ({ body, visitor, viewer, request, reply }) =>
+      enter(
+        request,
+        reply,
+        () =>
+          core.db.select().from(passkeys).where(eq(passkeys.id, body.response.id)).get()?.userId,
+        async () => {
+          const token = await signInWithPasskey(core, visitor, body)
+          if (viewer) endSession(core, viewer.session.id)
+          return token
+        },
+      ),
   })
 
   addRoute(routes, {
     method: 'POST',
     path: '/api/session/proof',
+    log: 'proof',
     access: 'person',
     body: z.union([
       z.strictObject({ password: passwordInput }),
@@ -179,12 +251,13 @@ export function sessionRoutes(
     ]),
     reply: sessionState,
     handle: async ({ body, visitor, viewer, request, reply }) =>
-      signedIn(request, reply, await proveAgain(core, visitor, viewer, body)),
+      signedIn(request, reply, await proveAgain(core, visitor, viewer, body)).state,
   })
 
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/session',
+    log: 'sign_out',
     access: 'anyone',
     reply: sessionState,
     handle: ({ viewer, request, reply }) => {

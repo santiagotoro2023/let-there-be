@@ -31,6 +31,10 @@ export function networkRoutes(routes: Routes, proxies: readonly string[]): void 
   addRoute(routes, {
     method: 'PATCH',
     path: '/api/networks/ranges',
+    log: ({ body }) => ({
+      kind: 'networks.ranges',
+      details: { home: body.home.join(', '), vpn: body.vpn.join(', ') },
+    }),
     access: 'admin',
     fresh: true,
     body: networks.shape.ranges,
@@ -43,6 +47,10 @@ export function networkRoutes(routes: Routes, proxies: readonly string[]): void 
   addRoute(routes, {
     method: 'PATCH',
     path: '/api/networks/zones/:zone',
+    log: ({ params, body }) => ({
+      kind: 'networks.rules',
+      details: { zone: params.zone, ...body },
+    }),
     access: 'owner',
     fresh: true,
     params: z.strictObject({ zone: z.enum(zones) }),

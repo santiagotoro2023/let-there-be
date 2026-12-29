@@ -115,10 +115,18 @@ const pages = [
     '/alerts',
     lazily(() => import('../pages/alerts/AlertsPage'), 'AlertsPage'),
   ),
-  pageWithView(
-    '/activity',
-    lazily(() => import('../pages/activity/ActivityPage'), 'ActivityPage'),
-  ),
+  createRoute({
+    getParentRoute: () => app,
+    path: '/activity',
+    component: lazily(() => import('../pages/activity/ActivityPage'), 'ActivityPage'),
+    validateSearch: ({
+      view,
+      person,
+    }: Record<string, unknown>): Partial<Record<'view' | 'person', string>> => ({
+      ...(typeof view === 'string' && { view }),
+      ...(typeof person === 'string' && { person }),
+    }),
+  }),
   page(
     '/settings',
     lazily(() => import('../pages/settings/SettingsFrame'), 'SettingsStart'),

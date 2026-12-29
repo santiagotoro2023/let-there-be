@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUIDv7 } from 'node:crypto'
-import type { Zone } from '@let-there-be/shared'
+import type { OwnSession, Zone } from '@let-there-be/shared'
 import { and, eq, ne } from 'drizzle-orm'
 import { roles, sessions, users } from '../db/schema.ts'
 import type { Core } from './core.ts'
@@ -151,3 +151,19 @@ export function findSession(core: Core, token: string, zone: Zone): Viewer | und
 
 export const isFresh = ({ now }: Core, { session }: Viewer): boolean =>
   now().getTime() - Date.parse(session.provenAt) < freshMinutes * minute
+
+/** Where somebody is signed in. Half a sign-in is none. */
+export const listSessions = ({ db }: Core, userId: string, current?: string): OwnSession[] =>
+  db
+    .select()
+    .from(sessions)
+    .where(and(eq(sessions.userId, userId), eq(sessions.stage, 'full')))
+    .all()
+    .map(({ id, device, address, zone, createdAt, lastUsedAt }) => ({
+      ...{ id, device, address, zone, createdAt, lastUsedAt },
+      current: id === current,
+    }))
+
+/** What the browser there says it is. For the activity log. */
+export const deviceOf = (core: Core, userId: string, id: string): string | undefined =>
+  listSessions(core, userId).find((session) => session.id === id)?.device

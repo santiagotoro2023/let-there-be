@@ -6,12 +6,12 @@ import { Loaded } from '../../app/Loaded'
 import { useProblems } from '../../app/problems'
 import { useViewer, viewAs } from '../../app/session'
 import { Stage } from '../../app/shell'
-import { agoIn, useLocale } from '../../i18n/format'
+import { agoIn, minutesSince, useLocale } from '../../i18n/format'
 import { call } from '../../server/api'
 import { askAgain, usePeople, useRoles } from '../../server/queries'
 import { Button, Status, Table, toast, type MenuGroups } from '../../ui'
 import { InviteSheet } from './LinkSheet'
-import { minutesSince, useNames, usePersonActions } from './people'
+import { useNames, usePersonActions } from './people'
 
 type Line =
   { person: Person; invitation?: undefined } | { invitation: Invitation; person?: undefined }

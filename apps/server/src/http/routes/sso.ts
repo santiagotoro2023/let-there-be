@@ -20,17 +20,22 @@ import {
   type Purpose,
 } from '../../core/sso.ts'
 import { identities, identityProviders } from '../../db/schema.ts'
+import { Problem } from '../../problem.ts'
 import { readCookie, writeCookie, type Cookies } from '../access.ts'
 import { addRoute, type Routes } from '../route.ts'
-import { describe, nothing } from './session.ts'
+import { describe, nothing, recordArrival } from './session.ts'
 
 const byId = z.strictObject({ id: z.string().max(64) })
 const provider = z.strictObject({ provider: z.string().max(64) })
+const kinds = { 'sign-in': 'sign_in', link: 'link.added', proof: 'proof' } as const
 const goThere = z.strictObject({ url: z.url() })
 
 export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): void {
   const { core } = routes
   const { db } = core
+
+  const nameOf = (id: string) =>
+    db.select().from(identityProviders).where(eq(identityProviders.id, id)).get()?.name
 
   /** The browser goes to the provider. Only the one that set out can come back. */
   const go = async (reply: FastifyReply, providerId: string, purpose: Purpose, viewer?: Viewer) => {
@@ -51,6 +56,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'POST',
     path: '/api/sso/sign-in',
+    log: false,
     access: 'anyone',
     body: provider,
     reply: goThere,
@@ -59,6 +65,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'POST',
     path: '/api/sso/proof',
+    log: false,
     access: 'person',
     body: provider,
     reply: goThere,
@@ -67,6 +74,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'POST',
     path: '/api/sso/link',
+    log: false,
     access: 'person',
     fresh: true,
     body: provider,
@@ -78,6 +86,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'POST',
     path: '/api/sso/back',
+    log: false,
     access: 'anyone',
     body: z.strictObject({ search: z.string().max(8000) }),
     reply: z.strictObject({
@@ -87,11 +96,20 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
     handle: async ({ body, visitor, viewer, request, reply }) => {
       const token = readCookie(request, cookies.trip)
       writeCookie(reply, cookies.trip, undefined)
-      const { purpose, session } = await comeBack(core, visitor, viewer, { token, ...body })
+      const { purpose, session } = await comeBack(core, visitor, viewer, { token, ...body }).catch(
+        (error: unknown) => {
+          const problem = error instanceof Problem ? error.body.code : 'internal'
+          recordArrival(core, visitor, 'sign_in', viewer?.session.userId, problem)
+          throw error
+        },
+      )
       if (purpose === 'sign-in' && viewer) endSession(core, viewer.session.id)
       writeCookie(reply, cookies.session, session)
       const next = findSession(core, session, visitor.zone)
-      return { purpose, session: describe(core, request, next) }
+      const state = describe(core, request, next)
+      // Whoever still owes a code is not in yet. The route for the code writes that line.
+      if (state.state !== 'code') recordArrival(core, visitor, kinds[purpose], next?.user.id)
+      return { purpose, session: state }
     },
   })
 
@@ -118,6 +136,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/me/links/:id',
+    log: ({ params }) => ({ kind: 'link.removed', thing: nameOf(params.id) }),
     access: 'person',
     fresh: true,
     params: byId,
@@ -141,6 +160,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'POST',
     path: '/api/identity-providers',
+    log: ({ body }) => ({ kind: 'provider.added', thing: body.name }),
     access: 'admin',
     fresh: true,
     body: newIdentityProvider,
@@ -150,6 +170,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'PATCH',
     path: '/api/identity-providers/:id',
+    log: ({ params }) => ({ kind: 'provider.changed', thing: nameOf(params.id) }),
     access: 'admin',
     fresh: true,
     params: byId,
@@ -163,6 +184,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/identity-providers/:id',
+    log: ({ params }) => ({ kind: 'provider.removed', thing: nameOf(params.id) }),
     access: 'admin',
     fresh: true,
     params: byId,
@@ -176,6 +198,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
   addRoute(routes, {
     method: 'POST',
     path: '/api/certificate',
+    log: false,
     access: 'admin',
     body: z.strictObject({ address: z.url({ protocol: /^https$/ }) }),
     reply: z.strictObject({

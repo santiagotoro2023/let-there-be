@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { logoOf } from '../art/appLogos'
 import type { Messages } from '../i18n/en'
 import { agoIn, useLocale } from '../i18n/format'
+import { Loaded } from '../app/Loaded'
+import { RecentActivity } from '../app/RecentActivity'
 import { useViewer } from '../app/session'
+import { useRecentActivity } from '../server/queries'
 import { load, loadTimes, useHouse } from '../sample/house'
 import { changeSetup, laterSteps, useSetup } from '../sample/setup'
 import {
@@ -109,22 +112,8 @@ function Running() {
 }
 
 function Recent() {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const { events } = useHouse()
-  if (events.length === 0) return <p className={styles.quiet}>{t('home.nothingYet')}</p>
-  return (
-    <ul className={styles.list}>
-      {events.map(({ id, person, kind, thing, minutesAgo }) => (
-        <li key={id} className={styles.line}>
-          <span className={styles.event}>
-            {t(`home.event.${kind}`, { person: person || t('home.byItself'), thing })}
-          </span>
-          <span className={styles.when}>{agoIn(locale, minutesAgo)}</span>
-        </li>
-      ))}
-    </ul>
-  )
+  const recent = useRecentActivity({ changes: 'true' })
+  return <Loaded from={recent}>{({ entries }) => <RecentActivity entries={entries} />}</Loaded>
 }
 
 /** What was skipped in the wizard (docs/FIRST-RUN.md). */

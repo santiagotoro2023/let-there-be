@@ -12,6 +12,21 @@ export class MigrationError extends Error {
   override name = 'MigrationError'
 }
 
+/**
+ * The database itself keeps the activity log (docs/SECURITY.md section 7): a mistake elsewhere in
+ * the code cannot change a line, or lose one that is younger than a year. Written at every start,
+ * because the tool that makes the migrations does not know triggers.
+ */
+const guards = `
+  drop trigger if exists activity_is_final;
+  create trigger activity_is_final before update on activity
+    begin select raise(abort, 'the activity log cannot be changed'); end;
+  drop trigger if exists activity_is_kept;
+  create trigger activity_is_kept before delete on activity
+    when old.at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-365 days')
+    begin select raise(abort, 'the activity log is kept for a year'); end;
+`
+
 const journal = z.object({ entries: z.array(z.object({ when: z.number() })) })
 
 /** How many migrations the file does not have yet. */
@@ -72,6 +87,7 @@ export async function openDatabase({
       const broken = client.pragma('foreign_key_check') as unknown[]
       if (broken.length > 0) throw new Error(`${String(broken.length)} rows refer to nothing`)
     }
+    client.exec(guards)
     client.pragma('foreign_keys = ON')
     return db
   } catch (error) {

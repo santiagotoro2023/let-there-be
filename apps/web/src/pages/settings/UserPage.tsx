@@ -1,18 +1,20 @@
-import type { Grant, Group, Person, Role } from '@let-there-be/shared'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import type { Grant, Group, OwnSession, Person, Role } from '@let-there-be/shared'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { RecentActivity } from '../../app/RecentActivity'
 import { Loaded } from '../../app/Loaded'
 import { useProblems } from '../../app/problems'
 import { reasonFor } from '../../app/rights'
 import { useViewer, viewAs } from '../../app/session'
 import { Stage } from '../../app/shell'
-import { agoIn, useLocale } from '../../i18n/format'
+import { agoIn, minutesSince, useLocale } from '../../i18n/format'
 import { useHouse } from '../../sample/house'
 import { call } from '../../server/api'
-import { askAgain, usePeople, useRoles } from '../../server/queries'
+import { askAgain, usePeople, useRecentActivity, useRoles, useServer } from '../../server/queries'
 import {
   Button,
+  buttonClass,
   Card,
   Checkbox,
   ConfirmDialog,
@@ -26,8 +28,9 @@ import {
   toast,
 } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
+import { Devices } from './Devices'
 import { LinkToCopy } from './LinkSheet'
-import { minutesSince, useNames, usePersonActions } from './people'
+import { useNames, usePersonActions } from './people'
 import { RightsCard } from './RightsCard'
 import styles from './settings.module.css'
 
@@ -46,6 +49,8 @@ function PersonStage({ person, roles, groups, grants }: House & { person: Person
   const { allApps } = useHouse()
   const { change, block } = usePersonActions()
   const { roleName } = useNames()
+  const recent = useRecentActivity({ person: person.id })
+  const devices = useServer<{ sessions: OwnSession[] }>(`/people/${person.id}/sessions`)
   const [asking, setAsking] = useState<'factor' | 'delete'>()
   const [link, setLink] = useState<string>()
 
@@ -238,6 +243,25 @@ function PersonStage({ person, roles, groups, grants }: House & { person: Person
           <RightsCard holder={{ userId: id }} grants={grants} />
         </Section>
       )}
+      {mayTouch && (
+        <Section title={t('account.devices')}>
+          <Loaded from={devices} rows={1}>
+            {({ sessions }) => <Devices path={`/people/${id}/sessions`} sessions={sessions} />}
+          </Loaded>
+        </Section>
+      )}
+      <Section
+        title={t('activity.title')}
+        action={
+          <Link to="/activity" search={{ person: id }} className={buttonClass({ size: 'small' })}>
+            {t('users.allActivity')}
+          </Link>
+        }
+      >
+        <Card>
+          <Loaded from={recent}>{({ entries }) => <RecentActivity entries={entries} />}</Loaded>
+        </Card>
+      </Section>
       <Dialog
         open={link !== undefined}
         onClose={() => {

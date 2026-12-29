@@ -21,7 +21,15 @@ import type { Core } from './core.ts'
 import { hasFactor } from './factors.ts'
 import { hashPassword, isGoodEnough } from './passwords.ts'
 import { mayGive, rightsOf, type Grant } from './rights.ts'
-import { createSession, endSessionsOf, hashOf, type Role, type Viewer } from './sessions.ts'
+import {
+  createSession,
+  endSession,
+  endSessionsOf,
+  hashOf,
+  listSessions,
+  type Role,
+  type Viewer,
+} from './sessions.ts'
 import { getSetting, networkSettings } from './settings.ts'
 
 const invitationHours = 72
@@ -175,6 +183,15 @@ export function resetFactors(core: Core, viewer: Viewer, id: string): void {
   mayManage(viewer, personOf(core, id).role.base)
   clearFactors(core, id)
   endSessionsOf(core, id)
+}
+
+/** Signs somebody else out on one of their devices. */
+export function endSessionOf(core: Core, viewer: Viewer, userId: string, id: string): void {
+  mayManage(viewer, personOf(core, userId).role.base)
+  if (!listSessions(core, userId).some((session) => session.id === id)) {
+    throw new Problem('not_found')
+  }
+  endSession(core, id)
 }
 
 /* Invitations. */

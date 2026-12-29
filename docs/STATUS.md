@@ -30,16 +30,16 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 | 1 Server, database, migrations, configuration check | done |
 | 2 Sign-in, passkeys, codes, recovery, sessions, zones | done, also in the browser: wizard steps 1 to 4, sign-in, account page, "sign in again", "Sign out" in the rail |
 | 3 People, groups, roles, rights, invitations | done. Server tested, with a table over every route (`http/routes.test.ts`). Single sign-on tested against the real Keycloak 26.8.4 (`pnpm test:real`). Pages for users, groups, roles, rights per app, single sign-on and networks are real |
-| 4 Credentials, calls to services, activity log | the way out with confirmed certificates is done (`core/http.ts`). **Missing: credential store, action tokens, activity log** |
+| 4 Credentials, calls to services, activity log | the way out with confirmed certificates is done (`core/http.ts`). The activity log is done, with its page, the card on Home, and devices and activity on each person's page. **Missing: credential store, action tokens** |
 | 5 to 10 | not begun |
 
 Passkeys are tested in Chromium with its virtual authenticator, not yet with a real fingerprint reader. The command `reset-access <name>` exists in `main.ts`; its place in the image follows in point 8.
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** point 4: credential store, action tokens, activity log.
+**Next step:** the rest of point 4: credential store and action tokens (`docs/SECURITY.md` sections 6 and 7). The sentence for the log already comes from every route.
 
-**What is still made up:** the apps and everything in them, tasks, alerts, activity, wizard steps 5 to 10, and who may see which app in the sidebar (a small table by role in `sample/people.ts`; the rights set on the pages are real, but do not steer the made-up apps). "Sample data" in the status bar switches between their states. A user's page has no devices and no activity yet: they come with the activity log.
+**What is still made up:** the apps and everything in them, tasks, alerts, wizard steps 5 to 10, and who may see which app in the sidebar (a small table by role in `sample/people.ts`; the rights set on the pages are real, but do not steer the made-up apps). "Sample data" in the status bar switches between their states.
 
 The status bar does not yet say when the server goes away while somebody works (`docs/SCREENS.md` section 10). That comes with the live events of point 5.
 

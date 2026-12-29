@@ -12,7 +12,14 @@ import {
   startPasskey,
   useAppCode,
 } from '../../core/factors.ts'
-import { endSession, endSessionsOf, renewSession, type Viewer } from '../../core/sessions.ts'
+import {
+  deviceOf,
+  endSession,
+  endSessionsOf,
+  listSessions,
+  renewSession,
+  type Viewer,
+} from '../../core/sessions.ts'
 import { passkeys, sessions } from '../../db/schema.ts'
 import { Problem } from '../../problem.ts'
 import { writeCookie, type Cookies } from '../access.ts'
@@ -54,6 +61,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'POST',
     path: '/api/me/passkeys/question',
+    log: false,
     access: 'enrolling',
     fresh: true,
     reply: z.strictObject({ id: z.uuid(), options: z.looseObject({ challenge: z.string() }) }),
@@ -66,6 +74,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'POST',
     path: '/api/me/passkeys',
+    log: ({ body }) => ({ kind: 'passkey.added', thing: body.name }),
     access: 'enrolling',
     fresh: true,
     body: z.strictObject({
@@ -86,6 +95,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'PATCH',
     path: '/api/me/passkeys/:id',
+    log: ({ body }) => ({ kind: 'passkey.renamed', thing: body.name }),
     access: 'person',
     params: byId,
     body: z.strictObject({ name: keyName }),
@@ -101,6 +111,10 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/me/passkeys/:id',
+    log: ({ params }) => ({
+      kind: 'passkey.removed',
+      thing: db.select().from(passkeys).where(eq(passkeys.id, params.id)).get()?.name,
+    }),
     access: 'person',
     fresh: true,
     params: byId,
@@ -117,6 +131,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'POST',
     path: '/api/me/app',
+    log: false,
     access: 'enrolling',
     fresh: true,
     reply: z.strictObject({ key: z.string(), address: z.string() }),
@@ -126,6 +141,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'POST',
     path: '/api/me/app/code',
+    log: 'code_app.added',
     access: 'enrolling',
     fresh: true,
     body: z.strictObject({ code: z.string().max(20) }),
@@ -147,6 +163,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/me/app',
+    log: 'code_app.removed',
     access: 'person',
     fresh: true,
     reply: nothing,
@@ -161,6 +178,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'POST',
     path: '/api/me/recovery-codes',
+    log: 'recovery_codes.made',
     access: 'enrolling',
     fresh: true,
     reply: z.strictObject({ codes: z.array(z.string()) }),
@@ -174,6 +192,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'POST',
     path: '/api/me/enrolled',
+    log: false,
     access: 'enrolling',
     reply: nothing,
     handle: ({ viewer: { user, session }, reply }) => {
@@ -187,6 +206,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'POST',
     path: '/api/me/password',
+    log: 'password.changed',
     access: 'person',
     fresh: true,
     body: z.strictObject({ password: passwordInput }),
@@ -204,21 +224,17 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
     access: 'person',
     reply: z.strictObject({ sessions: z.array(ownSession) }),
     handle: ({ viewer }) => ({
-      sessions: db
-        .select()
-        .from(sessions)
-        .where(and(eq(sessions.userId, viewer.user.id), eq(sessions.stage, 'full')))
-        .all()
-        .map(({ id, device, address, zone, createdAt, lastUsedAt }) => ({
-          ...{ id, device, address, zone, createdAt, lastUsedAt },
-          current: id === viewer.session.id,
-        })),
+      sessions: listSessions(core, viewer.user.id, viewer.session.id),
     }),
   })
 
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/me/sessions/:id',
+    log: ({ params, viewer }) => ({
+      kind: 'device.signed_out',
+      details: { device: deviceOf(core, viewer.user.id, params.id) },
+    }),
     access: 'person',
     params: byId,
     reply: nothing,
@@ -237,6 +253,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/me/sessions',
+    log: 'devices.signed_out',
     access: 'person',
     reply: nothing,
     handle: ({ viewer }) => {

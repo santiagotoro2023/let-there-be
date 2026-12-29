@@ -4,18 +4,20 @@ import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
 import { useHouse } from '../../sample/house'
 import { useViewer } from '../../app/session'
+import { useRecentActivity } from '../../server/queries'
 import { Button, buttonClass, EmptyState, Icon, Menu, toast, WidgetGrid } from '../../ui'
 import { widgetIds, widgets, type WidgetId } from '../../widgets/registry'
 import { loadLayout, saveLayout, standard, standardForOthers, type Placed } from './layout'
 
 export function HomePage() {
   const { t } = useTranslation()
-  const { apps, problems, events, scenario } = useHouse()
+  const { apps, problems, scenario } = useHouse()
   const [saved, setSaved] = useState(loadLayout)
   /** What is being changed, until "Done". */
   const [draft, setDraft] = useState<readonly Placed[]>()
   const editing = draft !== undefined
   const { admin } = useViewer()
+  const recent = useRecentActivity({ changes: 'true' }).data?.entries ?? []
   const start = admin ? standard : standardForOthers
   const layout = draft ?? saved ?? start
 
@@ -32,7 +34,7 @@ export function HomePage() {
     if (editing) return true
     if (id === 'attention') return problems.length > 0
     // Somebody who only watches films would look at an empty card for ever.
-    if (id === 'recent' && !admin) return events.length > 0
+    if (id === 'recent' && !admin) return recent.length > 0
     return apps.length > 0
   })
   const missing = widgetIds.filter((id) => may(id) && !layout.some((placed) => placed.id === id))

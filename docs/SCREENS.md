@@ -86,7 +86,7 @@ Built in: service not reachable for 2 minutes, credential rejected, certificate 
 
 ## 8. Activity
 
-Table: time, person, action, thing, service, from where, result. Filter by each. A row opens a sheet with details, for NGINX with the diff. Admins see all, others only their own. Entries cannot be changed. Export as CSV.
+Table: time, person, action, thing, result, the newest first; app, from where and address in the sheet. Filter by each, 100 entries at a time. Home shows the last changes and whoever was turned away, not every sign-in. A row opens a sheet with details, for NGINX with the diff. Admins see all, others only their own. Entries cannot be changed. Export as CSV: everything that fits the filters.
 
 ## 9. Settings
 

@@ -44,5 +44,3 @@ export function useNames() {
         .join(', '),
   }
 }
-
-export const minutesSince = (time: string): number => (Date.now() - Date.parse(time)) / 60_000

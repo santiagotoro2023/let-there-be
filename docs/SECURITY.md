@@ -108,6 +108,8 @@ Several objects at once raise the level by one, up to 3.
 
 **Protected things**, marked per app: any action that stops or deletes one is level 3 and says what will stop working. The app proposes the VM it runs on, NGINX, VPN, DNS and the gateway. When a person comes through the VPN, stopping the VPN is refused. On the first connection to Proxmox the app asks which VM it runs on.
 
+**Activity log** (D43): who, what, to whom, from where and with what result, also when it failed. A route that writes does not compile without saying what the log says about it (`http/route.ts`). Sign-ins count too, right and wrong; a name nobody has is not written down, because people sometimes type their password there. Triggers in the database refuse every change to an entry, and every deletion before a year is over. Admins see everything from networks where administration is allowed, everybody else only their own.
+
 ## 8. Calling services
 
 - Only the configured base address of a connection. HTTPS where the service offers it. HTTP is allowed with a notice, because Ollama has nothing else.

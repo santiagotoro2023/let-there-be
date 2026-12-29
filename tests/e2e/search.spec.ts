@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { accessible, expect, test, title, type Page } from './test.ts'
 
 async function search(page: Page, words: string) {
@@ -113,13 +114,57 @@ test('mutes an alert for a day and takes it back', async ({ page }) => {
   await expect(page.getByText(/Muted until/)).toBeHidden()
 })
 
-test('activity opens its details under their own address', async ({ page }) => {
+test('activity shows what somebody did, finds it and saves it', async ({ page, family }, info) => {
+  const name = `Choir ${info.testId.slice(-5)}`
+  await family.marco.client.post('/groups', { name })
   await page.goto('/activity')
-  await page.getByRole('row', { name: /build-01/ }).click()
-  await expect(page).toHaveURL('/activity?view=entry-2')
-  await expect(page.getByRole('dialog', { name: 'VM started' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'What' }).fill(name.toUpperCase())
+  await expect(page.getByRole('row')).toHaveCount(2)
+  await page.getByRole('row', { name: new RegExp(name) }).click()
+  const sheet = page.getByRole('dialog', { name: 'Group added' })
+  await expect(sheet.getByText('Home network, 127.0.0.1')).toBeVisible()
+  await accessible(page)
+  const address = page.url()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL('/activity')
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save as CSV' }).click()
+  const lines = (await readFile(await (await download).path(), 'utf8')).split('\r\n')
+  expect(lines).toHaveLength(2)
+  expect(lines[1]).toContain(`"Marco","Group added","${name}"`)
+
+  await page.getByRole('combobox', { name: 'Result' }).click()
+  await page.getByRole('option', { name: 'Failed' }).click()
+  await expect(page.getByText('Choose "All" in one of the filters.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(page.getByRole('row').nth(2)).toBeVisible()
+
+  // Another day, the address alone leads to it.
+  await page.goto(address)
+  await expect(sheet).toBeVisible()
+})
+
+test('people see only what they did themselves', async ({ as, family }) => {
+  const lea = await family.add(family.marco, 'Mia')
+  const page = await as(lea)
+  await page.goto('/activity')
+  await expect(page.getByRole('row', { name: /Mia/ }).first()).toBeVisible()
+  await expect(page.getByRole('row', { name: /Marco/ })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Person' })).toHaveCount(0)
+})
+
+test('an admin sees the devices of somebody and signs one out', async ({ page, as, family }) => {
+  const ada = await family.add(family.marco, 'Ada')
+  const theirs = await as(ada)
+  await theirs.goto('/')
+  await page.goto(`/settings/users/${ada.id}`)
+  await expect(page.getByRole('link', { name: /Invitation accepted/ })).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: /^Sign out / }).click()
+  await expect(page.getByText('Signed in nowhere.')).toBeVisible()
+  await theirs.reload()
+  await expect(title(theirs)).toHaveText('Sign in')
 })
 
 test('the sidebar is arranged by dragging and by menu, and stays so', async ({ page }) => {

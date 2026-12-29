@@ -27,6 +27,7 @@ beforeEach(async () => {
     {
       method: 'POST',
       path: '/api/echo',
+      log: false,
       access: 'anyone',
       body: z.object({ password: z.string().min(3) }),
       reply: z.strictObject({ length: z.number() }),

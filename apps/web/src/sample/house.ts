@@ -87,36 +87,6 @@ export const problems: readonly SampleProblem[] = [
   { id: 'certificate', app: 'paperless', kind: 'certificate', minutesAgo: 190 },
 ]
 
-export interface SampleEvent {
-  id: string
-  person: string
-  app: string
-  kind: 'started' | 'backup' | 'document' | 'site' | 'installed'
-  thing: string
-  minutesAgo: number
-}
-
-export const events: readonly SampleEvent[] = [
-  {
-    id: '1',
-    person: 'Anna',
-    app: 'paperless',
-    kind: 'document',
-    thing: 'Stromrechnung Dezember',
-    minutesAgo: 6,
-  },
-  { id: '2', person: 'Marco', app: 'proxmox', kind: 'started', thing: 'build-01', minutesAgo: 48 },
-  {
-    id: '3',
-    person: 'Marco',
-    app: 'nginx',
-    kind: 'site',
-    thing: 'films.example.ch',
-    minutesAgo: 130,
-  },
-  { id: '4', person: '', app: 'proxmox', kind: 'backup', thing: 'photos', minutesAgo: 512 },
-]
-
 const minute = 60
 const now = Math.floor(Date.now() / 1000 / minute) * minute
 /** The last two hours, one value per minute. */
@@ -149,7 +119,7 @@ export function useHouse() {
   const scenario = useScenario()
   const first = scenario === 'first'
   const tasks = useTasks()
-  const { me, role, admin } = useViewer()
+  const { role, admin } = useViewer()
   const rights = useRoles()
   const installed = tasks.flatMap(({ app, name, address, state }): SampleApp[] => {
     const entry = catalogue.find(({ id }) => id === app)
@@ -157,20 +127,6 @@ export function useHouse() {
     const installing = state === 'running'
     return [{ id: app, name, address, category: entry.category, version: '1.0.0', installing }]
   })
-  const installations = tasks.flatMap(({ app, name, state }): SampleEvent[] =>
-    state === 'done'
-      ? [
-          {
-            id: `installed-${app}`,
-            person: me.displayName,
-            app,
-            kind: 'installed',
-            thing: name,
-            minutesAgo: 0,
-          },
-        ]
-      : [],
-  )
   const changes = changed.use()
   const disconnected = gone.use()
   const connected = useAdded().map((app): SampleApp => ({ ...app, version: '' }))
@@ -194,7 +150,6 @@ export function useHouse() {
       scenario === 'problems'
         ? problems.filter(({ app, kind }) => may(app) && (admin || kind === 'silent'))
         : none,
-    events: [...installations, ...(first ? none : events)].filter(({ app }) => may(app)),
     appOf: (id: string) => all.find((app) => app.id === id),
   }
 }

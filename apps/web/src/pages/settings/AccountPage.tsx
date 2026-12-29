@@ -8,12 +8,13 @@ import { Loaded } from '../../app/Loaded'
 import { useProblems } from '../../app/problems'
 import { loadSession, signOut, useSession, useViewer } from '../../app/session'
 import { Stage } from '../../app/shell'
-import { agoIn, useLocale } from '../../i18n/format'
+import { agoIn, minutesSince, useLocale } from '../../i18n/format'
 import { call } from '../../server/api'
 import { askAgain, useServer } from '../../server/queries'
-import { Button, Card, Dialog, Row, Section, Status, toast } from '../../ui'
+import { Button, Card, Dialog, Row, Section, toast } from '../../ui'
+import { Devices } from './Devices'
 import { goToProvider } from '../setup/provider'
-import { minutesSince, useNames } from './people'
+import { useNames } from './people'
 
 function PasswordDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
@@ -247,68 +248,6 @@ function Factors({ app, passkeys, recoveryCodes, password }: OwnFactors & { pass
   )
 }
 
-function Devices({ sessions }: { sessions: readonly OwnSession[] }) {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const { attempt } = useProblems()
-  const end = (path: string) =>
-    void attempt(t('account.notSignedOut'), async () => {
-      await call('DELETE', path)
-      await askAgain('/me/sessions')
-      toast.done(t('account.deviceOut'))
-    })
-  return (
-    <Card>
-      {sessions.map(({ id, device, address, lastUsedAt, current }) => {
-        const name = deviceName(device) || t('account.unknownDevice')
-        return (
-          <Row
-            key={id}
-            icon="monitor"
-            title={name}
-            description={
-              current
-                ? address
-                : `${address}, ${t('account.lastUsed', { time: agoIn(locale, minutesSince(lastUsedAt)) })}`
-            }
-            end={
-              current ? (
-                <Status tone="ok" word={t('account.thisDevice')} />
-              ) : (
-                <Button
-                  size="small"
-                  aria-label={t('account.signOutNamed', { name })}
-                  onClick={() => {
-                    end(`/me/sessions/${id}`)
-                  }}
-                >
-                  {t('account.signOut')}
-                </Button>
-              )
-            }
-          />
-        )
-      })}
-      {sessions.length > 1 && (
-        <Row
-          title={t('account.others')}
-          description={t('account.othersText')}
-          end={
-            <Button
-              size="small"
-              onClick={() => {
-                end('/me/sessions')
-              }}
-            >
-              {t('account.signOutOthers')}
-            </Button>
-          }
-        />
-      )}
-    </Card>
-  )
-}
-
 function Providers({
   providers,
   links,
@@ -401,7 +340,7 @@ export function AccountPage() {
         </Section>
       )}
       <Section title={t('account.devices')} description={t('account.devicesText')}>
-        <Loaded from={sessions}>{(data) => <Devices {...data} />}</Loaded>
+        <Loaded from={sessions}>{(data) => <Devices path="/me/sessions" {...data} />}</Loaded>
       </Section>
       {changing && (
         <PasswordDialog

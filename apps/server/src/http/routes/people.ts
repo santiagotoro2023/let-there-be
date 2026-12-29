@@ -5,13 +5,15 @@ import {
   languages,
   newGrant,
   newInvitation,
+  ownSession,
   passwordInput,
   person,
   personName,
   role,
   sessionState,
+  type OwnActivity,
 } from '@let-there-be/shared'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { randomUUIDv7 } from 'node:crypto'
 import { z } from 'zod'
 import {
@@ -20,6 +22,7 @@ import {
   changePerson,
   changeRole,
   copyRole,
+  endSessionOf,
   invite,
   inviteBack,
   listInvitations,
@@ -31,12 +34,12 @@ import {
   resetFactors,
   withdraw,
 } from '../../core/people.ts'
-import { findSession } from '../../core/sessions.ts'
-import { grants, groups, roles } from '../../db/schema.ts'
+import { deviceOf, findSession, listSessions } from '../../core/sessions.ts'
+import { grants, groups, invitations, roles, users } from '../../db/schema.ts'
 import { Problem } from '../../problem.ts'
 import { writeCookie, type Cookies } from '../access.ts'
-import { addRoute, type Routes } from '../route.ts'
-import { describe, nothing } from './session.ts'
+import { addRoute, type Logged, type Routes } from '../route.ts'
+import { describe, nothing, recordArrival } from './session.ts'
 
 const byId = z.strictObject({ id: z.string().max(64) })
 const made = z.strictObject({ id: z.string() })
@@ -48,6 +51,42 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   const { core } = routes
   const { db } = core
 
+  /* Names for the activity log. Whoever is not there has none: the attempt is still written down. */
+  const displayNameOf = (id: string) =>
+    db.select().from(users).where(eq(users.id, id)).get()?.displayName
+  const groupNames = (ids: readonly string[]) =>
+    db
+      .select()
+      .from(groups)
+      .where(inArray(groups.id, [...ids]))
+      .all()
+      .map(({ name }) => name)
+      .join(', ')
+  /** The page translates the names of the built-in ones. */
+  const describeRole = (id: string): Logged['details'] => {
+    const role = db.select().from(roles).where(eq(roles.id, id)).get()
+    if (!role) return {}
+    return role.name === null ? { builtInRole: role.base } : { role: role.name }
+  }
+  const describeGrant = (
+    kind: OwnActivity,
+    given: z.output<typeof newGrant> | undefined,
+  ): Logged => {
+    if (!given) return { kind }
+    const { app, area, action, object, effect, roleId, groupId, userId } = given
+    return {
+      kind,
+      thing: userId ? displayNameOf(userId) : groupId ? groupNames([groupId]) : undefined,
+      details: {
+        ...(roleId && describeRole(roleId)),
+        ...{ app, action, effect },
+        ...(area && { area }),
+        ...(object && { object }),
+      },
+    }
+  }
+  const stateChanges = { active: 'person.unblocked', blocked: 'person.blocked' } as const
+
   addRoute(routes, {
     method: 'GET',
     path: '/api/people',
@@ -58,6 +97,14 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'PATCH',
     path: '/api/people/:id',
+    log: ({ params, body }) => ({
+      kind: body.state ? stateChanges[body.state] : 'person.changed',
+      thing: displayNameOf(params.id),
+      details: {
+        ...(body.roleId !== undefined && describeRole(body.roleId)),
+        ...(body.groupIds && { groups: groupNames(body.groupIds) }),
+      },
+    }),
     access: 'admin',
     params: byId,
     body: person.pick({ roleId: true, state: true, groupIds: true }).partial(),
@@ -70,6 +117,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/people/:id',
+    log: ({ params }) => ({ kind: 'person.removed', thing: displayNameOf(params.id) }),
     access: 'admin',
     fresh: true,
     params: byId,
@@ -82,6 +130,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/people/:id/factors',
+    log: ({ params }) => ({ kind: 'person.factors_reset', thing: displayNameOf(params.id) }),
     access: 'admin',
     fresh: true,
     params: byId,
@@ -94,16 +143,48 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'POST',
     path: '/api/people/:id/way-back',
+    log: ({ params }) => ({ kind: 'person.way_back', thing: displayNameOf(params.id) }),
     access: 'admin',
     fresh: true,
     params: byId,
     reply: link,
     handle: ({ viewer, params }) => ({ link: inviteBack(core, viewer, params.id) }),
   })
+  addRoute(routes, {
+    method: 'GET',
+    path: '/api/people/:id/sessions',
+    access: 'admin',
+    params: byId,
+    reply: z.strictObject({ sessions: z.array(ownSession) }),
+    handle: ({ viewer, params }) => ({
+      sessions: listSessions(core, params.id, viewer.session.id),
+    }),
+  })
+  addRoute(routes, {
+    method: 'DELETE',
+    path: '/api/people/:id/sessions/:session',
+    log: ({ params }) => ({
+      kind: 'device.signed_out',
+      thing: displayNameOf(params.id),
+      details: { device: deviceOf(core, params.id, params.session) },
+    }),
+    access: 'admin',
+    params: byId.extend({ session: z.string().max(64) }),
+    reply: nothing,
+    handle: ({ viewer, params }) => {
+      endSessionOf(core, viewer, params.id, params.session)
+      return {}
+    },
+  })
 
   addRoute(routes, {
     method: 'POST',
     path: '/api/invitations',
+    log: ({ body }) => ({
+      kind: 'person.invited',
+      thing: body.displayName,
+      details: { ...describeRole(body.roleId), groups: groupNames(body.groupIds) },
+    }),
     access: 'admin',
     body: newInvitation,
     reply: link,
@@ -112,6 +193,10 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/invitations/:id',
+    log: ({ params }) => ({
+      kind: 'invitation.withdrawn',
+      thing: db.select().from(invitations).where(eq(invitations.id, params.id)).get()?.displayName,
+    }),
     access: 'admin',
     params: byId,
     reply: nothing,
@@ -124,6 +209,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'POST',
     path: '/api/invitation',
+    log: false,
     access: 'anyone',
     body: z.strictObject({ token }),
     reply: z.strictObject({ displayName: z.string(), back: z.boolean() }),
@@ -135,6 +221,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'POST',
     path: '/api/invitation/accept',
+    log: false,
     access: 'anyone',
     body: z.strictObject({
       token,
@@ -146,7 +233,9 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
     handle: async ({ body, visitor, request, reply }) => {
       const session = await acceptInvitation(core, visitor, body)
       writeCookie(reply, cookies.session, session)
-      return describe(core, request, findSession(core, session, visitor.zone))
+      const viewer = findSession(core, session, visitor.zone)
+      recordArrival(core, visitor, 'invitation.accepted', viewer?.user.id)
+      return describe(core, request, viewer)
     },
   })
 
@@ -168,6 +257,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'POST',
     path: '/api/roles',
+    log: ({ body }) => ({ kind: 'role.added', thing: body.name }),
     access: 'admin',
     body: z.strictObject({ from: z.string().max(64), name: label }),
     reply: made,
@@ -176,6 +266,14 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'PATCH',
     path: '/api/roles/:id',
+    log: ({ params, body }) => ({
+      kind: 'role.changed',
+      details: {
+        ...describeRole(params.id),
+        ...(body.name !== undefined && { newName: body.name }),
+        factorDemanded: body.factorDemanded,
+      },
+    }),
     access: 'admin',
     params: byId,
     body: z.strictObject({ name: label, factorDemanded: z.boolean() }).partial(),
@@ -188,6 +286,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/roles/:id',
+    log: ({ params }) => ({ kind: 'role.removed', details: describeRole(params.id) }),
     access: 'admin',
     params: byId,
     reply: nothing,
@@ -200,6 +299,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'POST',
     path: '/api/groups',
+    log: ({ body }) => ({ kind: 'group.added', thing: body.name }),
     access: 'admin',
     body: z.strictObject({ name: label }),
     reply: made,
@@ -217,6 +317,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/groups/:id',
+    log: ({ params }) => ({ kind: 'group.removed', thing: groupNames([params.id]) }),
     access: 'admin',
     params: byId,
     reply: nothing,
@@ -233,6 +334,7 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'POST',
     path: '/api/grants',
+    log: ({ body }) => describeGrant('right.added', body),
     access: 'admin',
     body: newGrant,
     reply: made,
@@ -241,6 +343,11 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
   addRoute(routes, {
     method: 'DELETE',
     path: '/api/grants/:id',
+    log: ({ params }) =>
+      describeGrant(
+        'right.removed',
+        db.select().from(grants).where(eq(grants.id, params.id)).get(),
+      ),
     access: 'admin',
     params: byId,
     reply: nothing,

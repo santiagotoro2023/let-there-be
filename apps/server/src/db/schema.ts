@@ -1,4 +1,11 @@
-import { builtInRoles, languages, zones } from '@let-there-be/shared'
+import {
+  activityPlaces,
+  builtInRoles,
+  errorCodes,
+  languages,
+  zones,
+  type ActivityEntry,
+} from '@let-there-be/shared'
 import { sql } from 'drizzle-orm'
 import { blob, check, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
@@ -210,3 +217,25 @@ export const attempts = sqliteTable('attempts', {
   firstAt: text().notNull(),
   lastAt: text().notNull(),
 })
+
+/** Who did what. Nothing here can be changed, and nothing deleted for a year: see `open.ts`. */
+export const activity = sqliteTable(
+  'activity',
+  {
+    id: text().primaryKey(),
+    at: text().notNull(),
+    /** Refers to nobody: the entry stays when the person goes. */
+    userId: text(),
+    personName: text(),
+    /** Empty for Let There Be itself. */
+    app: text(),
+    kind: text().notNull(),
+    thing: text().notNull(),
+    details: text({ mode: 'json' }).$type<ActivityEntry['details']>().notNull(),
+    from: text({ enum: activityPlaces }).notNull(),
+    address: text().notNull(),
+    /** Empty if it worked. */
+    problem: text({ enum: errorCodes }),
+  },
+  (table) => [index('activity_at').on(table.at), index('activity_user').on(table.userId, table.at)],
+)

@@ -29,6 +29,8 @@ export function agoIn(locale: string, minutes: number): string {
   )
 }
 
+export const minutesSince = (time: string): number => (Date.now() - Date.parse(time)) / 60_000
+
 /** "12 days", "5 hours": the largest unit that fits. */
 export function durationIn(locale: string, minutes: number): string {
   const [value, unit] =
