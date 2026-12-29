@@ -1,4 +1,4 @@
-import { expect, test, title, type Page } from './test.ts'
+import { accessible, expect, test, title, type Page } from './test.ts'
 
 interface Walk {
   steps: number
@@ -225,4 +225,24 @@ test('Home is arranged with nothing but keys, and the focus is never lost', asyn
   await keepsFocus()
   await page.reload()
   await expect(names).toHaveText(['Favourite apps', 'Router', 'Recent activity'])
+})
+
+test('after Escape the focus is on what opens the list again, also with its tooltip open', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto('/settings/backup')
+  await expect(title(page)).toHaveText('Backup')
+  const open = page.getByRole('button', { name: 'Show list' })
+  await open.press('Enter')
+  // The button is gone while the list is open, and the focus is in the list.
+  await expect(page.locator('aside :focus')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(open).toBeFocused()
+  // It stays there, and is not on "Back up now" a moment later.
+  await page.waitForTimeout(300)
+  await expect(open).toBeFocused()
+  await open.hover()
+  await expect(page.getByText(/^Show list/)).toBeVisible()
+  await accessible(page)
 })

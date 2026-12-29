@@ -7,6 +7,8 @@ const canTakeIt = (one: HTMLElement) =>
 /** The first thing in it that can have the focus, or it itself. */
 function stopIn(part: Element | undefined): HTMLElement | undefined {
   if (!part) return undefined
+  // From outside the page, only to its beginning: the first button may be one that does something.
+  if (part instanceof HTMLElement && part.matches('main')) return part
   return [part, ...part.querySelectorAll(pressable)]
     .filter((one) => one instanceof HTMLElement && one.matches(pressable))
     .find((one): one is HTMLElement => canTakeIt(one as HTMLElement))

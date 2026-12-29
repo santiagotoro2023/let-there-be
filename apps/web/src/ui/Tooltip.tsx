@@ -10,6 +10,7 @@ export function Tooltips({ children }: { children: React.ReactNode }) {
 }
 
 export interface TooltipProps {
+  /** The name that the thing has anyway, for whoever sees only an icon. */
   text: string
   keys?: readonly string[] | undefined
   side?: 'top' | 'right' | 'bottom' | 'left'
@@ -22,7 +23,8 @@ export function Tooltip({ text, keys, side = 'bottom', children }: TooltipProps)
       <Base.Trigger render={children} />
       <Base.Portal>
         <Base.Positioner className={floating.positioner} side={side} sideOffset={8}>
-          <Base.Popup className={styles.popup}>
+          {/* A screen reader has just read the same word. */}
+          <Base.Popup className={styles.popup} aria-hidden="true">
             {text}
             {keys && <KeyHint keys={keys} />}
           </Base.Popup>

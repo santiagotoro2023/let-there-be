@@ -57,6 +57,9 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
   const open = narrow ? openedOver : !panelHidden
   const width = dragged ?? panelWidth
   const list = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  /** Whoever was in the list is on the button that opens it afterwards, others stay where they are. */
+  const [returns, setReturns] = useState(false)
   const path = useRouterState({ select: ({ location }) => location.pathname })
   // Whoever comes from the search or an alert sees where they are.
   useEffect(() => {
@@ -64,6 +67,8 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
   }, [path, open])
 
   const show = (next: boolean) => {
+    const focused = document.activeElement
+    setReturns(!next && (focused === document.body || !!panel.current?.contains(focused)))
     if (narrow) setOpenedOver(next)
     else setPreferences({ panelHidden: !next })
   }
@@ -83,6 +88,7 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
         icon="layout"
         label={t('shell.showPanel')}
         keys={shownKeys(key)}
+        autoFocus={returns}
         onClick={() => {
           show(true)
         }}
@@ -104,6 +110,7 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
         />
       )}
       <aside
+        ref={panel}
         className={cx(styles.panel, narrow && styles.over)}
         style={{ width: rem(width) }}
         aria-label={title}
