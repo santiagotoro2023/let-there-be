@@ -65,6 +65,7 @@
       "floor": 0.4,
       "haze": 0.34,
       "ground": 0.3,
+      "sinks": 0.72,
       "horizon": 0.97
     },
     "sha256": "b76db7e8a771d2c6be6159a06d8dd04313a6d350d2ff97dbf7bd65e0f31a8a3a"
@@ -105,6 +106,7 @@
       "floor": 0.4,
       "haze": 0.34,
       "ground": 0.3,
+      "sinks": 0.72,
       "horizon": 0.97
     },
     "sha256": "809a26f58fe2644140bbe90164db0fad861f7b4022657525e337bfdce8888617"
@@ -215,6 +217,7 @@
       "floor": 0.4,
       "haze": 0.34,
       "ground": 0,
+      "sinks": 0.62,
       "horizon": 0.97
     },
     "sha256": "b5fecd7b5e1f1e673a24d60794e357340608aa85e3879236f468746b9f535a75"

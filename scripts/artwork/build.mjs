@@ -161,7 +161,11 @@ async function build(source) {
         smooth(0, fade, 1 - px / w) *
         smooth(0, fade, py / h) *
         smooth(0, fade, 1 - py / h)
-      subject[y * width + x] = Math.round(255 * lit * reach * edge * (cut ? cut[at] / 255 : 1))
+      // What leaves the picture at the bottom goes into the dark, or it shines behind the status bar.
+      const sunk = light.sinks ? 1 - smooth(light.sinks, 0.95, y / height) : 1
+      subject[y * width + x] = Math.round(
+        255 * lit * reach * edge * sunk * (cut ? cut[at] / 255 : 1),
+      )
     }
   }
 

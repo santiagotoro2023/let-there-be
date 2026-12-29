@@ -256,6 +256,8 @@ Hermes shows single figures and places, almost black, lit by one hard light, in 
 
 **Colour at runtime.** The pictures stay greyscale. A canvas maps their brightness to a ramp: the accent at 14%, at 20%, at half brightness, the accent itself, then almost white. The dark end is a tone of the accent and not black, because the screenshots show `#0c021b` there. Changing the accent recolours every picture at once.
 
+**The floor.** What leaves a picture at the bottom sinks into the dark first (`sinks` in `sources.json`). Otherwise it stands as a bright block behind the status bar.
+
 **Showing it.** Fixed behind the whole window at 80% strength. Clearly visible around the rail and status bar, faint behind the stage because of the veil. Text contrast holds even over a white picture (body text at least 6:1), so the veil strengths in section 3 must not be lowered. The rail and the status bar have no veil. There the canvas holds back a picture that is too bright, so that a white upload does not swallow the icons (`brightestBehindRail` in `art/ramp.ts`). Our own pictures are dark there and are not changed by it.
 
 **Our own thread:** the light itself. In every picture it comes in from one side as if it had just been switched on. That fits the name and sets our pictures apart from Hermes's without a word about it.
