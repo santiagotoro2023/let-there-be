@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHmac } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -120,6 +120,13 @@ export interface House {
   /** As in an update or a power cut. */
   stop: () => Promise<void>
   startAgain: () => Promise<void>
+  /** The machine it runs on, as `deploy/update.sh` behaves, and the place with the releases. */
+  machine: {
+    release: (version: string) => void
+    says: (state: 'running' | 'failed', version: string, problem?: string) => void
+    /** What the app has asked for. The machine takes it away. */
+    takeRequest: () => string | undefined
+  }
   close: () => Promise<void>
 }
 
@@ -197,6 +204,27 @@ export async function openHouse(web = builtPages): Promise<House> {
     stop: () => running.stop(),
     startAgain: async () => {
       running = await run(new URL(address).port)
+    },
+    machine: {
+      release: (version) => {
+        const release = {
+          tag_name: `v${version}`,
+          html_url: `https://github.com/santiagotoro2023/let-there-be/releases/tag/v${version}`,
+          published_at: '2026-12-28T21:30:17Z',
+        }
+        writeFileSync(join(dir, 'release.json'), JSON.stringify(release))
+      },
+      says: (state, version, problem = '') => {
+        const said = { state, version, problem, at: new Date().toISOString() }
+        writeFileSync(join(dir, 'updates/status.json'), JSON.stringify(said))
+      },
+      takeRequest: () => {
+        const file = join(dir, 'request/version')
+        if (!existsSync(file)) return undefined
+        const version = readFileSync(file, 'utf8')
+        rmSync(file)
+        return version
+      },
     },
     close: async () => {
       await running.stop()

@@ -227,6 +227,48 @@ export const deLater: Later = {
     removeText: 'Es lässt sich nicht zurückholen.',
     removeFailed: 'Das Backup wurde nicht gelöscht',
   },
+  update: {
+    text: 'Let There Be sagt dir, wenn es eine neuere Version gibt. Wann sie installiert wird, entscheidest du.',
+    version: 'Version',
+    current: 'Hier läuft Version {{version}}',
+    looked: 'Zuletzt nachgesehen {{time}}',
+    neverLooked: 'Nach einer neueren hat noch niemand gesehen.',
+    noAnswer: 'github.com hat beim letzten Mal nicht geantwortet.',
+    look: 'Jetzt nachsehen',
+    notLooked: 'Das Nachsehen hat nicht geklappt',
+    ready: 'Version {{version}} ist da',
+    published: 'Vom {{date}}',
+    onlyOwner: 'Ein Besitzer kann sie installieren.',
+    changes: 'Was ist neu',
+    install: 'Aktualisieren',
+    notBegun: 'Das Update konnte nicht beginnen',
+    ask: 'Auf Version {{version}} aktualisieren?',
+    askText:
+      'Zuerst entsteht ein Backup. Let There Be ist etwa eine Minute weg, deine Apps laufen weiter. Startet die neue Version nicht, kommt die alte von selbst zurück.',
+    busy: 'Version {{version}} wird installiert',
+    busyText: 'Diese Seite lädt neu, sobald es fertig ist.',
+    nobody: 'Die Maschine reagiert nicht. Nimm den Befehl unten.',
+    failed: 'Version {{version}} wurde nicht installiert',
+    problems: {
+      version: 'Die Maschine hat diese Version nicht angenommen. Sieh nochmals nach der neuesten.',
+      download: 'Sie liess sich nicht herunterladen. Es ist alles wie vorher.',
+      signature:
+        'Sie ist nicht vom Projekt signiert und wurde deshalb nicht verwendet. Es ist alles wie vorher.',
+      backup:
+        'Das Backup davor hat nicht geklappt. Es ist alles wie vorher. Ist die Festplatte voll?',
+      start: 'Sie ist nicht gestartet. Die Version von vorher läuft wieder.',
+      stuck: 'Es ist abgebrochen. Auf der Maschine zeigt «let-there-be logs» den Grund.',
+    },
+    byHand: 'Auf der Maschine',
+    byHandText:
+      'Führe diesen Befehl dort aus, wo Let There Be installiert ist. Auch er macht zuerst ein Backup.',
+    command: 'Befehl',
+    copied: 'Befehl kopiert',
+    looking: 'Nach neuen Versionen sehen',
+    watch: 'Einmal am Tag nachsehen',
+    watchText:
+      'Fragt github.com nach der neuesten Version. Es erfährt deine Adresse, sonst nichts.',
+  },
   tasks: {
     title: 'Aufgaben',
     text: 'Was lange dauert, läuft ohne dich weiter.',
@@ -276,6 +318,7 @@ export const deLater: Later = {
     same: 'Beide Zeiten sind gleich, also ist nie Ruhe.',
     kinds: 'Was passiert',
     kind: {
+      update_new: 'Eine neue Version von Let There Be',
       backup_old: 'Ein Backup fehlt',
       silent: 'Eine App antwortet nicht',
       certificate: 'Eine App zeigt ein anderes Zertifikat',

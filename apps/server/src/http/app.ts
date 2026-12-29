@@ -12,6 +12,7 @@ import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
 import type { Apps } from '../core/apps.ts'
 import type { Core } from '../core/core.ts'
 import type { Tasks } from '../core/tasks.ts'
+import type { Updates } from '../core/updates.ts'
 import type { Certificate } from './certificate.ts'
 import { activityRoutes } from './routes/activity.ts'
 import { alertRoutes } from './routes/alerts.ts'
@@ -27,6 +28,7 @@ import { peopleRoutes } from './routes/people.ts'
 import { sessionRoutes } from './routes/session.ts'
 import { ssoRoutes } from './routes/sso.ts'
 import { taskRoutes } from './routes/tasks.ts'
+import { updateRoutes } from './routes/updates.ts'
 import { uploadRoutes } from './routes/uploads.ts'
 import { cookieNames, recognise } from './access.ts'
 import { contentPolicy, isOwnOrigin, securityHeaders } from './headers.ts'
@@ -38,6 +40,7 @@ export interface AppOptions {
   tasks: Tasks
   apps: Apps
   restorer: Restorer
+  updates: Updates
   trustedProxies: readonly string[]
   /** Without one it speaks plain HTTP, and its cookies allow that: only for development. */
   certificate?: Certificate
@@ -62,6 +65,7 @@ export async function createApp({
   tasks,
   apps,
   restorer,
+  updates,
   trustedProxies,
   certificate,
   web,
@@ -154,6 +158,7 @@ export async function createApp({
   liveRoute(routes)
   taskRoutes(routes, tasks)
   backupRoutes(routes, tasks, restorer)
+  updateRoutes(routes, updates)
   alertRoutes(routes)
   catalogueRoutes(routes)
   appRoutes(routes, apps)

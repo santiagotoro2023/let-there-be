@@ -1,6 +1,7 @@
 /** What the first page needs, and everything that may stand around any page. */
 export const en = {
   activity: {
+    watch: 'Look once a day',
     title: 'Activity',
     savedFilters: 'Saved filters',
     saveFilter: 'Save this filter',
@@ -82,6 +83,8 @@ export const en = {
       networks: { ranges: 'Networks changed', rules: 'Access from a network changed' },
       key: { changed: 'Master key changed' },
       backup: { made: 'Backup begun', restored: 'Backup restored', removed: 'Backup deleted' },
+      update: { asked: 'Update begun', installed: 'New version' },
+      updates: { changed: 'Looking for updates changed' },
       defaults: { changed: 'Defaults for everyone changed' },
       app: { added: 'App connected', changed: 'App changed', removed: 'App disconnected' },
       task: { repeated: 'Task tried again', undone: 'Task undone' },
@@ -107,12 +110,14 @@ export const en = {
     compare: 'Compare',
     kinds: {
       backup_old: 'The last backup of {{name}} is older than a day.',
+      update_new: 'Version {{name}} of Let There Be is ready.',
       silent: '{{name}} does not answer.',
       certificate: '{{name}} shows another certificate than the confirmed one.',
       task_failed: '{{name}} did not work.',
       job_failed: '{{name}} keeps failing. The reason is in the log of the server.',
     },
     past: {
+      update_new: 'Version {{name}} of Let There Be was ready.',
       backup_old: '{{name}} had no fresh backup.',
       silent: '{{name}} did not answer.',
       certificate: '{{name}} showed another certificate.',
@@ -124,6 +129,7 @@ export const en = {
       housekeeping: 'The nightly cleanup',
       backup: 'The nightly backup',
       'backup.age': 'Looking after the backups',
+      updates: 'Looking for a new version',
     },
     lasted: 'Lasted {{time}}',
   },
@@ -589,6 +595,7 @@ export const en = {
     title: 'Settings',
     groups: { you: 'You', administration: 'Administration' },
     pages: {
+      update: 'Update Let There Be',
       account: 'Account',
       appearance: 'Appearance',
       sidebar: 'Sidebar',
@@ -623,6 +630,7 @@ export const en = {
     unknown: 'Unknown',
   },
   status: {
+    outdated: 'A new version runs. Reload',
     viewing: 'Viewing as {{name}}. Stop',
     noTasks: 'No running tasks',
     tasks_one: '1 task',

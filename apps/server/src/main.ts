@@ -5,13 +5,18 @@ import { createLog } from './log.ts'
 import { backUp, newKey, resetAccess, restore, serve, showBackups, stopOnSignal } from './start.ts'
 
 const log = createLog()
+const releases = new URL(
+  'https://api.github.com/repos/santiagotoro2023/let-there-be/releases/latest',
+)
 
 try {
   const [command, ...words] = process.argv.slice(2)
   const config = readConfig(process.env)
   if (command === undefined) {
     const web = join(import.meta.dirname, '../../web/dist')
-    stopOnSignal(await serve(config, log, { port: 8443, web }))
+    // Beside /data in deploy/compose.yaml. Whoever runs the image without them updates by hand.
+    const update = { releases, requestDir: '/request', updatesDir: '/updates' }
+    stopOnSignal(await serve(config, log, { port: 8443, web, update }))
   } else if (command === 'reset-access' && words.length > 0) {
     // For the person at the console, not for the log, where the link would stay.
     process.stdout.write(`${await resetAccess(config, log, words.join(' '))}\n`)

@@ -13,6 +13,7 @@ export const ownConfirmable = [
   'app.remove',
   'backup.remove',
   'backup.restore',
+  'update.install',
 ] as const
 export type OwnConfirmable = (typeof ownConfirmable)[number]
 

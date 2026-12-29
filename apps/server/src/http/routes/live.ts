@@ -1,6 +1,7 @@
 import { Readable } from 'node:stream'
 import { heartbeatMs, type LiveMessage } from '@let-there-be/shared'
 import { listen, recentNews } from '../../core/events.ts'
+import { version } from '../../core/version.ts'
 import { Problem } from '../../problem.ts'
 import { authorise } from '../access.ts'
 import type { Routes } from '../route.ts'
@@ -82,7 +83,7 @@ export function liveRoute({ app, core }: Routes): void {
         clearInterval(heartbeat)
         clearTimeout(timer)
       })
-      send({ type: 'hello' })
+      send({ type: 'hello', version })
       if (news.length > 0) timer = setTimeout(tell, gatherMs)
       return (
         reply

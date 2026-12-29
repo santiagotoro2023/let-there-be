@@ -19,6 +19,7 @@ import { openDatabase } from '../db/open.ts'
 import { connections, users } from '../db/schema.ts'
 import { createApp, type AppOptions } from '../http/app.ts'
 import type { Restorer } from '../http/routes/backups.ts'
+import { Updates } from '../core/updates.ts'
 import { createLog } from '../log.ts'
 
 export const origin = 'https://home.example.com'
@@ -155,7 +156,15 @@ export async function startTestServer({
     restart: () => undefined,
   }
   const app = await createApp({
-    ...{ core, tasks, apps, restorer, trustedProxies: [], strict: true },
+    ...{
+      core,
+      tasks,
+      apps,
+      restorer,
+      updates: new Updates(core),
+      trustedProxies: [],
+      strict: true,
+    },
     ...options,
   })
   const logged = () => lines.join('')

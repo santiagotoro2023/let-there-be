@@ -2,6 +2,7 @@ import type { First } from './messages'
 
 export const de: First = {
   activity: {
+    watch: 'Einmal am Tag nachsehen',
     title: 'Verlauf',
     savedFilters: 'Gespeicherte Filter',
     saveFilter: 'Diesen Filter speichern',
@@ -91,6 +92,8 @@ export const de: First = {
         restored: 'Backup wiederhergestellt',
         removed: 'Backup gelöscht',
       },
+      update: { asked: 'Update begonnen', installed: 'Neue Version' },
+      updates: { changed: 'Suche nach Updates geändert' },
       defaults: { changed: 'Standard für alle geändert' },
       app: { added: 'App verbunden', changed: 'App geändert', removed: 'App getrennt' },
       task: { repeated: 'Aufgabe erneut versucht', undone: 'Aufgabe rückgängig gemacht' },
@@ -116,12 +119,14 @@ export const de: First = {
     compare: 'Vergleichen',
     kinds: {
       backup_old: 'Das letzte Backup von {{name}} ist älter als ein Tag.',
+      update_new: 'Version {{name}} von Let There Be ist da.',
       silent: '{{name}} antwortet nicht.',
       certificate: '{{name}} zeigt ein anderes Zertifikat als das bestätigte.',
       task_failed: '{{name}} hat nicht geklappt.',
       job_failed: '{{name}} klappt immer wieder nicht. Der Grund steht im Log des Servers.',
     },
     past: {
+      update_new: 'Version {{name}} von Let There Be war da.',
       backup_old: '{{name}} hatte kein frisches Backup.',
       silent: '{{name}} hat nicht geantwortet.',
       certificate: '{{name}} zeigte ein anderes Zertifikat.',
@@ -133,6 +138,7 @@ export const de: First = {
       housekeeping: 'Das nächtliche Aufräumen',
       backup: 'Das nächtliche Backup',
       'backup.age': 'Die Aufsicht über die Backups',
+      updates: 'Die Suche nach einer neuen Version',
     },
     lasted: 'Dauerte {{time}}',
   },
@@ -603,6 +609,7 @@ export const de: First = {
     title: 'Einstellungen',
     groups: { you: 'Du', administration: 'Verwaltung' },
     pages: {
+      update: 'Let There Be aktualisieren',
       account: 'Konto',
       appearance: 'Darstellung',
       sidebar: 'Seitenleiste',
@@ -637,6 +644,7 @@ export const de: First = {
     unknown: 'Unbekannt',
   },
   status: {
+    outdated: 'Eine neue Version läuft. Neu laden',
     viewing: 'Ansicht als {{name}}. Beenden',
     noTasks: 'Keine laufenden Aufgaben',
     tasks_one: '1 Aufgabe',

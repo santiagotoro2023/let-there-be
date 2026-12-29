@@ -17,6 +17,7 @@ import { quietPages, settingsGroups, settingsIcons, type SettingsPage } from './
 import { GroupsPage, RolesPage } from './RolesPage'
 import { ShortcutsPage } from './ShortcutsPage'
 import { SidebarPage } from './SidebarPage'
+import { UpdatePage } from './UpdatePage'
 import { UserPage } from './UserPage'
 import { UsersPage } from './UsersPage'
 import { WordsPage } from './WordsPage'
@@ -35,6 +36,7 @@ const pages: Record<SettingsPage, ComponentType> = {
   networks: NetworksPage,
   defaults: DefaultsPage,
   backup: BackupPage,
+  update: UpdatePage,
   about: AboutPage,
 }
 

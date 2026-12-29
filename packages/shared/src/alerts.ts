@@ -7,6 +7,7 @@ export const ownAlerts = [
   'silent',
   'certificate',
   'backup_old',
+  'update_new',
 ] as const
 
 export const alert = z.strictObject({

@@ -8,10 +8,11 @@ import { openTasks } from './tasks/open'
 export function AlertFix({ alert: { app, kind } }: { alert: Alert }) {
   const { t } = useTranslation()
   const className = buttonClass({ size: 'small' })
-  if (kind === 'backup_old') {
+  if (kind === 'backup_old' || kind === 'update_new') {
+    const page = kind === 'backup_old' ? 'backup' : 'update'
     return (
-      <Link to="/settings/$page" params={{ page: 'backup' }} className={className}>
-        {t('settings.pages.backup')}
+      <Link to="/settings/$page" params={{ page }} className={className}>
+        {t(`settings.pages.${page}`)}
       </Link>
     )
   }

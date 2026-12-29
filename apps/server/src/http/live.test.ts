@@ -1,4 +1,5 @@
 import { heartbeatMs, type AlertsView, type LiveMessage } from '@let-there-be/shared'
+import { version } from '../core/version.ts'
 import { randomUUIDv7 } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { raise, resolve } from '../core/alerts.ts'
@@ -68,7 +69,7 @@ async function listenAs(browser: Browser, headers: Record<string, string> = {}) 
     page.ended = true
   })
   await vi.waitFor(() => {
-    expect(heard).toEqual([{ type: 'hello' }])
+    expect(heard).toEqual([{ type: 'hello', version }])
   })
   return page
 }

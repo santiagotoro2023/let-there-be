@@ -1,6 +1,7 @@
-import { heartbeatMs, type LiveMessage } from '@let-there-be/shared'
+import { brand, heartbeatMs, type LiveMessage } from '@let-there-be/shared'
 import { useEffect } from 'react'
 import { createStore } from '../app/store'
+import { version } from '../app/version'
 import { loadSession, useViewer } from '../app/session'
 import { onApi, ownHeaders, refusal, Refused, sayGone } from './api'
 import { askAgain, askEverythingAgain } from './queries'
@@ -9,6 +10,20 @@ import { askAgain, askEverythingAgain } from './queries'
 const lost = createStore(false)
 export const useLost = lost.use
 onApi({ lost: lost.get })
+
+/** Whether the server is another version by now than these pages. */
+const outdated = createStore<string | undefined>(undefined)
+export const useOutdated = () => outdated.use() !== undefined
+/** Once for every version. If a cache in between keeps the old pages, this would never end. */
+export function reloadPages(): void {
+  const next = outdated.get()
+  const key = `${brand.id}.reloaded`
+  if (next === undefined || sessionStorage.getItem(key) === next) return
+  sessionStorage.setItem(key, next)
+  window.location.reload()
+}
+// The files of the old version are gone, so a part that has not been loaded yet cannot come any more.
+window.addEventListener('vite:preloadError', reloadPages)
 
 const seconds = (count: number) => count * 1000
 /** A hidden page lets go: browsers allow only six connections to one server at a time. */
@@ -66,6 +81,7 @@ async function follow(signal: AbortSignal): Promise<void> {
         }
         goneSince = undefined
         lost.set(false)
+        if (message.version !== version) outdated.set(message.version)
         // While it was gone, anything may have happened.
         if (!first) void askEverythingAgain()
         first = false

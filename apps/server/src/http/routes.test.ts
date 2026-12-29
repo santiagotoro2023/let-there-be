@@ -92,6 +92,10 @@ const table: Record<string, readonly Who[]> = {
   'POST /api/backups': admins,
   'DELETE /api/backups/:id': admins,
   'POST /api/backups/:id/restore': ['owner'],
+  'GET /api/updates': admins,
+  'PATCH /api/updates': admins,
+  'POST /api/updates/look': admins,
+  'POST /api/updates/:id/install': ['owner'],
   'GET /api/alerts': people,
   'POST /api/alerts/:id/mute': people,
   'DELETE /api/alerts/:id/mute': people,
@@ -139,6 +143,7 @@ const fresh = new Set([
   'POST /api/people/:id/way-back',
   'DELETE /api/backups/:id',
   'POST /api/backups/:id/restore',
+  'POST /api/updates/:id/install',
 ])
 
 /** Do nothing without a dialog that was confirmed (docs/SECURITY.md section 7). */
@@ -150,6 +155,7 @@ const confirmed = new Set([
   'DELETE /api/tasks/:id',
   'DELETE /api/backups/:id',
   'POST /api/backups/:id/restore',
+  'POST /api/updates/:id/install',
 ])
 
 let server: TestServer

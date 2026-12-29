@@ -27,6 +27,7 @@ import { openDatabase } from './db/open.ts'
 import { users } from './db/schema.ts'
 import { Schedule } from './core/schedule.ts'
 import { Tasks, type TaskKind } from './core/tasks.ts'
+import { Updates, type UpdatePlaces } from './core/updates.ts'
 import { Problem } from './problem.ts'
 import { createApp } from './http/app.ts'
 import { certificateFor } from './http/certificate.ts'
@@ -51,6 +52,7 @@ interface StartOptions {
   secure?: boolean
   /** The folder with the built pages. */
   web?: string
+  update?: UpdatePlaces
 }
 
 const openData = ({ dataDir, backupDir }: Config) =>
@@ -277,7 +279,7 @@ export async function serve(config: Config, log: Logger, options: StartOptions):
 export async function start(
   config: Config,
   log: Logger,
-  { port, host = '0.0.0.0', secure = true, web }: StartOptions,
+  { port, host = '0.0.0.0', secure = true, web, update }: StartOptions,
   restart: () => void = () => undefined,
 ): Promise<Running> {
   if (await finishRestore(config)) log.info('a backup was restored')
@@ -285,12 +287,13 @@ export async function start(
   const { db } = core
   const tasks = new Tasks(core, taskKinds)
   const apps = new Apps(core, connectors)
-  const schedule = new Schedule(core, [...jobs, nightlyBackup(tasks), apps.watch])
+  const updates = new Updates(core, update)
+  const schedule = new Schedule(core, [...jobs, nightlyBackup(tasks), updates.watch, apps.watch])
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
       core,
-      ...{ tasks, apps },
+      ...{ tasks, apps, updates },
       restorer: { prepare: (wish) => prepareRestore(config, log, wish), restart },
       trustedProxies: config.trustedProxies,
       strict: !secure,
@@ -298,6 +301,7 @@ export async function start(
       ...(web && { web }),
     })
     const address = await app.listen({ host, port })
+    updates.greet()
     tasks.start()
     schedule.start()
     log.info({ address: config.origin.origin }, 'started')

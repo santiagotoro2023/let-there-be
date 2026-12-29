@@ -5,33 +5,15 @@ import { useProblems } from '../../app/problems'
 import { useViewer } from '../../app/session'
 import { call } from '../../server/api'
 import { askAgain } from '../../server/queries'
-import { Button, Checkbox, copyText, RadioGroup, Sheet, TextField, toast } from '../../ui'
+import { Button, Checkbox, RadioGroup, Sheet, TextField } from '../../ui'
+import { CopyLine } from './CopyLine'
 import { useNames } from './people'
 import styles from './settings.module.css'
 
 /** A link that works once: shown to copy, never again afterwards. */
 export function LinkToCopy({ name, link }: { name: string; link: string }) {
   const { t } = useTranslation()
-  return (
-    <div className={styles.link}>
-      <TextField label={t('users.link', { name })} code readOnly value={link} />
-      <Button
-        icon="copy"
-        onClick={() => {
-          copyText(link).then(
-            () => {
-              toast.done(t('users.linkCopied'))
-            },
-            () => {
-              toast.failed(t('errors.notCopied'), t('errors.notCopiedText'))
-            },
-          )
-        }}
-      >
-        {t('users.copy')}
-      </Button>
-    </div>
-  )
+  return <CopyLine label={t('users.link', { name })} value={link} copied={t('users.linkCopied')} />
 }
 
 export function InviteSheet({

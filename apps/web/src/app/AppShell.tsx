@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Task } from '@let-there-be/shared'
 import { stopViewingAs, useSession, useViewer } from './session'
-import { useLive, useLost } from '../server/live'
+import { useLive, useLost, useOutdated } from '../server/live'
 import { useServer } from '../server/queries'
 import { OfflineContext, SearchKeysContext } from '../ui'
 import { useAlertList, useAlerts } from './alerts'
@@ -105,6 +105,7 @@ function Frame() {
   const { me, admin, as } = useViewer()
   useLive()
   const lost = useLost()
+  const outdated = useOutdated()
   useEffect(() => {
     rememberPlace(path)
   }, [path])
@@ -271,6 +272,16 @@ function Frame() {
           }
           status={
             <>
+              {outdated && (
+                <StatusChip
+                  icon="reload"
+                  onClick={() => {
+                    window.location.reload()
+                  }}
+                >
+                  {t('status.outdated')}
+                </StatusChip>
+              )}
               {as && (
                 <StatusChip
                   icon="eye"

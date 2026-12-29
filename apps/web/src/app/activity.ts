@@ -36,6 +36,8 @@ export function useActivityWords() {
           return { name: t(`networks.zones.${key}`), value: text || t('activity.nothing') }
         case 'zone':
           return { name: t('activity.zone'), value: t(`networks.zones.${text as 'home'}`) }
+        case 'watch':
+          return { name: t('activity.watch'), value: yesOrNo(value) }
         case 'open':
           return { name: t('activity.open'), value: yesOrNo(value) }
         case 'secondFactor':

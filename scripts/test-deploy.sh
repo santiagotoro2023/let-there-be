@@ -94,6 +94,14 @@ is "$(healthy)" yes
 now=$(version)
 is "$(on "stat --format '%a %u' $here/master.key $here/data $here/backup | tr '\n' ' '")" '600 10001 700 10001 700 10001 '
 
+step 'The container writes into its three folders and nowhere else'
+in_app() { on "docker exec let-there-be sh -c '$1'" 2>/dev/null; }
+in_app 'touch /data/x /backup/x /request/x && rm /data/x /backup/x /request/x' || wrong 'cannot write its own folders'
+for place in /app /updates /run/secrets/master.key; do
+  in_app "touch $place/x || echo x >> $place" && wrong "can write $place"
+done
+is "$(in_app 'grep CapEff /proc/1/status | cut -f 2')" 0000000000000000
+
 step 'Install again: nothing is lost'
 key=$(on "sha256sum $here/master.key")
 on "/root/install.sh --image $image" >/dev/null
