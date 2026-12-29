@@ -29,6 +29,7 @@ export const settingKeys = [
   'grain',
   'motion',
   'wide',
+  'looks',
   'railNames',
   'railOrder',
   'railHidden',
@@ -104,6 +105,10 @@ export function useSettingWords() {
         // An emptied Home is a choice as well.
         if (all.widgets?.length === 0) return t('appearance.nothing')
         return list((readLayout(all.widgets) ?? []).map(({ kind }) => t(`home.widget.${kind}`)))
+      case 'looks':
+        return all.looks.length > 0
+          ? list(all.looks.map(({ name }) => name))
+          : t('appearance.nothing')
       case 'homes':
         return all.homes.length > 0
           ? list(all.homes.map(({ name }) => name))

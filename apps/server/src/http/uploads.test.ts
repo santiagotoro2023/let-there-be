@@ -130,6 +130,10 @@ describe('SECURITY 9: uploads', () => {
 
     const theirs = await upload(anna, backgrounds, drawing())
     const change = { preferences: { background: `upload:${theirs}` } }
+    const look = { id: 'own-1', name: 'Warm', look: { background: `upload:${theirs}` } }
+    expect((await marco.patch('/api/defaults', { preferences: { looks: [look] } })).status).toBe(
+      400,
+    )
     // An admin cannot make somebody's picture public without having it.
     expect((await marco.patch('/api/defaults', change)).status).toBe(400)
 

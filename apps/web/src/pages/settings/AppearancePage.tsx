@@ -40,6 +40,7 @@ import {
 } from './LookChoices'
 import { lookKeys } from './looks'
 import { fontNames, useSettingWords } from './settingWords'
+import { SavedLooks } from './SavedLooks'
 import { TakeAlong } from './TakeAlong'
 
 const languageNames = { en: 'English', de: 'Deutsch' }
@@ -119,6 +120,7 @@ export function AppearancePage() {
     >
       <Section title={t('appearance.looks')} description={t('appearance.looksText')}>
         <LookPresets />
+        <SavedLooks />
       </Section>
       <Section title={t('appearance.colours')}>
         <Card>{row('accent', t('appearance.accentText'), <AccentChoice />)}</Card>

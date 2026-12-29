@@ -9,9 +9,11 @@ import { askAgain, useServer } from '../../server/queries'
 import { Button, Card, Row, Section, Switch, toast } from '../../ui'
 import { settingKeys, useSettingWords } from './settingWords'
 
+/** Where the look ends and the sidebar begins. */
+const places = settingKeys.indexOf('railNames')
 const parts = [
-  { id: 'look', keys: settingKeys.slice(0, 10) },
-  { id: 'places', keys: settingKeys.slice(10) },
+  { id: 'look', keys: settingKeys.slice(0, places) },
+  { id: 'places', keys: settingKeys.slice(places) },
 ] as const
 
 /** What everybody begins with, taken from one's own settings (docs/CUSTOMISING.md section 1). */

@@ -23,10 +23,12 @@ import { nothing } from './session.ts'
 /** How people arrange things for themselves, and what everybody begins with. */
 export function preferenceRoutes(routes: Routes): void {
   const { core } = routes
-  const mayShow = (viewer: Viewer, { background, ownApps }: PreferencesChange): boolean =>
-    uploadsIn({ ...(background && { background }), ...(ownApps && { ownApps }) }).every((id) =>
-      maySeeUpload(core, viewer, id),
-    )
+  const mayShow = (viewer: Viewer, { background, ownApps, looks }: PreferencesChange): boolean =>
+    uploadsIn({
+      ...(background && { background }),
+      ...(ownApps && { ownApps }),
+      ...(looks && { looks }),
+    }).every((id) => maySeeUpload(core, viewer, id))
 
   addRoute(routes, {
     method: 'PATCH',

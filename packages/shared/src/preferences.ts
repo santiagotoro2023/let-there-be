@@ -25,28 +25,35 @@ const name = z.string().trim().min(1).max(60)
 /** Of an app or of a group. */
 const id = z.string().min(1).max(100)
 
+/** Everything that belongs to a look, and can be saved under a name. */
+const look = z.strictObject({
+  /** One of the eight, or a colour of one's own. */
+  accent: z.union([word, z.string().regex(/^#[\da-f]{6}$/i)]),
+  /** One that comes with the app, `none`, `daily`, or a picture of one's own. */
+  background: z.union([word, uploadName]),
+  strength: z.enum(['full', 'soft', 'faint']),
+  size: z.enum(['90', '100', '110', '125']),
+  textSize: z.enum(['small', 'normal', 'large']),
+  heading: z.enum(['oswald', 'antonio', 'archivo', 'mona']),
+  font: z.enum(['mona', 'inter', 'source', 'atkinson']),
+  cards: z.enum(['faint', 'normal', 'strong']),
+  corners: z.enum(['sharp', 'normal', 'round']),
+  density: z.enum(['default', 'compact', 'extra-compact']),
+  grain: z.boolean(),
+  motion: z.boolean(),
+  wide: z.boolean(),
+})
+
 /**
  * Everything people can arrange for themselves (docs/CUSTOMISING.md). Only what differs from the
  * default is there. A name that is not known (any more) stays: with its app it may come back.
  */
 export const preferences = z
   .strictObject({
-    /** One of the eight, or a colour of one's own. */
-    accent: z.union([word, z.string().regex(/^#[\da-f]{6}$/i)]),
-    /** One that comes with the app, `none`, `daily`, or a picture of one's own. */
-    background: z.union([word, uploadName]),
-    strength: z.enum(['full', 'soft', 'faint']),
-    size: z.enum(['90', '100', '110', '125']),
-    textSize: z.enum(['small', 'normal', 'large']),
-    heading: z.enum(['oswald', 'antonio', 'archivo', 'mona']),
-    font: z.enum(['mona', 'inter', 'source', 'atkinson']),
-    cards: z.enum(['faint', 'normal', 'strong']),
-    corners: z.enum(['sharp', 'normal', 'round']),
-    density: z.enum(['default', 'compact', 'extra-compact']),
+    ...look.shape,
+    /** Looks that somebody has saved. */
+    looks: z.array(z.strictObject({ id, name, look: look.partial() })).max(20),
     clock: z.enum(['24', '12']),
-    grain: z.boolean(),
-    motion: z.boolean(),
-    wide: z.boolean(),
     railNames: z.boolean(),
     /** Groups, and pinned apps as `app:<id>`. */
     railOrder: z.array(z.string().max(110)).max(400),
@@ -76,10 +83,12 @@ export const preferences = z
 export type Preferences = z.infer<typeof preferences>
 
 /** The pictures of people that these settings show. */
-export const uploadsIn = ({ background, ownApps }: Preferences): string[] =>
-  [background, ...Object.values(ownApps ?? {}).map(({ icon }) => icon)].flatMap((one) =>
-    one?.startsWith('upload:') ? one.slice('upload:'.length) : [],
-  )
+export const uploadsIn = ({ background, ownApps, looks }: Preferences): string[] =>
+  [
+    background,
+    ...Object.values(ownApps ?? {}).map(({ icon }) => icon),
+    ...(looks ?? []).map(({ look: { background: its } }) => its),
+  ].flatMap((one) => (one?.startsWith('upload:') ? one.slice('upload:'.length) : []))
 
 export const preferenceKey = preferences.keyof()
 export type PreferenceKey = z.infer<typeof preferenceKey>

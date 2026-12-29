@@ -109,6 +109,8 @@ function Frame() {
         ...common,
         label,
         icon,
+        // With an icon that somebody has given the app itself.
+        ...(alone?.icon && { tile: <AppTile app={alone} size="icon" /> }),
         ...(key && { keys: ['G', key.toUpperCase()], letter: key }),
         menu: menuOf({ group: id, app: alone, isNamedByApp: Boolean(alone) && !name }),
       },

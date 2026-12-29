@@ -12,11 +12,15 @@ import { saveFile } from '../../app/saveFile'
 import { loadSession, useViewer } from '../../app/session'
 import { call } from '../../server/api'
 import { Button, Card, Notice, Row, Section, Sheet, toast } from '../../ui'
+import { lookKeys } from './looks'
 import { settingKeys, useSettingWords } from './settingWords'
 
 interface Checked {
   preferences: Stored
   unusable: string[]
+}
+interface Found extends Checked {
+  isLook: boolean
 }
 
 /** The last change, and all settings as a file (docs/CUSTOMISING.md section 3). */
@@ -28,7 +32,7 @@ export function TakeAlong() {
   const now = usePreferences()
   const { base, isLocked } = usePreferenceState()
   const input = useRef<HTMLInputElement>(null)
-  const [found, setFound] = useState<Checked>()
+  const [found, setFound] = useState<Found>()
 
   const read = async (file: File) => {
     let content: unknown
@@ -38,20 +42,25 @@ export function TakeAlong() {
     } catch {
       content = undefined
     }
-    const { app, preferences } = (content ?? {}) as { app?: unknown; preferences?: unknown }
+    const { app, kind, preferences } = (content ?? {}) as Record<string, unknown>
     if (app !== 'let-there-be' || typeof preferences !== 'object' || preferences === null) {
       toast.failed(t('appearance.notOurs'), t('appearance.notOursText'))
       return
     }
     await attempt(t('appearance.notRead'), async () => {
-      setFound(await call<Checked>('POST', '/me/preferences/check', { preferences }))
+      const checked = await call<Checked>('POST', '/me/preferences/check', { preferences })
+      setFound({ ...checked, isLook: kind === 'look' })
     })
   }
 
   /** As it would be, with what is not in the file back at its default. */
   const next = { ...base, ...(found && readOwn(found.preferences)) }
   const changes = settingKeys.filter(
-    (key) => !isLocked(key) && JSON.stringify(next[key]) !== JSON.stringify(now[key]),
+    (key) =>
+      // The file of a look says nothing about the sidebar and Home.
+      (!found?.isLook || lookKeys.some((one) => one === key)) &&
+      !isLocked(key) &&
+      JSON.stringify(next[key]) !== JSON.stringify(now[key]),
   )
   const close = () => {
     setFound(undefined)

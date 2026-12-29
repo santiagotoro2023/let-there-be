@@ -26,7 +26,7 @@ An admin can lock single settings ("Fixed" on the page of the defaults). They th
 
 **The look cannot be broken.** Every look setting changes tokens, never single pages. Each combination is checked for contrast while it is chosen; what falls below 4.5:1 is corrected and the person is told. One click on "Hermes look" brings the default back. Light mode is not among the options (D13).
 
-Presets, also for sharing: a look can be saved with a name, exported as a file and offered to everyone in the installation.
+Presets, also for sharing: a look can be saved with a name, exported as a file and offered to everyone in the installation. What is offered stands beside a person's own looks and never replaces them. The file of a look changes nothing but the look when it is imported.
 
 ## 3. Editing
 

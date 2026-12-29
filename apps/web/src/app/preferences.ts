@@ -57,11 +57,14 @@ export interface Preferences {
   widgets: readonly PlacedWidget[] | null
   /** More pages of Home, each with a tab. */
   homes: readonly HomeTab[]
+  /** Looks that somebody has saved under a name. */
+  looks: readonly SavedLook[]
   /** These two belong to the device: they depend on its screen. */
   panelWidth: number
   panelHidden: boolean
 }
 export type PlacedWidget = NonNullable<Stored['widgets']>[number]
+export type SavedLook = NonNullable<Stored['looks']>[number]
 export type HomeTab = NonNullable<Stored['homes']>[number]
 
 export const panelLimits = { min: 260, max: 480 } as const
@@ -90,6 +93,7 @@ export const defaults: Preferences = {
   ownApps: {},
   widgets: null,
   homes: [],
+  looks: [],
   panelWidth: 340,
   panelHidden: false,
 }
@@ -133,6 +137,8 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
     isThing(value) && Object.values(value).every(isThing),
   homes: (value): value is Preferences['homes'] =>
     Array.isArray(value) && value.every((one) => isThing(one) && 'id' in one && 'widgets' in one),
+  looks: (value): value is Preferences['looks'] =>
+    Array.isArray(value) && value.every((one) => isThing(one) && 'id' in one && 'look' in one),
   widgets: (value): value is Preferences['widgets'] => value === null || Array.isArray(value),
   panelWidth: (value): value is number =>
     typeof value === 'number' && value >= panelLimits.min && value <= panelLimits.max,
@@ -283,10 +289,11 @@ export function setPreferences(change: Change): void {
     // A ready-made look sets several at once. What an admin has fixed stays as it is.
     .filter(([name]) => !person.preferences.locked.some((one) => one === name))
     // Only what differs is kept, so that a new default reaches everybody who never chose.
-    .map(([name, value]) => [
-      name,
-      name !== 'language' && isSame(value, base[name as keyof Preferences]) ? null : value,
-    ])
+    .map(([name, value]) => {
+      // Saved looks stand beside those of everyone and do not replace them, so equal is not less.
+      if (name === 'language' || name === 'looks') return [name, value]
+      return [name, isSame(value, base[name as keyof Preferences]) ? null : value]
+    })
   if (personal.length === 0) return
   waiting = { ...waiting, ...(Object.fromEntries(personal) as Change) }
   arrange()
@@ -311,6 +318,8 @@ export function usePreferenceState(): {
   isChanged: (name: PreferenceKey) => boolean
   isLocked: (name: PreferenceKey) => boolean
   base: Preferences
+  /** Those this person has saved, also if everyone is offered the same. */
+  ownLooks: readonly SavedLook[]
 } {
   const now = usePreferences()
   const person = people.use()
@@ -319,6 +328,8 @@ export function usePreferenceState(): {
     isChanged: (name) => !isSame(now[name], base[name]),
     isLocked: (name) => person?.preferences.locked.includes(name) ?? false,
     base,
+    ownLooks:
+      waiting.looks ?? (waiting.looks === null ? [] : (person?.preferences.own.looks ?? [])),
   }
 }
 

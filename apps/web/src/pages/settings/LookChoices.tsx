@@ -1,5 +1,12 @@
 import { useTranslation } from 'react-i18next'
-import { accentOf, setPreferences, usePreferences } from '../../app/preferences'
+import {
+  accentOf,
+  setPreferences,
+  usePreferences,
+  usePreferenceState,
+  type Preferences,
+  type SavedLook,
+} from '../../app/preferences'
 import { useProblems } from '../../app/problems'
 import { UploadButton } from '../../app/UploadButton'
 import { useToday } from '../../app/useToday'
@@ -9,38 +16,58 @@ import { call } from '../../server/api'
 import { askAgain, useServer } from '../../server/queries'
 import { Thumbnail } from '../../art/Thumbnail'
 import { Button, ChoiceTiles, PictureStrip, Swatches, type Option } from '../../ui'
-import { lookNames, lookOf, looks, type LookName } from './looks'
+import { isSameLook, lookNames, lookOf, looks, wholeLook, type LookName } from './looks'
 import styles from './settings.module.css'
 
 /** A small picture of the window: rail, stage and a button in the accent. */
-function LookPreview({ name }: { name: LookName }) {
-  const { accent, background } = looks[name]
-  const { fill } = accents[accent]
+function LookPreview({ accent, background }: Pick<Preferences, 'accent' | 'background'>) {
+  const { fill } = accentOf(accent)
+  const picture = pictureOf(background)
   return (
     <span className={styles.look}>
-      {background !== 'none' && <Thumbnail id={background} accent={fill} />}
+      {picture && <Thumbnail id={picture} accent={fill} />}
       <span className={styles.window} />
       <span className={styles.button} style={{ backgroundColor: fill }} />
     </span>
   )
 }
 
-/** Three complete looks. Also step 4 of the wizard. */
+/** Those of this person, and those that an admin offers to everyone. */
+export function useSavedLooks() {
+  const { base, ownLooks: own } = usePreferenceState()
+  const offered = base.looks
+  return { own, offered, all: [...offered, ...own.filter(({ id }) => !has(offered, id))] }
+}
+export const has = (looks: readonly SavedLook[], id: string): boolean =>
+  looks.some((one) => one.id === id)
+
+/** Complete looks: three of ours, then the saved ones. Also step 4 of the wizard. */
 export function LookPresets() {
   const { t } = useTranslation()
   const now = usePreferences()
+  const { all } = useSavedLooks()
+  const saved = all.find(({ look }) => isSameLook(look, now))
   return (
-    <ChoiceTiles<LookName | ''>
+    <ChoiceTiles
       label={t('appearance.looks')}
-      value={lookOf(now) ?? ''}
-      onChange={(name) => {
-        if (name) setPreferences(looks[name])
+      value={saved?.id ?? lookOf(now) ?? ''}
+      onChange={(id) => {
+        const chosen = all.find((one) => one.id === id)
+        if (chosen) setPreferences(wholeLook(chosen.look))
+        else if (id in looks) setPreferences(looks[id as LookName])
       }}
-      options={lookNames.map((name) => ({
-        value: name,
-        label: t(`appearance.look.${name}`),
-        preview: <LookPreview name={name} />,
-      }))}
+      options={[
+        ...lookNames.map((name) => ({
+          value: name,
+          label: t(`appearance.look.${name}`),
+          preview: <LookPreview {...looks[name]} />,
+        })),
+        ...all.map(({ id, name, look }) => ({
+          value: id,
+          label: name,
+          preview: <LookPreview {...wholeLook(look)} />,
+        })),
+      ]}
       large
     />
   )

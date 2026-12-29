@@ -372,3 +372,38 @@ test('the whole interface grows, and nothing leaves the window', async ({ page }
   await page.reload()
   await expect.poll(async () => (await height()) / before).toBeCloseTo(1.25, 1)
 })
+
+test('a look is saved under a name, offered to everyone and deleted', async ({
+  page,
+  as,
+  family,
+}) => {
+  await page.goto('/settings/appearance')
+  const looks = page.getByRole('group', { name: 'Looks' })
+  await page.getByRole('button', { name: 'Green', exact: true }).click()
+  await page.getByRole('button', { name: '110%' }).click()
+  await page.getByRole('button', { name: 'Save this look' }).click()
+  await page.getByRole('dialog').getByLabel('Name').fill('Meadow')
+  await page.keyboard.press('Enter')
+  const meadow = looks.getByRole('button', { name: 'Meadow' })
+  await expect(meadow).toHaveAttribute('aria-pressed', 'true')
+  await accessible(page)
+
+  await looks.getByRole('button', { name: 'Cathedral' }).click()
+  await expect(meadow).toHaveAttribute('aria-pressed', 'false')
+  await meadow.click()
+  await expect(page.locator('html')).toHaveAttribute('data-size', '110')
+
+  const act = async (entry: string) => {
+    await page.getByRole('button', { name: 'Look Meadow' }).click()
+    await page.getByRole('menuitem', { name: entry }).click()
+  }
+  await act('Offer to everyone')
+  const theirs = await as(family.anna)
+  await theirs.goto('/settings/appearance')
+  await expect(theirs.getByRole('group', { name: 'Looks' }).getByText('Meadow')).toBeVisible()
+  await act('Offer no longer')
+  await expect(theirs.getByRole('group', { name: 'Looks' }).getByText('Meadow')).toHaveCount(0)
+  await act('Delete look')
+  await expect(meadow).toHaveCount(0)
+})

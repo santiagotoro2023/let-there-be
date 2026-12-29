@@ -144,3 +144,7 @@
   z-index: var(--layer-panel);
   background-color: var(--floating);
 }
+
+.saved {
+  margin-top: var(--space-4);
+}
