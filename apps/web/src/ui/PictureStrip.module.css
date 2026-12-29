@@ -1,0 +1,76 @@
+.strip {
+  position: relative;
+  padding-block: var(--space-2) 10px;
+}
+
+.pictures {
+  display: flex;
+  gap: 20px;
+
+  /* Room for the ring of the chosen one, which overflow would cut off. */
+  margin: -3px;
+  padding: 3px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.picture {
+  position: relative;
+  flex: none;
+  width: 135px;
+  height: 199px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-control);
+  border-radius: var(--corner-tile);
+  background-color: var(--ground);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.picture:hover {
+  border-color: var(--ink-3);
+}
+
+.picture[data-pressed] {
+  border-color: var(--accent-ink);
+  outline: 1px solid var(--accent-ink);
+}
+
+.picture:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
+}
+
+.words {
+  position: absolute;
+  inset: auto var(--space-4) var(--space-4);
+}
+
+.back,
+.onward {
+  position: absolute;
+  top: 92px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-round);
+  background-color: var(--floating);
+  cursor: pointer;
+}
+
+.back {
+  left: 8px;
+}
+
+.onward {
+  right: 8px;
+}

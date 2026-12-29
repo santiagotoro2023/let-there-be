@@ -4,6 +4,8 @@ Phase 7. Group Media. Headline on Home: "{n} watching now", or nothing.
 
 ## Installing
 
+On your devices (`docs/SCREENS.md` section 6): the Jellyfin app on the TV, with the address. An empty library offers the network folder (D61) and qBittorrent (`docs/services/qbittorrent.md`).
+
 Trust group `media`. Reads from libraries (`docs/PROVISIONING.md` section 7): the sheet asks which folders hold films, series and music, or creates them. The setup calls replace Jellyfin's own first-run pages; look them up in the `Startup` part of its API. With a GPU: offer hardware conversion.
 
 ## Connection
@@ -34,6 +36,7 @@ Posters come through our server at the size needed, with a cache on disk of at m
 
 - [ ] A film starts within 3 seconds, can be jumped in, continues on another device where it stopped.
 
+- [ ] Connected with qBittorrent in both directions, see there.
 - [ ] Pausing a running film from this app works.
 - [ ] A library with 5,000 titles scrolls smoothly.
 - [ ] Without administrator rights, server pages are hidden, not broken.

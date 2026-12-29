@@ -1,0 +1,169 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--height-control);
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: var(--corner-control);
+  font-size: var(--text-body);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast) var(--ease),
+    color var(--motion-fast) var(--ease);
+}
+
+.button:hover {
+  transition: none;
+}
+
+.withIcon {
+  padding-left: 11px;
+}
+
+.primary {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.primary:hover {
+  background-color: var(--accent-hover);
+}
+
+.primary:active {
+  background-color: var(--accent);
+}
+
+.secondary {
+  border-color: var(--line-control);
+  background-color: var(--fill-control);
+  color: var(--ink);
+}
+
+.secondary:hover {
+  background-color: var(--fill-control-hover);
+}
+
+.secondary:active,
+.secondary[data-popup-open] {
+  background-color: var(--fill-selected);
+}
+
+.filled {
+  background-color: var(--fill-control);
+  color: var(--ink);
+}
+
+.filled:hover {
+  background-color: var(--fill-control-hover);
+}
+
+.filled:active,
+.filled[data-popup-open] {
+  background-color: var(--fill-selected);
+}
+
+.quiet {
+  background-color: transparent;
+  color: var(--ink-2);
+}
+
+.quiet:hover {
+  background-color: var(--fill-hover);
+  color: var(--ink);
+}
+
+.quiet:active,
+.quiet[data-popup-open] {
+  background-color: var(--fill-selected);
+  color: var(--ink);
+}
+
+.danger {
+  background-color: var(--danger);
+  color: var(--on-danger);
+}
+
+.danger:hover {
+  background-color: var(--danger-hover);
+}
+
+.danger:active {
+  background-color: var(--danger);
+}
+
+.small {
+  min-height: var(--height-small);
+  padding: 0 9px;
+  font-size: var(--text-code);
+}
+
+.small.filled {
+  background-color: var(--fill-selected);
+}
+
+.small.filled:hover {
+  background-color: var(--fill-selected-hover);
+}
+
+.footer {
+  min-height: var(--height-footer);
+}
+
+.button:disabled,
+.button[data-disabled] {
+  opacity: var(--disabled);
+  cursor: not-allowed;
+}
+
+.busy {
+  cursor: progress;
+}
+
+/* The label keeps its room, so the button keeps its width and its name for screen readers. */
+.hidden {
+  display: inherit;
+  align-items: inherit;
+  gap: inherit;
+  opacity: 0;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.iconButton {
+  width: var(--height-icon);
+  min-height: var(--height-icon);
+  padding: 0;
+}
+
+.iconSmall {
+  width: var(--height-small);
+  min-height: var(--height-small);
+}
+
+/* Smaller and without a border, as measured in reference/01. */
+.panel {
+  width: 30px;
+  min-height: 30px;
+  background-color: var(--fill-control);
+}
+
+.panel:hover {
+  background-color: var(--fill-selected);
+}

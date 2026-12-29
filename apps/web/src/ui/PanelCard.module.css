@@ -1,0 +1,86 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.entry {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--row-panel);
+  padding: 10px 11px;
+  border: 1px solid transparent;
+  border-radius: var(--corner-tile);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.entry:hover {
+  background-color: var(--fill-hover);
+}
+
+.entry:focus-visible {
+  outline-offset: -2px;
+}
+
+.entry[aria-current] {
+  border-color: var(--panel-card-line);
+  background: var(--panel-card);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.title,
+.second {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.second {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  letter-spacing: 0.01em;
+  line-height: 17px;
+}
+
+.end {
+  flex: none;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 17px;
+}
+
+:root:is([data-density='compact'], [data-density='extra-compact']) .entry {
+  padding-block: 0;
+  border-radius: var(--corner-menu);
+}
+
+:root:is([data-density='compact'], [data-density='extra-compact']) .second {
+  display: none;
+}
+
+:root[data-density='extra-compact'] .entry {
+  border-radius: var(--corner-control);
+}
+
+.entry + .group,
+.group + .group {
+  margin-top: var(--space-6);
+}
+
+.headline {
+  padding: 0 12px var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}

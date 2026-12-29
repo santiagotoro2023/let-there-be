@@ -1,0 +1,63 @@
+.log {
+  position: relative;
+  padding-block: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--line-control);
+  border-radius: var(--corner-control);
+  background-color: var(--ground);
+}
+
+.scroll {
+  height: 100%;
+  overflow: auto;
+  overflow-anchor: none;
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+  line-height: 20px;
+}
+
+.scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.lines {
+  position: relative;
+  min-width: 100%;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: var(--space-4);
+  width: 100%;
+  padding: 0 var(--space-4);
+  color: var(--ink-2);
+}
+
+.time {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.newest {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  background-color: var(--floating);
+}

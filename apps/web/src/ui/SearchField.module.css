@@ -1,0 +1,7 @@
+.clear {
+  margin-right: -6px;
+}
+
+.quiet::-webkit-search-cancel-button {
+  display: none;
+}

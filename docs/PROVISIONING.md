@@ -106,6 +106,8 @@ Keep a template after the first VM so that the next ones take seconds.
 ## 7. Data
 
 - Every app has one folder: `/srv/apps/<id>/` with `config/`, `data/`, `db/`, `secrets/`. Large shared data (films, music, photos) lies in named **libraries**, `/srv/libraries/<name>`, that several apps can use, each reading only or writing. Example: Jellyfin reads the films that another app writes.
+- **A library as a network folder (D61).** One switch per library: "Open on your computer". Then the page shows the address for Windows, macOS and Linux, to copy. Only in the home network and VPN, each person with their own sign-in and rights, never as a guest without one. Off by default. An empty library offers it, because films have to get there somehow.
+- **Apps that work together.** A recipe can name another app and what the two share: a library with one app writing and the other reading, and what happens when something new is there. Whoever installs one while the other is there gets one switch, "Connect with {name}", on by default. Connected apps show it on both pages and can be separated there, without losing data. The first pair is qBittorrent and Jellyfin (D62).
 - App settings, "Data": how much, growing how fast, on which disk, last backup, "Export", "Move to another disk".
 - **Backup in two layers:** the whole VM with Proxmox's backup, and per app a dump of its database with its configuration, so that one app can be restored alone. The recipe names the dump command. Libraries can be left out because of their size; then the app says so on that library.
 - **A backup counts only after a test:** once a month the app restores one app's dump into a throwaway container and runs its health check. The result is on the Backup page.

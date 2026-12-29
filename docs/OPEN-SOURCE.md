@@ -25,6 +25,6 @@ Adding a recipe must be possible for somebody who does not write code. Try it: f
 ## Before the first release
 
 1. `gitleaks` over the whole history.
-2. The licence is MIT (D07). `LICENSE` holds its text from the first commit. All dependencies fit it: a script checks `pnpm licenses list` in `pnpm check` against the allowed list in D07 and fails on anything else. Three exceptions, listed by name in the script, used only as unchanged packages and never copied into our code: noVNC (MPL-2.0), axe-core (MPL-2.0, only for tests), and libvips, the library inside sharp (LGPL-3.0).
+2. The licence is MIT (D07). `LICENSE` holds its text from the first commit. All dependencies fit it: a script checks `pnpm licenses list` in `pnpm check` against the allowed list in D07 and fails on anything else. Three exceptions, listed by name in the script, used only as unchanged packages and never copied into our code: noVNC (MPL-2.0), axe-core (MPL-2.0, only for tests), and libvips, the library inside sharp (LGPL-3.0). Since D59 also four tools that only build and check: lightningcss with its binaries, argparse and caniuse-lite. The script fails if one of these, or axe-core, becomes part of what is shipped.
 3. Trademarks: logos of the apps are shown to name them, nothing suggests that those projects are partners. The README says so.
 4. The name: tell the owner that domains and trademarks for "Let There Be" have not been checked.

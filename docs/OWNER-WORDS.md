@@ -9,12 +9,12 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 | No. | What they said | Where | State |
 |---|---|---|---|
 | W01 | "I love hosting my own services but I hate having to go to a billion places to find it all" | `PRODUCT.md` | open |
-| W02 | One central web UI that can be expanded to include any web application | `docs/CONNECTORS.md`, `docs/CATALOGUE.md` | open |
+| W02 | One central web UI that can be expanded to include any web application | `docs/CONNECTORS.md`, `docs/CATALOGUE.md` | part: Add app with the whole catalogue is designed. Connecting for real comes in phase 2 |
 | W03 | "Do all the things I can do in the web apps' UI, just in my own uniform UI and style" | Coverage in `docs/CONNECTORS.md` | open |
 | W04 | Services run in their own containers or VMs, not inside this app | `docs/PROVISIONING.md` | open |
 | W05 | Ollama, Hermes, Paperless, NGINX, Proxmox, Nextcloud, Jellyfin, a VPN server "and everything" | `docs/services/` | open |
 | W06 | The list is "wildly incomplete", more will be suggested. All services from the long list come in "bit by bit" | `docs/CATALOGUE.md` | open |
-| W07 | "I don't have a homelab yet. I want this to work so I can get the homelab going" | `docs/FIRST-RUN.md`, `docs/PROVISIONING.md` | open |
+| W07 | "I don't have a homelab yet. I want this to work so I can get the homelab going" | `docs/FIRST-RUN.md`, `docs/PROVISIONING.md` | part: the wizard is designed for somebody with nothing. Installing for real comes in phase 5 |
 | W08 | "A standalone application for central integration of everything I could possibly want, ever" | `PRODUCT.md` | open |
 | W09 | "One can add Proxmox hosts and it spins up and manages containers and data and VMs all on its own" | `docs/PROVISIONING.md` | open |
 | W10 | "Just me, but let's assume millions down the line" | D04, D05 | open |
@@ -23,53 +23,53 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W11 | "I do NOT want this to look vibecoded" | `DESIGN.md` section 2, `let-there-be-check` | open |
-| W12 | No half-assed project, "do not take any shortcuts in the slightest" | `CLAUDE.md` | open |
+| W11 | "I do NOT want this to look vibecoded" | `DESIGN.md` section 2, `let-there-be-check` | done for phase 1: list of banned looks checked on every page, `/impeccable critique` on the four main ones |
+| W12 | No half-assed project, "do not take any shortcuts in the slightest" | `CLAUDE.md` | part: holds for phase 1, checked again after each phase |
 | W13 | "It needs to be perfect from the start, extensive, well designed, modular, not a headache to modify" | `docs/ARCHITECTURE.md`, `docs/CONNECTORS.md` | open |
-| W14 | "UX and UI need to be forefront. I need this to feel good to use and I will not compromise on that" | `docs/UX.md` | open |
-| W15 | "I will not tolerate terrible UI or UX or colours or padding or anything" | `DESIGN.md`, twin test in phase 1 | open |
-| W16 | "Intuitive and beautiful, powerful and easy to use, but also allows for enough depth" | `docs/UX.md` sections 1 and 2 | open |
-| W17 | "Good and performant and beautiful and intuitive" | Speed limits in `docs/UX.md`, limits in `docs/ARCHITECTURE.md` | open |
+| W14 | "UX and UI need to be forefront. I need this to feel good to use and I will not compromise on that" | `docs/UX.md` | done for phase 1: three walks with numbers in `docs/STATUS.md`, everything they found is fixed |
+| W15 | "I will not tolerate terrible UI or UX or colours or padding or anything" | `DESIGN.md`, twin test in phase 1 | done for phase 1: twin test within 2px, 27 pages seen in eight views |
+| W16 | "Intuitive and beautiful, powerful and easy to use, but also allows for enough depth" | `docs/UX.md` sections 1 and 2 | part: designed, the walks show it. Depth comes with each service |
+| W17 | "Good and performant and beautiful and intuitive" | Speed limits in `docs/UX.md`, limits in `docs/ARCHITECTURE.md` | part: speed measured on the prototype, see `docs/STATUS.md` |
 | W18 | "I don't mind it taking ages as long as it's as perfect as I need it to be" | D09 | open |
 | W19 | "Full functionality everywhere, no skipping corners" | Coverage | open |
-| W20 | Stages with a visible list of what is still missing: yes | Coverage | open |
+| W20 | Stages with a visible list of what is still missing: yes | Coverage | part: `docs/STATUS.md` lists what the prototype leaves out. Coverage lists start with the first service |
 
 ## Look
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W21 | "I like the design of the new Hermes agent UI, the blue tones, it looks quite clean" | `DESIGN.md` | open |
-| W22 | "As immeasurably close to Hermes as you can get" | `DESIGN.md`, `reference/hermes/`, twin test | open |
-| W23 | Accent like the screenshots | `DESIGN.md` section 3 | open |
-| W24 | Background art like theirs, "our own, make it look good like the inspo" | `DESIGN.md` section 9 | open |
-| W25 | Dark only | D13 | open |
-| W26 | Pixel style icons like Hermes, maybe | `DESIGN.md` section 8 | open |
-| W27 | "A central theme and vibe and buttons and text, to make it all be nice and central" | `DESIGN.md`, `docs/COPY.md` | open |
-| W28 | Home page: "just do something good looking" | `docs/SCREENS.md` section 3, `docs/CUSTOMISING.md` section 4 | open |
+| W21 | "I like the design of the new Hermes agent UI, the blue tones, it looks quite clean" | `DESIGN.md` | done: tokens and measures from the Hermes source |
+| W22 | "As immeasurably close to Hermes as you can get" | `DESIGN.md`, `reference/hermes/`, twin test | done: `node scripts/twins.mjs`, all six screens within 2px. The logo differs on purpose (W76) |
+| W23 | Accent like the screenshots | `DESIGN.md` section 3 | done: eight accents and an own one, contrast tested |
+| W24 | Background art like theirs, "our own, make it look good like the inspo" | `DESIGN.md` section 9 | part: nine own pictures. A rose window under CC0 is still missing |
+| W25 | Dark only | D13 | done |
+| W26 | Pixel style icons like Hermes, maybe | `DESIGN.md` section 8 | done: Pixelarticons |
+| W27 | "A central theme and vibe and buttons and text, to make it all be nice and central" | `DESIGN.md`, `docs/COPY.md` | done for phase 1: all pages are built from `apps/web/src/ui/` |
+| W28 | Home page: "just do something good looking" | `docs/SCREENS.md` section 3, `docs/CUSTOMISING.md` section 4 | done: Home, seen with everything well, two problems, first day and while arranging |
 
 ## Name and words
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W29 | "Branding is Let There Be, in code and reference and the GitHub repo it will be let-there-be, and that needs to be consistent" | `docs/NAMING.md`, `scripts/check-name.sh` | open |
-| W30 | English and German, "no weird text that doesn't translate well" | `docs/COPY.md` | open |
-| W31 | English is the default. German with "du" and Swiss spelling | `docs/COPY.md` | open |
+| W29 | "Branding is Let There Be, in code and reference and the GitHub repo it will be let-there-be, and that needs to be consistent" | `docs/NAMING.md`, `scripts/check-name.sh` | done: `scripts/check-name.sh` runs with every check |
+| W30 | English and German, "no weird text that doesn't translate well" | `docs/COPY.md` | done for phase 1: both languages seen on every page |
+| W31 | English is the default. German with "du" and Swiss spelling | `docs/COPY.md` | done: `texts.test.ts` refuses "Sie" and wrong spelling. Dates follow the language too |
 
 ## Use
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W32 | "A place where you can add apps and they show up in the sidebar" | `docs/SCREENS.md` | open |
-| W33 | "Make all kinds of settings directly in the central web UI" | App settings in `docs/SCREENS.md` section 6 | open |
-| W34 | "EVERYTHING should be adjustable and customisable without being overwhelming" | `docs/CUSTOMISING.md`, `docs/UX.md` section 2 | open |
-| W35 | Per person, with defaults | `docs/CUSTOMISING.md` section 1 | open |
-| W36 | "One search across all apps, and yes, hotkeys" | `docs/SCREENS.md` section 4, `DESIGN.md` section 12 | open |
-| W37 | "A wizard when it's first set up, to guide people through setting up their first account and app" | `docs/FIRST-RUN.md` section 1 | open |
-| W38 | "A tutorial on screen that shows them where what is, that has an option to be skipped" | `docs/FIRST-RUN.md` section 2 | open |
+| W32 | "A place where you can add apps and they show up in the sidebar" | `docs/SCREENS.md` | part: designed and clickable, with sample data |
+| W33 | "Make all kinds of settings directly in the central web UI" | App settings in `docs/SCREENS.md` section 6 | part: App settings are designed. Settings of the services come with each service |
+| W34 | "EVERYTHING should be adjustable and customisable without being overwhelming" | `docs/CUSTOMISING.md`, `docs/UX.md` section 2 | part: Appearance, Home and sidebar can be arranged. Size and fonts are missing |
+| W35 | Per person, with defaults | `docs/CUSTOMISING.md` section 1 | part: kept in the browser for now, per person from phase 2 |
+| W36 | "One search across all apps, and yes, hotkeys" | `docs/SCREENS.md` section 4, `DESIGN.md` section 12 | part: designed with sample data, by keyboard, also for the log and settings of an app |
+| W37 | "A wizard when it's first set up, to guide people through setting up their first account and app" | `docs/FIRST-RUN.md` section 1 | part: designed, all ten steps clickable in both languages |
+| W38 | "A tutorial on screen that shows them where what is, that has an option to be skipped" | `docs/FIRST-RUN.md` section 2 | done for phase 1: tour for each role, can be skipped at every step |
 | W39 | People can upload backgrounds | `docs/CUSTOMISING.md`, `docs/SECURITY.md` section 9 | open |
 | W40 | No phone use **yet** | `DESIGN.md` section 6 | open |
-| W41 | Alerts in the UI first, phone later | `docs/SCREENS.md` section 7 | open |
-| W42 | A chat page, and a helper with context | `docs/HELPER.md` | open |
+| W41 | Alerts in the UI first, phone later | `docs/SCREENS.md` section 7 | part: Alerts are designed |
+| W42 | A chat page, and a helper with context | `docs/HELPER.md` | part: chat and helper are designed with sample answers |
 | W43 | Hermes may control the lab: "why not". Hermes is on all the time | `docs/HELPER.md` | open |
 
 ## Technology and lab
@@ -82,7 +82,7 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 | W47 | No automatic search of the network for apps | D25 | open |
 | W48 | Apps without an API: "make them have a usable API" | Bridges in `docs/CONNECTORS.md` | open |
 | W49 | Add-ons by others, only approved ones | `docs/SECURITY.md` section 10 | open |
-| W50 | VM consoles | `docs/services/proxmox.md` | open |
+| W50 | VM consoles | `docs/services/proxmox.md` | part: the page is designed, the console itself comes with Proxmox |
 | W51 | One Proxmox host now, could be clustered later | `docs/services/proxmox.md` | open |
 | W52 | A domain and internal DNS exist or will. Assume nothing is set up | `docs/PROVISIONING.md`, `docs/services/nginx.md` | open |
 | W53 | Runs in its own small VM with Docker, Debian 13 | `docs/ARCHITECTURE.md` | open |
@@ -92,13 +92,13 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W55 | "Its own user management and rights management, the whole kaboodle including MFA" | `docs/SECURITY.md` sections 3 and 4 | open |
+| W55 | "Its own user management and rights management, the whole kaboodle including MFA" | `docs/SECURITY.md` sections 3 and 4 | part: users, roles, rights and sign-in are designed |
 | W56 | MFA: "all of it" | `docs/SECURITY.md` section 3 | open |
 | W57 | Sign-in built in, "all kinds of stuff" | Single sign-on in `docs/SECURITY.md` section 3 | open |
 | W58 | Own account or shared, depending on a setting | `docs/SECURITY.md` section 4 | open |
 | W59 | Reachable from home, VPN, internet: "all of it, configurable" | `docs/SECURITY.md` section 2 | open |
-| W60 | Ask before risky actions | `docs/SECURITY.md` section 7 | open |
-| W61 | "Log it all" | `docs/SCREENS.md` section 8 | open |
+| W60 | Ask before risky actions | `docs/SECURITY.md` section 7 | part: every risky action asks. The search offers one only when it is typed |
+| W61 | "Log it all" | `docs/SCREENS.md` section 8 | part: Activity is designed |
 | W62 | People outside the home: possible, off by default | D46 | open |
 | W63 | This UI as sign-in for other apps: "maybe" | D40 | open |
 
@@ -106,13 +106,13 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W64 | Instructions so specific that they cannot be misinterpreted. Ask any question | All of these files, `let-there-be-start` | open |
-| W65 | The first run has the reference images or asks for them | `let-there-be-start` step 2 | open |
+| W64 | Instructions so specific that they cannot be misinterpreted. Ask any question | All of these files, `let-there-be-start` | done |
+| W65 | The first run has the reference images or asks for them | `let-there-be-start` step 2 | done: all six present, `scripts/check-references.sh` |
 | W66 | The setup script is incorporated, "I just want it to work" | `scripts/setup.sh` | open |
-| W67 | Stop only for questions. If it is sure, go ahead | `CLAUDE.md` | open |
+| W67 | Stop only for questions. If it is sure, go ahead | `CLAUDE.md` | part: followed since phase 0 |
 | W68 | "It's all testing while in development." A completely fresh Proxmox to test on | `docs/TESTLAB.md` | open |
 | W69 | The build machine is its own VM, separate from the owner's computer | `START-HERE.md` | open |
-| W70 | "Completely open source", MIT, clean either way, public repository | `docs/OPEN-SOURCE.md`, `LICENSE` | open |
+| W70 | "Completely open source", MIT, clean either way, public repository | `docs/OPEN-SOURCE.md`, `LICENSE` | part: public repository, MIT, licences checked automatically |
 | W71 | "Figure it out" and "your picks" are decided with a reason, not skipped | `docs/DECISIONS.md`, OURS | open |
 
 ## Said later
@@ -121,4 +121,12 @@ New sentences from here on, with date.
 
 | No. | What they said | Where | State |
 |---|---|---|---|
-| W72 | 29.12.2026, on commits: "santiagotoro2023 with no reference to Claude or anything" | D58, `CLAUDE.md` | part: the first commit, already public, still names Claude |
+| W72 | 29.12.2026, on commits: "santiagotoro2023 with no reference to Claude or anything" | D58, `CLAUDE.md` | done: identity set in the repository, checked in the log. The first commit stays, the owner chose that on 29.12.2026 |
+| W73 | 29.12.2026, on the clickable design: "Oh i really like that, good job, continue with the rest" | `docs/STATUS.md` | done: the rest of phase 1 followed |
+| W74 | 29.12.2026: "i dont like the current logo so maybe redesign that" | D60, `DESIGN.md` section 8 | done: replaced |
+| W75 | 29.12.2026: "make the logo like a hand of god like that one painting", "looks good scaled down and is recognizable even when its pretty small" | D60, `DESIGN.md` section 8 | done: `scripts/artwork/logos/`, looked at from 168 to 16px in four accents. |
+| W76 | 29.12.2026, on the first hand: "better than the old one", "the hand could be a bit hard to recognize at small sizes", "i like the general design of it" | `DESIGN.md` section 8 | done: wider gaps, thicker finger, larger light, 36px instead of 28 in the sidebar, a two-finger version for the browser tab |
+| W77 | 29.12.2026, on the smaller logo: "yes" | D60 | done |
+| W78 | 29.12.2026, on a network folder for films: "yes" | D61, `docs/PROVISIONING.md` section 7 | open |
+| W79 | 29.12.2026: "add torrent support like as an app, add a way to add both jellyfin AND a torrent server and to connect the two together" | D62, `docs/services/qbittorrent.md` | open |
+| W80 | 29.12.2026: "the design is a yes indeed, merge it and start phase 2" | D63 | done: merged, tag `phase-1` |

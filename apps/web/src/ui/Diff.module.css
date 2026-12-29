@@ -1,0 +1,46 @@
+.diff {
+  overflow: auto;
+  border: 1px solid var(--line-control);
+  background-color: var(--ground);
+}
+
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+  line-height: 20px;
+}
+
+.number {
+  width: 1px;
+  padding: 0 var(--space-2);
+  color: var(--ink-3);
+  text-align: end;
+  user-select: none;
+}
+
+.sign {
+  width: 1px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  user-select: none;
+}
+
+.text {
+  padding-right: var(--space-4);
+  white-space: pre;
+}
+
+.added {
+  background-color: var(--added);
+}
+
+.removed {
+  background-color: var(--removed);
+}
+
+.gap > td {
+  padding: var(--space-1) var(--space-4);
+  border-block: 1px solid var(--line);
+  color: var(--ink-3);
+}

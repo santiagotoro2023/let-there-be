@@ -1,0 +1,62 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-head-gap);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  flex-basis: 100%;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  line-height: 17px;
+}
+
+/* Wider than the column, so that its text starts below the page title. */
+.card {
+  min-width: 0;
+  margin-inline: calc(-1 * var(--card-bleed));
+  padding: var(--space-2) var(--card-bleed);
+  overflow: clip;
+  border-radius: var(--corner-card);
+  background-color: var(--card);
+}
+
+.link {
+  color: var(--accent-ink);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

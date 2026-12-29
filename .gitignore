@@ -17,3 +17,7 @@ reference/*.png
 .claude/settings.local.json
 CLAUDE.local.md
 .testlab.env
+# Museum originals, downloaded again by scripts/artwork/build.mjs.
+scripts/artwork/originals/
+
+.playwright-mcp/

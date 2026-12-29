@@ -1,0 +1,163 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.help {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 17px;
+}
+
+.error {
+  color: var(--bad);
+  font-size: var(--text-small);
+  line-height: 17px;
+}
+
+.box {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--height-control);
+  padding: 0 11px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--corner-control);
+  background-color: var(--fill-field);
+  color: var(--ink);
+}
+
+.box:hover {
+  border-color: var(--ink-3);
+}
+
+/* Border and outline together make the 2px ring. */
+.box:focus,
+.box:focus-within,
+.box[data-popup-open] {
+  border-color: var(--accent-ink);
+  outline: 1px solid var(--accent-ink);
+  outline-offset: 0;
+}
+
+.box[data-invalid],
+.box:has([data-invalid]) {
+  border-color: var(--bad);
+}
+
+.box[data-disabled],
+.box:has(.input[data-disabled]) {
+  opacity: var(--disabled);
+  cursor: not-allowed;
+}
+
+.box::placeholder,
+.input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+.input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+}
+
+.area {
+  min-height: 84px;
+  padding: 7px 11px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+.code {
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+  font-weight: 400;
+}
+
+.icon {
+  color: var(--ink-3);
+}
+
+.unit {
+  color: var(--ink-3);
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-control);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.step:hover {
+  background-color: var(--fill-hover);
+  color: var(--ink);
+}
+
+/* Lies under the button, so that the calendar opens there. */
+.calendar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.select {
+  justify-content: space-between;
+  padding-left: 15px;
+  background-color: var(--fill-control-hover);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value[data-placeholder] {
+  color: var(--ink-3);
+}
+
+/* At the lowest or highest value only this button is off, not the field. */
+.input:not([data-disabled]) ~ .step[data-disabled] {
+  opacity: var(--disabled);
+  cursor: not-allowed;
+}

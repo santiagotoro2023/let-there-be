@@ -45,7 +45,7 @@ The names, variables and ports above are an illustration. **Take the real ones f
 - Images from the project itself or Docker's official library, by version **and** digest, for amd64 and, where it exists, arm64. No image from an unknown person.
 - Secrets are made by the app (32 random bytes), stored in its vault and given to the container as a file where the image supports it, otherwise as a variable.
 - Not allowed: `privileged`, `network_mode: host`, the Docker socket, folders outside the app's own, extra capabilities. An app that truly needs one gets `isolation: own-vm` and a line `why:`, which the person sees before installing.
-- No port is published to the network except through NGINX. Databases are reachable only inside the app's own network.
+- No port is published to the network except through NGINX. The recipe can name an exception with `why:`, closed until the person opens it. So far only qBittorrent and the network folder. Databases are reachable only inside the app's own network.
 - Each app gets a memory limit and restarts by itself.
 - `setup` leaves no open registration and no standard password.
 - Questions: at most three on the first sheet. Everything with a sensible default goes under "Advanced".

@@ -1,0 +1,248 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+/* Every colour, size and corner of the interface. DESIGN.md explains them. People change the look by
+   changing these, so nothing outside this file may carry a value of its own. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --ground: #05050c;
+  --stage: rgb(14 14 27 / 0.907);
+  --panel: #151420;
+  --card: rgb(27 27 57 / 0.665);
+  --composer: rgb(24 24 49 / 0.92);
+  --elevated: #0d0d1e;
+  --floating: #202033;
+  --scrim: rgb(0 0 0 / 0.5);
+  --chip: rgb(18 18 45 / 0.696);
+
+  /* Ink */
+  --ink: #f2f2f2;
+  --ink-2: rgb(242 242 242 / 0.7);
+  --ink-3: rgb(242 242 242 / 0.64);
+  --ink-4: rgb(242 242 242 / 0.6);
+  --fill-field: rgb(242 242 242 / 0.04);
+  --fill-control: rgb(242 242 242 / 0.05);
+  --fill-hover: rgb(242 242 242 / 0.07);
+  --fill-control-hover: rgb(242 242 242 / 0.08);
+  --fill-selected: rgb(242 242 242 / 0.1);
+  --swatch-rim: rgb(0 0 0 / 0.8);
+  --fill-selected-hover: rgb(242 242 242 / 0.14);
+  --line: rgb(242 242 242 / 0.1);
+  --line-control: rgb(242 242 242 / 0.18);
+  --line-field: rgb(242 242 242 / 0.24);
+
+  /* Accent. art/accent.ts sets the first four when a person picks another one. */
+  --accent: #6d28d9;
+  --on-accent: #f2f2f2;
+  --accent-ink: #b79cff;
+  --accent-card: 45%;
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  --accent-selected: color-mix(in srgb, var(--accent) 25%, transparent);
+  --accent-notice: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-notice-line: color-mix(in srgb, var(--accent) 60%, transparent);
+  --panel-card: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--accent) var(--accent-card), transparent),
+    color-mix(in srgb, var(--accent) calc(var(--accent-card) * 0.44), transparent)
+  );
+  --panel-card-line: color-mix(in srgb, var(--accent-ink) 60%, transparent);
+
+  /* The line under the chat composer */
+  --composer-edge: linear-gradient(to right, var(--accent), #aa1515 84%, #ddd61c);
+
+  /* Status */
+  --ok: #3fd68a;
+  --warn: #f2c230;
+  --bad: #ff7373;
+  --idle: var(--ink-3);
+  --danger: #a22a20;
+  --on-danger: #ffffff;
+  --danger-hover: color-mix(in srgb, var(--danger) 88%, var(--on-danger));
+
+  /* A change in a text */
+  --added: color-mix(in srgb, var(--ok) 14%, transparent);
+  --removed: color-mix(in srgb, var(--bad) 14%, transparent);
+
+  /* A scanned page */
+  --paper: #ffffff;
+  --on-paper: #1a1a1a;
+
+  /* Type */
+  --font-display: 'Oswald Variable', sans-serif;
+  --font-text: 'Mona Sans Variable', sans-serif;
+  --font-code: 'JetBrains Mono Variable', monospace;
+  --text-page: 2.5rem;
+  --text-panel: 1.875rem;
+  --text-dialog: 1.75rem;
+  --text-reading: 1.75rem;
+  --text-long: 0.9375rem;
+  --text-body: 0.875rem;
+  --text-code: 0.8125rem;
+  --text-small: 0.75rem;
+  --text-key: 0.6875rem;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Corners */
+  --corner-tag: 2px;
+  --corner-control: 3px;
+  --corner-menu: 8px;
+  --corner-tile: 12px;
+  --corner-frame: 15px;
+  --corner-card: 16px;
+  --corner-round: 999px;
+
+  /* How much of the background picture shows */
+  --artwork: 0.8;
+
+  /* Still texture on rail and panel. Settings can switch it off. */
+  --grain: url('../art/grain.png');
+
+  /* A control that cannot be used right now */
+  --disabled: 0.4;
+
+  /* Shadows */
+  --shadow-floating: 0 8px 24px rgb(0 0 0 / 0.5);
+  --shadow-frame: 0 -4px 30px rgb(0 0 0 / 0.2), inset 0 1px 2px rgb(255 255 255 / 0.05);
+
+  /* Heights */
+  --height-control: 36px;
+  --height-footer: 44px;
+  --height-small: 26px;
+  --height-icon: 32px;
+  --height-tab: 32px;
+  --height-menu: 32px;
+  --height-rail: 40px;
+
+  /* Window */
+  --rail-width: 80px;
+  --rail-names-width: 240px;
+  --rail-top: 64px;
+  --panel-width: 340px;
+  --frame-gap: 6px;
+  --status-height: 20px;
+  --status-above: 8px;
+  --status-below: 12px;
+  --column: 980px;
+  --column-settings: 592px;
+  --column-chat: 960px;
+  --card-bleed: 24px;
+  --page-top: 45px;
+  --header-gap: 24px;
+  --section-gap: 36px;
+  --section-head-gap: 12px;
+  --tabs-gap: 51px;
+  --panel-inset: 30px;
+  --panel-gutter: 20px;
+
+  /* Density */
+  --row-card: 63px;
+  --row-pad: 12px;
+  --row-table: 44px;
+  --row-panel: 59px;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-tab: 150ms;
+  --motion-base: 180ms;
+  --motion-panel: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layers */
+  --layer-below: -1;
+  --layer-panel: 10;
+  --layer-seam: 11;
+  --layer-sheet: 40;
+  --layer-dialog: 50;
+  --layer-floating: 60;
+  --layer-toast: 70;
+}
+
+:root[data-grain='off'] {
+  --grain: none;
+}
+
+/* Everything that is read is measured in rem, so this moves all of it. */
+:root[data-text-size='small'] {
+  font-size: 15px;
+}
+
+:root[data-text-size='large'] {
+  font-size: 18px;
+}
+
+:root[data-corners='sharp'] {
+  --corner-tag: 0;
+  --corner-control: 0;
+  --corner-menu: 2px;
+  --corner-tile: 3px;
+  --corner-frame: 4px;
+  --corner-card: 4px;
+}
+
+:root[data-corners='round'] {
+  --corner-tag: 5px;
+  --corner-control: 9px;
+  --corner-menu: 12px;
+  --corner-tile: 14px;
+  --corner-frame: 22px;
+  --corner-card: 22px;
+}
+
+:root[data-strength='soft'] {
+  --artwork: 0.5;
+}
+
+:root[data-strength='faint'] {
+  --artwork: 0.25;
+}
+
+:root[data-density='compact'] {
+  --row-card: 52px;
+  --row-pad: 6px;
+  --row-table: 36px;
+  --row-panel: 40px;
+}
+
+:root[data-density='extra-compact'] {
+  --row-card: 44px;
+  --row-pad: 4px;
+  --row-table: 32px;
+  --row-panel: 32px;
+}
+
+@media (width >= 1440px) {
+  :root {
+    --column: 1152px;
+    --column-settings: 784px;
+  }
+}
+
+@media (width >= 1760px) {
+  :root {
+    --column: 1280px;
+    --column-settings: 880px;
+  }
+}
+
+:root[data-width='wide'] {
+  --column: 100%;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink-2: rgb(242 242 242 / 0.85);
+    --ink-3: rgb(242 242 242 / 0.85);
+    --ink-4: rgb(242 242 242 / 0.85);
+    --line-field: rgb(242 242 242 / 0.6);
+  }
+}

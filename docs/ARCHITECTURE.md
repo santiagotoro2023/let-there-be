@@ -36,9 +36,10 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | i18next / react-i18next | 27.2.17 / 18.0.5 |
 | uplot | 1.6.32 |
 | codemirror / @codemirror/legacy-modes | 6.0.2 / 6.5.5 |
+| @codemirror/state, view, language, lint, @lezer/highlight (the parts CodeMirror consists of, imported directly for theme, languages and error marks) | 6.7.6, 6.44.5, 6.13.1, 6.9.8, 1.2.5 |
 | react-markdown | 10.1.0 |
 | pixelarticons | 2.4.2 |
-| @dnd-kit/react | 0.5.4 |
+| @dnd-kit/react, @dnd-kit/dom (the part it is built on, imported to leave out its English announcements) | 0.5.4 |
 | pdfjs-dist | 6.5.438 |
 | @fontsource-variable/oswald, mona-sans, jetbrains-mono | 6.0.1 |
 | @simplewebauthn/browser, server | 14.2.0, 14.2.1 |
@@ -47,6 +48,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | @fastify/static, helmet, rate-limit, websocket, multipart | 11.0.0, 13.2.1, 11.3.1, 11.3.8, 10.1.10 |
 | better-sqlite3 / drizzle-orm / drizzle-kit | 13.2.0 / 0.45.4 / 0.31.11 |
 | argon2 / otpauth | 0.45.3 / 9.6.0 |
+| qr (the QR code for authenticator apps: no dependencies, MIT; 0.7.3 was only hours old) | 0.7.2 |
 | openid-client / nodemailer | 6.9.1 / 11.4.1 |
 | sharp | 0.35.6 |
 | culori (custom accents) | 4.0.2 |
@@ -58,13 +60,16 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | eslint / typescript-eslint / prettier | 10.17.0 / 8.77.0 / 3.10.3 |
 | stylelint / stylelint-config-standard / stylelint-declaration-strict-value | 18.3.0 / 41.1.0 / 1.13.0 |
 
+Added in phase 1, for building and checking only: `@eslint/js` 10.0.1 and `globals` 17.15.1 (ESLint's own rule set and names), `eslint-plugin-react-hooks` 7.1.1 (wrong use of hooks), `@types/react` 19.3.4, `@types/react-dom` 19.3.0, `@types/node` 26.2.0, `@types/culori` 4.0.1. `eslint-plugin-jsx-a11y` was left out: its last release is from October 2024, and axe tests the real page.
+
 Known traps:
 
 - **Do not use TypeScript 7.** typescript-eslint 8.77 refuses to run with it.
 - Node 26 has no `corepack`. pnpm is installed with npm, as `scripts/setup.sh` does.
-- pnpm blocks install scripts. Allow them for `argon2` and `better-sqlite3` (and `esbuild` if drizzle-kit asks), in `pnpm-workspace.yaml`. Allow nothing else without asking.
+- pnpm blocks install scripts. Allow them for `argon2` and `better-sqlite3` (and `esbuild` if drizzle-kit asks), in `pnpm-workspace.yaml`. Allow nothing else without asking. `esbuild` is denied until something needs it.
 - `openapi-typescript` does not accept TypeScript 6 as a peer. Run it with `pnpm dlx openapi-typescript@7.13.0` when types are generated, and commit the result. Do not add it as a dependency.
 - `ssh2` 2.0.0 appeared on 18.12.2026 and its npm package is built differently from all earlier ones. Stay on 1.17.0 until a later release has settled and you have read what changed.
+- Some packages ship instructions for coding assistants, and pnpm asks to approve them as "skills". They are denied in `pnpm-workspace.yaml`.
 - No Tailwind and no component kit such as shadcn/ui. Styling is CSS Modules plus tokens.
 
 ## Folders
@@ -176,7 +181,7 @@ Migrations run at start, after an automatic backup of the file. A failed migrati
 
 Checked in CI and at the end of each phase:
 
-- First load at most 250 KB of JavaScript, compressed. Each service's pages are their own bundle. noVNC, CodeMirror, xterm, pdf.js and uPlot load only on the pages that use them.
+- First load at most 250 KB of JavaScript, compressed. Measured by `scripts/speed.mjs`, without what the first page loads once it stands, like the chart on Home. All pages but Home, the second language and dragging come in files of their own; `loadPages` fetches the pages in the background after a second, so that changing the page never waits. Each service's pages are their own bundle. noVNC, CodeMirror, xterm, pdf.js and uPlot load only on the pages that use them.
 - Home shows real data within 2 seconds in the home network with 12 connections, and works with 100.
 - Lists with 5,000 rows scroll without dropped frames.
 - Server memory below 300 MB with 12 connections.

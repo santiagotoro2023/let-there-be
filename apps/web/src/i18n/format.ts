@@ -1,0 +1,41 @@
+import { createContext, useContext } from 'react'
+import { useTranslation } from 'react-i18next'
+
+/** The formats of docs/COPY.md: Swiss for German, British for English. */
+export const localeOf = (language: string): string => (language === 'de' ? 'de-CH' : 'en-GB')
+
+/** 24 or 12 hours, as the person has chosen. */
+export const ClockContext = createContext<'24' | '12'>('24')
+
+/** The locale for `Intl`, in the language and with the clock the person has chosen. */
+export function useLocale(): string {
+  const { i18n } = useTranslation()
+  const locale = localeOf(i18n.language)
+  return useContext(ClockContext) === '12' ? `${locale}-u-hc-h12` : locale
+}
+
+const day = 24 * 60
+
+/** "4 minutes ago" up to 24 hours, then the date (docs/COPY.md). */
+export function agoIn(locale: string, minutes: number): string {
+  if (minutes < day) {
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+    return minutes < 60
+      ? relative.format(-Math.max(0, Math.round(minutes)), 'minute')
+      : relative.format(-Math.floor(minutes / 60), 'hour')
+  }
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+    Date.now() - minutes * 60_000,
+  )
+}
+
+/** "12 days", "5 hours": the largest unit that fits. */
+export function durationIn(locale: string, minutes: number): string {
+  const [value, unit] =
+    minutes >= day
+      ? [Math.floor(minutes / day), 'day']
+      : minutes >= 60
+        ? [Math.floor(minutes / 60), 'hour']
+        : [Math.floor(minutes), 'minute']
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value)
+}

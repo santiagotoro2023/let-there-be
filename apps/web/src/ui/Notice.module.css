@@ -1,0 +1,93 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.notice {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+  margin-inline: calc(-1 * var(--card-bleed));
+  padding: var(--space-6) var(--card-bleed);
+  border-radius: var(--corner-card);
+  background-color: var(--accent-notice);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.text {
+  margin-top: 1px;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 17px;
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: center;
+  padding-block: var(--space-6);
+  text-align: center;
+}
+
+.empty > .title {
+  font-size: var(--text-body);
+  line-height: 20px;
+}
+
+.empty > .text {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 20px;
+  max-width: 48ch;
+}
+
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.bar {
+  display: block;
+  height: 10px;
+  border-radius: var(--corner-tag);
+  background-color: var(--fill-control-hover);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: center;
+  min-height: var(--row-card);
+}
+
+.lines + .lines {
+  border-top: 1px solid var(--line);
+}
+
+.waiting {
+  animation: appear 0s 200ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}

@@ -1,0 +1,320 @@
+[
+  {
+    "id": "figure",
+    "museum": "The Cleveland Museum of Art",
+    "object": 141646,
+    "title": "Dancer",
+    "date": "c. 50 BCE",
+    "page": "https://clevelandart.org/art/1965.24",
+    "image": "https://openaccess-cdn.clevelandart.org/1965.24/1965.24_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.66,
+      "y": 0.54,
+      "height": 1.02
+    },
+    "mask": {
+      "tolerance": 2,
+      "edges": ["left", "right", "top"],
+      "spread": 255
+    },
+    "tone": {
+      "black": 0.1,
+      "white": 0.9,
+      "gamma": 1.25
+    },
+    "light": {
+      "from": [0.74, -0.05],
+      "near": 0.45,
+      "far": 1.25,
+      "floor": 0.4,
+      "haze": 0.34,
+      "ground": 0.2,
+      "horizon": 0.97
+    },
+    "sha256": "5cee4a101165be1eef078fbe2541e7d4622dbbfe32903da8f56b2d9b9662cc5e"
+  },
+  {
+    "id": "wings",
+    "museum": "The Cleveland Museum of Art",
+    "object": 135828,
+    "title": "Lute-playing Angel",
+    "date": "made shortly after 1503",
+    "page": "https://clevelandart.org/art/1959.340",
+    "image": "https://openaccess-cdn.clevelandart.org/1959.340/1959.340_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.66,
+      "y": 0.53,
+      "height": 1.04
+    },
+    "mask": {
+      "tolerance": 1,
+      "edges": ["left", "right", "top"],
+      "spread": 255
+    },
+    "tone": {
+      "black": 0.08,
+      "white": 0.8,
+      "gamma": 1.05
+    },
+    "light": {
+      "from": [0.7, -0.05],
+      "near": 0.45,
+      "far": 1.25,
+      "floor": 0.4,
+      "haze": 0.34,
+      "ground": 0.3,
+      "sinks": 0.72,
+      "horizon": 0.97
+    },
+    "sha256": "b76db7e8a771d2c6be6159a06d8dd04313a6d350d2ff97dbf7bd65e0f31a8a3a"
+  },
+  {
+    "id": "armour",
+    "museum": "The Cleveland Museum of Art",
+    "object": 95969,
+    "title": "Partial Suit of Armor in Maximilian Style",
+    "date": "c. 1525",
+    "page": "https://clevelandart.org/art/1916.1714",
+    "image": "https://openaccess-cdn.clevelandart.org/1916.1714/1916.1714_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.66,
+      "y": 0.55,
+      "height": 1.06
+    },
+    "mask": {
+      "tolerance": 2,
+      "edges": ["left", "right", "top"],
+      "spread": 255,
+      "holes": [
+        [0.335, 0.47],
+        [0.645, 0.47],
+        [0.495, 0.8]
+      ]
+    },
+    "tone": {
+      "black": 0.12,
+      "white": 0.95,
+      "gamma": 1.2
+    },
+    "light": {
+      "from": [0.7, -0.08],
+      "near": 0.45,
+      "far": 1.25,
+      "floor": 0.4,
+      "haze": 0.34,
+      "ground": 0.3,
+      "sinks": 0.72,
+      "horizon": 0.97
+    },
+    "sha256": "809a26f58fe2644140bbe90164db0fad861f7b4022657525e337bfdce8888617"
+  },
+  {
+    "id": "helmet",
+    "museum": "The Cleveland Museum of Art",
+    "object": 96109,
+    "title": "Close Helmet in Maximilian Style",
+    "date": "c. 1520",
+    "page": "https://clevelandart.org/art/1916.1855",
+    "image": "https://openaccess-cdn.clevelandart.org/1916.1855/1916.1855_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.68,
+      "y": 0.52,
+      "height": 0.92
+    },
+    "mask": {
+      "tolerance": 2,
+      "edges": ["left", "right", "top"],
+      "spread": 255
+    },
+    "tone": {
+      "black": 0.1,
+      "white": 0.95,
+      "gamma": 1.2
+    },
+    "light": {
+      "from": [0.88, 0],
+      "near": 0.45,
+      "far": 1.25,
+      "floor": 0.4,
+      "haze": 0.34,
+      "ground": 0,
+      "horizon": 0.97
+    },
+    "sha256": "8db7f6f2c14b85043da24740c7ffa5bff016dcba2158ec0e9f50d5b343854cd1"
+  },
+  {
+    "id": "hand",
+    "museum": "The Cleveland Museum of Art",
+    "object": 163450,
+    "title": "Detached Left Forearm and Hand of the Cleveland Apollo: Apollo Sauroktonos (Lizard-Slayer) or Apollo the Python-Slayer",
+    "date": "c. 350–200 BCE",
+    "page": "https://clevelandart.org/art/2004.30.b",
+    "image": "https://openaccess-cdn.clevelandart.org/2004.30.b/2004.30.b_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.66,
+      "y": 0.55,
+      "height": 0.86
+    },
+    "mask": {
+      "tolerance": 2,
+      "edges": ["left", "right", "top", "bottom"],
+      "spread": 110
+    },
+    "tone": {
+      "black": 0.06,
+      "white": 0.7,
+      "gamma": 1.0
+    },
+    "light": {
+      "from": [0.62, -0.05],
+      "near": 0.45,
+      "far": 1.25,
+      "floor": 0.4,
+      "haze": 0.28,
+      "ground": 0.12,
+      "horizon": 0.97
+    },
+    "sha256": "cfd744dc625c30691f5f2a8a9a37e8d642437dd19d2fbb665eb9df9bff8e4ec0"
+  },
+  {
+    "id": "sword",
+    "museum": "The Cleveland Museum of Art",
+    "object": 147960,
+    "title": "Hand-and-a-Half Sword",
+    "date": "c.1540–80",
+    "page": "https://clevelandart.org/art/1974.58",
+    "image": "https://openaccess-cdn.clevelandart.org/1974.58/1974.58_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.68,
+      "y": 0.55,
+      "height": 1.08
+    },
+    "mask": {
+      "tolerance": 2,
+      "edges": ["left", "right", "top"],
+      "spread": 255,
+      "holes": [
+        [0.44, 0.55],
+        [0.55, 0.545]
+      ],
+      "keep": [0.462, 0.6, 0.514, 1]
+    },
+    "tone": {
+      "black": 0.12,
+      "white": 0.7,
+      "gamma": 1.0
+    },
+    "light": {
+      "from": [0.68, -0.05],
+      "near": 0.45,
+      "far": 1.25,
+      "floor": 0.4,
+      "haze": 0.34,
+      "ground": 0,
+      "sinks": 0.62,
+      "horizon": 0.97
+    },
+    "sha256": "b5fecd7b5e1f1e673a24d60794e357340608aa85e3879236f468746b9f535a75"
+  },
+  {
+    "id": "nave",
+    "museum": "The Cleveland Museum of Art",
+    "object": 148309,
+    "title": "Gloucester Cathedral - Cloisters: South and West Alleys",
+    "date": "c. 1900",
+    "page": "https://clevelandart.org/art/1975.37",
+    "image": "https://openaccess-cdn.clevelandart.org/1975.37/1975.37_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.62,
+      "y": 0.5,
+      "height": 1.5,
+      "fade": 0.2
+    },
+    "crop": [0.12, 0.1, 0.88, 0.9],
+    "tone": {
+      "black": 0.36,
+      "white": 0.95,
+      "gamma": 1.5
+    },
+    "light": {
+      "from": [0.8, 0.05],
+      "near": 0.45,
+      "far": 1.25,
+      "floor": 0.4,
+      "haze": 0.24,
+      "ground": 0,
+      "horizon": 0.97
+    },
+    "sha256": "0db9426a35d4651096d3108acde9333903b3a9c76059e5ae6c279a6a0fd26199"
+  },
+  {
+    "id": "rider",
+    "museum": "The Cleveland Museum of Art",
+    "object": 141444,
+    "title": "Armor for Man and Horse with Völs-Colonna Arms",
+    "date": "c. 1575",
+    "page": "https://clevelandart.org/art/1964.88",
+    "image": "https://openaccess-cdn.clevelandart.org/1964.88/1964.88_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.64,
+      "y": 0.5,
+      "height": 1.1,
+      "fade": 0.2
+    },
+    "tone": {
+      "black": 0.24,
+      "white": 0.9,
+      "gamma": 1.2
+    },
+    "light": {
+      "from": [0.75, -0.05],
+      "near": 0.45,
+      "far": 1.25,
+      "floor": 0.4,
+      "haze": 0.26,
+      "ground": 0,
+      "horizon": 0.97
+    },
+    "sha256": "475533eb3685cc0646c8dc623800d83d48a964c1dbd932dc538e19135b3938c9"
+  },
+  {
+    "id": "colonnade",
+    "museum": "The Cleveland Museum of Art",
+    "object": 455576,
+    "title": "Colonnades of Pirthi Raj, Interior View, Delhi",
+    "date": "1865–68, published 1869–70",
+    "page": "https://clevelandart.org/art/2022.58.19",
+    "image": "https://openaccess-cdn.clevelandart.org/2022.58.19/2022.58.19_print.jpg",
+    "licence": "CC0 1.0",
+    "place": {
+      "x": 0.64,
+      "y": 0.5,
+      "height": 1.16,
+      "fade": 0.3
+    },
+    "crop": [0.14, 0.15, 0.85, 0.765],
+    "tone": {
+      "black": 0.36,
+      "white": 1.0,
+      "gamma": 1.7
+    },
+    "light": {
+      "from": [0.8, -0.05],
+      "near": 0.25,
+      "far": 1.2,
+      "floor": 0.12,
+      "haze": 0.2,
+      "ground": 0,
+      "horizon": 0.97
+    },
+    "sha256": "30b3d82cb4f51dcff948d21d77873c0e077bc041278f9d1b36f4430f1f233ed4"
+  }
+]

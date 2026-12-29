@@ -1,0 +1,24 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.keys {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--corner-tag);
+  background-color: var(--fill-control-hover);
+  color: var(--ink-2);
+  font-family: var(--font-code);
+  font-size: var(--text-key);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+}

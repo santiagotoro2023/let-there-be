@@ -18,7 +18,7 @@ An admin can lock single settings, for example the sidebar for guests. A locked 
 | Home | Widgets: add, remove, move, resize, settings per widget. Several Home pages with tabs, for example "Lab" and "Media" |
 | Lists | Visible columns, their order and width, sorting, saved filters. Saved per list |
 | Look | Accent (eight and custom), background (none, included, own upload, change daily), strength of the background, density, size of the interface (90 to 125%) |
-| Look, advanced | Corners (Hermes, sharper, rounder), heading font and text font (four bundled each), strength of cards and lines, grain on or off, motion (normal, less, none), width of the content |
+| Look, advanced | Corners (Hermes, sharper, rounder), heading font and text font (four bundled each), strength of cards and lines, grain on or off, motion on or off (always off if the computer asks for less), width of the content |
 | Words | Names of apps, groups, pages and tags. The app's own texts can be overridden one by one under "Expert" |
 | Behaviour | Language, start page, shortcuts (each can be changed), default time range of charts, clock 24h or 12h, first day of the week |
 | Alerts | Per app and per kind: on, off, threshold, quiet hours |
@@ -50,7 +50,7 @@ export interface WidgetDefinition<Settings> {
 }
 ```
 
-Grid: 4 columns inside the stage column, cell height 112px, gap 16px. A widget is a normal card.
+Grid: 4 columns inside the stage column, cells at least 112px high, gap 16px. A widget with more to say makes its row higher, it never scrolls inside. A widget is a normal card.
 
 Every Home starts with (D18): Needs attention, Favourite apps, Server load, Running now, Recent activity. "Needs attention" can be moved but not removed while a problem exists.
 

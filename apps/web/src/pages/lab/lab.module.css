@@ -1,0 +1,155 @@
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.waiting {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--ink-2);
+}
+
+.meters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  padding-block: var(--space-4);
+}
+
+.facts {
+  display: flex;
+  gap: var(--space-8);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.facts > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.facts dt {
+  color: var(--ink-2);
+}
+
+.guests {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0 var(--space-8);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.guest {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: 6px var(--space-2);
+  border-radius: var(--corner-control);
+  font-weight: 600;
+}
+
+.guest:hover {
+  background-color: var(--fill-hover);
+}
+
+/* As high as its longest usual text, so that the map below stays where it is. */
+.answer {
+  display: grid;
+  min-height: 84px;
+}
+
+.answerCard {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-2);
+}
+
+.strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.scroller {
+  overflow-x: auto;
+}
+
+.map {
+  min-width: 800px;
+}
+
+.columnHeads {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding-bottom: var(--space-4);
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.drawing {
+  position: relative;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.edge {
+  stroke: var(--line-field);
+}
+
+.lit {
+  stroke: var(--accent-ink);
+}
+
+.box {
+  position: absolute;
+  width: 15%;
+  height: 40px;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--line-control);
+  border-radius: var(--corner-menu);
+  background-color: var(--floating);
+  font-weight: 600;
+  text-align: start;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.box:hover {
+  border-color: var(--ink-3);
+}
+
+.box[aria-pressed='true'] {
+  border-color: var(--accent-ink);
+  outline: 1px solid var(--accent-ink);
+}
+
+.aside {
+  border-color: var(--line);
+  background-color: var(--panel);
+}
+
+/* Only the text pales: the box still covers the lines behind it. */
+.aside > span {
+  opacity: 0.4;
+}
+
+.pale {
+  opacity: 0.35;
+}

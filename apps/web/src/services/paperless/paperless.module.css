@@ -1,0 +1,111 @@
+.search {
+  width: 240px;
+}
+
+.drop[data-over] {
+  outline: 2px dashed var(--accent-ink);
+  outline-offset: var(--space-2);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-long);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.reader {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.desk {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+.desk:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A4 */
+.paper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 640px);
+  aspect-ratio: 210 / 297;
+  margin: 0 auto;
+  padding: 10%;
+  background-color: var(--paper);
+  color: var(--on-paper);
+  font-size: var(--text-long);
+}
+
+.letterhead {
+  min-height: var(--space-16);
+  font-weight: 700;
+}
+
+.subject {
+  margin-top: var(--space-8);
+  font-weight: 700;
+}
+
+.fields {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 320px;
+  padding: var(--space-6);
+  overflow: auto;
+  border-left: 1px solid var(--line);
+}
+
+.saving {
+  position: relative;
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.tags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tags > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.finish {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
