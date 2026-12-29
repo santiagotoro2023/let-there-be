@@ -101,7 +101,7 @@
   flex: none;
   gap: var(--space-3);
   align-items: center;
-  max-width: 60%;
+  max-width: 66%;
 }
 
 .value {

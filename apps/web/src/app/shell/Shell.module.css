@@ -73,7 +73,7 @@
   display: flex;
   align-items: center;
   height: var(--rail-top);
-  padding: 8px 0 0 30px;
+  padding: 8px 0 0 22px;
 }
 
 .brand > a {
@@ -301,6 +301,11 @@
 .settings {
   --header-gap: 32px;
   --section-gap: 40px;
+}
+
+/* Tabs stand at the same height on every page. */
+.settings:has([role='tablist']) {
+  --header-gap: inherit;
 }
 
 .choices {

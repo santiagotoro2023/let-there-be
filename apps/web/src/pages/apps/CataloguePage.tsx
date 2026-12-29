@@ -61,7 +61,7 @@ export function CataloguePage() {
         )
       }
     >
-      {entry.install && !enough && (
+      {entry.install && !here && !enough && (
         <Notice
           title={t('apps.tooLittle', {
             name,
@@ -75,7 +75,7 @@ export function CataloguePage() {
       {!entry.install && !here && (
         <Notice title={t('apps.notInstallable')} text={t('apps.notInstallableText', { name })} />
       )}
-      {entry.install && (
+      {entry.install && !here && (
         <Section title={t('apps.needs')} description={t('apps.needsText', { host: free.host })}>
           <Card>
             <div className={styles.needs}>

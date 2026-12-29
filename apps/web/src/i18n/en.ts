@@ -184,7 +184,7 @@ export const en = {
     needs: 'What it needs',
     needsText: 'Compared with what is free on {{host}}.',
     disk: 'Disk',
-    ofFree: '{{needs}} of {{free}} {{unit}} free',
+    ofFree: '{{needs}} {{unit}}, {{free}} {{unit}} are free',
     can: 'What you can do with it here',
     ability: {
       open: 'Open it with one click',
@@ -852,6 +852,7 @@ export const en = {
     add: 'New site',
     states: { answers: 'Answers', off: 'Off', certificate: 'Expires soon' },
     name: 'Name',
+    connection: 'Connection',
     target: 'Target',
     targetHelp: 'The address of the app in your network.',
     port: 'Port',
@@ -939,6 +940,8 @@ export const en = {
     },
   },
   ui: {
+    calendar: 'Open calendar',
+    dateWrong: 'This is not a date. Write it like {{example}}.',
     actions: 'Actions',
     advanced: 'Advanced',
     actionsFor: 'Actions for {{name}}',

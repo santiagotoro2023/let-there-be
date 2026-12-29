@@ -177,7 +177,7 @@ artwork fills the whole window
 +------------------------------------------------------+
 ```
 
-- **Rail.** 80px, directly on the artwork, no edge. Logo at the top, 20 × 28, 22px from the top. Buttons 40 × 40, icons 20px, 8px apart, first button 64px from the top (79px in the source is for the desktop window with its traffic lights; the screenshots show the browser). Resting icon `--ink-4`, hover `--fill-hover`, active `--fill-selected` with `--ink`. Name and shortcut in a tooltip after 400ms. Helper, Alerts, Help and Settings at the bottom.
+- **Rail.** 80px, directly on the artwork, no edge. Logo at the top, 36 × 36 (Hermes: 20 × 28; the owner found the hand hard to recognise at 28px), 18px from the top. Buttons 40 × 40, icons 20px, 8px apart, first button 64px from the top (79px in the source is for the desktop window with its traffic lights; the screenshots show the browser). Resting icon `--ink-4`, hover `--fill-hover`, active `--fill-selected` with `--ink`. Name and shortcut in a tooltip after 400ms. Helper, Alerts, Help and Settings at the bottom.
 - **Frame.** One rounded rectangle, 6px from the top and right edge of the window, ending above the status bar. List panel and stage share it, with one hairline between them.
 - **List panel.** 340px, can be dragged from 260 to 480, can be hidden with `Ctrl B`. Panel title 30px from the top and left edge, up to two icon buttons beside it (30px, icon 16px, filled, no border). Entries are 59px high, with a 32px picture. Then the panel's main action as a full-width button with its key hint. Then the list, which scrolls on its own.
 - **Stage.** The line box of the page title starts 45px from the top, so that its letters start where they do in the screenshots. Column 980px. Window from 1440px: 1152px. From 1760px: 1280px. Settings pages are narrower: the text is 592px wide, from 1440px 784px, from 1760px 880px (Hermes counts the card, 640, 832 and 928). Chats 960px. Tables with many columns may use the whole stage, minus 48px per side.
@@ -238,7 +238,7 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 - Interface icons: **Pixelarticons** 2.4.2 (MIT), the set Hermes uses. 20px, or 16px inside buttons, menus and rows. No second set. A missing icon is drawn on the same 24-unit grid.
 - Icons use `currentColor` and always have a word beside them, a tooltip or an accessible name.
 - Service logos: the project's own SVG, with source and licence in `docs/THIRD-PARTY.md`. 24px in a 40px tile. Without a usable logo: the first letter in Oswald. An app's owner-chosen icon comes from Pixelarticons or an uploaded picture.
-- App logo: a 20 × 28 upright rectangle in the accent, like Hermes's, but with our own mark: **the first light**. One clean opening of light in a dark field, for example a thin upright gap that widens towards the bottom, like a door that opens a hand's width. White on accent, readable at 16px, also in one colour. Make three candidates on this idea, choose the strongest and show all three at the approval in phase 1. No sun with rays, no bulb, no star, no letter in a circle, no hexagon, no network nodes, no lightning, no shield, no hand of God.
+- App logo: **the hand that gives the light**, after the gesture in Michelangelo's *Creation of Adam*: a hand from the right, the index finger stretched, a point of light in front of it. The owner's idea of 29.12.2026 (D60). Our own drawing, square, `--on-accent` on `--accent`. 36px in the rail, 32px beside the word mark, never below 24px. Smaller, as in the browser tab, the version with two fingers (`hand-small`). The gaps between the fingers are part of the drawing: they must stay visible at the smallest size. Nothing else is added: no glow, no gradient, no sparkle.
 - Word mark: "Let There Be" in Oswald 400, tracking -1px, on one line. Beside the logo on sign-in, wizard and About, nowhere else.
 
 ## 9. Artwork
@@ -264,7 +264,7 @@ Hermes shows single figures and places, almost black, lit by one hard light, in 
 
 **Choice.** Settings, as in `reference/05`: "No background", all pictures, own uploads, and "Change daily". The sign-in page shows the owner's default.
 
-The grain on rail and panel is a 128px still tile, made by `scripts/artwork/grain.mjs`. The three logo candidates are in `scripts/artwork/logos/`: `gap` (chosen), `slit`, `leaf`. `node scripts/artwork/logos.mjs` shows them.
+The grain on rail and panel is a 128px still tile, made by `scripts/artwork/grain.mjs`. The logo is in `scripts/artwork/logos/`: `hand` and `hand-small`. `node scripts/artwork/logos.mjs` shows them.
 
 ## 10. Motion
 
@@ -313,6 +313,7 @@ Record here what was built without a Hermes model, in one line each: what, built
 - **Diff.** Code font on `--ground` with a hairline, like LogView. Lines in `--added` and `--removed`, which are 14% of `--ok` and `--bad`. A plus or minus stands at each changed line, so colour is never alone.
 - **Countdown.** A 56px bar in `--floating` over every page, with a line in `--warn` that gets shorter. Nothing covers it, and it pushes the page down instead of lying on it.
 - **Helper.** 380px on `--panel` at the right of the frame. Below 1440px it lies over the page. What it proposes stands in the box of an accent notice.
+- **DateField.** Written and read in the format of the chosen language, day first. Only the calendar comes from the browser, because its own field follows the language of the browser.
 - **Sign-in and wizard.** One card in `--stage` over the picture, 560px, from a fixed line so that the title stays where it is from step to step. It stands on the left, so that the figure in the picture is free. Answers are large rows with the look of a chosen card.
 - **Search.** The dialog of Hermes at 640px, 96px from the top. Its field carries no focus ring, because it is the only one and always has the focus.
 - **Tour.** The page dimmed with `--scrim`, the target cut out with a ring in `--accent-ink`, a 320px card in `--floating` beside it.

@@ -120,36 +120,34 @@ export function AppSettingsPage() {
         tabs={tabs.map((value) => ({ value, label: t(`appSettings.tabs.${value}`) }))}
       >
         <TabPanel value="connection">
-          <Section title={t('appSettings.tabs.connection')}>
-            <Card>
-              <Row
-                title={t('apps.state')}
-                description={t('appSettings.checked', { time: agoIn(locale, silent ? 14 : 0) })}
-                end={
-                  <Status
-                    tone={silent ? 'bad' : 'ok'}
-                    word={silent ? t('state.silent') : t('state.running')}
-                  />
-                }
-              />
-              <Row title={t('apps.address')} value={`https://${address}`} />
-              <Row title={t('appSettings.certificate')} value={t('appSettings.trusted')} />
-              <Row
-                title={t('connect.key')}
-                description={t('appSettings.keyText')}
-                end={
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      setAsking('key')
-                    }}
-                  >
-                    {t('appSettings.replace')}
-                  </Button>
-                }
-              />
-            </Card>
-          </Section>
+          <Card>
+            <Row
+              title={t('apps.state')}
+              description={t('appSettings.checked', { time: agoIn(locale, silent ? 14 : 0) })}
+              end={
+                <Status
+                  tone={silent ? 'bad' : 'ok'}
+                  word={silent ? t('state.silent') : t('state.running')}
+                />
+              }
+            />
+            <Row title={t('apps.address')} value={`https://${address}`} />
+            <Row title={t('appSettings.certificate')} value={t('appSettings.trusted')} />
+            <Row
+              title={t('connect.key')}
+              description={t('appSettings.keyText')}
+              end={
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setAsking('key')
+                  }}
+                >
+                  {t('appSettings.replace')}
+                </Button>
+              }
+            />
+          </Card>
           <Card>
             <Row
               title={t('appSettings.disconnect')}

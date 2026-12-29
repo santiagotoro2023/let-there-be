@@ -122,3 +122,7 @@ New sentences from here on, with date.
 | No. | What they said | Where | State |
 |---|---|---|---|
 | W72 | 29.12.2026, on commits: "santiagotoro2023 with no reference to Claude or anything" | D58, `CLAUDE.md` | done: identity set in the repository, checked in the log. The first commit stays, the owner chose that on 29.12.2026 |
+| W73 | 29.12.2026, on the clickable design: "Oh i really like that, good job, continue with the rest" | `docs/STATUS.md` | done: the rest of phase 1 followed |
+| W74 | 29.12.2026: "i dont like the current logo so maybe redesign that" | D60, `DESIGN.md` section 8 | done: replaced |
+| W75 | 29.12.2026: "make the logo like a hand of god like that one painting", "looks good scaled down and is recognizable even when its pretty small" | D60, `DESIGN.md` section 8 | done: `scripts/artwork/logos/`, looked at from 168 to 16px in four accents. |
+| W76 | 29.12.2026, on the first hand: "better than the old one", "the hand could be a bit hard to recognize at small sizes", "i like the general design of it" | `DESIGN.md` section 8 | done: wider gaps, thicker finger, larger light, 36px instead of 28 in the sidebar, a two-finger version for the browser tab |

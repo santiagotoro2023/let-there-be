@@ -26,6 +26,7 @@
 
 .box {
   display: flex;
+  position: relative;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
@@ -120,6 +121,19 @@
 .step:hover {
   background-color: var(--fill-hover);
   color: var(--ink);
+}
+
+/* Lies under the button, so that the calendar opens there. */
+.calendar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .select {

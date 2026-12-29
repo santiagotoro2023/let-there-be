@@ -15,7 +15,7 @@ const tolerance = 2
 
 // `at` is where our window's corner lies in the reference picture, in its pixels.
 // A line: what, along which axis, [left, top, width, height] in the picture, and how much
-// brightness counts as ink. Only the start of each run is compared, because the texts differ.
+// brightness counts as ink. The logo is our own, so the rail is measured below it. Only the start of each run is compared, because the texts differ.
 const twins = [
   {
     number: 1,
@@ -24,7 +24,7 @@ const twins = [
     window: [1871, 1085],
     at: [6, 4],
     lines: [
-      ['rail', 'y', [42, 20, 28, 480], 80],
+      ['rail', 'y', [42, 80, 28, 420], 80],
       ['panel title and action', 'y', [146, 20, 60, 145], 40],
       ['selected card', 'y', [330, 285, 20, 50], 16],
       ['tool buttons', 'x', [408, 55, 20, 16], 7],
@@ -42,7 +42,7 @@ const twins = [
     window: [1870, 1084],
     at: [-1, -2],
     lines: [
-      ['rail', 'y', [28, 10, 44, 480], 80],
+      ['rail', 'y', [28, 72, 44, 418], 80],
       ['title, sections and tile', 'y', [416, 20, 30, 190], 40],
       ['buttons', 'y', [1980, 60, 6, 20], 8],
       ['right end of the buttons', 'x', [1990, 80, 60, 24], 10],

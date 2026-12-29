@@ -188,7 +188,7 @@ export const de: Messages = {
     needs: 'Was sie braucht',
     needsText: 'Verglichen mit dem, was auf {{host}} frei ist.',
     disk: 'Disk',
-    ofFree: '{{needs}} von {{free}} {{unit}} frei',
+    ofFree: '{{needs}} {{unit}}, {{free}} {{unit}} sind frei',
     can: 'Was du hier damit machen kannst',
     ability: {
       open: 'Mit einem Klick öffnen',
@@ -864,6 +864,7 @@ export const de: Messages = {
     add: 'Neue Website',
     states: { answers: 'Antwortet', off: 'Aus', certificate: 'Läuft bald ab' },
     name: 'Name',
+    connection: 'Verbindung',
     target: 'Ziel',
     targetHelp: 'Die Adresse der App in deinem Netz.',
     port: 'Port',
@@ -952,6 +953,8 @@ export const de: Messages = {
     },
   },
   ui: {
+    calendar: 'Kalender öffnen',
+    dateWrong: 'Das ist kein Datum. Schreib es wie {{example}}.',
     actions: 'Aktionen',
     advanced: 'Erweitert',
     actionsFor: 'Aktionen für {{name}}',

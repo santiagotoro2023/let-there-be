@@ -24,7 +24,9 @@ export function SitesPanel() {
   const [search, setSearch] = useState('')
   const [adding, setAdding] = useState(false)
   const words = search.trim().toLowerCase()
-  const found = sites.filter(({ id, host }) => `${id} ${host}`.includes(words))
+  const found = sites
+    .filter(({ id, host }) => `${id} ${host}`.includes(words))
+    .toSorted((one, other) => one.id.localeCompare(other.id))
   return (
     <>
       <ListPanel

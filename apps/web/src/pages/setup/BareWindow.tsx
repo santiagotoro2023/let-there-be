@@ -33,7 +33,7 @@ export function BareWindow({
       <main className={styles.card}>
         <div className={styles.head}>
           <p className={styles.brand}>
-            <Logo height={24} />
+            <Logo size={32} />
             {brand.name}
           </p>
           {head}

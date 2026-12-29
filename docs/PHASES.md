@@ -25,7 +25,7 @@ Use the `let-there-be-start` skill.
 
 1. Workspace, linting, tests, commands, checks for name, licences and secrets.
 2. `tokens.css`, fonts, `THIRD-PARTY-LICENSES`. A test computes every text and background pair for all eight accents and 50 random custom ones, over a black and over a white picture, and fails below 4.5:1.
-3. Artwork (`DESIGN.md` section 9) and three logo candidates.
+3. Artwork (`DESIGN.md` section 9) and the logo (D60).
 4. Shell and all components, with the gallery.
 5. **Twin test:** rebuild the six reference screens with our components, in `/dev/twins`, with neutral text. Screenshot at the same size, lay ours over the original, look at the difference. Repeat until frame, spacing, type, colours and states match. Differences in content, logo and pictures are expected; differences of more than 2px in position or a visible step in colour are not. These pages stay as a permanent test of the look.
 6. For each main screen the six lines from `docs/UX.md` section 3, then the clickable page with sample data: the whole wizard and the tour, Home (all well, two problems, first day, edit mode), Add app and one app's page, an installation running and failed, hosts, map, a VM, a site with diff and countdown, a document, a chat with the helper open, an app's settings, Appearance, users and roles, sign-in, search.
@@ -38,7 +38,7 @@ Use the `let-there-be-start` skill.
 - how to open it (`pnpm dev`, address of the build machine),
 - the twins side by side with the originals,
 - the wizard, Home, Add app, a VM and Appearance as pictures,
-- the three logos, with your choice,
+- the logo, large and at 16px,
 - at most five questions.
 
 Then wait for a yes. Expect several rounds, and treat each remark as true for all pages, not only the one it was made about. Write what you learned into `DESIGN.md` or `docs/UX.md`, so that it holds for everything that follows.

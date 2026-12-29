@@ -110,7 +110,7 @@ export function SitePage() {
           }))}
         >
           <TabPanel value="overview">
-            <Section title={t('sites.target')}>
+            <Section title={t('sites.connection')}>
               <Card>
                 <Row title={t('apps.state')} end={<SiteState site={site} />} />
                 <Row title={t('sites.target')} value={target} />

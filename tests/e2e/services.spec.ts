@@ -29,6 +29,21 @@ async function changeTarget(page: Page, target: string) {
   await page.getByRole('button', { name: 'Show difference' }).click()
 }
 
+test('a date is written in the format of the chosen language', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('let-there-be.preferences', JSON.stringify({ language: 'de' }))
+  })
+  await page.goto('/a/paperless/document/241?view=inbox')
+  const field = page.getByRole('textbox', { name: 'Datum' })
+  await expect(field).toHaveValue('21.12.2026')
+  await field.fill('31.2.2026')
+  await field.press('Tab')
+  await expect(page.getByText('Das ist kein Datum. Schreib es wie 31.12.2026.')).toBeVisible()
+  await field.fill('3.2.26')
+  await field.press('Tab')
+  await expect(field).toHaveValue('03.02.2026')
+})
+
 test('a change shows its difference, counts down on every page and can be kept', async ({
   page,
 }) => {

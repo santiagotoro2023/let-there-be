@@ -72,6 +72,7 @@
   border-radius: var(--corner-control);
 }
 
+.entry + .group,
 .group + .group {
   margin-top: var(--space-6);
 }

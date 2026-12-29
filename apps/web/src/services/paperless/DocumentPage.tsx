@@ -11,7 +11,17 @@ import {
   useDocuments,
   type SampleDocument,
 } from '../../sample/documents'
-import { Button, Checkbox, Icon, IconButton, KeyHint, Select, TextField, toast } from '../../ui'
+import {
+  Button,
+  Checkbox,
+  Icon,
+  IconButton,
+  KeyHint,
+  Select,
+  TextField,
+  toast,
+  DateField,
+} from '../../ui'
 import { DocumentsPanel, viewHas } from './DocumentsPanel'
 import { dayIn } from './DocumentsPage'
 import { TrashDialog } from './TrashDialog'
@@ -41,19 +51,16 @@ function Saved({ on, children }: { on: boolean; children: ReactNode }) {
 function SavingField({
   label,
   value,
-  type,
   onSave,
 }: {
   label: string
   value: string
-  type?: 'date'
   onSave: (value: string) => void
 }) {
   const [text, setText] = useState(value)
   return (
     <TextField
       label={label}
-      {...(type && { type })}
       // Ctrl Z belongs to the text while it is not saved.
       data-unsaved={text !== value || undefined}
       value={text}
@@ -61,7 +68,7 @@ function SavingField({
         setText(event.target.value)
       }}
       onBlur={() => {
-        if (text !== value && (text || !type)) onSave(text)
+        if (text !== value) onSave(text)
       }}
     />
   )
@@ -226,10 +233,9 @@ export function DocumentPage() {
               />
             </Saved>
             <Saved on={ticked('date')}>
-              <SavingField
+              <DateField
                 key={document.date}
                 label={t('documents.date')}
-                type="date"
                 value={document.date}
                 onSave={(date) => {
                   save('date', date)
