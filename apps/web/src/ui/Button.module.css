@@ -107,12 +107,12 @@
   cursor: progress;
 }
 
-/* The label keeps its room, so the button keeps its width. */
+/* The label keeps its room, so the button keeps its width and its name for screen readers. */
 .hidden {
   display: inherit;
   align-items: inherit;
   gap: inherit;
-  visibility: hidden;
+  opacity: 0;
 }
 
 .spinner {
