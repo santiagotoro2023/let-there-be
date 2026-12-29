@@ -1,6 +1,7 @@
 import {
   activityPlaces,
   builtInRoles,
+  categoryIds,
   errorCodes,
   languages,
   stepStates,
@@ -253,10 +254,14 @@ export const activity = sqliteTable(
 
 /** A service this app is connected with. */
 export const connections = sqliteTable('connections', {
+  /** Readable, because it stands in addresses and rights: `jellyfin`, then `jellyfin-2`. */
   id: text().primaryKey(),
   /** The connector that speaks with it, for example `proxmox`. */
   connector: text().notNull(),
   name: text().notNull(),
+  /** Its file in the catalogue, if it has one. */
+  entry: text(),
+  category: text({ enum: categoryIds }).notNull().default('other'),
   address: text().notNull(),
   /** Of the one certificate an admin has confirmed, if no known authority vouches for it. */
   fingerprint: text(),

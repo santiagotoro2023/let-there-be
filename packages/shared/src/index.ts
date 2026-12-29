@@ -1,6 +1,7 @@
 // With endings, because the server runs these files as they are, without building them first.
 export * from './activity.ts'
 export * from './alerts.ts'
+export * from './apps.ts'
 export * from './brand.ts'
 export * from './catalogue.ts'
 export * from './confirm.ts'

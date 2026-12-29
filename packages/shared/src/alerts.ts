@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /** What Let There Be says about itself. Apps bring their own kinds. */
-export const ownAlerts = ['task_failed', 'job_failed'] as const
+export const ownAlerts = ['task_failed', 'job_failed', 'silent', 'certificate'] as const
 
 export const alert = z.strictObject({
   id: z.string(),

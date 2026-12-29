@@ -1,3 +1,4 @@
+import type { Apps } from '../../core/apps.ts'
 import {
   grant,
   group,
@@ -47,7 +48,10 @@ const link = z.strictObject({ link: z.url() })
 const label = z.string().trim().min(1).max(60)
 const token = z.string().length(43)
 
-export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }): void {
+export function peopleRoutes(
+  routes: Routes,
+  { cookies, apps }: { cookies: Cookies; apps: Apps },
+): void {
   const { core } = routes
   const { db } = core
 
@@ -350,7 +354,11 @@ export function peopleRoutes(routes: Routes, { cookies }: { cookies: Cookies }):
     access: 'admin',
     body: newGrant,
     reply: made,
-    handle: ({ viewer, body }) => ({ id: addGrant(core, viewer, body) }),
+    handle: ({ viewer, body }) => {
+      // A right for an app that comes later would wait for it unseen.
+      if (!apps.hasPlaceFor(body)) throw new Problem('invalid', { detail: 'app' })
+      return { id: addGrant(core, viewer, body) }
+    },
   })
   addRoute(routes, {
     method: 'DELETE',

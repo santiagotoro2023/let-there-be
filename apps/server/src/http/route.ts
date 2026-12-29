@@ -15,6 +15,8 @@ type Input<Schema> = Schema extends z.ZodType ? z.output<Schema> : undefined
 /** What the activity log says. */
 export interface Logged {
   kind: OwnActivity
+  /** If it is about one. Only who may see that app reads the entry. */
+  app?: string | undefined
   thing?: string | undefined
   details?: Details | undefined
 }
@@ -27,7 +29,7 @@ interface Demand<Params extends z.ZodType | undefined, Body extends z.ZodType | 
   /** Which one it is about. Undefined: this request is harmless and needs no confirmation. */
   object: (input: { params: Input<Params>; body: Input<Body> }) => string | undefined
   /** What has to be typed for level 3. */
-  nameOf: (object: string) => string | undefined
+  nameOf: (object: string, viewer: Viewer) => string | undefined
 }
 
 /** What `POST /api/confirmations` has to know about it. */
@@ -174,7 +176,7 @@ export function addRoute<
         const [, , part = ''] = route.path.split('/')
         publish(core, [`/${shownUnder[part] ?? part}`], (other) => administrates(core, other))
         // What somebody may do has perhaps changed with it. Their pages ask who they are now.
-        publish(core, ['/session'], () => true)
+        publish(core, ['/session', '/apps'], () => true)
       }
       const checked = route.reply.safeParse(answer)
       void reply.header('cache-control', 'no-store')

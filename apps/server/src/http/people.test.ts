@@ -2,9 +2,11 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { grants, users } from '../db/schema.ts'
 import {
+  addAdmin,
+  addConnection,
   addPerson,
   goodPassword,
-  Phone,
+  machines,
   setUpOwner,
   signIn,
   removePerson,
@@ -16,25 +18,15 @@ import {
 let server: TestServer
 let marco: Browser
 beforeEach(async () => {
-  server = await startTestServer()
+  server = await startTestServer({ connectors: [machines] })
+  addConnection(server, { id: 'pve', connector: 'machines' })
   ;({ browser: marco } = await setUpOwner(server))
 })
 afterEach(async () => {
   await server.close()
 })
 
-/** An admin without the detour over a second factor: the demand is tested elsewhere. */
-async function admin(name = 'Ada') {
-  const id = await addPerson(server, name, 'admin')
-  const browser = server.browser()
-  await signIn(browser, name)
-  const { body } = await browser.post('/api/me/app')
-  const phone = new Phone(server.core, (body as { key: string }).key)
-  await browser.post('/api/me/app/code', { code: phone.code() })
-  await browser.post('/api/me/recovery-codes')
-  await browser.post('/api/me/enrolled')
-  return { id, browser }
-}
+const admin = (name?: string) => addAdmin(server, name)
 const invite = async (browser: Browser, roleId = 'member', groupIds: string[] = []) => {
   const answer = await browser.post('/api/invitations', { displayName: 'Anna', roleId, groupIds })
   const { link } = answer.body as { link?: string }

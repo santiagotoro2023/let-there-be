@@ -10,6 +10,7 @@ export const ownConfirmable = [
   'provider.remove',
   'internet.open',
   'task.undo',
+  'app.remove',
 ] as const
 export type OwnConfirmable = (typeof ownConfirmable)[number]
 

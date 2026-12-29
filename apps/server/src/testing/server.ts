@@ -5,12 +5,16 @@ import { join } from 'node:path'
 import { brand, confirmationHeader, type Confirmation } from '@let-there-be/shared'
 import type { FastifyInstance, InjectOptions } from 'fastify'
 import { Secret, TOTP } from 'otpauth'
+import { z } from 'zod'
+import { connector, type Connector } from '../connectors/contract.ts'
+import { connectors as own } from '../connectors/index.ts'
+import { Apps } from '../core/apps.ts'
 import type { Core } from '../core/core.ts'
 import { openKeys } from '../core/keys.ts'
 import { hashPassword } from '../core/passwords.ts'
 import { Tasks, type TaskKind } from '../core/tasks.ts'
 import { openDatabase } from '../db/open.ts'
-import { users } from '../db/schema.ts'
+import { connections, users } from '../db/schema.ts'
 import { createApp, type AppOptions } from '../http/app.ts'
 import { createLog } from '../log.ts'
 
@@ -88,6 +92,7 @@ export interface TestServer {
   app: FastifyInstance
   core: Core
   tasks: Tasks
+  apps: Apps
   logged: () => string
   setupCode: () => string
   /** Lets time pass. */
@@ -100,10 +105,12 @@ export interface TestServer {
 export async function startTestServer({
   real = false,
   taskKinds = [],
+  connectors = own,
   ...options
 }: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> & {
   real?: boolean
   taskKinds?: readonly TaskKind<unknown>[]
+  connectors?: readonly Connector[]
 } = {}): Promise<TestServer> {
   const dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
   const start = Date.parse('2026-12-29T10:00:00.000Z')
@@ -123,12 +130,13 @@ export async function startTestServer({
     allowLocal: !real,
   }
   const tasks = new Tasks(core, taskKinds)
-  const app = await createApp({ core, tasks, trustedProxies: [], strict: true, ...options })
+  const apps = new Apps(core, connectors)
+  const app = await createApp({ core, tasks, apps, trustedProxies: [], strict: true, ...options })
   const logged = () => lines.join('')
   return {
     app,
     core,
-    tasks,
+    ...{ tasks, apps },
     logged,
     setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {
@@ -136,11 +144,36 @@ export async function startTestServer({
     },
     browser: (address) => new Browser(app, address),
     close: async () => {
-      await Promise.all([app.close(), tasks.stop()])
+      await Promise.all([app.close(), tasks.stop(), apps.stop()])
       db.$client.close()
       rmSync(dir, { recursive: true })
     },
   }
+}
+
+/** A service with parts that rights can be given for. Always well. */
+export const machines: Connector = connector({
+  id: 'machines',
+  accounts: ['shared'],
+  areas: [{ id: 'guest', objects: true, actions: ['delete'] }],
+  config: z.strictObject({}),
+  every: () => ({ watched: 10, otherwise: 60 }),
+  health: () => Promise.resolve(),
+})
+
+/** An app that is already connected. */
+export function addConnection(
+  { core }: Pick<TestServer, 'core'>,
+  { id, ...more }: Partial<typeof connections.$inferInsert> & { id: string },
+): void {
+  core.db
+    .insert(connections)
+    .values({
+      ...{ id, name: id, connector: 'tile', address: `https://${id}.example.com/` },
+      ...{ accounts: 'shared', settings: {}, createdAt: core.now().toISOString() },
+      ...more,
+    })
+    .run()
 }
 
 /** Deletes somebody, with their name typed as the dialog demands. */
@@ -203,4 +236,17 @@ export async function setUpOwner(server: TestServer, name = 'Marco') {
   // The code of this half minute is used up.
   server.wait({ seconds: 60 })
   return { browser, phone, recoveryCodes: (body as { codes: string[] }).codes }
+}
+
+/** An admin with a second factor. That it is demanded is tested elsewhere. */
+export async function addAdmin(server: TestServer, name = 'Ada') {
+  const id = await addPerson(server, name, 'admin')
+  const browser = server.browser()
+  await signIn(browser, name)
+  const { body } = await browser.post('/api/me/app')
+  const phone = new Phone(server.core, (body as { key: string }).key)
+  await browser.post('/api/me/app/code', { code: phone.code() })
+  await browser.post('/api/me/recovery-codes')
+  await browser.post('/api/me/enrolled')
+  return { id, browser }
 }

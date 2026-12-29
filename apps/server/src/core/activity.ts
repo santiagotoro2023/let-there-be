@@ -25,6 +25,7 @@ import { activity, users } from '../db/schema.ts'
 import { withoutSecrets, withoutValues } from '../log.ts'
 import type { Core } from './core.ts'
 import { publish } from './events.ts'
+import { seesApp } from './rights.ts'
 import { administrates, type Viewer } from './sessions.ts'
 
 /** What is undefined is left out. */
@@ -32,7 +33,7 @@ export type Details = Record<string, ActivityEntry['details'][string] | undefine
 
 export interface NewEntry {
   userId: string | null
-  app?: string
+  app?: string | undefined
   kind: string
   thing?: string | undefined
   details?: Details | undefined
@@ -56,14 +57,22 @@ export function record(core: Core, entry: NewEntry): void {
       problem: problem ?? null,
     })
     .run()
-  const mayRead = (viewer: Viewer) => userId === viewer.user.id || administrates(core, viewer)
+  const mayRead = (viewer: Viewer) =>
+    userId === viewer.user.id ||
+    (administrates(core, viewer) && (app === undefined || seesApp(viewer.rights, app)))
   publish(core, ['/activity'], mayRead)
 }
 
-/** Admins see everything, from where they may administrate. Everybody else sees their own. */
-function visibleTo(core: Core, viewer: Viewer): SQL | undefined {
-  if (administrates(core, viewer)) return undefined
-  return eq(activity.userId, viewer.user.id)
+/**
+ * Admins see everything from where they may administrate, except for apps that are kept from them.
+ * Everybody else sees their own.
+ */
+function visibleTo(core: Core, { user, rights, ...viewer }: Viewer): SQL | undefined {
+  const own = eq(activity.userId, user.id)
+  if (!administrates(core, { user, rights, ...viewer })) return own
+  const kept = new Set(rights.grants.map(({ app }) => app).filter((app) => !seesApp(rights, app)))
+  if (kept.size === 0) return undefined
+  return or(own, isNull(activity.app), notInArray(activity.app, [...kept]))
 }
 
 const comings: readonly OwnActivity[] = ['sign_in', 'sign_out', 'proof']

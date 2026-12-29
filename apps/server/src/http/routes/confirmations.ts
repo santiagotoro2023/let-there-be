@@ -22,7 +22,7 @@ export function confirmationRoutes(routes: Routes): void {
       // The same door as the action itself. Otherwise names could be guessed here.
       authorise(core, request, wanted.access, wanted.fresh)
       if (wanted.level === 3) {
-        const name = wanted.nameOf(object)
+        const name = wanted.nameOf(object, viewer)
         if (name === undefined) throw new Problem('not_found')
         if (typed.trim() !== name) throw new Problem('invalid', { detail: 'typed' })
       }

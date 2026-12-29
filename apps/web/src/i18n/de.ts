@@ -88,6 +88,7 @@ export const de: Messages = {
       },
       networks: { ranges: 'Netze geändert', rules: 'Zugriff aus einem Netz geändert' },
       key: { changed: 'Hauptschlüssel geändert' },
+      app: { added: 'App verbunden', changed: 'App geändert', removed: 'App getrennt' },
       task: { repeated: 'Aufgabe erneut versucht', undone: 'Aufgabe rückgängig gemacht' },
       alert: { muted: 'Meldung stummgeschaltet', unmuted: 'Meldung nicht mehr stumm' },
     },

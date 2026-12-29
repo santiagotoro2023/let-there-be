@@ -151,7 +151,7 @@ describe('pages', () => {
   it('come for every address that is not a file', async () => {
     const { body, headers } = await app.inject({ url: '/a/proxmox/vm/102', headers: page })
     expect(body).toContain('<title>Let There Be</title>')
-    expect(headers['cache-control']).toBe('no-cache')
+    expect(headers['cache-control']).toBe('no-store')
   })
 
   it('do not hide a missing file or call', async () => {

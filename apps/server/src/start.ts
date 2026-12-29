@@ -5,6 +5,8 @@ import { addMasterKey, ConfigError, keepMasterKey, type Config } from './config.
 import { signInName } from './core/accounts.ts'
 import { record } from './core/activity.ts'
 import type { Core } from './core/core.ts'
+import { connectors } from './connectors/index.ts'
+import { Apps } from './core/apps.ts'
 import { changeKey, openKeys } from './core/keys.ts'
 import { housekeeping } from './core/housekeeping.ts'
 import { inviteBack } from './core/people.ts'
@@ -137,12 +139,13 @@ export async function start(
   const core = await openCore(config, log, !secure)
   const { db } = core
   const tasks = new Tasks(core, taskKinds)
-  const schedule = new Schedule(core, jobs)
+  const apps = new Apps(core, connectors)
+  const schedule = new Schedule(core, [...jobs, apps.watch])
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
       core,
-      tasks,
+      ...{ tasks, apps },
       trustedProxies: config.trustedProxies,
       strict: !secure,
       ...(secure && { certificate: await certificateFor(config.origin.hostname, tls) }),
@@ -166,7 +169,7 @@ export async function start(
           loseIt(undefined)
         }, graceMs)
         // Work that does not listen to its signal is cut off. It begins again at the next start.
-        const work = Promise.all([schedule.stop(), tasks.stop()])
+        const work = Promise.all([schedule.stop(), tasks.stop(), apps.stop()])
         await Promise.all([app.close(), Promise.race([work, patience])])
         clearInterval(tidy)
         clearTimeout(enough)

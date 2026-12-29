@@ -67,6 +67,12 @@ const table: Record<string, readonly Who[]> = {
   'PATCH /api/networks/zones/:zone': ['owner'],
   'POST /api/confirmations': people,
   'GET /api/catalogue': admins,
+  'GET /api/apps': people,
+  'POST /api/apps/check': admins,
+  'POST /api/apps': admins,
+  'GET /api/apps/:id/settings': admins,
+  'PATCH /api/apps/:id': admins,
+  'DELETE /api/apps/:id': admins,
   'GET /api/events': people,
   'GET /api/tasks': people,
   'GET /api/tasks/:id': people,
@@ -111,6 +117,7 @@ const fresh = new Set([
   'POST /api/identity-providers',
   'PATCH /api/identity-providers/:id',
   'DELETE /api/identity-providers/:id',
+  'DELETE /api/apps/:id',
   'PATCH /api/networks/ranges',
   'PATCH /api/networks/zones/:zone',
   'DELETE /api/people/:id',
@@ -120,6 +127,7 @@ const fresh = new Set([
 
 /** Do nothing without a dialog that was confirmed (docs/SECURITY.md section 7). */
 const confirmed = new Set([
+  'DELETE /api/apps/:id',
   'DELETE /api/people/:id',
   'DELETE /api/people/:id/factors',
   'DELETE /api/identity-providers/:id',

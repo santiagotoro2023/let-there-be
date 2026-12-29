@@ -9,11 +9,13 @@ import {
   type FastifyInstance,
 } from 'fastify'
 import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
+import type { Apps } from '../core/apps.ts'
 import type { Core } from '../core/core.ts'
 import type { Tasks } from '../core/tasks.ts'
 import type { Certificate } from './certificate.ts'
 import { activityRoutes } from './routes/activity.ts'
 import { alertRoutes } from './routes/alerts.ts'
+import { appRoutes } from './routes/apps.ts'
 import { catalogueRoutes } from './routes/catalogue.ts'
 import { confirmationRoutes } from './routes/confirmations.ts'
 import { liveRoute } from './routes/live.ts'
@@ -24,13 +26,14 @@ import { sessionRoutes } from './routes/session.ts'
 import { ssoRoutes } from './routes/sso.ts'
 import { taskRoutes } from './routes/tasks.ts'
 import { cookieNames, recognise } from './access.ts'
-import { isOwnOrigin, securityHeaders } from './headers.ts'
+import { contentPolicy, isOwnOrigin, securityHeaders } from './headers.ts'
 import { withoutSecrets } from '../log.ts'
 import { Problem } from '../problem.ts'
 
 export interface AppOptions {
   core: Core
   tasks: Tasks
+  apps: Apps
   trustedProxies: readonly string[]
   /** Without one it speaks plain HTTP, and its cookies allow that: only for development. */
   certificate?: Certificate
@@ -53,6 +56,7 @@ function asProblem(error: unknown): Problem {
 export async function createApp({
   core,
   tasks,
+  apps,
   trustedProxies,
   certificate,
   web,
@@ -84,6 +88,11 @@ export async function createApp({
     reply.headers(securityHeaders(ownOrigin, request.headers.host))
     if (request.url === '/healthz') return
     identify(request)
+    // Only pages have frames. The browser keeps to what came with the page.
+    if (request.headers.accept?.includes('text/html')) {
+      const frames = apps.framesFor(request.viewer, request.headers.host)
+      reply.header('content-security-policy', contentPolicy(frames))
+    }
     if (reads.has(request.method)) return
     const { origin, host } = request.headers
     const marked = request.headers['x-requested-with'] === brand.id
@@ -130,7 +139,7 @@ export async function createApp({
   const routes = { app, core, strict: strict ?? false }
   sessionRoutes(routes, { cookies, setupCode })
   ownAccountRoutes(routes, { cookies })
-  peopleRoutes(routes, { cookies })
+  peopleRoutes(routes, { cookies, apps })
   ssoRoutes(routes, { cookies })
   networkRoutes(routes, trustedProxies)
   activityRoutes(routes)
@@ -139,6 +148,7 @@ export async function createApp({
   taskRoutes(routes, tasks)
   alertRoutes(routes)
   catalogueRoutes(routes)
+  appRoutes(routes, apps)
 
   if (web) {
     await app.register(staticFiles, {
@@ -149,9 +159,11 @@ export async function createApp({
       setHeaders: (reply, path) => {
         // Files in assets/ carry a hash in their name. A new version has new names.
         const forever = path.includes('/assets/')
+        // The page itself comes with the frames this person may see. The next one gets their own.
+        const never = path.endsWith('.html')
         void reply.header(
           'cache-control',
-          forever ? 'public, max-age=31536000, immutable' : 'no-cache',
+          forever ? 'public, max-age=31536000, immutable' : never ? 'no-store' : 'no-cache',
         )
       },
     })
