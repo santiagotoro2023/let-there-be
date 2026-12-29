@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Exact versions only, see CLAUDE.md.
+savePrefix: ''
+
+# Install scripts are blocked except for these. Allowing another one needs the owner.
+allowBuilds:
+  esbuild: false
+
+permissions:
+  '@tanstack/react-router':
+    skills: false

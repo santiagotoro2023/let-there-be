@@ -1,0 +1,9 @@
+# The brief is formatted by hand.
+*.md
+reference/
+pnpm-lock.yaml
+dist/
+coverage/
+.review/
+.claude/
+THIRD-PARTY-LICENSES
