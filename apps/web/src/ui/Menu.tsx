@@ -1,6 +1,6 @@
 import { ContextMenu as BaseContext } from '@base-ui/react/context-menu'
 import { Menu as Base } from '@base-ui/react/menu'
-import { Fragment, type ReactElement } from 'react'
+import { Fragment, useRef, type ReactElement } from 'react'
 import { cx } from './cx'
 import styles from './floating.module.css'
 import { Icon } from './Icon'
@@ -14,13 +14,15 @@ export interface MenuEntry {
   /** Shown in red. Belongs last. */
   destructive?: boolean
   disabled?: boolean
+  /** Opens something that takes the focus, so the menu does not give it back to its button. */
+  leads?: boolean
   onSelect: () => void
 }
 
 /** Entries in groups. A line stands between two groups. */
 export type MenuGroups = readonly { label?: string; entries: readonly MenuEntry[] }[]
 
-function Entries({ groups }: { groups: MenuGroups }) {
+function Entries({ groups, onLead }: { groups: MenuGroups; onLead?: () => void }) {
   return groups.map((group, index) => (
     <Fragment key={group.label ?? group.entries[0]?.label ?? index}>
       {index > 0 && <Base.Separator className={styles.separator} />}
@@ -31,7 +33,10 @@ function Entries({ groups }: { groups: MenuGroups }) {
             key={entry.label}
             className={cx(styles.item, entry.destructive && styles.destructive)}
             disabled={entry.disabled ?? false}
-            onClick={entry.onSelect}
+            onClick={() => {
+              if (entry.leads) onLead?.()
+              entry.onSelect()
+            }}
           >
             {entry.icon && <Icon name={entry.icon} size={16} />}
             <span className={styles.text}>{entry.label}</span>
@@ -53,13 +58,23 @@ export interface MenuProps {
 }
 
 export function Menu({ trigger, groups, side = 'bottom', align = 'end' }: MenuProps) {
+  const leads = useRef(false)
   return (
-    <Base.Root>
+    <Base.Root
+      onOpenChange={(open) => {
+        if (open) leads.current = false
+      }}
+    >
       <Base.Trigger render={trigger} />
       <Base.Portal>
         <Base.Positioner className={styles.positioner} side={side} align={align} sideOffset={4}>
-          <Base.Popup className={styles.popup}>
-            <Entries groups={groups} />
+          <Base.Popup className={styles.popup} finalFocus={() => !leads.current}>
+            <Entries
+              groups={groups}
+              onLead={() => {
+                leads.current = true
+              }}
+            />
           </Base.Popup>
         </Base.Positioner>
       </Base.Portal>

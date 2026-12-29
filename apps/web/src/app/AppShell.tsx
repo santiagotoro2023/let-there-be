@@ -1,4 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useHouse } from '../sample/house'
 import { stopViewingAs, useViewer } from '../sample/people'
@@ -9,8 +10,14 @@ import { useChange } from '../sample/sites'
 import { Menu } from '../ui'
 import { toggleHelper, useHelperOpen } from './helper/context'
 import { Helper } from './helper/Helper'
+import { HelpMenu } from './help/HelpMenu'
+import { openShortcuts, Shortcuts } from './help/Shortcuts'
+import { rememberPlace } from './places'
+import { openSearch } from './search/open'
+import { Search } from './search/Search'
+import { Tour } from './tour/Tour'
 import { categories, categoryIds } from './categories'
-import { accentOf, usePreferences } from './preferences'
+import { accentOf, setPreferences, usePreferences } from './preferences'
 import { Rail, Shell, StatusChip, type RailEntry } from './shell'
 import { useShortcut } from './shortcuts'
 
@@ -24,7 +31,7 @@ export function AppShell() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const path = useRouterState({ select: ({ location }) => location.pathname })
-  const { background, accent, railNames } = usePreferences()
+  const { background, accent, railNames, railOrder } = usePreferences()
   const { apps, problems } = useHouse()
   const { admin, as } = useViewer()
   const tasks = useTasks()
@@ -34,6 +41,9 @@ export function AppShell() {
   const model = apps.some(({ id }) => id === 'ollama')
   const helping = useHelperOpen() && model
   useShortcut(model ? 'ctrl j' : undefined, toggleHelper)
+  useEffect(() => {
+    rememberPlace(path)
+  }, [path])
   const running = tasks.filter(({ state }) => state === 'running').length
 
   const groups = categoryIds.flatMap((id): (RailEntry & { letter: string })[] => {
@@ -47,6 +57,7 @@ export function AppShell() {
     return [
       {
         id,
+        movable: true,
         label:
           inside.length > 1
             ? t(`category.${id}`)
@@ -67,6 +78,12 @@ export function AppShell() {
       },
     ]
   })
+
+  const placeOf = (id: string) => {
+    const place = railOrder.indexOf(id)
+    return place < 0 ? railOrder.length : place
+  }
+  groups.sort((one, other) => placeOf(one.id) - placeOf(other.id))
 
   const home: RailEntry = {
     id: 'home',
@@ -99,9 +116,20 @@ export function AppShell() {
         rail={
           <Rail
             names={railNames}
+            onOrder={(ids) => {
+              setPreferences({ railOrder: ids })
+            }}
             home={<Link to="/" />}
             main={[home, ...groups, ...(admin ? [add] : [])]}
             foot={[
+              {
+                id: 'search',
+                label: t('search.title'),
+                icon: 'search',
+                keys: ['Ctrl', 'K'],
+                render: <button type="button" data-tour="search" onClick={openSearch} />,
+                open: openSearch,
+              },
               ...(model
                 ? [
                     {
@@ -123,6 +151,13 @@ export function AppShell() {
                 count: problems.length,
                 render: <Link to="/alerts" data-tour="alerts" />,
                 open: () => void navigate({ to: '/alerts' }),
+              },
+              {
+                id: 'help',
+                label: t('help.title'),
+                icon: 'info-box',
+                render: <HelpMenu />,
+                open: openShortcuts,
               },
               {
                 id: 'settings',
@@ -148,7 +183,7 @@ export function AppShell() {
               </StatusChip>
             )}
             <SampleChip />
-            {admin && tasks.length > 0 && (
+            {admin && (
               <Menu
                 side="top"
                 trigger={
@@ -157,12 +192,25 @@ export function AppShell() {
                   </StatusChip>
                 }
                 groups={[
+                  ...(tasks.length > 0
+                    ? [
+                        {
+                          entries: tasks.map(({ app, name, state }) => ({
+                            label: t(`progress.${state}`, { name }),
+                            onSelect: () =>
+                              void navigate({ to: '/add/$id/progress', params: { id: app } }),
+                          })),
+                        },
+                      ]
+                    : []),
                   {
-                    entries: tasks.map(({ app, name, state }) => ({
-                      label: t(`progress.${state}`, { name }),
-                      onSelect: () =>
-                        void navigate({ to: '/add/$id/progress', params: { id: app } }),
-                    })),
+                    entries: [
+                      {
+                        label: t('home.action.activity'),
+                        icon: 'bulletlist' as const,
+                        onSelect: () => void navigate({ to: '/activity' }),
+                      },
+                    ],
                   },
                 ]}
               />
@@ -188,6 +236,9 @@ export function AppShell() {
       >
         <Outlet />
       </Shell>
+      <Search />
+      <Shortcuts />
+      <Tour />
     </>
   )
 }

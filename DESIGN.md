@@ -313,4 +313,7 @@ Record here what was built without a Hermes model, in one line each: what, built
 - **Diff.** Code font on `--ground` with a hairline, like LogView. Lines in `--added` and `--removed`, which are 14% of `--ok` and `--bad`. A plus or minus stands at each changed line, so colour is never alone.
 - **Countdown.** A 56px bar in `--floating` over every page, with a line in `--warn` that gets shorter. Nothing covers it, and it pushes the page down instead of lying on it.
 - **Helper.** 380px on `--panel` at the right of the frame. Below 1440px it lies over the page. What it proposes stands in the box of an accent notice.
+- **Sign-in and wizard.** One card in `--stage` over the picture, 560px, from a fixed line so that the title stays where it is from step to step. Answers are large rows with the look of a chosen card.
+- **Search.** The dialog of Hermes at 640px, 96px from the top. Its field carries no focus ring, because it is the only one and always has the focus.
+- **Tour.** The page dimmed with `--scrim`, the target cut out with a ring in `--accent-ink`, a 320px card in `--floating` beside it.
 - **Document.** A page in `--paper` keeps its white in every appearance, as a scan is what it is.

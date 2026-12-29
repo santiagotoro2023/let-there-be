@@ -1,9 +1,8 @@
 import { brand } from '@let-there-be/shared'
 import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
+import { source } from '../../app/source'
 import { Card, Row } from '../../ui'
-
-const source = 'https://github.com/santiagotoro2023/let-there-be'
 
 export function AboutPage() {
   const { t } = useTranslation()

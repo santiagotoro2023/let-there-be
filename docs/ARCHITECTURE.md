@@ -48,6 +48,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | @fastify/static, helmet, rate-limit, websocket, multipart | 11.0.0, 13.2.1, 11.3.1, 11.3.8, 10.1.10 |
 | better-sqlite3 / drizzle-orm / drizzle-kit | 13.2.0 / 0.45.4 / 0.31.11 |
 | argon2 / otpauth | 0.45.3 / 9.6.0 |
+| qr (the QR code for authenticator apps: no dependencies, MIT; 0.7.3 was only hours old) | 0.7.2 |
 | openid-client / nodemailer | 6.9.1 / 11.4.1 |
 | sharp | 0.35.6 |
 | culori (custom accents) | 4.0.2 |

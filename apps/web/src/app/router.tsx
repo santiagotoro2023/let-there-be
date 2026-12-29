@@ -6,6 +6,8 @@ import {
   lazyRouteComponent,
   Outlet,
 } from '@tanstack/react-router'
+import { ActivityPage } from '../pages/activity/ActivityPage'
+import { AlertsPage } from '../pages/alerts/AlertsPage'
 import { AppPage } from '../pages/apps/AppPage'
 import { AppSettingsPage } from '../pages/apps/AppSettingsPage'
 import { AddAppPage, ConnectedPage } from '../pages/apps/Catalogue'
@@ -21,6 +23,8 @@ import { DocumentPage } from '../services/paperless/DocumentPage'
 import { VmPage } from '../services/proxmox/VmPage'
 import { HomePage } from '../pages/home/HomePage'
 import { SettingsFrame, SettingsStart, UserFrame } from '../pages/settings/SettingsFrame'
+import { SetupPage } from '../pages/setup/SetupPage'
+import { SignInPage } from '../pages/setup/SignInPage'
 import { AppShell } from './AppShell'
 import { forAdmins } from './forAdmins'
 
@@ -37,7 +41,7 @@ const page = <Path extends string>(path: Path, component: () => ReactNode) =>
 const validateSearch = ({ view }: Record<string, unknown>): { view?: string } =>
   typeof view === 'string' ? { view } : {}
 
-/** Shows a part of a list: `?view=inbox`. */
+/** Shows a part of a list or opens one entry: `?view=inbox`. */
 const pageWithView = <Path extends string>(path: Path, component: () => ReactNode) =>
   createRoute({ getParentRoute: () => app, path, component, validateSearch })
 
@@ -56,15 +60,26 @@ const pages = [
   page('/add', forAdmins(AddAppPage)),
   page('/add/$id', forAdmins(CataloguePage)),
   page('/add/$id/progress', forAdmins(ProgressPage)),
-  page('/alerts', NotFoundPage),
-  page('/activity', NotFoundPage),
+  page('/alerts', AlertsPage),
+  pageWithView('/activity', ActivityPage),
   page('/settings', SettingsStart),
   page('/settings/$page', SettingsFrame),
   page('/settings/users/$user', UserFrame),
-  page('/setup/$step', NotFoundPage),
   // Everything else, inside the frame: whoever is lost still has the rail.
   page('$', NotFoundPage),
 ] as const
+
+// Without the rail: nobody is signed in yet, or nothing is there yet.
+const signIn = createRoute({
+  getParentRoute: () => root,
+  path: '/sign-in',
+  component: SignInPage,
+})
+const setup = createRoute({
+  getParentRoute: () => root,
+  path: '/setup/$step',
+  component: SetupPage,
+})
 
 // Only for building the app. A production build does not contain them.
 const gallery = createRoute({
@@ -87,6 +102,8 @@ const twins = createRoute({
 export const router = createRouter({
   routeTree: root.addChildren([
     app.addChildren(pages),
+    signIn,
+    setup,
     ...(import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? [gallery, firstTwin, twins] : []),
   ]),
   scrollRestoration: true,

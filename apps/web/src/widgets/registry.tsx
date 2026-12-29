@@ -5,7 +5,19 @@ import type { Messages } from '../i18n/en'
 import { agoIn, useLocale } from '../i18n/format'
 import { useViewer } from '../sample/people'
 import { load, loadTimes, useHouse } from '../sample/house'
-import { buttonClass, Chart, Icon, linkClass, LogoTile, Row, Status, type WidgetSize } from '../ui'
+import { changeSetup, laterSteps, useSetup } from '../sample/setup'
+import {
+  buttonClass,
+  Chart,
+  Icon,
+  linkClass,
+  IconButton,
+  LogoTile,
+  Row,
+  Status,
+  toast,
+  type WidgetSize,
+} from '../ui'
 import styles from './widgets.module.css'
 
 /** One row per problem, with the action that fixes it. */
@@ -113,19 +125,33 @@ function Recent() {
   )
 }
 
-const steps = ['host', 'data', 'domain'] as const
-
 /** What was skipped in the wizard (docs/FIRST-RUN.md). */
 function Unfinished() {
   const { t } = useTranslation()
+  const { finished, hidden } = useSetup()
+  const open = laterSteps.filter((step) => !finished.includes(step) && !hidden.includes(step))
+  if (open.length === 0) return <p className={styles.quiet}>{t('home.unfinished.none')}</p>
   return (
     <ul className={styles.list}>
-      {steps.map((step) => (
+      {open.map((step) => (
         <li key={step} className={styles.line}>
           <span className={styles.event}>{t(`home.unfinished.${step}`)}</span>
           <Link to="/setup/$step" params={{ step }} className={linkClass}>
             {t('home.unfinished.open')}
           </Link>
+          <IconButton
+            icon="close"
+            size="small"
+            label={t('home.unfinished.hide', { name: t(`home.unfinished.${step}`) })}
+            onClick={() => {
+              changeSetup({ hidden: [...hidden, step] })
+              toast.done(t('home.unfinished.hidden'), {
+                undo: () => {
+                  changeSetup({ hidden })
+                },
+              })
+            }}
+          />
         </li>
       ))}
     </ul>

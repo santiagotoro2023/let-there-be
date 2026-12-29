@@ -22,7 +22,7 @@ import styles from './lab.module.css'
 const line = 'curl -fsSL https://home.example.ch/add-host | bash -s -- SAMPLE'
 
 /** One line for the Proxmox shell. The page waits until the host answers. */
-function AddHostSheet({ onClose }: { onClose: () => void }) {
+export function AddHostSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   const [answered, setAnswered] = useState(false)
   useEffect(() => {

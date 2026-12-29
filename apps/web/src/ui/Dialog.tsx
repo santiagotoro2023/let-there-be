@@ -28,11 +28,14 @@ function Popup({
 }: Surface & { className: string; closeButton: boolean }) {
   const { t } = useTranslation()
   const body = useRef<HTMLDivElement>(null)
+  const popup = useRef<HTMLDivElement>(null)
   /** Whoever opens a form wants to type, so not the button that closes it. */
   const firstField = () =>
     body.current?.querySelector<HTMLElement>(
       ':is(input, textarea):not([readonly], [disabled], [type="radio"], [type="checkbox"], [aria-hidden="true"])',
-    ) ?? true
+    ) ??
+    // Nothing to type and nothing to answer: the text itself, instead of the button that closes it.
+    (actions ? true : popup.current)
   return (
     <Base.Root
       open={open}
@@ -42,7 +45,7 @@ function Popup({
     >
       <Base.Portal>
         <Base.Backdrop className={styles.scrim} />
-        <Base.Popup className={className} initialFocus={firstField}>
+        <Base.Popup ref={popup} className={className} initialFocus={firstField}>
           <div className={styles.head}>
             <Base.Title className={styles.title}>{title}</Base.Title>
             {closeButton && <IconButton icon="close" label={t('ui.close')} onClick={onClose} />}

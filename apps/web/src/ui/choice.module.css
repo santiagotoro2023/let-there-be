@@ -183,9 +183,20 @@
   border-radius: var(--corner-menu);
 }
 
+.large {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 184px));
+}
+
 .large .preview {
-  width: 184px;
-  height: 116px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 184 / 116;
+}
+
+.large .tile {
+  align-items: stretch;
+  text-align: center;
 }
 
 .tile:focus-visible {

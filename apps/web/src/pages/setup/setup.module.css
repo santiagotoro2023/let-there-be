@@ -1,0 +1,238 @@
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 560px);
+  align-items: start;
+  justify-content: center;
+  min-height: 100%;
+
+  /* From a fixed line, so that the title stays where it is from step to step. */
+  padding: max(var(--space-6), 12vh) var(--space-6) var(--space-12);
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-frame);
+  background-color: var(--stage);
+  box-shadow: var(--shadow-frame);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.brand {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: var(--text-long);
+  font-weight: 400;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.step {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+a.step {
+  color: var(--ink-2);
+}
+
+a.step:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.step.now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  outline: none;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-panel);
+  font-weight: 400;
+  line-height: 38px;
+}
+
+.why {
+  color: var(--ink-2);
+}
+
+.title + .why {
+  margin-top: var(--space-2);
+}
+
+.text {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.or {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.buttons > :first-child:not(:last-child) {
+  margin-right: auto;
+}
+
+.inline {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.looks {
+  gap: var(--space-3);
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-control);
+  border-radius: var(--corner-menu);
+  background-color: var(--fill-field);
+  text-align: start;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background-color: var(--fill-hover);
+}
+
+.choice[data-checked] {
+  border-color: var(--accent-ink);
+  background-color: var(--accent-selected);
+}
+
+.choice[data-disabled] {
+  background: none;
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+}
+
+.meter > span {
+  height: 3px;
+  border-radius: var(--corner-round);
+  background-color: var(--line-control);
+}
+
+.meter[data-level='0'] > :nth-child(-n + 1),
+.meter[data-level='1'] > :nth-child(-n + 1) {
+  background-color: var(--warn);
+}
+
+.meter[data-level='2'] > :nth-child(-n + 2),
+.meter[data-level='3'] > span {
+  background-color: var(--ok);
+}
+
+.meters {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.app {
+  display: flex;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+/* Cameras need dark on light. */
+.qr {
+  border-radius: var(--corner-control);
+  background-color: var(--paper);
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-1) var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid var(--line-control);
+  background-color: var(--ground);
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+}
+
+.foot {
+  position: fixed;
+  right: 12px;
+  bottom: var(--status-below);
+}
+
+/* The one decorative animation of the product (docs/FIRST-RUN.md). */
+.dawn {
+  animation: dawn 900ms var(--ease);
+}
+
+@keyframes dawn {
+  from {
+    opacity: 0.05;
+  }
+}

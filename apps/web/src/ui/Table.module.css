@@ -34,10 +34,17 @@
 
 .table th:first-child,
 .table td:first-child {
+  padding-left: var(--card-bleed);
+}
+
+/* Only while scrolled: a sticky cell would keep the link of the row inside itself. */
+.scrolled th:first-child,
+.scrolled td:first-child {
   position: sticky;
   z-index: var(--layer-panel);
   left: 0;
-  padding-left: var(--card-bleed);
+  border-right: 1px solid var(--line);
+  background-color: var(--elevated);
 }
 
 .table th:last-child,
@@ -46,12 +53,6 @@
 }
 
 /* Only when something lies behind it does the first column need a ground of its own. */
-.scrolled th:first-child,
-.scrolled td:first-child {
-  border-right: 1px solid var(--line);
-  background-color: var(--elevated);
-}
-
 .table .end {
   text-align: end;
 }

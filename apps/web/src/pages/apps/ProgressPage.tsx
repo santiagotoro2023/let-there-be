@@ -2,53 +2,10 @@ import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useTellHelper } from '../../app/helper/context'
 import { Stage } from '../../app/shell'
-import { installSteps, install, useTasks, type InstallTask } from '../../sample/tasks'
-import {
-  Button,
-  buttonClass,
-  Card,
-  cx,
-  Disclosure,
-  Icon,
-  LogView,
-  Section,
-  Spinner,
-  type LogLine,
-} from '../../ui'
+import { installSteps, install, useTasks } from '../../sample/tasks'
+import { Button, buttonClass, Card, Disclosure, LogView, Section, type LogLine } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
-import styles from './apps.module.css'
-
-function Step({ task, index }: { task: InstallTask; index: number }) {
-  const { t } = useTranslation()
-  const step = installSteps[index]
-  if (!step) return null
-  const done = index < task.took.length
-  const current = index === task.step && !done
-  const failed = current && task.state === 'failed'
-  const took = task.took[index]
-  return (
-    <li
-      className={cx(styles.step, (done || current) && styles.reached, failed && styles.failed)}
-      aria-current={current ? 'step' : undefined}
-    >
-      <span className={cx(styles.sign, done && styles.yes)}>
-        {failed ? (
-          <Icon name="warning-diamond" size={16} />
-        ) : done ? (
-          <Icon name="check" size={16} />
-        ) : current ? (
-          <Spinner />
-        ) : (
-          <span className={styles.waiting} />
-        )}
-      </span>
-      {t(`progress.steps.${step}`)}
-      <span className={styles.took}>
-        {failed ? t('progress.stopped') : took !== undefined && t('progress.took', { count: took })}
-      </span>
-    </li>
-  )
-}
+import { InstallSteps } from './InstallSteps'
 
 /** An installation, running, done or failed (docs/PROVISIONING.md section 3). */
 export function ProgressPage() {
@@ -126,11 +83,7 @@ export function ProgressPage() {
     >
       <Section title={t('progress.title')}>
         <Card>
-          <ol className={styles.steps}>
-            {installSteps.map((one, index) => (
-              <Step key={one} task={task} index={index} />
-            ))}
-          </ol>
+          <InstallSteps task={task} />
         </Card>
       </Section>
       {/* Opens by itself when something failed: then it is what people look for. */}

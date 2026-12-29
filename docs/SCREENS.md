@@ -4,7 +4,7 @@ What is on each screen, in order. Looks: `DESIGN.md`. Words: `docs/COPY.md`. Wha
 
 ## Sidebar
 
-The rail holds, from top to bottom: logo, Home, one button per group that has an app, pinned apps and pages, "Add app" (plus icon), then at the bottom Helper (`Ctrl J`, only if a model is connected), Alerts, Help and Settings.
+The rail holds, from top to bottom: logo, Home, one button per group that has an app, pinned apps and pages, "Add app" (plus icon), then at the bottom Search (`Ctrl K`, so that it can also be found with the mouse), Helper (`Ctrl J`, only if a model is connected), Alerts, Help and Settings. The groups can be dragged into another order; right-click offers the same.
 
 - **An added app appears at once** in its category's group (`docs/CATALOGUE.md`), without a reload and for everyone who may see it.
 - A group with one app opens that app. A group with several opens the list panel with one entry per app at the top, and the chosen app's own list below.

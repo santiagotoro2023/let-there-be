@@ -51,7 +51,7 @@ export function Select<Value extends string>(props: SelectProps<Value>) {
           alignItemWithTrigger={false}
         >
           <Base.Popup className={styles.popup}>
-            <Base.List>
+            <Base.List aria-label={label}>
               {options.map((option) => (
                 <Base.Item key={option.value} value={option.value} className={styles.item}>
                   <Base.ItemText className={styles.text}>{option.label}</Base.ItemText>
@@ -109,7 +109,7 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
               <BaseCombobox.Empty>
                 <div className={styles.empty}>{t('ui.noMatch')}</div>
               </BaseCombobox.Empty>
-              <BaseCombobox.List>
+              <BaseCombobox.List aria-label={label}>
                 {(option: Option<Value>) => (
                   <BaseCombobox.Item key={option.value} value={option} className={styles.item}>
                     <span className={styles.text}>{option.label}</span>

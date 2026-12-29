@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { find, most, type Entry } from './find'
+
+const entry = (title: string, second?: string): Entry => ({
+  id: title,
+  title,
+  icon: 'file',
+  ...(second && { second }),
+})
+const titles = (entries: readonly Entry[], query: string) =>
+  find(entries, query).map(({ title }) => title)
+
+describe('find', () => {
+  it('finds nothing without a word', () => {
+    expect(find([entry('Home')], '  ')).toEqual([])
+  })
+
+  it('does not care about accents and capitals', () => {
+    expect(titles([entry('Übersicht')], 'ubers')).toEqual(['Übersicht'])
+  })
+
+  it('wants every word, wherever it stands', () => {
+    const all = [entry('Stromrechnung', 'Stadtwerke'), entry('Mietvertrag', 'Verwaltung')]
+    expect(titles(all, 'stadt strom')).toEqual(['Stromrechnung'])
+  })
+
+  it('puts what starts with the word first', () => {
+    const all = [entry('My maps'), entry('Bitmap'), entry('Map')]
+    expect(titles(all, 'map')).toEqual(['Map', 'My maps', 'Bitmap'])
+  })
+
+  it('stops after a few', () => {
+    const all = Array.from({ length: 20 }, (_, index) => entry(`Page ${String(index)}`))
+    expect(find(all, 'page')).toHaveLength(most)
+  })
+})

@@ -109,6 +109,12 @@
   cursor: pointer;
 }
 
+.moving {
+  z-index: var(--layer-panel);
+  border-radius: var(--corner-menu);
+  background-color: var(--floating);
+}
+
 .entry:hover,
 .entry[data-popup-open] {
   background-color: var(--fill-hover);

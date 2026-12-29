@@ -27,6 +27,8 @@ export interface Preferences {
   clock: (typeof clocks)[number]
   density: Density
   railNames: boolean
+  /** The groups of the sidebar in this person's order. New ones come after them. */
+  railOrder: readonly string[]
   panelWidth: number
   panelHidden: boolean
 }
@@ -46,6 +48,7 @@ export const defaults: Preferences = {
   clock: '24',
   density: 'default',
   railNames: false,
+  railOrder: [],
   panelWidth: 340,
   panelHidden: false,
 }
@@ -69,6 +72,8 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   clock: (value) => isOneOf(clocks, value),
   density: (value) => isOneOf(densities, value),
   railNames: isOnOff,
+  railOrder: (value): value is readonly string[] =>
+    Array.isArray(value) && value.every((id) => typeof id === 'string'),
   panelWidth: (value): value is number =>
     typeof value === 'number' && value >= panelLimits.min && value <= panelLimits.max,
   panelHidden: isOnOff,
