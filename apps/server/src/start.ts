@@ -1,8 +1,12 @@
 import { join } from 'node:path'
 import type { Logger } from 'pino'
-import type { Config } from './config.ts'
+import { ConfigError, type Config } from './config.ts'
+import { signInName } from './core/accounts.ts'
+import type { Core } from './core/core.ts'
+import { inviteBack } from './core/people.ts'
 import { Vault } from './core/vault.ts'
 import { openDatabase } from './db/open.ts'
+import { users } from './db/schema.ts'
 import { createApp } from './http/app.ts'
 import { certificateFor } from './http/certificate.ts'
 
@@ -21,26 +25,55 @@ interface StartOptions {
   web?: string
 }
 
-export async function start(
-  config: Config,
-  log: Logger,
-  { port, host = '0.0.0.0', secure = true, web }: StartOptions,
-): Promise<Running> {
+async function openCore(config: Config, log: Logger, allowLocal: boolean): Promise<Core> {
   const db = await openDatabase({
     file: join(config.dataDir, 'let-there-be.db'),
     migrations: join(import.meta.dirname, '../migrations'),
     backupDir: config.backupDir,
   })
+  const { origin, masterKey } = config
+  return { db, log, vault: new Vault(masterKey), origin, now: () => new Date(), allowLocal }
+}
+
+/**
+ * `reset-access <name>` in the container, for whoever has lost every way in. Gives back what to
+ * print. Safe while the server runs.
+ */
+export async function resetAccess(config: Config, log: Logger, name: string): Promise<string> {
+  const core = await openCore(config, log, false)
+  try {
+    const all = core.db.select().from(users).all()
+    const user = all.find((one) => one.name === signInName(name))
+    if (!user) {
+      const names = all.map((one) => one.name).join(', ')
+      throw new ConfigError(
+        names ? `Nobody signs in as "${name}". There are: ${names}` : 'There is no account yet.',
+      )
+    }
+    if (user.state === 'blocked') {
+      throw new ConfigError(`${user.name} is blocked. An owner can unblock them under Users.`)
+    }
+    return [
+      `${user.name} can choose a new password here, once and within 72 hours:`,
+      inviteBack(core, 'console', user.id),
+      'The old password, second factors, links and sessions end when it is used.',
+    ].join('\n')
+  } finally {
+    core.db.$client.close()
+  }
+}
+
+export async function start(
+  config: Config,
+  log: Logger,
+  { port, host = '0.0.0.0', secure = true, web }: StartOptions,
+): Promise<Running> {
+  const core = await openCore(config, log, !secure)
+  const { db } = core
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
-      core: {
-        db,
-        log,
-        vault: new Vault(config.masterKey),
-        origin: config.origin,
-        now: () => new Date(),
-      },
+      core,
       trustedProxies: config.trustedProxies,
       strict: !secure,
       ...(secure && { certificate: await certificateFor(config.origin.hostname, tls) }),

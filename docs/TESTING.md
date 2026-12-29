@@ -13,6 +13,7 @@
 | End to end | Playwright | The flows in each phase's list, against the fake services, at 1024 and 1440px, in both languages, for each role |
 | Accessibility | axe in Playwright | Every page. No violations |
 | Real | Script and browser | Each connector against the real, installed app in the test lab (`docs/TESTLAB.md`) |
+| Real, in Docker | `pnpm test:real` | Single sign-on against the real Keycloak. Files end in `.real.ts`. Before each release and after changes to sign-in |
 | Walks | By hand, in the browser | `docs/UX.md` section 4, at the end of each phase |
 
 ## Fakes

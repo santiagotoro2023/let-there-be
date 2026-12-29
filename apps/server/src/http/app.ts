@@ -14,6 +14,7 @@ import type { Certificate } from './certificate.ts'
 import { ownAccountRoutes } from './routes/me.ts'
 import { peopleRoutes } from './routes/people.ts'
 import { sessionRoutes } from './routes/session.ts'
+import { ssoRoutes } from './routes/sso.ts'
 import { cookieNames, recognise } from './access.ts'
 import { isOwnOrigin, securityHeaders } from './headers.ts'
 import { Problem } from '../problem.ts'
@@ -110,6 +111,7 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
   sessionRoutes(routes, { cookies, setupCode })
   ownAccountRoutes(routes, { cookies })
   peopleRoutes(routes, { cookies })
+  ssoRoutes(routes, { cookies })
 
   if (web) {
     await app.register(staticFiles, {

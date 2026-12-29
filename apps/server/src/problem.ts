@@ -13,6 +13,7 @@ const status: Record<ErrorCode, number> = {
   unreachable: 502,
   credential_rejected: 502,
   certificate_changed: 502,
+  certificate_unknown: 502,
   unsupported_version: 502,
   timeout: 504,
 }

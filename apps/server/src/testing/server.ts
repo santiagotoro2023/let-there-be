@@ -75,11 +75,16 @@ export interface TestServer {
   close: () => Promise<void>
 }
 
-export async function startTestServer(
-  options: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> = {},
-): Promise<TestServer> {
+/** @param options.real Real time and real addresses, for tests against real programs. */
+export async function startTestServer({
+  real = false,
+  ...options
+}: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> & {
+  real?: boolean
+} = {}): Promise<TestServer> {
   const dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
-  let now = Date.parse('2026-12-29T10:00:00.000Z')
+  const start = Date.parse('2026-12-29T10:00:00.000Z')
+  let waited = 0
   const lines: string[] = []
   const db = await openDatabase({
     file: join(dir, 'let-there-be.db'),
@@ -91,7 +96,8 @@ export async function startTestServer(
     vault: new Vault(randomBytes(32)),
     log: createLog({ write: (line) => void lines.push(line) }, 'debug'),
     origin: new URL(origin),
-    now: () => new Date(now),
+    now: () => new Date((real ? Date.now() : start) + waited),
+    allowLocal: !real,
   }
   const app = await createApp({ core, trustedProxies: [], strict: true, ...options })
   const logged = () => lines.join('')
@@ -101,7 +107,7 @@ export async function startTestServer(
     logged,
     setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {
-      now += (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000
+      waited += (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000
     },
     browser: (address) => new Browser(app, address),
     close: async () => {

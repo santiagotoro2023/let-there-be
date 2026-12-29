@@ -39,12 +39,18 @@ declare module 'fastify' {
 export interface Cookies {
   session: string
   setup: string
+  /** For the way to a sign-in provider and back. */
+  trip: string
 }
 
 /** The names. The prefix makes browsers insist on HTTPS, this host and no other path. */
 export const cookieNames = (secure: boolean): Cookies => {
   const prefix = secure ? '__Host-' : ''
-  return { session: `${prefix}let-there-be`, setup: `${prefix}let-there-be-setup` }
+  return {
+    session: `${prefix}let-there-be`,
+    setup: `${prefix}let-there-be-setup`,
+    trip: `${prefix}let-there-be-trip`,
+  }
 }
 
 export function readCookie(request: FastifyRequest, name: string): string | undefined {

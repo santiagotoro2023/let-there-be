@@ -80,6 +80,10 @@ export const endSessionsOf = ({ db }: Core, userId: string, except = ''): void =
     .run()
 }
 
+/** Whether only one thing was proven. The other two ways ask for a second factor themselves. */
+export const isSingle = (method: Session['method']): boolean =>
+  method === 'password' || method === 'sso'
+
 /** Whether somebody may be signed in from there, in the way they did it. */
 export function mayEnter(
   core: Core,
@@ -90,7 +94,7 @@ export function mayEnter(
     if (rules.ownerSignIn === 'never') return 'not_here'
     if (rules.ownerSignIn === 'passkey' && method !== 'passkey') return 'passkey'
   }
-  if (rules.secondFactor === 'always' && method === 'password') return 'second_factor'
+  if (rules.secondFactor === 'always' && isSingle(method)) return 'second_factor'
   return true
 }
 
@@ -135,7 +139,7 @@ export function findSession(core: Core, token: string, zone: Zone): Viewer | und
   const owes =
     session.stage === 'full' &&
     role.factorDemanded &&
-    session.method === 'password' &&
+    isSingle(session.method) &&
     !hasFactor(core, user.id)
   return {
     session: owes ? { ...session, stage: 'factor' } : session,

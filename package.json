@@ -26,6 +26,7 @@
     "check:secrets": "bash scripts/check-secrets.sh",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:real": "vitest run --config vitest.real.config.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {

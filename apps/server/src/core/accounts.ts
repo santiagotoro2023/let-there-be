@@ -10,6 +10,7 @@ import { hashPassword, isGoodEnough, isPassword } from './passwords.ts'
 import {
   createSession,
   endSessionsOf,
+  isSingle,
   mayEnter,
   renewSession,
   type Role,
@@ -127,7 +128,7 @@ function enter(
   const may = mayEnter(core, { role, method, zone: visitor.zone })
   // Only said to somebody who has just proven who they are.
   if (may !== true) throw new Problem('forbidden', { detail: may })
-  const owes = role.factorDemanded && method !== 'sso' && !hasFactor(core, user.id)
+  const owes = role.factorDemanded && isSingle(method) && !hasFactor(core, user.id)
   return createSession(core, {
     ...visitor,
     userId: user.id,
@@ -177,11 +178,26 @@ function takeCode(core: Core, visitor: Visitor, userId: string, code: string): v
 export function signInWithCode(core: Core, visitor: Visitor, viewer: Viewer, code: string): string {
   const { session, user, role } = viewer
   if (session.stage !== 'code') throw new Problem('conflict')
-  const may = mayEnter(core, { role, method: 'password+code', zone: visitor.zone })
+  const may = mayEnter(core, { role, method: session.method, zone: visitor.zone })
   if (may !== true) throw new Problem('forbidden', { detail: may })
   takeCode(core, visitor, user.id, code)
   const at = core.now().toISOString()
   return renewSession(core, session.id, { stage: 'full', createdAt: at, provenAt: at })
+}
+
+/** Somebody else has vouched for them. `secondFactor`: also that they asked for two things. */
+export function signInWithSso(
+  core: Core,
+  visitor: Visitor,
+  userId: string,
+  secondFactor: boolean,
+): string {
+  const { user, role } = whoIs(core, userId)
+  if (secondFactor || !hasFactor(core, userId)) {
+    return enter(core, visitor, { user, role }, secondFactor ? 'sso+factor' : 'sso')
+  }
+  if (user.state !== 'active') throw new Problem('wrong')
+  return createSession(core, { ...visitor, userId, stage: 'code', method: 'sso+factor' })
 }
 
 export async function signInWithPasskey(

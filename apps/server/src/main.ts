@@ -2,13 +2,22 @@ import { join } from 'node:path'
 import { ConfigError, readConfig } from './config.ts'
 import { MigrationError } from './db/open.ts'
 import { createLog } from './log.ts'
-import { start, stopOnSignal } from './start.ts'
+import { resetAccess, start, stopOnSignal } from './start.ts'
 
 const log = createLog()
 
 try {
-  const web = join(import.meta.dirname, '../../web/dist')
-  stopOnSignal(await start(readConfig(process.env), log, { port: 8443, web }))
+  const [command, ...words] = process.argv.slice(2)
+  const config = readConfig(process.env)
+  if (command === undefined) {
+    const web = join(import.meta.dirname, '../../web/dist')
+    stopOnSignal(await start(config, log, { port: 8443, web }))
+  } else if (command === 'reset-access' && words.length > 0) {
+    // For the person at the console, not for the log, where the link would stay.
+    process.stdout.write(`${await resetAccess(config, log, words.join(' '))}\n`)
+  } else {
+    throw new ConfigError('Unknown command. There is one: reset-access <name>')
+  }
 } catch (error) {
   // Whoever set it up wrongly reads one sentence, not a stack trace.
   if (error instanceof ConfigError) log.fatal(error.message)

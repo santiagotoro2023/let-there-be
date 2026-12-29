@@ -56,7 +56,7 @@ export const sessions = sqliteTable(
     /** `code`: the second factor is still missing. `factor`: has to set one up first. */
     stage: text({ enum: ['code', 'factor', 'full'] }).notNull(),
     /** How the person proved who they are. */
-    method: text({ enum: ['password', 'password+code', 'passkey', 'sso'] }).notNull(),
+    method: text({ enum: ['password', 'password+code', 'passkey', 'sso', 'sso+factor'] }).notNull(),
     createdAt: text().notNull(),
     lastUsedAt: text().notNull(),
     /** The last proof. For "sign in again". */
@@ -165,6 +165,42 @@ export const invitations = sqliteTable('invitations', {
   expiresAt: text().notNull(),
   usedAt: text(),
 })
+
+/** Somebody else who vouches for people, with OpenID Connect. */
+export const identityProviders = sqliteTable('identity_providers', {
+  id: text().primaryKey(),
+  /** Stands on the button. */
+  name: text().notNull(),
+  issuer: text().notNull(),
+  clientId: text().notNull(),
+  clientSecret: blob({ mode: 'buffer' }),
+  /** Of the one certificate an admin has confirmed, if no known authority vouches for it. */
+  fingerprint: text(),
+  /** Whether it asks for a second factor itself. Otherwise we do. */
+  secondFactor: integer({ mode: 'boolean' }).notNull(),
+  groupsClaim: text(),
+  /** The first group somebody is in decides. */
+  roleByGroup: text({ mode: 'json' }).$type<{ group: string; roleId: string }[]>().notNull(),
+  /** The role of people nobody has invited. Empty: they are refused. */
+  newPeopleRoleId: text().references(() => roles.id),
+})
+
+export const identities = sqliteTable(
+  'identities',
+  {
+    providerId: text()
+      .notNull()
+      .references(() => identityProviders.id, { onDelete: 'cascade' }),
+    /** What the provider calls the person. Never changes, unlike names and e-mail addresses. */
+    subject: text().notNull(),
+    userId: userId(),
+    createdAt: text().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.providerId, table.subject] }),
+    index('identities_user').on(table.userId),
+  ],
+)
 
 /** Wrong attempts, so that a restart does not forget them. */
 export const attempts = sqliteTable('attempts', {

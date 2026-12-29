@@ -9,4 +9,6 @@ export interface Core {
   log: Logger
   origin: URL
   now: () => Date
+  /** Lets the server call programs on this machine: fakes and tests. */
+  allowLocal: boolean
 }

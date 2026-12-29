@@ -5,6 +5,8 @@ import {
   grants,
   groupMembers,
   groups,
+  identities,
+  identityProviders,
   invitations,
   passkeys,
   recoveryCodes,
@@ -24,7 +26,7 @@ import { getSetting, networkSettings } from './settings.ts'
 
 const invitationHours = 72
 
-const roleOf = ({ db }: Core, id: string): Role => {
+export const roleOf = ({ db }: Core, id: string): Role => {
   const role = db.select().from(roles).where(eq(roles.id, id)).get()
   if (!role) throw new Problem('invalid', { detail: 'role' })
   return role
@@ -67,7 +69,12 @@ function mayManage(viewer: Viewer, ...bases: BuiltInRole[]): void {
  * A role or a group is a bundle of rights, so the same rule holds as for a single one: nobody gives
  * what they do not have. An admin who may not do everything cannot make one who may.
  */
-function mayHandOut(core: Core, viewer: Viewer, role: Role, groupIds: readonly string[]): void {
+export function mayHandOut(
+  core: Core,
+  viewer: Viewer,
+  role: Role,
+  groupIds: readonly string[],
+): void {
   mayManage(viewer, role.base)
   const { rights } = viewer
   if (role.base === 'admin' && rights.grants.some(({ effect }) => effect === 'never')) {
@@ -127,6 +134,10 @@ export function changePerson(core: Core, viewer: Viewer, id: string, change: Per
   // Otherwise an admin would step out of a role or group that forbids them something.
   if (viewer.role.base !== 'owner' && viewer.user.id === id) throw new Problem('forbidden')
   mayHandOut(core, viewer, next, change.groupIds ?? [])
+  // Otherwise nobody could repair a provider that is down.
+  if (next.base === 'owner' && !user.passwordHash) {
+    throw new Problem('conflict', { detail: 'no_password' })
+  }
   const stops = next.base !== 'owner' || change.state === 'blocked'
   if (role.base === 'owner' && user.state === 'active' && stops) keepsAnOwner(core, id)
   if (change.groupIds) checkGroups(core, change.groupIds)
@@ -271,6 +282,8 @@ export async function acceptInvitation(
     const who = { name: account, displayName: given.name, passwordHash, language }
     if (invitation.userId) {
       tx.update(users).set(who).where(eq(users.id, id)).run()
+      // Whoever had taken over the account may have linked their own.
+      tx.delete(identities).where(eq(identities.userId, id)).run()
       return
     }
     tx.insert(users)
@@ -329,7 +342,16 @@ export function changeRole(
 export function removeRole(core: Core, id: string): void {
   if (roleOf(core, id).name === null) throw new Problem('conflict')
   const used = core.db.select().from(users).where(eq(users.roleId, id)).get()
-  if (used) throw new Problem('conflict', { detail: 'in_use' })
+  // A sign-in provider may hand it out.
+  const given = core.db
+    .select()
+    .from(identityProviders)
+    .all()
+    .some(
+      ({ newPeopleRoleId, roleByGroup }) =>
+        newPeopleRoleId === id || roleByGroup.some(({ roleId }) => roleId === id),
+    )
+  if (used || given) throw new Problem('conflict', { detail: 'in_use' })
   core.db.delete(roles).where(eq(roles.id, id)).run()
 }
 

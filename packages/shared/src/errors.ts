@@ -6,6 +6,8 @@ export const errorCodes = [
   'credential_rejected',
   'forbidden',
   'certificate_changed',
+  /** Nobody has confirmed it yet, and no known authority vouches for it. */
+  'certificate_unknown',
   'not_found',
   'conflict',
   'invalid',

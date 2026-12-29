@@ -29,12 +29,13 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 |---|---|
 | 1 Server, database, migrations, configuration check | done |
 | 2 Sign-in, passkeys, codes, recovery, sessions, zones | server done and tested. **Pages still run on sample data** |
-| 3 People, groups, roles, rights, invitations | server done and tested, with a table over every route (`http/routes.test.ts`). **Missing: single sign-on, pages** |
-| 4 to 10 | not begun |
+| 3 People, groups, roles, rights, invitations | server done and tested, with a table over every route (`http/routes.test.ts`). Single sign-on tested against the real Keycloak 26.8.4 (`pnpm test:real`). **Missing: pages** |
+| 4 Credentials, calls to services, activity log | the way out with confirmed certificates is done (`core/http.ts`). **Missing: credential store, action tokens, activity log** |
+| 5 to 10 | not begun |
 
-Passkeys are tested with a software authenticator, not yet with a real browser. The command `reset-access` is missing; its function exists (`inviteBack`).
+Passkeys are tested with a software authenticator, not yet with a real browser. The command `reset-access <name>` exists in `main.ts`; its place in the image follows in point 8.
 
-**Next step:** single sign-on on the server, tested against Pocket ID or Keycloak in Docker. Then connect wizard steps 1 to 4, sign-in, Users and Roles to the server.
+**Next step:** connect wizard steps 1 to 4, sign-in, Users and Roles to the server.
 
 **To remember:**
 
@@ -90,4 +91,4 @@ Run single browser tests with `pnpm exec playwright test e2e/<name>`.
 
 Questions and steps only the owner can do, with the date and what they block.
 
-- Phase 2, before the CI files are pushed: GitHub refuses workflow files from this sign-in. The owner runs `gh auth refresh -h github.com -s workflow` once.
+Nothing. The permission for workflow files on GitHub was given on 29.12.2026.

@@ -5,8 +5,10 @@ import { request } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { openDatabase } from './db/open.ts'
+import { users } from './db/schema.ts'
 import { createLog } from './log.ts'
-import { start } from './start.ts'
+import { resetAccess, start } from './start.ts'
 
 let dir: string
 beforeEach(() => {
@@ -52,6 +54,42 @@ it('starts on an empty folder, answers over HTTPS, stops and starts again', asyn
     // Closed cleanly: SQLite has put everything into the one file.
     expect(existsSync(join(dir, 'let-there-be.db-wal'))).toBe(false)
   }
+})
+
+it('gives somebody a new way in from the console, while the server runs', async () => {
+  const lines: string[] = []
+  const log = createLog({ write: (line) => void lines.push(line) }, 'debug')
+  const config = {
+    origin: new URL('https://home.example.com'),
+    trustedProxies: [],
+    masterKey: randomBytes(32),
+    backupDir: join(dir, 'backup'),
+    dataDir: dir,
+  }
+  const running = await start(config, log, { port: 0 })
+  await expect(resetAccess(config, log, 'Marco')).rejects.toThrow('There is no account yet.')
+  const db = await openDatabase({
+    file: join(dir, 'let-there-be.db'),
+    migrations: join(import.meta.dirname, '../migrations'),
+    backupDir: config.backupDir,
+  })
+  const createdAt = new Date().toISOString()
+  const person = { displayName: 'Marco', roleId: 'owner', createdAt } as const
+  db.insert(users)
+    .values([
+      { ...person, id: '1', name: 'marco' },
+      { ...person, id: '2', name: 'anna', state: 'blocked' },
+    ])
+    .run()
+  db.$client.close()
+
+  const printed = await resetAccess(config, log, ' MARCO ')
+  const token = /https:\/\/home\.example\.com\/invitation#(\S+)/.exec(printed)?.[1] ?? ''
+  expect(token.length).toBeGreaterThan(30)
+  expect(lines.join('')).not.toContain(token)
+  await expect(resetAccess(config, log, 'Berta')).rejects.toThrow('There are: marco, anna')
+  await expect(resetAccess(config, log, 'anna')).rejects.toThrow('anna is blocked')
+  await running.stop()
 })
 
 it('does not start without configuration, and says in one line what is missing', async () => {

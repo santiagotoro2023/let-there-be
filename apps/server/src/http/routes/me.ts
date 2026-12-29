@@ -144,7 +144,12 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
     handle: ({ viewer, body, reply }) => {
       if (!useAppCode(core, viewer.user.id, body.code, true)) throw new Problem('wrong')
       const { session } = viewer
-      const method = session.method === 'password' ? 'password+code' : session.method
+      const method =
+        session.method === 'password'
+          ? 'password+code'
+          : session.method === 'sso'
+            ? 'sso+factor'
+            : session.method
       writeCookie(reply, cookies.session, renewSession(core, session.id, { method }))
       return {}
     },
