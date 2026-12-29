@@ -8,12 +8,13 @@ import {
   setUpOwner,
   signIn,
   startTestServer,
+  type Browser,
   type TestServer,
 } from '../testing/server.ts'
 
 let server: TestServer
 beforeEach(async () => {
-  server = await startTestServer()
+  server = await startTestServer({ trustedProxies: [nginx] })
 })
 afterEach(async () => {
   await server.close()
@@ -24,6 +25,7 @@ const openInternet = (change: Partial<Networks['internet']> = {}) => {
   setSetting(server.core, networkSettings, { ...defaultNetworks, internet })
 }
 const outside = '203.0.113.9'
+const nginx = '10.0.0.2'
 
 describe('SECURITY 5: sessions', () => {
   it('are a cookie that only our page sends, and only its hash is kept', async () => {
@@ -109,9 +111,27 @@ describe('SECURITY 5: sessions', () => {
 })
 
 describe('SECURITY 2: from the internet', () => {
+  /** Leaves the house with it. From there everything comes through NGINX. */
+  const goOut = (browser: Browser) => {
+    browser.address = outside
+    browser.proxy = nginx
+    return browser
+  }
+
+  it('the port of the app itself never answers, only NGINX does', async () => {
+    openInternet()
+    const browser = server.browser(outside)
+    const refused = { code: 'forbidden', detail: 'network' }
+    expect((await browser.get('/api/session')).body).toEqual(refused)
+    // Saying that one is a proxy does not make one.
+    browser.headers = { 'x-forwarded-for': '10.0.0.20' }
+    expect((await browser.get('/api/session')).body).toEqual(refused)
+    expect((await goOut(server.browser()).get('/api/session')).status).toBe(200)
+  })
+
   it('there is no answer unless it was switched on', async () => {
     const { browser } = await setUpOwner(server)
-    browser.address = outside
+    goOut(browser)
     for (const url of ['/', '/api/session', '/api/me/sessions']) {
       const { status, body } = await browser.get(url)
       expect([status, body]).toEqual([403, { code: 'forbidden', detail: 'network' }])
@@ -121,7 +141,7 @@ describe('SECURITY 2: from the internet', () => {
   it('nobody gets in without a second factor', async () => {
     await addPerson(server)
     openInternet()
-    const browser = server.browser(outside)
+    const browser = goOut(server.browser())
     expect((await signIn(browser)).body).toEqual({ code: 'forbidden', detail: 'second_factor' })
     expect((await signIn(browser, 'anna', 'wrong')).body).toEqual({ code: 'wrong' })
   })
@@ -131,20 +151,21 @@ describe('SECURITY 2: from the internet', () => {
     openInternet()
     const browser = server.browser()
     await signIn(browser)
-    browser.address = outside
+    goOut(browser)
     expect((await browser.get('/api/me/sessions')).status).toBe(401)
     browser.address = '10.0.0.20'
+    browser.proxy = undefined
     expect((await browser.get('/api/me/sessions')).status).toBe(200)
   })
 
   it('the owner gets in only with a passkey', async () => {
     const { browser, phone } = await setUpOwner(server)
     openInternet()
-    const away = server.browser(outside)
+    const away = goOut(server.browser())
     await signIn(away, 'marco')
     const code = await away.post('/api/session/code', { code: phone.code() })
     expect(code.body).toEqual({ code: 'forbidden', detail: 'passkey' })
-    browser.address = outside
+    goOut(browser)
     expect((await browser.get('/api/me/sessions')).status).toBe(401)
 
     openInternet({ ownerSignIn: 'any' })
@@ -154,7 +175,7 @@ describe('SECURITY 2: from the internet', () => {
   it('a session ends after 12 hours without use', async () => {
     const { browser } = await setUpOwner(server)
     openInternet({ ownerSignIn: 'any' })
-    browser.address = outside
+    goOut(browser)
     server.wait({ hours: 11 })
     expect((await browser.get('/api/me/sessions')).status).toBe(200)
     server.wait({ hours: 13 })

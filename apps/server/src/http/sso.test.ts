@@ -21,7 +21,7 @@ let provider: FakeProvider
 beforeEach(async () => {
   // The library reads the clock itself, and an ID token holds times.
   vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-29T10:01:00.000Z') })
-  server = await startTestServer()
+  server = await startTestServer({ trustedProxies: ['10.0.0.2'] })
   ;({ browser: marco } = await setUpOwner(server))
   provider = await new FakeProvider(server.core.now).start()
 })
@@ -182,6 +182,7 @@ describe('SECURITY 3: the second factor with single sign-on', () => {
     const internet = { ...defaultNetworks.internet, open: true }
     setSetting(server.core, networkSettings, { ...defaultNetworks, internet })
     const away = server.browser('203.0.113.9')
+    away.proxy = '10.0.0.2'
     expect((await travel(away, id)).body).toEqual({ code: 'forbidden', detail: 'second_factor' })
     await marco.patch(`/api/identity-providers/${id}`, { secondFactor: true })
     expect((await travel(away, id)).body).toMatchObject({ session: { state: 'signed_in' } })

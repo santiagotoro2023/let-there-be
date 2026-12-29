@@ -100,7 +100,11 @@ export function recognise(core: Core, proxies: readonly string[], cookies: Cooki
       bridge,
     }
     const zone = zoneOf(caller, proxies, ranges)
-    if (!rules[zone].open) throw new Problem('forbidden', { detail: 'network' })
+    // From the internet only through the proxy that belongs to us. The port of this app itself is the
+    // emergency entrance, for whoever is at home or comes through the VPN.
+    const isIntroduced = caller.forwarded && proxies.includes(plainAddress(caller.peer))
+    const isOpen = rules[zone].open && (zone !== 'internet' || isIntroduced)
+    if (!isOpen) throw new Problem('forbidden', { detail: 'network' })
     const device = request.headers['user-agent'] ?? ''
     request.visitor = { address: caller.client, device, zone }
     request.caller = { ...caller, peer: plainAddress(caller.peer) }

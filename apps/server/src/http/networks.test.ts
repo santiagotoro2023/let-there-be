@@ -137,6 +137,8 @@ it('from the internet nobody gets in with a password alone, even if it is open',
   await addPerson(server, 'Anna')
   const now = getSetting(server.core, networkSettings)
   setSetting(server.core, networkSettings, { ...now, internet: { ...now.internet, open: true } })
-  const answer = await signIn(server.browser('203.0.113.9'))
+  const browser = server.browser('203.0.113.9')
+  browser.proxy = '10.0.0.2'
+  const answer = await signIn(browser)
   expect(answer.body).toEqual({ code: 'forbidden', detail: 'second_factor' })
 })

@@ -36,7 +36,9 @@ export class Browser {
   readonly cookies = new Map<string, string>()
   readonly #app: FastifyInstance
   address: string
-  /** Extra headers, for example of a proxy. */
+  /** Comes through this one, which says for whom: the only way in from the internet. */
+  proxy: string | undefined
+  /** Extra headers. */
   headers: Record<string, string> = {}
 
   constructor(app: FastifyInstance, address = '10.0.0.20') {
@@ -53,12 +55,13 @@ export class Browser {
     const answer = await this.#app.inject({
       method: method ?? 'GET',
       url,
-      remoteAddress: this.address,
+      remoteAddress: this.proxy ?? this.address,
       headers: {
         host: new URL(origin).host,
         origin,
         'x-requested-with': brand.id,
         'user-agent': 'Test browser',
+        ...(this.proxy && { 'x-forwarded-for': this.address }),
         cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
         ...this.headers,
         ...more,

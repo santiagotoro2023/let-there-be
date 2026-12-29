@@ -28,7 +28,7 @@ Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges o
 | Consoles (VM, container) | yes | yes | off, can be switched on |
 | Sign in as owner | yes | yes | only with a passkey |
 
-Each cell can be changed by the owner, except "second factor always" for Internet. Switching Internet on shows a checklist and refuses while one point fails: valid public certificate, every account has a second factor or is blocked for Internet, trusted proxy set and tested (the request that asks came through it, and it said for whom), backup younger than 26 hours. No change is saved that would shut out the person who makes it, from where they are at that moment. Port 8443 (emergency entrance) answers only Home and VPN.
+Each cell can be changed by the owner, except "second factor always" for Internet. Switching Internet on shows a checklist and refuses while one point fails: valid public certificate, every account has a second factor or is blocked for Internet, trusted proxy set and tested (the request that asks came through it, and it said for whom), backup younger than 26 hours. No change is saved that would shut out the person who makes it, from where they are at that moment. Port 8443 (emergency entrance) answers only Home and VPN: from the internet, only what the trusted proxy passes on gets an answer, even when Internet is switched on.
 
 The README explains the three usual ways from outside, VPN, forwarded port and tunnel, and recommends the VPN.
 
@@ -80,7 +80,7 @@ Admins can copy a role and change it.
 - 256-bit random token, only its SHA-256 in the database.
 - Cookie `__Host-let-there-be`: `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`.
 - Ends as in section 2, after 30 days at the latest. People see and end their own sessions, admins everyone's.
-- New session token after signing in and after each change of rights or password. Changing the password ends all other sessions.
+- New session token after signing in, after the second factor, after signing in again and after a new password. Changing the password ends all other sessions. A changed role needs no new token: rights are never kept in a session but read at every request, and nobody but that person's browser could be handed one.
 - Actions marked "sign in again" need a sign-in younger than 10 minutes.
 - Writes need a matching `Origin` and the header `X-Requested-With: let-there-be`. WebSockets check `Origin` too, because cookies alone do not protect them.
 
