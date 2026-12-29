@@ -3,7 +3,7 @@ import { getSetting, networkSettings } from '../core/settings.ts'
 import type { Core } from '../core/core.ts'
 import { viewAs } from '../core/people.ts'
 import { findSession, isFresh, longestDays, type Viewer } from '../core/sessions.ts'
-import { zoneOf } from '../core/zones.ts'
+import { plainAddress, zoneOf, type Caller } from '../core/zones.ts'
 import type { Visitor } from '../core/accounts.ts'
 import { Problem } from '../problem.ts'
 
@@ -32,6 +32,8 @@ declare module 'fastify' {
   }
   interface FastifyRequest {
     visitor: Visitor
+    /** How the connection came in. Only the settings of the networks care. */
+    caller: Caller
     viewer: Viewer | undefined
   }
 }
@@ -86,6 +88,7 @@ export function recognise(core: Core, proxies: readonly string[], cookies: Cooki
     if (!rules[zone].open) throw new Problem('forbidden', { detail: 'network' })
     const device = request.headers['user-agent'] ?? ''
     request.visitor = { address: caller.client, device, zone }
+    request.caller = { ...caller, peer: plainAddress(caller.peer) }
     const token = readCookie(request, cookies.session)
     const viewer = token ? findSession(core, token, zone) : undefined
     const as = request.headers['x-view-as']

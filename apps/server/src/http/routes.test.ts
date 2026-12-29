@@ -3,7 +3,13 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '../core/sessions.ts'
 import { users } from '../db/schema.ts'
-import { addPerson, startTestServer, type Browser, type TestServer } from '../testing/server.ts'
+import {
+  addPerson,
+  startTestServer,
+  stayHere,
+  type Browser,
+  type TestServer,
+} from '../testing/server.ts'
 
 /**
  * Who gets through to every route (docs/SECURITY.md section 4). Written by hand and on purpose not
@@ -55,6 +61,10 @@ const table: Record<string, readonly Who[]> = {
   'PATCH /api/identity-providers/:id': admins,
   'DELETE /api/identity-providers/:id': admins,
   'POST /api/certificate': admins,
+  'GET /api/networks': admins,
+  'GET /api/networks/checks': admins,
+  'PATCH /api/networks/ranges': admins,
+  'PATCH /api/networks/zones/:zone': ['owner'],
   'GET /api/people': admins,
   'PATCH /api/people/:id': admins,
   'DELETE /api/people/:id': admins,
@@ -87,6 +97,8 @@ const fresh = new Set([
   'POST /api/identity-providers',
   'PATCH /api/identity-providers/:id',
   'DELETE /api/identity-providers/:id',
+  'PATCH /api/networks/ranges',
+  'PATCH /api/networks/zones/:zone',
   'DELETE /api/people/:id',
   'DELETE /api/people/:id/factors',
   'POST /api/people/:id/way-back',
@@ -97,6 +109,7 @@ const ids = {} as Record<Who, string>
 
 beforeAll(async () => {
   server = await startTestServer()
+  stayHere(server)
   for (const who of all) {
     if (who !== 'nobody') {
       ids[who] = await addPerson(server, who, who === 'removed' ? 'admin' : who)
@@ -127,7 +140,7 @@ function browserOf(who: Who): Browser {
 /** Calls it with nothing in it: whoever gets through hears that something is missing. */
 function call(browser: Browser, route: string) {
   const [method = '', path = ''] = route.split(' ')
-  const url = path.replace(':id', 'nothing')
+  const url = path.replace(/:(id|zone)/, 'nothing')
   if (method === 'GET') return browser.get(url)
   if (method === 'DELETE') return browser.delete(url)
   return method === 'POST' ? browser.post(url) : browser.patch(url, {})

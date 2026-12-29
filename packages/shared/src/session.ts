@@ -25,6 +25,8 @@ export const me = z.strictObject({
     /** How many are left. */
     recoveryCodes: z.number().int(),
   }),
+  /** False for people who only come through a sign-in provider. */
+  hasPassword: z.boolean(),
   /** An admin who borrows these eyes. Nothing can be changed meanwhile. */
   viewingAs: z.boolean(),
   /** Whether the role or the network demands a second factor. */
@@ -57,3 +59,30 @@ export const personName = z
   )
 /** Long enough for any password manager, short enough that hashing it costs nothing extra. */
 export const passwordInput = z.string().min(1).max(256)
+
+/** My second factors, for the account page. */
+export const ownFactors = z.strictObject({
+  app: z.boolean(),
+  recoveryCodes: z.number(),
+  passkeys: z.array(
+    z.strictObject({
+      id: z.string(),
+      name: z.string(),
+      createdAt: z.string(),
+      lastUsedAt: z.string().nullable(),
+    }),
+  ),
+})
+export type OwnFactors = z.infer<typeof ownFactors>
+
+/** One device that is signed in as me. */
+export const ownSession = z.strictObject({
+  id: z.string(),
+  device: z.string(),
+  address: z.string(),
+  zone: z.string(),
+  createdAt: z.string(),
+  lastUsedAt: z.string(),
+  current: z.boolean(),
+})
+export type OwnSession = z.infer<typeof ownSession>

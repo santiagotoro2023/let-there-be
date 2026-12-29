@@ -152,6 +152,11 @@ export async function addPerson({ core }: TestServer, displayName = 'Anna', role
 export const signIn = (browser: Browser, name = 'Anna', password = goodPassword) =>
   browser.post('/api/session', { name, password })
 
+/** The app looks at its own address. In a test it finds nobody there, and asks nobody outside. */
+export const stayHere = ({ core }: TestServer): void => {
+  core.origin = new URL('https://localhost:1')
+}
+
 /** Goes through the first steps of the wizard: the owner, with an app on the phone. */
 export async function setUpOwner(server: TestServer, name = 'Marco') {
   const browser = server.browser()

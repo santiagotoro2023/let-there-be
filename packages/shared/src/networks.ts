@@ -66,3 +66,27 @@ export const defaultNetworks: Networks = {
     secondFactor: 'always',
   },
 }
+
+/** What an owner can change about one zone. The internet also refuses another `secondFactor`. */
+export const zoneChange = zone.partial()
+export type ZoneChange = z.infer<typeof zoneChange>
+
+/** What has to be right before anybody gets an answer from the internet. */
+export const internetChecks = z.strictObject({
+  /** The address of this app shows a certificate that every browser accepts. */
+  certificate: z.boolean(),
+  /** Who has no second factor. Nobody: good. */
+  without: z.array(z.string()),
+  /** This very request came through the trusted proxy, and it said for whom. */
+  proxy: z.boolean(),
+  /** There is a backup younger than 26 hours. */
+  backup: z.boolean(),
+})
+export type InternetChecks = z.infer<typeof internetChecks>
+
+export const networksView = z.strictObject({
+  networks,
+  /** From where the person who asks is seen to come. */
+  here: z.strictObject({ address: z.string(), zone: z.enum(zones) }),
+})
+export type NetworksView = z.infer<typeof networksView>

@@ -25,6 +25,13 @@ export class FakeProvider {
   readonly #codes = new Map<string, URLSearchParams>()
   readonly #now: () => Date
   readonly #server = createServer((request, reply) => {
+    const url = new URL(request.url ?? '', this.issuer)
+    if (url.pathname === '/authorise') {
+      // Whoever comes with a real browser is sent straight back.
+      const back = `${url.searchParams.get('redirect_uri') ?? ''}${this.visit(url.href)}`
+      reply.writeHead(302, { location: back }).end()
+      return
+    }
     void this.#answer(request).then(([status, body]) => {
       reply.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
     })

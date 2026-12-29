@@ -54,6 +54,7 @@ export function describe(core: Core, request: FastifyRequest, viewer?: Viewer): 
       factors: viewer.viewingAs
         ? { passkeys: 0, app: false, recoveryCodes: 0 }
         : factorsOf(core, id),
+      hasPassword: user.passwordHash !== null,
       viewingAs: viewer.viewingAs,
       factorDemanded:
         role.factorDemanded || getSetting(core, networkSettings)[zone].secondFactor === 'always',

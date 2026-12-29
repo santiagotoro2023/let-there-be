@@ -1,4 +1,4 @@
-import { passwordInput } from '@let-there-be/shared'
+import { ownFactors, ownSession, passwordInput } from '@let-there-be/shared'
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
@@ -39,18 +39,7 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
     method: 'GET',
     path: '/api/me/factors',
     access: 'enrolling',
-    reply: z.strictObject({
-      app: z.boolean(),
-      recoveryCodes: z.number(),
-      passkeys: z.array(
-        z.strictObject({
-          id: z.string(),
-          name: z.string(),
-          createdAt: z.string(),
-          lastUsedAt: z.string().nullable(),
-        }),
-      ),
-    }),
+    reply: ownFactors,
     handle: ({ viewer: { user } }) => ({
       ...factorsOf(core, user.id),
       passkeys: db
@@ -209,20 +198,11 @@ export function ownAccountRoutes(routes: Routes, { cookies }: { cookies: Cookies
     },
   })
 
-  const own = z.strictObject({
-    id: z.string(),
-    device: z.string(),
-    address: z.string(),
-    zone: z.string(),
-    createdAt: z.string(),
-    lastUsedAt: z.string(),
-    current: z.boolean(),
-  })
   addRoute(routes, {
     method: 'GET',
     path: '/api/me/sessions',
     access: 'person',
-    reply: z.strictObject({ sessions: z.array(own) }),
+    reply: z.strictObject({ sessions: z.array(ownSession) }),
     handle: ({ viewer }) => ({
       sessions: db
         .select()

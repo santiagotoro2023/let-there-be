@@ -110,7 +110,7 @@ describe('SECURITY 5: writes', () => {
     ['no header', { origin: own.origin }],
     ['no origin', { 'x-requested-with': 'let-there-be' }],
     ['another page', { ...own, origin: 'https://evil.example' }],
-    ['the name without https', { ...own, origin: 'http://home.example.com' }],
+    ['the name without https', { ...own, origin: origin.replace('https', 'http') }],
     [
       'a foreign name for this machine',
       { ...own, origin: 'https://evil.example', host: 'evil.example' },
@@ -128,7 +128,7 @@ describe('SECURITY 5: writes', () => {
 
 describe('SECURITY 9: headers', () => {
   it.each(['/', '/api/nothing', '/healthz', '/assets/main-abc.js'])('are on %s', async (url) => {
-    const { headers } = await app.inject({ url, headers: { host: 'home.example.com' } })
+    const { headers } = await app.inject({ url, headers: { host: new URL(origin).host } })
     expect(headers['content-security-policy']).toBe(
       "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'",
     )

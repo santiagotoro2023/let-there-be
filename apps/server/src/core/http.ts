@@ -220,6 +220,8 @@ export interface SeenCertificate {
   fingerprint: string
   subject: string
   validTo: string
+  /** A known authority vouches for it, for this name, today. */
+  trusted: boolean
 }
 
 /** Only looks at the certificate, so that an admin can compare and confirm it. Sends nothing. */
@@ -240,12 +242,14 @@ export function lookAtCertificate(base: URL, allowLocal = false): Promise<SeenCe
     })
     socket.once('secureConnect', () => {
       const { fingerprint256, subject, valid_to } = socket.getPeerCertificate()
+      const trusted = socket.authorized
       socket.destroy()
       const name = subject.CN
       resolve({
         fingerprint: fingerprint256,
         subject: Array.isArray(name) ? name.join(', ') : (name ?? ''),
         validTo: new Date(valid_to).toISOString(),
+        trusted,
       })
     })
     socket.once('timeout', () => {

@@ -12,6 +12,7 @@ import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
 import type { Core } from '../core/core.ts'
 import type { Certificate } from './certificate.ts'
 import { ownAccountRoutes } from './routes/me.ts'
+import { networkRoutes } from './routes/networks.ts'
 import { peopleRoutes } from './routes/people.ts'
 import { sessionRoutes } from './routes/session.ts'
 import { ssoRoutes } from './routes/sso.ts'
@@ -112,6 +113,7 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
   ownAccountRoutes(routes, { cookies })
   peopleRoutes(routes, { cookies })
   ssoRoutes(routes, { cookies })
+  networkRoutes(routes, trustedProxies)
 
   if (web) {
     await app.register(staticFiles, {

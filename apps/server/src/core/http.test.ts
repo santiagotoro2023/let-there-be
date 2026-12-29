@@ -5,6 +5,7 @@ import { createServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { getCACertificates, setDefaultCACertificates } from 'node:tls'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { certificateFor } from '../http/certificate.ts'
 import { Http, isForbiddenAddress, lookAtCertificate, type HttpOptions } from './http.ts'
@@ -14,6 +15,7 @@ let secure: Server
 let other: Server
 let plain: Server
 let fingerprint: string
+let own = ''
 let requests: string[] = []
 
 const urlOf = (server: Server, scheme = 'https') =>
@@ -39,6 +41,7 @@ beforeAll(async () => {
   const first = await certificateFor('localhost', join(dir, 'first'))
   secure = createServer(first, answer)
   other = createServer(await certificateFor('localhost', join(dir, 'other')), answer)
+  own = first.cert.toString()
   plain = createPlain(answer)
   await Promise.all([secure, other, plain].map(listen))
   fingerprint = new X509Certificate(first.cert).fingerprint256
@@ -68,8 +71,27 @@ describe('SECURITY 8: a certificate', () => {
   })
 
   it('that was confirmed is accepted', async () => {
-    expect(await lookAtCertificate(urlOf(secure), true)).toMatchObject({ fingerprint })
+    expect(await lookAtCertificate(urlOf(secure), true)).toMatchObject({
+      ...{ fingerprint, trusted: false },
+    })
     expect(await send({ fingerprint })).toBe('200 GET /here')
+  })
+
+  it('counts as good only from a known authority and for the right name', async () => {
+    const known = getCACertificates('default')
+    const seen = () => lookAtCertificate(urlOf(secure), true)
+    try {
+      setDefaultCACertificates([...known, own])
+      expect((await seen()).trusted).toBe(true)
+      // By its number, which the certificate does not name.
+      const { address, family } = secure.address() as AddressInfo
+      const byNumber = urlOf(secure)
+      byNumber.hostname = family === 'IPv6' ? `[${address}]` : address
+      expect((await lookAtCertificate(byNumber, true)).trusted).toBe(false)
+    } finally {
+      setDefaultCACertificates(known)
+    }
+    expect((await seen()).trusted).toBe(false)
   })
 
   it('that changed stops the call before the first byte', async () => {

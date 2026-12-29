@@ -178,7 +178,10 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
     path: '/api/certificate',
     access: 'admin',
     body: z.strictObject({ address: z.url({ protocol: /^https$/ }) }),
-    reply: z.strictObject({ fingerprint: z.string(), subject: z.string(), validTo: z.string() }),
+    reply: z.strictObject({
+      ...{ fingerprint: z.string(), subject: z.string(), validTo: z.string() },
+      trusted: z.boolean(),
+    }),
     handle: ({ body }) => lookAtCertificate(new URL(body.address), core.allowLocal),
   })
 }
