@@ -3,6 +3,7 @@ import type { ChartProps } from './Chart'
 import type { CodeEditorProps } from './CodeEditor'
 import type { ConfirmProps } from './ConfirmDialog'
 import type { SortingProps } from './Sorting'
+import { rem } from './scale'
 
 /* Loaded only by the pages that show them (docs/ARCHITECTURE.md). The room they
    take is kept free meanwhile, so that nothing jumps. */
@@ -41,15 +42,16 @@ export function Sorting(props: SortingProps) {
 export function Chart(props: ChartProps) {
   // The line of values above the plot is 28px high.
   return (
-    <Suspense fallback={<div style={{ height: (props.height ?? 160) + 28 }} />}>
+    <Suspense fallback={<div style={{ height: rem((props.height ?? 160) + 28) }} />}>
       <LazyChart {...props} />
     </Suspense>
   )
 }
 
 export function CodeEditor(props: CodeEditorProps) {
+  const { height = 320 } = props
   return (
-    <Suspense fallback={<div style={{ height: props.height ?? 320 }} />}>
+    <Suspense fallback={<div style={{ height: rem(height) }} />}>
       <LazyEditor {...props} />
     </Suspense>
   )

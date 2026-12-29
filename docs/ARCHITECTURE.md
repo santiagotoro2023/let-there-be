@@ -42,6 +42,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | @dnd-kit/react, @dnd-kit/dom (the part it is built on, imported to leave out its English announcements) | 0.5.4 |
 | pdfjs-dist | 6.5.438 |
 | @fontsource-variable/oswald, mona-sans, jetbrains-mono | 6.0.1 |
+| @fontsource-variable/archivo-narrow, inter, source-sans-3; antonio, atkinson-hyperlegible-next (to choose from, `docs/CUSTOMISING.md`; OFL) | 6.0.1; 6.0.0 |
 | @simplewebauthn/browser, server | 14.2.0, 14.2.1 |
 | @novnc/novnc / @xterm/xterm | 1.7.0 / 6.0.0 |
 | fastify | 5.12.10 |

@@ -60,7 +60,7 @@ function Frame() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const path = useRouterState({ select: ({ location }) => location.pathname })
-  const { background, accent, railNames } = usePreferences()
+  const { background, accent, size, railNames } = usePreferences()
   const { isLocked } = usePreferenceState()
   const { loud } = useAlerts()
   const zone = useSession()?.zone ?? 'home'
@@ -140,6 +140,7 @@ function Frame() {
       <Shell
         {...(lost && { trouble: `${t('problems.noServer')} ${t('problems.noServerText')}` })}
         background={background}
+        size={size}
         accent={accentOf(accent).fill}
         names={railNames}
         rail={

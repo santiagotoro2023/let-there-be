@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from './Button'
 import { cx } from './cx'
 import styles from './LogView.module.css'
+import { rem, scaleNow } from './scale'
 
 export interface LogLine {
   id: string | number
@@ -29,7 +30,7 @@ export function LogView({ label, lines, height = 320 }: LogViewProps) {
   const virtual = useVirtualizer({
     count: lines.length,
     getScrollElement: () => scroll.current,
-    estimateSize: () => 20,
+    estimateSize: () => 20 * scaleNow(),
     getItemKey: (index) => lines[index]?.id ?? index,
     overscan: 20,
   })
@@ -42,7 +43,7 @@ export function LogView({ label, lines, height = 320 }: LogViewProps) {
   }, [following, lines.length, total])
 
   return (
-    <div className={styles.log} style={{ height }}>
+    <div className={styles.log} style={{ height: rem(height) }}>
       <div
         ref={scroll}
         className={styles.scroll}

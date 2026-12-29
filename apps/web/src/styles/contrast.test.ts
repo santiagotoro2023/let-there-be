@@ -1,5 +1,14 @@
 import { readFileSync } from 'node:fs'
-import { blend, converter, formatHex, interpolate, parse, wcagContrast, type Rgb } from 'culori'
+import {
+  blend,
+  converter,
+  formatHex,
+  formatHex8,
+  interpolate,
+  parse,
+  wcagContrast,
+  type Rgb,
+} from 'culori'
 import { describe, expect, it } from 'vitest'
 import { accents, cardStrength, customAccent, hoverOf, readable, type Accent } from '../art/accent'
 import { artworkStrength, brightestBehindRail, rampOf } from '../art/ramp'
@@ -8,8 +17,9 @@ const rgb = converter('rgb')
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
 
 /** The first value of a token, so the test measures the real file and not a copy of it. */
-function token(name: string): Rgb {
-  const value = new RegExp(`--${name}: ([^;]+);`).exec(css)?.[1]
+function token(name: string, cards?: string): Rgb {
+  const own = cards && new RegExp(`data-cards='${cards}'\\] {([^}]+)}`).exec(css)?.[1]
+  const value = new RegExp(`--${name}: ([^;]+);`).exec(own?.includes(`--${name}:`) ? own : css)?.[1]
   const color = value === undefined ? undefined : rgb(parse(value))
   if (!color) throw new Error(`No colour in --${name}`)
   return color
@@ -23,7 +33,7 @@ const faded = (color: string, alpha: number): Rgb => {
   return { ...value, alpha }
 }
 
-function pairs(accent: Accent, picture: 'black' | 'white') {
+function pairs(accent: Accent, picture: 'black' | 'white', cards?: string) {
   const ground = formatHex(token('ground'))
   const ramp = rampOf(accent.fill)
   const shown = (brightness: number) =>
@@ -33,7 +43,7 @@ function pairs(accent: Accent, picture: 'black' | 'white') {
   const art = shown(brightness)
   const behindRail = shown(Math.min(brightness, brightestBehindRail(accent.fill, ground)))
   const stage = over(token('stage'), art)
-  const card = over(token('card'), stage)
+  const card = over(token('card', cards), stage)
   const panel = formatHex(token('panel'))
   const surfaces: Record<string, string> = {
     stage,
@@ -77,9 +87,9 @@ function pairs(accent: Accent, picture: 'black' | 'white') {
   return list
 }
 
-const tooLow = (accent: Accent) =>
+const tooLow = (accent: Accent, cards?: string) =>
   (['black', 'white'] as const).flatMap((picture) =>
-    pairs(accent, picture)
+    pairs(accent, picture, cards)
       .map(([name, text, surface]) => ({ name, picture, contrast: wcagContrast(text, surface) }))
       .filter(({ contrast }) => contrast < readable)
       .map(({ name, contrast }) => `${name}, ${picture} picture: ${contrast.toFixed(2)}`),
@@ -88,6 +98,11 @@ const tooLow = (accent: Accent) =>
 describe('contrast', () => {
   it.each(Object.entries(accents))('every text is readable with accent %s', (_, accent) => {
     expect(tooLow(accent)).toEqual([])
+  })
+
+  it.each(['faint', 'strong'])('every text is readable on cards that are %s', (cards) => {
+    expect(formatHex8(token('card', cards))).not.toBe(formatHex8(token('card')))
+    for (const accent of Object.values(accents)) expect(tooLow(accent, cards)).toEqual([])
   })
 
   // A fixed sequence, so that a failure can be repeated.

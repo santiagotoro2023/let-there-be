@@ -6,6 +6,9 @@
 
 html {
   height: 100%;
+
+  /* followSize.ts turns every size into a share of this. */
+  font-size: calc(100% * var(--size));
   font-family: var(--font-text);
   text-size-adjust: 100%;
 }

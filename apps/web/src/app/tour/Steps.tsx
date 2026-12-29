@@ -2,7 +2,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useViewer } from '../session'
-import { Button } from '../../ui'
+import { Button, rem, scaleNow } from '../../ui'
 import { tourSteps, type TourStep } from './steps'
 import { endTour, showStep, useTour } from './tour'
 import styles from './Tour.module.css'
@@ -16,7 +16,7 @@ interface Box {
 
 const rim = 6
 const gap = 12
-const card = { width: 320, height: 190 }
+const usual = { width: 320, height: 190 }
 /** How long a page gets to show the target. */
 const patience = 1500
 
@@ -53,6 +53,8 @@ function useTarget(step: TourStep | undefined, path: string): Box | null | undef
 
 /** Beside the target where there is room, and always completely in the window. */
 function placeCard({ top, left, width, height }: Box) {
+  const scale = scaleNow()
+  const card = { width: usual.width * scale, height: usual.height * scale }
   const within = (value: number, size: number, room: number) =>
     Math.min(Math.max(value, gap), room - size - gap)
   const across = within(left + width / 2 - card.width / 2, card.width, window.innerWidth)
@@ -151,7 +153,7 @@ export function Steps() {
         aria-label={t('tour.title')}
         aria-describedby="tour-text"
         className={styles.card}
-        style={{ ...placeCard(box), width: card.width }}
+        style={{ ...placeCard(box), width: rem(usual.width) }}
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >

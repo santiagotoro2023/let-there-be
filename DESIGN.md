@@ -113,6 +113,8 @@ A VM that was stopped on purpose is idle, not red. Red means: something needs yo
 
 ## 4. Type
 
+People can choose the size of the whole interface (90, 100, 110, 125%), the size of letters on top of it, and one of four fonts for titles and for texts. The table shows the default. Write every size in pixels: `followSize.ts` makes them follow at build time, `rem()` from `ui/` does it in code.
+
 Fonts come bundled from Fontsource (SIL Open Font License). Never from a font server.
 
 | Role | Font | Size / line | Weight | Tracking |

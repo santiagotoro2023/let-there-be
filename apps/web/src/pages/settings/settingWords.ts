@@ -6,14 +6,24 @@ import type { Preferences } from '../../app/preferences'
 import { accents } from '../../art/accent'
 import { readLayout } from '../home/layout'
 
+/** Names of fonts are the same in every language. */
+export const fontNames = {
+  ...{ oswald: 'Oswald', antonio: 'Antonio', archivo: 'Archivo Narrow', mona: 'Mona Sans' },
+  ...{ inter: 'Inter', source: 'Source Sans', atkinson: 'Atkinson Hyperlegible' },
+} as const
+
 /** Everything people can arrange, in the order in which it is shown. */
 export const settingKeys = [
   'accent',
   'background',
   'strength',
   'density',
+  'size',
   'textSize',
   'clock',
+  'heading',
+  'font',
+  'cards',
   'corners',
   'grain',
   'motion',
@@ -45,6 +55,7 @@ export function useSettingWords() {
           ? t(`appearance.accents.${all.accent as keyof typeof accents}`)
           : all.accent
       case 'background':
+        if (all.background === 'daily') return t('appearance.daily')
         return all.background === 'none'
           ? t('appearance.noPicture')
           : t(`appearance.pictures.${all.background}`)
@@ -52,6 +63,14 @@ export function useSettingWords() {
         return t(`appearance.strengths.${all.strength}`)
       case 'density':
         return t(`appearance.densities.${all.density}`)
+      case 'size':
+        return `${all.size}%`
+      case 'heading':
+        return fontNames[all.heading]
+      case 'font':
+        return fontNames[all.font]
+      case 'cards':
+        return t(`appearance.cardStyles.${all.cards}`)
       case 'textSize':
         return t(`appearance.textSizes.${all.textSize}`)
       case 'clock':

@@ -2,10 +2,14 @@ import type { PreferenceKey } from '@let-there-be/shared'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  cardStyles,
   clocks,
   cornerStyles,
   densities,
+  fonts,
+  headings,
   setPreferences,
+  sizes,
   strengths,
   textSizes,
   usePreferences,
@@ -21,6 +25,7 @@ import {
   Notice,
   Row,
   Section,
+  Select,
   Segmented,
   Switch,
   toast,
@@ -33,7 +38,7 @@ import {
   LookPresets,
 } from './LookChoices'
 import { lookKeys } from './looks'
-import { useSettingWords } from './settingWords'
+import { fontNames, useSettingWords } from './settingWords'
 import { TakeAlong } from './TakeAlong'
 
 const languageNames = { en: 'English', de: 'Deutsch' }
@@ -172,6 +177,18 @@ export function AppearancePage() {
             />,
           )}
           {row(
+            'size',
+            t('appearance.sizeText'),
+            <Segmented
+              label={nameOf('size')}
+              value={now.size}
+              onChange={(size) => {
+                setPreferences({ size })
+              }}
+              options={sizes.map((value) => ({ value, label: `${value}%` }))}
+            />,
+          )}
+          {row(
             'textSize',
             t('appearance.textSizeText'),
             <Segmented
@@ -216,6 +233,47 @@ export function AppearancePage() {
                 value,
                 label: t(`appearance.cornerStyles.${value}`),
               }))}
+            />,
+          )}
+          {row(
+            'cards',
+            undefined,
+            <Segmented
+              label={nameOf('cards')}
+              value={now.cards}
+              onChange={(cards) => {
+                setPreferences({ cards })
+              }}
+              options={cardStyles.map((value) => ({
+                value,
+                label: t(`appearance.cardStyles.${value}`),
+              }))}
+            />,
+          )}
+          {row(
+            'heading',
+            t('appearance.headingText'),
+            <Select
+              hideLabel
+              label={nameOf('heading')}
+              value={now.heading}
+              onChange={(heading) => {
+                setPreferences({ heading })
+              }}
+              options={headings.map((value) => ({ value, label: fontNames[value] }))}
+            />,
+          )}
+          {row(
+            'font',
+            t('appearance.fontText'),
+            <Select
+              hideLabel
+              label={nameOf('font')}
+              value={now.font}
+              onChange={(font) => {
+                setPreferences({ font })
+              }}
+              options={fonts.map((value) => ({ value, label: fontNames[value] }))}
             />,
           )}
           {onOff('grain')}

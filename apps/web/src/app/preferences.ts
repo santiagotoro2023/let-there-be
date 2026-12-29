@@ -5,7 +5,7 @@ import type {
   Preferences as Stored,
 } from '@let-there-be/shared'
 import { accents, cardStrength, customAccent, type Accent, type AccentName } from '../art/accent'
-import { pictureIds, type PictureId } from '../art/pictures'
+import { pictureIds, type Background } from '../art/pictures'
 import { languages, type Language } from '../i18n'
 import type { OwnApp, OwnGroup } from './sidebar/arrange'
 import { createStore } from './store'
@@ -14,6 +14,10 @@ export const densities = ['default', 'compact', 'extra-compact'] as const
 export type Density = (typeof densities)[number]
 
 export const strengths = ['full', 'soft', 'faint'] as const
+export const sizes = ['90', '100', '110', '125'] as const
+export const headings = ['oswald', 'antonio', 'archivo', 'mona'] as const
+export const fonts = ['mona', 'inter', 'source', 'atkinson'] as const
+export const cardStyles = ['faint', 'normal', 'strong'] as const
 export const textSizes = ['small', 'normal', 'large'] as const
 export const cornerStyles = ['sharp', 'normal', 'round'] as const
 export const clocks = ['24', '12'] as const
@@ -22,10 +26,16 @@ export interface Preferences {
   language: Language
   /** One of the eight, or a colour of one's own as #rrggbb. */
   accent: AccentName | `#${string}`
-  background: PictureId | 'none'
+  background: Background
   /** Only downwards from the full strength, so that text on it stays readable. */
   strength: (typeof strengths)[number]
+  /** Of the whole interface, in percent. */
+  size: (typeof sizes)[number]
   textSize: (typeof textSizes)[number]
+  heading: (typeof headings)[number]
+  font: (typeof fonts)[number]
+  /** How clearly cards and lines stand out. */
+  cards: (typeof cardStyles)[number]
   corners: (typeof cornerStyles)[number]
   grain: boolean
   motion: boolean
@@ -61,7 +71,11 @@ export const defaults: Preferences = {
   accent: 'violet',
   background: 'figure',
   strength: 'full',
+  size: '100',
   textSize: 'normal',
+  heading: 'oswald',
+  font: 'mona',
+  cards: 'normal',
   corners: 'normal',
   grain: true,
   motion: true,
@@ -94,9 +108,13 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   language: (value) => isOneOf(languages, value),
   accent: (value): value is Preferences['accent'] =>
     typeof value === 'string' && (value in accents || /^#[\da-f]{6}$/i.test(value)),
-  background: (value) => value === 'none' || isOneOf(pictureIds, value),
+  background: (value) => value === 'none' || value === 'daily' || isOneOf(pictureIds, value),
   strength: (value) => isOneOf(strengths, value),
+  size: (value) => isOneOf(sizes, value),
   textSize: (value) => isOneOf(textSizes, value),
+  heading: (value) => isOneOf(headings, value),
+  font: (value) => isOneOf(fonts, value),
+  cards: (value) => isOneOf(cardStyles, value),
   corners: (value) => isOneOf(cornerStyles, value),
   grain: isOnOff,
   motion: isOnOff,
@@ -307,12 +325,17 @@ export const accentOf = (accent: Preferences['accent']): Accent =>
 
 /** Puts the look on the page. Everything else follows from the tokens. */
 export function applyLook(look: Preferences): void {
-  const { accent, density, strength, textSize, corners, grain, motion, wide } = look
+  const { accent, grain, motion, wide } = look
+  const { density, strength, size, textSize, heading, font, cards, corners } = look
   const root = document.documentElement
   Object.assign(root.dataset, {
     density,
     strength,
+    size,
     textSize,
+    heading,
+    font,
+    cards,
     corners,
     grain: grain ? 'on' : 'off',
     motion: motion ? 'on' : 'off',

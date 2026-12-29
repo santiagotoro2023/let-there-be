@@ -3,7 +3,7 @@ import { brand } from '@let-there-be/shared'
 import { accentOf, usePreferences } from '../../app/preferences'
 import { Logo } from '../../app/shell/Logo'
 import { Artwork } from '../../art/Artwork'
-import { pictureUrl } from '../../art/pictures'
+import { pictureOf, pictureUrl } from '../../art/pictures'
 import styles from './setup.module.css'
 
 /** One card over the picture, without rail and status bar: sign-in and wizard. */
@@ -19,12 +19,11 @@ export function BareWindow({
   children: ReactNode
 }) {
   const { background, accent } = usePreferences()
+  const picture = pictureOf(background)
   return (
     <div className={styles.window}>
       <title>{`${title} - ${brand.name}`}</title>
-      {background !== 'none' && (
-        <Artwork url={pictureUrl(background)} accent={accentOf(accent).fill} bare />
-      )}
+      {picture && <Artwork url={pictureUrl(picture)} accent={accentOf(accent).fill} bare />}
       <main className={styles.card}>
         <div className={styles.head}>
           <p className={styles.brand}>

@@ -354,3 +354,21 @@ test('people sign in with an account from elsewhere', async ({ page, as, family 
     provider.stop()
   }
 })
+
+test('the whole interface grows, and nothing leaves the window', async ({ page }) => {
+  await page.goto('/settings/appearance')
+  await expect(title(page)).toBeVisible()
+  const height = () =>
+    page
+      .getByRole('group', { name: 'Interface size' })
+      .getByRole('button', { name: '100%' })
+      .evaluate((element) => element.getBoundingClientRect().height)
+  const before = await height()
+  await page.getByRole('button', { name: '125%' }).click()
+  await expect.poll(async () => (await height()) / before).toBeCloseTo(1.25, 1)
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(over).toBeLessThanOrEqual(0)
+  await accessible(page)
+  await page.reload()
+  await expect.poll(async () => (await height()) / before).toBeCloseTo(1.25, 1)
+})

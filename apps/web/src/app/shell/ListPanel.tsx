@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cx, Icon, IconButton, KeyHint, type IconName } from '../../ui'
+import { cx, Icon, IconButton, KeyHint, type IconName, rem, scaleNow } from '../../ui'
 import { panelLimits, setPreferences, usePreferences } from '../preferences'
 import { useShortcut } from '../shortcuts'
 import { useMedia } from '../useMedia'
@@ -22,7 +22,9 @@ function Seam({
   const [dragging, setDragging] = useState(false)
 
   const widthAt = (event: PointerEvent) =>
-    from.current ? within(from.current.width + event.clientX - from.current.x) : width
+    from.current
+      ? within(from.current.width + (event.clientX - from.current.x) / scaleNow())
+      : width
   const stop = (event: PointerEvent) => {
     if (!from.current) return
     onWidth(widthAt(event), true)
@@ -73,8 +75,8 @@ export interface ListPanelProps {
 /** Left part of the frame. Below 1280px it lies over the stage and is closed until asked for. */
 export function ListPanel({ title, tools, action, children }: ListPanelProps) {
   const { t } = useTranslation()
-  const { panelWidth, panelHidden } = usePreferences()
-  const narrow = useMedia('(width < 1280px)')
+  const { panelWidth, panelHidden, size } = usePreferences()
+  const narrow = useMedia(`(width < ${String(12.8 * Number(size))}px)`)
   const [openedOver, setOpenedOver] = useState(false)
   const [dragged, setDragged] = useState<number>()
   const open = narrow ? openedOver : !panelHidden
@@ -121,7 +123,7 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
       )}
       <aside
         className={cx(styles.panel, narrow && styles.over)}
-        style={{ width }}
+        style={{ width: rem(width) }}
         aria-label={title}
       >
         <div className={styles.panelHead}>

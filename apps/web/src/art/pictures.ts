@@ -25,5 +25,15 @@ function fileOf(name: string): string {
   return url
 }
 
+export type Background = PictureId | 'none' | 'daily'
+
+/** Which picture that is today. By the day of the person, not of the server. */
+export function pictureOf(background: Background, now = new Date()): PictureId | undefined {
+  if (background === 'none') return undefined
+  if (background !== 'daily') return background
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000)
+  return pictureIds[day % pictureIds.length]
+}
+
 export const pictureUrl = (id: PictureId): string => fileOf(id)
 export const thumbnailUrl = (id: PictureId): string => fileOf(`${id}-small`)

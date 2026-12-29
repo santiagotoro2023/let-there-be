@@ -1,8 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { followSize } from './followSize.ts'
 
 export default defineConfig({
   plugins: [react()],
+  css: { postcss: { plugins: [followSize] } },
   // Small files stay files: the security headers of the server allow nothing out of `data:`.
   build: { assetsInlineLimit: 0 },
   server: {

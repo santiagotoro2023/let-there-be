@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { accentOf, setPreferences, usePreferences } from '../../app/preferences'
+import { useToday } from '../../app/useToday'
 import { accents, customAccent } from '../../art/accent'
-import { pictureIds } from '../../art/pictures'
+import { pictureIds, pictureOf } from '../../art/pictures'
 import { Thumbnail } from '../../art/Thumbnail'
 import { ChoiceTiles, PictureStrip, Swatches, type Option } from '../../ui'
 import { lookNames, lookOf, looks, type LookName } from './looks'
@@ -69,6 +70,7 @@ export function BackgroundChoice() {
   const { t } = useTranslation()
   const { accent, background } = usePreferences()
   const { fill } = accentOf(accent)
+  const today = pictureOf('daily', useToday())
   return (
     <PictureStrip
       label={t('appearance.background')}
@@ -78,6 +80,11 @@ export function BackgroundChoice() {
       }}
       options={[
         { value: 'none', label: t('appearance.noPicture') },
+        {
+          value: 'daily',
+          label: t('appearance.daily'),
+          ...(today && { picture: <Thumbnail id={today} accent={fill} /> }),
+        },
         ...pictureIds.map((id) => ({
           value: id,
           label: t(`appearance.pictures.${id}`),

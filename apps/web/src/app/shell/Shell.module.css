@@ -7,7 +7,9 @@
   grid-template-rows: var(--frame-gap) minmax(0, 1fr) auto;
   grid-template-columns: var(--rail) minmax(0, 1fr) var(--frame-gap);
   height: 100vh;
-  min-width: 1024px;
+
+  /* Of the screen, whatever size somebody has chosen. */
+  min-width: calc(1024px / var(--size));
 }
 
 .window[data-names] {
