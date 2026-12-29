@@ -1,3 +1,4 @@
+import type { PlacedWidget } from '../../app/preferences'
 import type { WidgetSize } from '../../ui'
 import { widgets, type WidgetId } from '../../widgets/registry'
 
@@ -21,8 +22,6 @@ export const standardForOthers: readonly Placed[] = [
   { id: 'recent', size: { w: 4, h: 2 } },
 ]
 
-const key = 'let-there-be.home'
-
 /** Undefined if nothing usable is there. Keeps what is known and leaves out the rest, so that an old or foreign entry breaks nothing. */
 export function readLayout(stored: unknown): readonly Placed[] | undefined {
   if (!Array.isArray(stored)) return undefined
@@ -36,21 +35,8 @@ export function readLayout(stored: unknown): readonly Placed[] | undefined {
   })
 }
 
-/** Undefined as long as somebody has the standard. */
-export function loadLayout(): readonly Placed[] | undefined {
-  try {
-    return readLayout(JSON.parse(localStorage.getItem(key) ?? 'null'))
-  } catch {
-    // Unreadable or storage forbidden: the standard is always good.
-    return undefined
-  }
-}
-
-export function saveLayout(layout: readonly Placed[] | undefined): void {
-  try {
-    if (layout) localStorage.setItem(key, JSON.stringify(layout))
-    else localStorage.removeItem(key)
-  } catch {
-    // Storage forbidden: the order then lasts until the page closes.
-  }
-}
+/** For saving: what this version does not know keeps its place for later. */
+export const withUnknown = (
+  layout: readonly Placed[],
+  stored: readonly PlacedWidget[] | null,
+): readonly PlacedWidget[] => [...layout, ...(stored ?? []).filter(({ id }) => !(id in widgets))]

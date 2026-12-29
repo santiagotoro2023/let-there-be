@@ -4,24 +4,26 @@ import { useTranslation } from 'react-i18next'
 import { Stage } from '../../app/shell'
 import { useAlerts } from '../../app/alerts'
 import { useApps } from '../../app/apps'
+import { setPreferences, usePreferences, usePreferenceState } from '../../app/preferences'
 import { useViewer } from '../../app/session'
 import { useRecentActivity } from '../../server/queries'
 import { Button, buttonClass, EmptyState, Icon, Menu, toast, WidgetGrid } from '../../ui'
 import { widgetIds, widgets, type WidgetId } from '../../widgets/registry'
-import { loadLayout, saveLayout, standard, standardForOthers, type Placed } from './layout'
+import { readLayout, standard, standardForOthers, withUnknown, type Placed } from './layout'
 
 export function HomePage() {
   const { t } = useTranslation()
   const { apps } = useApps()
   const { loud, open } = useAlerts()
-  const [saved, setSaved] = useState(loadLayout)
+  const { widgets: stored } = usePreferences()
+  const { base, isLocked } = usePreferenceState()
   /** What is being changed, until "Done". */
   const [draft, setDraft] = useState<readonly Placed[]>()
   const editing = draft !== undefined
   const { admin } = useViewer()
   const recent = useRecentActivity({ changes: 'true' }).data?.entries ?? []
-  const start = admin ? standard : standardForOthers
-  const layout = draft ?? saved ?? start
+  const start = readLayout(base.widgets) ?? (admin ? standard : standardForOthers)
+  const layout = draft ?? readLayout(stored) ?? start
 
   /** What runs and what can be added is for those who can do something about it. */
   const may = (id: WidgetId) => admin || (id !== 'actions' && id !== 'running')
@@ -35,11 +37,6 @@ export function HomePage() {
     return apps.length > 0
   })
   const missing = widgetIds.filter((id) => may(id) && !layout.some((placed) => placed.id === id))
-
-  const save = (next: readonly Placed[] | undefined) => {
-    setSaved(next)
-    saveLayout(next)
-  }
 
   const actions = draft ? (
     <>
@@ -77,12 +74,15 @@ export function HomePage() {
       <Button
         look="primary"
         onClick={() => {
-          const before = saved
-          save(draft)
+          const before = stored
+          const next = withUnknown(draft, stored)
+          // Arranged as at the start is not a choice: a new default still gets through.
+          const same = JSON.stringify(next) === JSON.stringify(start)
+          setPreferences({ widgets: same ? null : next })
           setDraft(undefined)
           toast.done(t('home.saved'), {
             undo: () => {
-              save(before)
+              setPreferences({ widgets: before })
             },
           })
         }}
@@ -94,6 +94,7 @@ export function HomePage() {
     <Button
       icon="sliders"
       data-tour="customise"
+      disabled={isLocked('widgets')}
       onClick={() => {
         setDraft(layout)
       }}
@@ -107,8 +108,8 @@ export function HomePage() {
       title={
         loud.length > 0
           ? t('home.attention', { count: loud.length })
-          : // Muted is quiet, but not well.
-            apps.length > 0 && open.length === 0
+          : // Muted is quiet, but not well. And what is still being checked is not known.
+            apps.length > 0 && open.length === 0 && apps.every(({ state }) => state === 'online')
             ? t('home.allWell')
             : t('home.title')
       }

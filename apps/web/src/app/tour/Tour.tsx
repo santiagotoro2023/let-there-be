@@ -1,10 +1,11 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useViewer } from '../session'
+import { call } from '../../server/api'
+import { loadSession, useViewer } from '../session'
 import { Button } from '../../ui'
 import { tourSteps, type TourStep } from './steps'
-import { endTour, showStep, useTour } from './tour'
+import { endTour, showStep, startTour, useTour } from './tour'
 import styles from './Tour.module.css'
 
 interface Box {
@@ -87,7 +88,7 @@ export function Tour() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const path = useRouterState({ select: ({ location }) => location.pathname })
-  const { role } = useViewer()
+  const { role, me } = useViewer()
   const place = useTour()
   const steps = tourSteps.filter(({ roles }) => roles.includes(role))
   const step = place === undefined ? undefined : steps[place]
@@ -95,6 +96,16 @@ export function Tour() {
   const next = useRef<HTMLButtonElement>(null)
   /** Whoever goes back over a missing target goes on in that direction. */
   const direction = useRef<1 | -1>(1)
+
+  const isNew = !me.toured && !me.viewingAs
+  useEffect(() => {
+    if (!isNew) return
+    startTour()
+    // At its beginning, not at its end: whoever closes the page has had enough of it.
+    call('POST', '/me/toured')
+      .then(loadSession)
+      .catch(() => undefined)
+  }, [isNew, me.id])
 
   const go = (by: 1 | -1) => {
     if (place === undefined) return

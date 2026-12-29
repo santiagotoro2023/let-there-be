@@ -27,6 +27,7 @@ import { record } from '../../core/activity.ts'
 import type { Core } from '../../core/core.ts'
 import { askForPasskey, factorsOf } from '../../core/factors.ts'
 import { endSession, findSession, type Viewer } from '../../core/sessions.ts'
+import { viewPreferences } from '../../core/preferences.ts'
 import { getSetting, networkSettings } from '../../core/settings.ts'
 import { passkeys, users } from '../../db/schema.ts'
 import { Problem } from '../../problem.ts'
@@ -51,18 +52,19 @@ export function describe(core: Core, request: FastifyRequest, viewer?: Viewer): 
   if (!viewer) return { ...common, state: hasPeople(core) ? 'signed_out' : 'setup' }
   const { session, user, role, zone } = viewer
   if (session.stage === 'code') return { ...common, state: 'code' }
-  const { id, name, displayName, language } = user
+  const { id, name, displayName, language, toured } = user
   return {
     ...common,
     state: session.stage === 'factor' ? 'factor' : 'signed_in',
     me: {
-      ...{ id, name, displayName, language },
+      ...{ id, name, displayName, language, toured },
       role: { id: role.id, name: role.name, base: role.base },
       factors: viewer.viewingAs
         ? { passkeys: 0, app: false, recoveryCodes: 0 }
         : factorsOf(core, id),
       hasPassword: user.passwordHash !== null,
       viewingAs: viewer.viewingAs,
+      preferences: viewPreferences(core, viewer),
       factorDemanded:
         role.factorDemanded || getSetting(core, networkSettings)[zone].secondFactor === 'always',
     },

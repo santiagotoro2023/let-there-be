@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useActivityWords } from '../../app/activity'
 import { Loaded } from '../../app/Loaded'
 import { useProblems } from '../../app/problems'
+import { saveFile } from '../../app/saveFile'
 import { Stage } from '../../app/shell'
 import { agoIn, minutesSince, useLocale } from '../../i18n/format'
 import { Refused } from '../../server/api'
@@ -146,13 +147,9 @@ export function ActivityPage() {
         t('activity.address'),
         t('activity.result'),
       ]
-      const link = document.createElement('a')
       // Excel only reads umlauts with this mark at the start.
-      const parts = [`\uFEFF${csvOf([head, ...lines])}`]
-      link.href = URL.createObjectURL(new Blob(parts, { type: 'text/csv' }))
-      link.download = `${t('activity.title')}.csv`
-      link.click()
-      URL.revokeObjectURL(link.href)
+      const content = `\uFEFF${csvOf([head, ...lines])}`
+      saveFile(`${t('activity.title')}.csv`, 'text/csv', content)
     })
 
   const everything = { value: any, label: t('activity.all') } as const

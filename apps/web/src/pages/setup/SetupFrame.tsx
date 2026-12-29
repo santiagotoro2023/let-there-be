@@ -1,7 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { startTour } from '../../app/tour/tour'
 import { Button, buttonClass, cx, Icon } from '../../ui'
 import { BareWindow } from './BareWindow'
 import { changeSetup, getSetup, setupSteps, useSetup, type SetupStep } from './state'
@@ -17,7 +16,6 @@ export function useOnward(step: SetupStep): () => void {
     const place = setupSteps.indexOf(step) + 1
     const next = setupSteps[place]
     if (mode === 'later' || !next) {
-      if (mode !== 'later') startTour()
       changeSetup({ mode: 'later' })
       void navigate({ to: '/' })
       return

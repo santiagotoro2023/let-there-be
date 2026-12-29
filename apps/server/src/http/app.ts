@@ -21,6 +21,7 @@ import { confirmationRoutes } from './routes/confirmations.ts'
 import { liveRoute } from './routes/live.ts'
 import { ownAccountRoutes } from './routes/me.ts'
 import { networkRoutes } from './routes/networks.ts'
+import { preferenceRoutes } from './routes/preferences.ts'
 import { peopleRoutes } from './routes/people.ts'
 import { sessionRoutes } from './routes/session.ts'
 import { ssoRoutes } from './routes/sso.ts'
@@ -140,6 +141,7 @@ export async function createApp({
   sessionRoutes(routes, { cookies, setupCode })
   ownAccountRoutes(routes, { cookies })
   peopleRoutes(routes, { cookies, apps })
+  preferenceRoutes(routes)
   ssoRoutes(routes, { cookies })
   networkRoutes(routes, trustedProxies)
   activityRoutes(routes)

@@ -13,6 +13,9 @@ export function createStore<Value>(initial: Value) {
         listener()
       })
     },
+    listen: (listener: () => void): void => {
+      listeners.add(listener)
+    },
     use: (): Value =>
       useSyncExternalStore((listener) => {
         listeners.add(listener)

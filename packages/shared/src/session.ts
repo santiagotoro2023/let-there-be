@@ -1,11 +1,18 @@
 import { z } from 'zod'
 import { zones } from './networks.ts'
+import { preferencesChange, preferencesView } from './preferences.ts'
 
 export const languages = ['en', 'de'] as const
 export type Language = (typeof languages)[number]
 
 export const builtInRoles = ['owner', 'admin', 'member', 'guest'] as const
 export type BuiltInRole = (typeof builtInRoles)[number]
+
+/** The language belongs to the account, not to the look: messages from the server need it too. */
+export const ownPreferencesChange = preferencesChange.extend({
+  language: z.enum(languages).optional(),
+})
+export type OwnPreferencesChange = z.infer<typeof ownPreferencesChange>
 
 const signIn = z.strictObject({
   /** False when opened by address: a passkey belongs to a name with HTTPS. */
@@ -19,6 +26,8 @@ export const me = z.strictObject({
   displayName: z.string(),
   role: z.strictObject({ id: z.string(), name: z.string().nullable(), base: z.enum(builtInRoles) }),
   language: z.enum(languages),
+  /** Whether they were shown around already. */
+  toured: z.boolean(),
   factors: z.strictObject({
     passkeys: z.number().int(),
     app: z.boolean(),
@@ -31,6 +40,8 @@ export const me = z.strictObject({
   viewingAs: z.boolean(),
   /** Whether the role or the network demands a second factor. */
   factorDemanded: z.boolean(),
+  /** With the first answer, so that the first picture already looks right. */
+  preferences: preferencesView,
 })
 export type Me = z.infer<typeof me>
 

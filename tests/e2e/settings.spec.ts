@@ -16,7 +16,10 @@ test('appearance changes at once, marks what changed and goes back', async ({ pa
     'aria-pressed',
     'true',
   )
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await page
+    .getByRole('region', { name: 'Notifications' })
+    .getByRole('button', { name: 'Undo' })
+    .click()
   await expect(page.getByRole('button', { name: 'Reset Accent to default' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Reset Accent to default' })).toBeVisible()
@@ -24,7 +27,16 @@ test('appearance changes at once, marks what changed and goes back', async ({ pa
   await expect(title(page)).toHaveText('Darstellung')
 })
 
-for (const name of ['account', 'users', 'groups', 'roles', 'providers', 'networks', 'about']) {
+for (const name of [
+  'account',
+  'users',
+  'groups',
+  'roles',
+  'providers',
+  'networks',
+  'defaults',
+  'about',
+]) {
   test(`${name} has no accessibility violations`, async ({ page }) => {
     await page.goto(`/settings/${name}`)
     await expect(title(page)).toBeVisible()
@@ -185,6 +197,27 @@ test('a role can be copied, demand a second factor, and be deleted', async ({ pa
   await page.getByRole('button', { name: `Actions for ${name}` }).click()
   await page.getByRole('menuitem', { name: `Delete ${name}` }).click()
   await expect(page.getByRole('tab', { name })).toHaveCount(0)
+})
+
+test('a menu that closes leaves the focus in the dialog it has opened', async ({ page }) => {
+  // On a slow computer the menu is still closing when the dialog already has the focus.
+  const browser = await page.context().newCDPSession(page)
+  await browser.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+  await page.goto('/settings/roles')
+  await page.getByRole('button', { name: 'Actions for Member' }).click()
+  await page.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { seen })
+    document.addEventListener('focusin', ({ target }) => {
+      seen.push((target as Element).tagName)
+    })
+  })
+  await page.getByRole('menuitem', { name: 'Copy Member' }).click()
+  await expect(page.getByRole('dialog').getByLabel('Name')).toBeFocused()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.getByRole('dialog').getByLabel('Name')).toBeFocused()
+  const seen = await page.evaluate<string[]>('seen')
+  expect(seen.slice(seen.indexOf('INPUT'))).toEqual(['INPUT'])
 })
 
 test('viewing as somebody shows only what they may see', async ({ page, family }) => {

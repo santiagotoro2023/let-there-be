@@ -8,6 +8,7 @@ import { NotFoundPage } from '../errors/ErrorPages'
 import { AboutPage } from './AboutPage'
 import { AccountPage } from './AccountPage'
 import { AppearancePage } from './AppearancePage'
+import { DefaultsPage } from './DefaultsPage'
 import { NetworksPage } from './NetworksPage'
 import { ProvidersPage } from './ProvidersPage'
 import { settingsGroups, settingsIcons, type SettingsPage } from './pages'
@@ -23,6 +24,7 @@ const pages: Record<SettingsPage, ComponentType> = {
   roles: RolesPage,
   providers: ProvidersPage,
   networks: NetworksPage,
+  defaults: DefaultsPage,
   about: AboutPage,
 }
 

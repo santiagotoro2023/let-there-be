@@ -6,6 +6,7 @@ import { createStore } from './store'
 const session = createStore<SessionState | undefined>(undefined)
 export const useSession = session.use
 export const getSession = session.get
+export const onSession = session.listen
 /** What the server said after signing in, a code, or a second factor. */
 export const takeSession = (next: SessionState): void => {
   left = false

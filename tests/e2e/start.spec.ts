@@ -112,6 +112,23 @@ for (const [name, steps] of [
   })
 }
 
+test('the tour begins by itself once, for each person', async ({ as, family }) => {
+  const ines = await family.add(family.marco, 'Ines', { toured: false })
+  const page = await as(ines)
+  await page.goto('/apps')
+  const tour = page.getByRole('dialog', { name: 'Tour' })
+  await expect(tour).toContainText('1 of 4')
+  await tour.getByRole('button', { name: 'Skip tour' }).click()
+  await expect(tour).toBeHidden()
+
+  // Also on another device.
+  const other = await as(ines)
+  await other.goto('/')
+  await expect(title(other)).toBeVisible()
+  await expect(other.getByRole('button', { name: 'Help', exact: true })).toBeVisible()
+  await expect(other.getByRole('dialog', { name: 'Tour' })).toBeHidden()
+})
+
 test('the target of the tour works, and Escape ends the tour', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Help', exact: true }).click()

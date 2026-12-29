@@ -153,7 +153,7 @@ SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
 | `sessions` | hashed token, user, stage (code or second factor still missing, or full), method (with single sign-on: whether a second factor was asked for), created, last used, last proof, device, address, zone |
 | `settings` | one JSON document per area for the whole installation, for example the networks |
 | `attempts` | wrong sign-ins, counted per account and address, keys hashed. A day |
-| `preferences` | scope (`everyone` or a person), area, JSON document, schema version, previous document |
+| `preferences` | person, JSON document with only what differs from the default, the document before the last change, schema version. What everybody begins with, and what is fixed, is in `settings` under `defaults` |
 | `uploads` | icons and backgrounds: owner, type, size, file name in `/data/uploads` |
 | `connections` | connector ID, name, icon, category, base address, pinned certificate fingerprint, account mode (shared or per person), settings |
 | `agents` | address, pinned certificate, hashed token, modules |

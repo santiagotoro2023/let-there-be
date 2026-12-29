@@ -7,6 +7,7 @@ import {
   stepStates,
   zones,
   type ActivityEntry,
+  type Preferences,
   type Task,
 } from '@let-there-be/shared'
 import { sql } from 'drizzle-orm'
@@ -53,6 +54,8 @@ export const users = sqliteTable(
       .notNull()
       .default('active'),
     language: text({ enum: languages }).notNull().default('en'),
+    /** Whether they were shown around. It happens once, on whichever device comes first. */
+    toured: integer({ mode: 'boolean' }).notNull().default(false),
     createdAt: text().notNull(),
     /** Kept when the sessions are gone. */
     lastSeenAt: text(),
@@ -375,6 +378,16 @@ export const alerts = sqliteTable(
     index('alerts_ended').on(table.endedAt),
   ],
 )
+
+/** How people have arranged things for themselves. What everybody begins with is in `settings`. */
+export const preferences = sqliteTable('preferences', {
+  userId: userId().primaryKey(),
+  /** Only what differs from the default. */
+  document: text({ mode: 'json' }).$type<Preferences>().notNull(),
+  /** From before the last change. */
+  previous: text({ mode: 'json' }).$type<Preferences>(),
+  version: integer().notNull(),
+})
 
 /** Each person for themselves. By cause: what comes and goes stays quiet. */
 export const alertMutes = sqliteTable(

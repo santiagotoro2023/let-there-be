@@ -7,7 +7,7 @@ The owner: "EVERYTHING should be adjustable and customisable, everything, withou
 - **Defaults** for everyone, set by owner and admins under Settings, "Defaults for everyone".
 - **Own settings** per person, on top. "Reset to default" exists for each group and for everything.
 
-An admin can lock single settings, for example the sidebar for guests. A locked setting is shown with the reason. Rights always win: nobody can make something visible that they may not see.
+An admin can lock single settings ("Fixed" on the page of the defaults). They then count for everyone except owner and admins, and the server refuses a change. A locked setting is shown with the reason. Rights always win: nobody can make something visible that they may not see.
 
 ## 2. What can be changed
 
@@ -58,7 +58,7 @@ Included from the start: the five above, single reading, chart, list of an app (
 
 ## 5. Settings are data
 
-All of it is stored as one validated document per person and per scope (`preferences` table, `docs/ARCHITECTURE.md`), with a schema version and migrations. An unknown widget or app in a document is skipped and kept, never deleted, so that a disconnected app gets its place back.
+All of it is stored as one validated document per person (`preferences` table, `docs/ARCHITECTURE.md`), with a schema version and migrations. It holds only what somebody has chosen themselves, so that a new default reaches everybody who never chose. The document comes with the session, a copy stays in the browser for the first picture. A change shows at once, goes to the server, and reaches the person's other open pages without a reload; if the server refuses, it goes back. The width of the list panel stays on the device, because it depends on the screen. An unknown widget or app in a document is skipped and kept, never deleted, so that a disconnected app gets its place back.
 
 ## 6. Done when
 

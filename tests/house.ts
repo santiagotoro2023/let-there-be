@@ -113,7 +113,7 @@ export interface House {
   add: (
     owner: Resident,
     name: string,
-    options?: { roleId?: string; groupIds?: readonly string[]; app?: boolean },
+    options?: { roleId?: string; groupIds?: readonly string[]; app?: boolean; toured?: boolean },
   ) => Promise<Resident>
   /** As if everybody had signed in long ago, so that changes ask for it again. */
   forgetProofs: () => void
@@ -164,9 +164,14 @@ export async function openHouse(web = builtPages): Promise<House> {
       await client.post('/setup/code', { code: setupCode })
       await client.post('/setup/owner', { name, password: goodPassword, language: 'en' })
       const key = await client.addApp()
+      await client.post('/me/toured')
       return { id: (await me(client)).id, name, client, key }
     },
-    add: async (owner, name, { roleId = 'member', groupIds = [], app = false } = {}) => {
+    add: async (
+      owner,
+      name,
+      { roleId = 'member', groupIds = [], app = false, toured = true } = {},
+    ) => {
       const { link } = await owner.client.post<{ link: string }>('/invitations', {
         displayName: name,
         roleId,
@@ -180,6 +185,8 @@ export async function openHouse(web = builtPages): Promise<House> {
         language: 'en',
       })
       const key = app ? await client.addApp() : undefined
+      // Otherwise the tour lies over every page.
+      if (toured) await client.post('/me/toured')
       return { id: (await me(client)).id, name, client, key }
     },
     forgetProofs: () => {

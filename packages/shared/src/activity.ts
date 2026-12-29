@@ -40,6 +40,7 @@ export const ownActivities = [
   'provider.removed',
   'networks.ranges',
   'networks.rules',
+  'defaults.changed',
   'key.changed',
   'app.added',
   'app.changed',
