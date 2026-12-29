@@ -77,7 +77,7 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 - [x] A guest with rights to one app sees nothing of the others: not in lists, search, counts, events, alerts or errors.
 - [x] The database file and a backup contain no readable credential. Proven by searching the bytes.
 - [x] A restore on an empty machine works. An update that breaks goes back by itself.
-- [ ] The lists in `docs/CUSTOMISING.md` section 6 and, for steps 1 to 4 and the tour, `docs/FIRST-RUN.md` section 4.
+- [x] The lists in `docs/CUSTOMISING.md` section 6 and, for steps 1 to 4 and the tour, `docs/FIRST-RUN.md` section 4.
 
 ## Phase 3: Proxmox
 

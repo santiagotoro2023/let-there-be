@@ -58,7 +58,7 @@ export const test = base.extend<
           const text = message.text()
           // Which frames are allowed came with the page. That one is refused after an app was added
           // is how the page notices that it has to load itself once more (`EmbeddedApp.tsx`).
-          if (/content.security.policy/i.test(text) && !/frame-src/.test(text)) {
+          if (/content.security.policy/i.test(text) && !text.includes('frame-src')) {
             complaints.push(text)
           }
         })
