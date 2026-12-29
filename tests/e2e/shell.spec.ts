@@ -28,7 +28,10 @@ test('no accessibility violations and a quiet console', async ({ page }) => {
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([])
   }
-  expect(complaints).toEqual([])
+  // Firefox: a font that was still on its way when the page was left. WebKit: advice about something
+  // that this app does not use.
+  const harmless = /download failed.*status=2152398850|crossOriginIsolated is false/
+  expect(complaints.filter((one) => !harmless.test(one))).toEqual([])
 })
 
 test('Ctrl B hides and shows the list', async ({ page }) => {

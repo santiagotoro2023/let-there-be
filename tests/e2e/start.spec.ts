@@ -269,3 +269,30 @@ test('copies without a certificate, as right after the installation', async ({ p
   expect(line).not.toBe('')
   expect(await page.evaluate('readCopied()')).toBe(line)
 })
+
+test('whoever skips what can be skipped has a working app, and finds it again later', async ({
+  as,
+  family,
+}) => {
+  const answer = await family.marco.client.post<{ link: string }>('/invitations', {
+    ...{ displayName: 'Skipping Sam', roleId: 'member', groupIds: [] },
+  })
+  const page = await as(undefined)
+  await page.goto(`/invitation${new URL(answer.link).hash}`)
+  await expect(title(page)).toHaveText('Which language?')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByLabel('Password', { exact: true }).fill('violet-lamp-on-the-roof')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(title(page)).toHaveText("How do you want to prove it's you?")
+  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await expect(title(page)).toHaveText('How should it look?')
+  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await page.getByRole('button', { name: 'Skip tour' }).click()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('main').getByRole('link').first()).toBeVisible()
+
+  await page.goto('/settings/account')
+  await expect(page.getByRole('main').getByText('Authenticator app', { exact: true })).toBeVisible()
+  await page.goto('/settings/appearance')
+  await expect(title(page)).toHaveText('Appearance')
+})

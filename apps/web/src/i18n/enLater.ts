@@ -231,7 +231,7 @@ export const enLater = {
     neverLooked: 'Nobody has looked for a newer one yet.',
     noAnswer: 'github.com did not answer the last time.',
     look: 'Look now',
-    notLooked: 'The look did not work',
+    notLooked: 'Could not look for a new version',
     ready: 'Version {{version}} is ready',
     published: 'From {{date}}',
     onlyOwner: 'An owner can install it.',
@@ -251,7 +251,7 @@ export const enLater = {
       signature: 'It is not signed by the project, so it was not used. Nothing has changed.',
       backup: 'The backup before it did not work. Nothing has changed. Is the disk full?',
       start: 'It did not start. The version from before runs again.',
-      stuck: 'It broke off. On the machine, "let-there-be logs" shows why.',
+      stuck: 'It was interrupted. On the machine, "let-there-be logs" shows why.',
     },
     byHand: 'On the machine',
     byHandText: 'Run this command where Let There Be is installed. It backs up first, too.',
@@ -410,7 +410,7 @@ export const enLater = {
   },
   proof: {
     title: "Confirm it's you",
-    text: 'This changes who can get in. Afterwards you are not asked again for 10 minutes.',
+    text: 'Only you should be able to do this. Afterwards you are not asked again for 10 minutes.',
     none: 'You sign in through another account. Sign out and in again, then try once more.',
     confirm: 'Confirm',
   },
@@ -452,7 +452,7 @@ export const enLater = {
       title: 'Which language?',
       why: 'You can change it at any time.',
       code: 'Setup code',
-      codeHelp: 'It stands at the end of the installation, in the terminal. Eight characters.',
+      codeHelp: 'You find it at the end of the installation, in the terminal. Eight characters.',
       codeWrong: 'This is not the code from the installation. Check the eight characters.',
     },
     account: {
@@ -462,7 +462,7 @@ export const enLater = {
       passwordHelp: 'At least {{count}} characters. A short sentence is easy to remember.',
       whyBack: 'Your account is still here. Only the password is new.',
       backTitle: 'Set a new password',
-      kept: 'Your account is set up. You change the password later in the settings.',
+      kept: 'Your account is set up. You can change the password later in the settings.',
       show: 'Show password',
       advice: {
         short_one: '1 more character.',
@@ -502,7 +502,7 @@ export const enLater = {
     },
     look: {
       title: 'How should it look?',
-      why: 'Every click shows at once. Only you see it like this.',
+      why: 'You see every change at once. It is only for you.',
     },
   },
   signIn: {

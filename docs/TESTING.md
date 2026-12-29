@@ -35,7 +35,7 @@ Recording: a script calls the app in the test lab, which holds only our sample d
 
 ## Browser
 
-Playwright uses the installed Chromium at `/usr/bin/chromium` (`launchOptions.executablePath`), so it does not download its own. At the end of each phase also run once with Playwright's Firefox and WebKit.
+Playwright uses the installed Chromium at `/usr/bin/chromium` (`launchOptions.executablePath`), so it does not download its own. At the end of each phase also run `scripts/test-browsers.sh`: Firefox and WebKit, the engine of Safari, in Playwright's own container.
 
 ## At the end of a phase
 

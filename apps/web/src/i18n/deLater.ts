@@ -257,7 +257,7 @@ export const deLater: Later = {
       backup:
         'Das Backup davor hat nicht geklappt. Es ist alles wie vorher. Ist die Festplatte voll?',
       start: 'Sie ist nicht gestartet. Die Version von vorher läuft wieder.',
-      stuck: 'Es ist abgebrochen. Auf der Maschine zeigt «let-there-be logs» den Grund.',
+      stuck: 'Es wurde unterbrochen. Auf der Maschine zeigt «let-there-be logs» den Grund.',
     },
     byHand: 'Auf der Maschine',
     byHandText:
@@ -422,7 +422,7 @@ export const deLater: Later = {
   },
   proof: {
     title: 'Bestätige, dass du es bist',
-    text: 'Das ändert, wer hineinkommt. Danach wirst du 10 Minuten lang nicht mehr gefragt.',
+    text: 'Das sollst nur du können. Danach wirst du 10 Minuten lang nicht mehr gefragt.',
     none: 'Du meldest dich über ein anderes Konto an. Melde dich ab und wieder an, dann versuch es noch einmal.',
     confirm: 'Bestätigen',
   },
@@ -464,7 +464,7 @@ export const deLater: Later = {
       title: 'Welche Sprache?',
       why: 'Du kannst sie jederzeit ändern.',
       code: 'Einrichtungscode',
-      codeHelp: 'Er steht am Ende der Installation im Terminal. Acht Zeichen.',
+      codeHelp: 'Du findest ihn am Ende der Installation im Terminal. Acht Zeichen.',
       codeWrong: 'Das ist nicht der Code aus der Installation. Prüfe die acht Zeichen.',
     },
     account: {
@@ -474,7 +474,7 @@ export const deLater: Later = {
       passwordHelp: 'Mindestens {{count}} Zeichen. Ein kurzer Satz lässt sich gut merken.',
       whyBack: 'Dein Konto ist noch da. Nur das Passwort ist neu.',
       backTitle: 'Setz ein neues Passwort',
-      kept: 'Dein Konto ist eingerichtet. Das Passwort änderst du später in den Einstellungen.',
+      kept: 'Dein Konto ist eingerichtet. Das Passwort kannst du später in den Einstellungen ändern.',
       show: 'Passwort zeigen',
       advice: {
         short_one: 'Noch 1 Zeichen.',
@@ -512,7 +512,10 @@ export const deLater: Later = {
       saved: 'Ich habe sie gespeichert',
       without: 'Das geht auch später. Ohne das kannst du dich nicht aus dem Internet anmelden.',
     },
-    look: { title: 'Wie soll es aussehen?', why: 'Jeder Klick wirkt sofort. Nur du siehst es so.' },
+    look: {
+      title: 'Wie soll es aussehen?',
+      why: 'Du siehst jede Änderung sofort. Sie gilt nur für dich.',
+    },
   },
   signIn: {
     noPasskey: 'Passkeys gehen hier, sobald es eine Domain mit HTTPS gibt.',
