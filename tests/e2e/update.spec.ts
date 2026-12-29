@@ -51,13 +51,16 @@ test('a new version rings the bell, is asked for, and brings its own pages', asy
   await empty.stop()
   let loaded = 0
   page.on('load', () => (loaded += 1))
-  await page.route('**/api/events', (route) =>
-    route.fulfill({
+  const back = Promise.withResolvers<undefined>()
+  await page.route('**/api/events', async (route) => {
+    await back.promise
+    await route.fulfill({
       contentType: 'text/event-stream',
       body: 'data: {"type":"hello","version":"0.2.0"}\n\n',
-    }),
-  )
+    })
+  })
   await empty.startAgain()
+  back.resolve(undefined)
   await expect.poll(() => loaded, { timeout: 15_000 }).toBe(1)
   // Still another version than the pages, because this one is only pretended. Once is enough.
   await expect(page.getByRole('button', { name: 'A new version runs. Reload' })).toBeVisible()

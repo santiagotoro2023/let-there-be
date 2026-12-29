@@ -38,6 +38,8 @@ test('leaves the page alone for a restart that takes a moment', async ({ browser
     storageState: marco.client.state(),
   })
   const page = await context.newPage()
+  // The page's own clock: how fast this computer starts a server must not decide.
+  await page.clock.install()
   await page.goto('/')
   await expect(title(page)).toBeVisible()
   const spoken: string[] = []
@@ -48,13 +50,29 @@ test('leaves the page alone for a restart that takes a moment', async ({ browser
       if (text) (window as unknown as { heard: (text: string) => void }).heard(text)
     }).observe(document.body, { subtree: true, childList: true, characterData: true })
   })
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
+  const events = (request: { url: () => string }) => request.url().endsWith('/api/events')
   // A timer that nobody needs any more would keep it alive, and Docker waiting.
   const begun = Date.now()
+  let failed = 0
+  page.on('requestfailed', (request) => (failed += events(request) ? 1 : 0))
   await empty.stop()
   expect(Date.now() - begun).toBeLessThan(2000)
+  // It tries twice in vain, a second apart.
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(100)
+        return failed
+      },
+      { intervals: [50] },
+    )
+    .toBe(2)
   await empty.startAgain()
-  // Until it listens again, the page would not hear about anything.
-  await page.waitForRequest((request) => request.url().endsWith('/api/events'))
+  const back = page.waitForResponse((answer) => events(answer) && answer.ok())
+  await page.clock.runFor(1000)
+  await back
+  await page.clock.resume()
   await page.waitForTimeout(1500)
   expect(spoken).toEqual([])
   await context.close()
