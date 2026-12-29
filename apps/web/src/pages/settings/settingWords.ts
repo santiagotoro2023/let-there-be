@@ -4,7 +4,7 @@ import { useApps } from '../../app/apps'
 import { categories, type Category } from '../../app/categories'
 import type { Preferences } from '../../app/preferences'
 import { accents } from '../../art/accent'
-import { widgets } from '../../widgets/registry'
+import { readLayout } from '../home/layout'
 
 /** Everything people can arrange, in the order in which it is shown. */
 export const settingKeys = [
@@ -25,6 +25,7 @@ export const settingKeys = [
   'railGroups',
   'ownApps',
   'widgets',
+  'homes',
 ] as const satisfies readonly PreferenceKey[]
 
 /** How each setting is called, and what it is set to, in words. */
@@ -81,11 +82,11 @@ export function useSettingWords() {
       case 'widgets':
         // An emptied Home is a choice as well.
         if (all.widgets?.length === 0) return t('appearance.nothing')
-        return list(
-          (all.widgets ?? []).flatMap(({ id }) =>
-            id in widgets ? t(`home.widget.${widgets[id as keyof typeof widgets].title}`) : [],
-          ),
-        )
+        return list((readLayout(all.widgets) ?? []).map(({ kind }) => t(`home.widget.${kind}`)))
+      case 'homes':
+        return all.homes.length > 0
+          ? list(all.homes.map(({ name }) => name))
+          : t('appearance.nothing')
       default:
         return t(all[key] ? 'appearance.on' : 'appearance.off')
     }

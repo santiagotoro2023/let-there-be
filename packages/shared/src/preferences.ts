@@ -1,9 +1,23 @@
 import { z } from 'zod'
 
+/** Only addresses a browser may open. `javascript:` would run in this page. */
+const webAddress = z.url({ protocol: /^https?$/ }).max(2000)
+
+const widgetSetting = z.union([
+  z.string().max(5000),
+  z.boolean(),
+  z.number(),
+  z.array(z.string().max(200)).max(100),
+  z.array(z.strictObject({ name: z.string().max(100), url: webAddress })).max(100),
+])
+
 /** What somebody has placed on Home. The browser knows which widgets there are. */
 export const placedWidget = z.strictObject({
+  /** `note`, or `note:k3f9` where there can be several of a kind. */
   id: z.string().min(1).max(100),
   size: z.strictObject({ w: z.int().min(1).max(4), h: z.int().min(1).max(3) }),
+  /** What the widget itself has to remember. Apps are named as `app:<id>`. */
+  settings: z.record(z.string().max(40), widgetSetting).optional(),
 })
 const word = z.string().regex(/^[a-z][a-z\d-]{0,39}$/)
 const name = z.string().trim().min(1).max(60)
@@ -40,7 +54,10 @@ export const preferences = z
       .max(100),
     /** What somebody calls an app, and the group they look for it in. */
     ownApps: z.record(id, z.strictObject({ name: name.optional(), group: id.optional() })),
+    /** The first page of Home. */
     widgets: z.array(placedWidget).max(100),
+    /** More pages of Home, each with a tab. */
+    homes: z.array(z.strictObject({ id, name, widgets: z.array(placedWidget).max(100) })).max(20),
   })
   .partial()
 export type Preferences = z.infer<typeof preferences>

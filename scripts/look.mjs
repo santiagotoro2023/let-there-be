@@ -53,6 +53,19 @@ const arranged = {
   ],
   ownApps: { paperless: { name: 'Letters', group: 'own-house' }, nginx: { group: 'own-house' } },
   railPins: ['jellyfin'],
+  homes: [{ id: 'own-lab', name: 'Lab', widgets: [] }],
+  widgets: [
+    { id: 'favourites', size: { w: 4, h: 1 } },
+    {
+      ...{ id: 'note:1', size: { w: 2, h: 2 } },
+      settings: { title: 'Router', text: 'Behind the shelf.\nRestart: hold for ten seconds.' },
+    },
+    {
+      ...{ id: 'bookmarks:1', size: { w: 2, h: 1 } },
+      settings: { links: [{ name: 'Manual', url: 'https://example.org/' }] },
+    },
+    { id: 'actions', size: { w: 1, h: 1 } },
+  ],
 }
 const views = [
   { name: 'en-1024', width: 1024, height: 768 },

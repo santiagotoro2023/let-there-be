@@ -45,11 +45,14 @@ export interface Preferences {
   ownApps: Readonly<Record<string, OwnApp>>
   /** What is on Home. Null: what everybody begins with. */
   widgets: readonly PlacedWidget[] | null
+  /** More pages of Home, each with a tab. */
+  homes: readonly HomeTab[]
   /** These two belong to the device: they depend on its screen. */
   panelWidth: number
   panelHidden: boolean
 }
 export type PlacedWidget = NonNullable<Stored['widgets']>[number]
+export type HomeTab = NonNullable<Stored['homes']>[number]
 
 export const panelLimits = { min: 260, max: 480 } as const
 
@@ -72,6 +75,7 @@ export const defaults: Preferences = {
   railGroups: [],
   ownApps: {},
   widgets: null,
+  homes: [],
   panelWidth: 340,
   panelHidden: false,
 }
@@ -107,6 +111,8 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
     Array.isArray(value) && value.every((one) => isThing(one) && 'id' in one),
   ownApps: (value): value is Preferences['ownApps'] =>
     isThing(value) && Object.values(value).every(isThing),
+  homes: (value): value is Preferences['homes'] =>
+    Array.isArray(value) && value.every((one) => isThing(one) && 'id' in one && 'widgets' in one),
   widgets: (value): value is Preferences['widgets'] => value === null || Array.isArray(value),
   panelWidth: (value): value is number =>
     typeof value === 'number' && value >= panelLimits.min && value <= panelLimits.max,

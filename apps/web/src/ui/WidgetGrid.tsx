@@ -20,6 +20,8 @@ export interface Widget {
   /** Says why it cannot be removed right now. */
   keep?: string
   onSettings?: () => void
+  /** Its content is what the person wrote, so it can be changed at any time. */
+  written?: boolean
   content: ReactNode
 }
 
@@ -40,7 +42,7 @@ interface TileProps extends Omit<WidgetGridProps, 'label' | 'widgets'> {
 
 function Tile({ widget, index, last, editing, onMove, onResize, onRemove }: TileProps) {
   const { t } = useTranslation()
-  const { id, title, size, sizes, keep, onSettings, content } = widget
+  const { id, title, size, sizes, keep, onSettings, written, content } = widget
   const move = (to: number) => () => {
     onMove(index, to)
   }
@@ -96,6 +98,14 @@ function Tile({ widget, index, last, editing, onMove, onResize, onRemove }: Tile
     >
       <div className={styles.head}>
         <h2 className={styles.title}>{title}</h2>
+        {!editing && written && onSettings && (
+          <IconButton
+            icon="pencil"
+            label={t('ui.editIt', { name: title })}
+            size="small"
+            onClick={onSettings}
+          />
+        )}
         {editing && (
           <>
             <IconButton

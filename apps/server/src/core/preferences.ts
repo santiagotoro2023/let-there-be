@@ -26,14 +26,20 @@ const defaults = defineSetting({
 /** How the documents look today. A later version changes older ones when it reads them. */
 const version = 1
 
-const apply = (before: Preferences, change: PreferencesChange): Preferences =>
-  schema.parse(
+/** It comes with every page that is opened. Far more than anybody arranges by hand. */
+const mostCharacters = 200_000
+
+const apply = (before: Preferences, change: PreferencesChange): Preferences => {
+  const next = schema.parse(
     Object.fromEntries(
       Object.entries({ ...before, ...change }).filter(
         ([, value]) => value !== null && value !== undefined,
       ),
     ),
   )
+  if (JSON.stringify(next).length > mostCharacters) throw new Problem('invalid', { detail: 'size' })
+  return next
+}
 
 const rowOf = ({ db }: Core, userId: string) =>
   db.select().from(preferences).where(eq(preferences.userId, userId)).get()
@@ -45,17 +51,39 @@ const documentOf = (core: Core, userId: string): Preferences =>
 const locksFor = (core: Core, viewer: Viewer) =>
   administrates(core, viewer) ? [] : getSetting(core, defaults).locked
 
+const seenIn = <Entry>(rights: Rights, list: readonly Entry[]): Entry[] =>
+  list.filter(
+    (one) => typeof one !== 'string' || !one.startsWith('app:') || seesApp(rights, one.slice(4)),
+  )
+
+type Widget = NonNullable<Preferences['widgets']>[number]
+function widgetFor(rights: Rights, widget: Widget): Widget {
+  if (!widget.settings) return widget
+  const settings = Object.fromEntries(
+    Object.entries(widget.settings).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? (seenIn<unknown>(rights, value) as typeof value) : value,
+    ]),
+  )
+  return { ...widget, settings }
+}
+
 /** The defaults name apps. Nobody learns from them about one they may not see. */
 function forEyesOf(rights: Rights, everyone: Preferences): Preferences {
-  const { railPins, ownApps, railOrder, railGroups } = everyone
+  const { railPins, ownApps, railOrder, railGroups, widgets, homes } = everyone
   const seen = Object.entries(ownApps ?? {}).filter(([app]) => seesApp(rights, app))
   const inUse = new Set(seen.map(([, { group }]) => group))
   return {
     ...everyone,
     ...(railPins && { railPins: railPins.filter((app) => seesApp(rights, app)) }),
     ...(ownApps && { ownApps: Object.fromEntries(seen) }),
-    ...(railOrder && {
-      railOrder: railOrder.filter((id) => !id.startsWith('app:') || seesApp(rights, id.slice(4))),
+    ...(railOrder && { railOrder: seenIn(rights, railOrder) }),
+    ...(widgets && { widgets: widgets.map((widget) => widgetFor(rights, widget)) }),
+    ...(homes && {
+      homes: homes.map((home) => ({
+        ...home,
+        widgets: home.widgets.map((widget) => widgetFor(rights, widget)),
+      })),
     }),
     // A group for the machines alone would give away that there are any.
     ...(railGroups &&

@@ -10,7 +10,7 @@ export function AlertFix({ alert: { app, kind } }: { alert: Alert }) {
   if (app === null) {
     return (
       <Link to="/activity" className={className}>
-        {t('home.action.activity')}
+        {t('home.seeActivity')}
       </Link>
     )
   }

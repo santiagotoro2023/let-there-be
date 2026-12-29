@@ -82,10 +82,19 @@
   margin-inline: calc(-1 * var(--space-2));
   padding: 6px var(--space-2);
   border-radius: var(--corner-control);
+  border: 0;
+  background: none;
   color: var(--ink);
+  text-align: start;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .action:hover {
   background-color: var(--fill-hover);
+}
+
+.note {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }

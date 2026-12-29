@@ -9,7 +9,9 @@ import { useRecentActivity } from '../server/queries'
 import { AlertFix } from '../app/AlertFix'
 import { useAlerts, useAlertWords } from '../app/alerts'
 import { AppStatus, AppTile, useApps } from '../app/apps'
+import { pinId } from '../app/sidebar/arrange'
 import { cx, Icon, Row, type WidgetSize } from '../ui'
+import { linksIn, standardActions, useActions, type WidgetProps } from './contents'
 import styles from './widgets.module.css'
 
 /** One row per problem, with the action that fixes it. */
@@ -29,8 +31,12 @@ function Attention() {
   ))
 }
 
-function Favourites() {
-  const { apps } = useApps()
+function Favourites({ settings }: WidgetProps) {
+  const { apps: all } = useApps()
+  const chosen = settings?.apps
+  const apps = Array.isArray(chosen)
+    ? chosen.flatMap((id) => all.find((app) => pinId(app.id) === id) ?? [])
+    : all
   return (
     <ul className={styles.tiles}>
       {apps.map((app) => (
@@ -66,26 +72,71 @@ function Recent() {
   return <Loaded from={recent}>{({ entries }) => <RecentActivity entries={entries} />}</Loaded>
 }
 
-function Actions() {
-  const { t } = useTranslation()
+/** What is in the search can be put here as well: pages, apps and actions. */
+function Actions({ settings }: WidgetProps) {
+  const chosen = Array.isArray(settings?.entries) ? settings.entries : standardActions
+  const known = useActions()
+  const shown = chosen.flatMap((id) => known.find((one) => one.id === id) ?? [])
   return (
     <ul className={styles.list}>
-      {(['add', 'activity'] as const).map((action) => (
-        <li key={action}>
-          <Link to={action === 'add' ? '/add' : '/activity'} className={styles.action}>
-            <Icon name={action === 'add' ? 'plus' : 'bulletlist'} size={16} />
-            {t(`home.action.${action}`)}
-          </Link>
+      {shown.map(({ id, title, icon, to, run }) => (
+        <li key={id}>
+          {to ? (
+            <Link to={to} className={styles.action}>
+              <Icon name={icon} size={16} />
+              {title}
+            </Link>
+          ) : (
+            <button type="button" className={styles.action} onClick={run}>
+              <Icon name={icon} size={16} />
+              {title}
+            </button>
+          )}
         </li>
       ))}
     </ul>
   )
 }
 
+/** What a browser may open. The server checks it too, this is for what came another way. */
+const isWebAddress = (url: string): boolean => /^https?:\/\//i.test(url)
+
+function Bookmarks({ settings }: WidgetProps) {
+  const { t } = useTranslation()
+  const links = linksIn(settings).filter(({ url }) => isWebAddress(url))
+  if (links.length === 0) return <p className={styles.quiet}>{t('home.noBookmarks')}</p>
+  return (
+    <ul className={styles.tiles}>
+      {links.map(({ name, url }, index) => (
+        <li key={index}>
+          <a href={url} target="_blank" rel="noopener noreferrer" className={styles.tile}>
+            <Icon name="external-link" size={16} />
+            <span className={styles.name}>{name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Note({ settings }: WidgetProps) {
+  const { t } = useTranslation()
+  const text = typeof settings?.text === 'string' ? settings.text : ''
+  return text ? (
+    <p className={styles.note}>{text}</p>
+  ) : (
+    <p className={styles.quiet}>{t('home.emptyNote')}</p>
+  )
+}
+
 interface WidgetDefinition {
   title: keyof Messages['home']['widget']
   sizes: readonly WidgetSize[]
-  component: ComponentType
+  component: ComponentType<WidgetProps>
+  /** Has something to choose. */
+  settings?: true
+  /** There can be more than one, and each may have a title of its own. */
+  several?: true
 }
 
 /** The widgets of the app itself (docs/CUSTOMISING.md section 4). Apps add their own. */
@@ -105,6 +156,7 @@ export const widgets = {
       { w: 4, h: 1 },
     ],
     component: Favourites,
+    settings: true,
   },
   running: {
     title: 'running',
@@ -129,8 +181,32 @@ export const widgets = {
     sizes: [
       { w: 1, h: 1 },
       { w: 1, h: 2 },
+      { w: 2, h: 2 },
     ],
     component: Actions,
+    settings: true,
+  },
+  bookmarks: {
+    title: 'bookmarks',
+    sizes: [
+      { w: 2, h: 1 },
+      { w: 2, h: 2 },
+      { w: 4, h: 1 },
+    ],
+    component: Bookmarks,
+    settings: true,
+    several: true,
+  },
+  note: {
+    title: 'note',
+    sizes: [
+      { w: 2, h: 1 },
+      { w: 2, h: 2 },
+      { w: 4, h: 1 },
+    ],
+    component: Note,
+    settings: true,
+    several: true,
   },
 } as const satisfies Record<string, WidgetDefinition>
 

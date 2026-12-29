@@ -57,6 +57,8 @@ Every Home starts with (D18): Needs attention, Favourite apps, Server load, Runn
 
 Included from the start: the five above, single reading, chart, list of an app (for example Paperless inbox), quick actions, bookmark list, note. Not included: weather, quotes, stock prices, decorative clocks.
 
+There can be several notes and bookmark lists (`note:k3f9`), each with a title of its own. They can be changed without "Customise". Bookmarks take only `http` and `https`; the server checks it. Chosen apps are saved as `app:<id>`, so that the server can take out of a default what a person may not see.
+
 ## 5. Settings are data
 
 All of it is stored as one validated document per person (`preferences` table, `docs/ARCHITECTURE.md`), with a schema version and migrations. It holds only what somebody has chosen themselves, so that a new default reaches everybody who never chose. The document comes with the session, a copy stays in the browser for the first picture. A change shows at once, goes to the server, and reaches the person's other open pages without a reload; if the server refuses, it goes back. The width of the list panel stays on the device, because it depends on the screen. An unknown widget or app in a document is skipped and kept, never deleted, so that a disconnected app gets its place back.

@@ -26,6 +26,7 @@ afterEach(async () => {
 })
 
 const own = '/api/me/preferences'
+const note = { id: 'note:1', size: { w: 2, h: 1 } }
 const meOf = async (who: Browser) => {
   const state = (await who.get('/api/session')).body as SessionState
   if (state.state !== 'signed_in') throw new Error('Nobody is signed in.')
@@ -64,10 +65,24 @@ describe('what people arrange for themselves', () => {
     { density: 'huge' },
     { widgets: [{ id: 'recent', size: { w: 9, h: 1 } }] },
     { railOrder: 'machines' },
+    { widgets: [{ ...note, settings: { links: [{ name: 'x', url: 'javascript:alert(1)' }] } }] },
+    { homes: [{ id: 'own-lab', name: '', widgets: [] }] },
     { colour: 'red' },
   ])('refuses %j', async (change) => {
     expect((await anna.patch(own, change)).status).toBe(400)
     expect((await seenBy(anna)).own).toEqual({})
+  })
+
+  it('takes no more than anybody arranges by hand', async () => {
+    const settings = { text: 'x'.repeat(5000) }
+    const widgets = Array.from({ length: 50 }, (_, at) => ({
+      ...note,
+      id: `note:${String(at)}`,
+      settings,
+    }))
+    const answer = await anna.patch(own, { widgets })
+    expect(answer.body).toEqual({ code: 'invalid', detail: 'size' })
+    expect((await anna.patch(own, { widgets: widgets.slice(0, 20) })).status).toBe(200)
   })
 
   it('knows the language by the account', async () => {
@@ -135,6 +150,10 @@ it('tells nobody through the defaults about apps they may not see', async () => 
   const change = {
     railPins: [id],
     railOrder: [`app:${id}`, 'media'],
+    widgets: [{ ...note, id: 'actions', settings: { entries: [`app:${id}`, 'page:home'] } }],
+    homes: [
+      { id: 'own-1', name: 'Lab', widgets: [{ ...note, settings: { apps: [`app:${id}`] } }] },
+    ],
     ownApps: { [id]: { name: 'Safe', group: 'own-secret' } },
     railGroups: [
       { id: 'own-secret', name: 'Hidden things' },
@@ -145,6 +164,8 @@ it('tells nobody through the defaults about apps they may not see', async () => 
   expect((await seenBy(marco)).everyone).toEqual(change)
   expect((await seenBy(anna)).everyone).toEqual({
     ...{ railPins: [], railOrder: ['media'], ownApps: {} },
+    widgets: [{ ...note, id: 'actions', settings: { entries: ['page:home'] } }],
+    homes: [{ id: 'own-1', name: 'Lab', widgets: [{ ...note, settings: { apps: [] } }] }],
     railGroups: [{ id: 'media', name: 'Films' }],
   })
 })

@@ -27,6 +27,8 @@ Answers first: is anything wrong?
 
 The page title is the state: "Everything is running." or "2 services need attention." No greeting. Below it the widgets from `docs/CUSTOMISING.md` section 4. "Needs attention" shows one row per problem: service, what, since when, and the action that fixes it, sorted by severity, then age.
 
+With more pages, tabs stand under the title. The first page keeps the state as its title, the others show their name. Adding, renaming, moving and deleting pages is in the menu beside "Customise".
+
 Guests and members see only their apps, problems of those apps and what they did themselves. No server data, no list of what runs, no network or version in the status bar: for them the lab does not exist.
 
 ## 4. Search (`Ctrl K`)
