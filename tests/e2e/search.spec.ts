@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { accessible, expect, test, title, type Page } from './test.ts'
+import { drag, accessible, expect, test, title, type Page } from './test.ts'
 
 async function search(page: Page, words: string) {
   await expect(title(page)).toBeVisible()
@@ -136,11 +136,7 @@ test('the sidebar is arranged by dragging and by menu, and stays so', async ({ p
   const from = await rail.getByRole('link', { name: 'NGINX' }).boundingBox()
   const to = await rail.getByRole('link', { name: 'Paperless-ngx' }).boundingBox()
   if (!from || !to) throw new Error('The sidebar is missing.')
-  await page.mouse.move(from.x + 20, from.y + 20)
-  await page.mouse.down()
-  await page.mouse.move(from.x + 20, from.y + 40, { steps: 4 })
-  await page.mouse.move(to.x + 20, to.y + 24, { steps: 8 })
-  await page.mouse.up()
+  await drag(page, { x: from.x + 20, y: from.y + 20 }, { x: to.x + 20, y: to.y + 24 })
   await expect
     .poll(async () => (await names()).slice(0, 4))
     .toEqual(['Home', 'Proxmox', 'Paperless-ngx', 'NGINX'])

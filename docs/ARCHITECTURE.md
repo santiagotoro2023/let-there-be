@@ -39,7 +39,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | @codemirror/state, view, language, lint, @lezer/highlight (the parts CodeMirror consists of, imported directly for theme, languages and error marks) | 6.7.6, 6.44.5, 6.13.1, 6.9.8, 1.2.5 |
 | react-markdown | 10.1.0 |
 | pixelarticons | 2.4.2 |
-| @dnd-kit/react, @dnd-kit/dom (the part it is built on, imported to leave out its English announcements) | 0.5.4 |
+| @dnd-kit/react, @dnd-kit/dom and @dnd-kit/collision (parts it is built on, imported to leave out its English announcements and to decide when two things change places) | 0.5.4 |
 | pdfjs-dist | 6.5.438 |
 | @fontsource-variable/oswald, mona-sans, jetbrains-mono | 6.0.1 |
 | @fontsource-variable/archivo-narrow, inter, source-sans-3; antonio, atkinson-hyperlegible-next (to choose from, `docs/CUSTOMISING.md`; OFL) | 6.0.1; 6.0.0 |

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from './test.ts'
+import { drag, expect, test } from './test.ts'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/dev/gallery')
@@ -64,11 +64,7 @@ test('widgets move by keyboard, by menu and by dragging', async ({ page }) => {
   const from = await page.getByRole('button', { name: 'Move two' }).boundingBox()
   const to = await titles.filter({ hasText: 'three' }).boundingBox()
   if (!from || !to) throw new Error('A widget is not visible')
-  await page.mouse.move(from.x + 8, from.y + 8)
-  await page.mouse.down()
-  await page.mouse.move(from.x, from.y + 60, { steps: 5 })
-  await page.mouse.move(to.x + 200, to.y + 40, { steps: 10 })
-  await page.mouse.up()
+  await drag(page, { x: from.x + 8, y: from.y + 8 }, { x: to.x + 200, y: to.y + 40 })
   await expect(titles).toHaveText(['load', 'one', 'three', 'two'])
 })
 
