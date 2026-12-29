@@ -9,7 +9,8 @@ export default defineConfig({
   workers: 3,
   use: {
     actionTimeout: 10_000,
-    launchOptions: { executablePath: '/usr/bin/chromium' },
+    // Debian's own. In CI the one that Playwright brings, always of the same version.
+    launchOptions: process.env.CI ? {} : { executablePath: '/usr/bin/chromium' },
   },
   projects: [1024, 1440].map((width) => ({
     name: `chromium-${String(width)}`,

@@ -34,7 +34,7 @@ const untilSeen = (page, start, ready) =>
     [start, ready],
   )
 
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium' })
+const browser = await chromium.launch(process.env.CI ? {} : { executablePath: '/usr/bin/chromium' })
 try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
