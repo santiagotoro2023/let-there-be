@@ -1,0 +1,217 @@
+import { modelAbilities, modelParameters, type ModelParameters } from '@let-there-be/shared'
+import { z } from 'zod'
+import { Problem } from '../../problem.ts'
+import type { ConnectionContext, Listener } from '../contract.ts'
+
+/** Only what we use. What a new version adds does no harm, what it takes away is noticed here. */
+
+/** An ability that we do not know yet is left out instead of breaking the page. */
+const abilities = z
+  .array(z.string())
+  .default([])
+  .transform((all) => modelAbilities.filter((known) => all.includes(known)))
+
+const details = z.object({
+  parent_model: z.string().default(''),
+  family: z.string().default(''),
+  parameter_size: z.string().default(''),
+  quantization_level: z.string().default(''),
+  context_length: z.number().optional(),
+})
+
+export const version = z.object({ version: z.string() })
+
+export const tags = z.object({
+  models: z.array(
+    z.object({
+      name: z.string(),
+      modified_at: z.string(),
+      size: z.number(),
+      remote_host: z.string().default(''),
+      details,
+      capabilities: abilities,
+    }),
+  ),
+})
+
+export const ps = z.object({
+  models: z.array(
+    z.object({
+      name: z.string(),
+      size: z.number(),
+      size_vram: z.number(),
+      expires_at: z.string(),
+      context_length: z.number().default(0),
+    }),
+  ),
+})
+
+export const show = z.object({
+  parameters: z.string().default(''),
+  template: z.string().default(''),
+  system: z.string().default(''),
+  licenses: z.array(z.string()).default([]),
+  renderer: z.string().default(''),
+  parser: z.string().default(''),
+  requires: z.string().default(''),
+  details,
+  messages: z
+    .array(z.object({ role: z.enum(['system', 'user', 'assistant']), content: z.string() }))
+    .default([]),
+  thinking: z
+    .object({
+      values: z.array(z.union([z.boolean(), z.string()])),
+      default: z.union([z.boolean(), z.string()]).nullable().default(null),
+    })
+    .nullable()
+    .default(null),
+  model_info: z.record(z.string(), z.unknown()).default({}),
+  capabilities: abilities,
+})
+
+export const recommendations = z.object({
+  recommendations: z.array(
+    z.object({
+      model: z.string(),
+      description: z.string().default(''),
+      vram_bytes: z.number().optional(),
+    }),
+  ),
+})
+
+const failure = z.object({ error: z.string() })
+const progress = z.object({
+  status: z.string().default(''),
+  digest: z.string().optional(),
+  total: z.number().optional(),
+  completed: z.number().default(0),
+})
+
+/** What Ollama says, as a problem of ours. Its own words are kept for whoever can use them. */
+function refusal(status: number, text: string): Problem {
+  let detail = ''
+  try {
+    detail = failure.parse(JSON.parse(text)).error.slice(0, 500)
+  } catch {
+    // A proxy in between answers with a page.
+  }
+  if (status === 404) return new Problem('not_found', { detail })
+  if (status === 401 || status === 403) return new Problem('credential_rejected', { detail })
+  // Its own words say more than any of ours, for example how much memory is missing.
+  if (detail) return new Problem('refused', { detail })
+  return new Problem('unreachable', { detail: `status ${String(status)}` })
+}
+
+type Context = Pick<ConnectionContext<unknown>, 'http' | 'address' | 'signal'>
+
+/** The address may have a path, behind a proxy for example. */
+export const at = ({ address }: Pick<Context, 'address'>, path: string): URL =>
+  new URL(`${address.pathname.replace(/\/$/, '')}${path}`, address)
+
+const asJson = (method: string, body: unknown) => ({
+  method,
+  ...(body !== undefined && {
+    body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json' },
+  }),
+})
+
+/** One question, one answer. */
+export async function ask<Answer>(
+  context: Context,
+  { method = 'GET', path, body }: { method?: string; path: string; body?: unknown },
+  schema: z.ZodType<Answer>,
+): Promise<Answer> {
+  const { signal } = context
+  const answer = await context.http.send(at(context, path), { ...asJson(method, body), signal })
+  const text = answer.body.toString()
+  if (answer.status >= 300) throw refusal(answer.status, text)
+  let value: unknown
+  try {
+    value = text ? JSON.parse(text) : undefined
+  } catch {
+    // Something answers there, but it is not Ollama.
+    throw new Problem('unsupported_version')
+  }
+  const result = schema.safeParse(value)
+  if (!result.success) throw new Problem('unsupported_version', {}, { cause: result.error })
+  return result.data
+}
+
+/** One object per line, until it is done or something went wrong. */
+export async function* follow(
+  context: Context,
+  path: string,
+  body: unknown,
+): AsyncGenerator<unknown, void, undefined> {
+  const { signal } = context
+  const { status, lines } = await context.http.stream(at(context, path), {
+    ...asJson('POST', body),
+    signal,
+  })
+  for await (const line of lines) {
+    if (status >= 300) throw refusal(status, line)
+    let value: unknown
+    try {
+      value = JSON.parse(line)
+    } catch {
+      throw new Problem('unsupported_version')
+    }
+    // It has said "200" long ago. What went wrong afterwards stands in a line of its own.
+    const wrong = failure.safeParse(value)
+    if (wrong.success) throw asFailure(wrong.data.error)
+    yield value
+  }
+  if (status >= 300) throw refusal(status, '')
+}
+
+const asFailure = (error: string): Problem =>
+  /not found|does not exist/i.test(error)
+    ? new Problem('not_found', { detail: error.slice(0, 500) })
+    : new Problem('refused', { detail: error.slice(0, 500) })
+
+/** Says each step once. How far it is goes elsewhere: a download would otherwise fill the log. */
+export async function report(
+  steps: AsyncIterable<unknown>,
+  { say, measure }: Listener,
+): Promise<void> {
+  let last = ''
+  /** It names the parts of a model one after the other, each with its own size. */
+  const parts = new Map<string, { done: number; total: number }>()
+  for await (const step of steps) {
+    const { status, digest, total, completed } = progress.parse(step)
+    if (status !== last) say(status)
+    last = status
+    if (digest === undefined || total === undefined) continue
+    parts.set(digest, { done: completed, total })
+    const sum = (of: 'done' | 'total') => parts.values().reduce((all, part) => all + part[of], 0)
+    measure({ done: sum('done'), total: sum('total') })
+  }
+  if (last !== 'success') throw new Problem('unreachable', { detail: 'ended early' })
+}
+
+/** `stop    "END"` and so on, one per line, as Ollama writes them out. */
+export function readParameters(text: string): Partial<ModelParameters> {
+  const found: Record<string, unknown> = {}
+  const stops: string[] = []
+  for (const line of text.split('\n')) {
+    const [, name, rest] = /^(\w+)\s+(.*)$/.exec(line) ?? []
+    if (!name || rest === undefined) continue
+    let value: unknown = rest
+    try {
+      value = JSON.parse(rest)
+    } catch {
+      // Not a number and not in quotes: as it stands.
+    }
+    if (name === 'stop') stops.push(String(value))
+    else found[name] = value
+  }
+  if (stops.length > 0) found.stop = stops
+  // One wrong value, which Ollama lets in, must not hide the others.
+  return Object.fromEntries(
+    Object.entries(modelParameters.shape).flatMap(([name, schema]) => {
+      const result = schema.safeParse(found[name])
+      return found[name] !== undefined && result.success ? [[name, result.data]] : []
+    }),
+  )
+}

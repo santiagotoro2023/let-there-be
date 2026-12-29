@@ -1,0 +1,252 @@
+import { readFileSync } from 'node:fs'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/**
+ * An Ollama without models of gigabytes (docs/TESTING.md, "Fakes"). It keeps what is done to it.
+ * Every sentence and every status in here was recorded from version 0.40.26, `answers/` by
+ * `record.ts`. The same tests run against it and against a real one.
+ */
+
+type Json = Record<string, unknown>
+const recorded = (name: string): Json =>
+  JSON.parse(readFileSync(join(import.meta.dirname, 'answers', `${name}.json`), 'utf8')) as Json
+
+const version = recorded('version')
+const suggestions = recorded('suggestions')
+const show = recorded('show')
+const [first] = (recorded('tags') as { models: [Json] }).models
+
+interface Model {
+  listed: Json
+  shown: Json
+}
+interface Loaded {
+  expires_at: string
+  context_length: number
+}
+
+const latest = (name: string) =>
+  (name.split('/').at(-1) ?? '').includes(':') ? name : `${name}:latest`
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** `stop    "END"`, as it writes parameters out. */
+const written = (parameters: Json) =>
+  Object.entries(parameters)
+    .sort(([one], [two]) => one.localeCompare(two))
+    .flatMap(([name, value]) =>
+      (Array.isArray(value) ? value : [value]).map(
+        (one) =>
+          `${name.padEnd(30)} ${typeof one === 'string' ? JSON.stringify(one) : String(one)}`,
+      ),
+    )
+    .join('\n')
+const own = { repeat_penalty: 1, stop: ['<|im_start|>', '<|im_end|>'], top_k: 20, top_p: 0.95 }
+
+export interface FakeOllama {
+  address: URL
+  close: () => Promise<void>
+}
+
+/** @param options.stepMs How long each step of something slow takes. */
+export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOllama> {
+  const models = new Map<string, Model>([['qwen3:0.6b', { listed: first, shown: show }]])
+  const loaded = new Map<string, Loaded>()
+  /** What it says to the next question instead of an answer. */
+  let failure: { status: number; error: string } | undefined
+
+  const answer = async (request: IncomingMessage, reply: ServerResponse) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of request) chunks.push(chunk as Buffer)
+    const text = Buffer.concat(chunks).toString()
+    const body = (text ? JSON.parse(text) : {}) as Json
+    const json = (value: unknown, status = 200) => {
+      reply.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
+      reply.end(JSON.stringify(value))
+    }
+    const wrong = (status: number, error: string) => {
+      json({ error }, status)
+    }
+    const lines = async (all: readonly Json[]) => {
+      reply.writeHead(200, { 'content-type': 'application/x-ndjson' })
+      for (const line of all) {
+        if (reply.destroyed) return
+        reply.write(`${JSON.stringify(line)}\n`)
+        await pause(stepMs)
+      }
+      reply.end()
+    }
+    const name = latest(typeof body.model === 'string' ? body.model : '')
+    const model = models.get(name)
+    const call = `${request.method ?? ''} ${request.url ?? ''}`
+
+    if (call === 'POST /__fake/fail') {
+      failure = body as unknown as { status: number; error: string }
+      json({})
+      return
+    }
+    if (failure) {
+      const { status, error } = failure
+      failure = undefined
+      wrong(status, error)
+      return
+    }
+    for (const [one, { expires_at }] of loaded) {
+      if (Date.parse(expires_at) < Date.now()) loaded.delete(one)
+    }
+
+    switch (call) {
+      case 'GET /':
+        reply.end('Ollama is running')
+        return
+      case 'GET /api/version':
+        json(version)
+        return
+      case 'GET /api/experimental/model-recommendations':
+        json(suggestions)
+        return
+      case 'GET /api/tags':
+        json({ models: [...models.values()].map(({ listed }) => listed).reverse() })
+        return
+      case 'GET /api/ps':
+        json({
+          models: [...loaded].map(([one, state]) => ({
+            ...models.get(one)?.listed,
+            ...{ size: 783663757, size_vram: 0, ...state },
+          })),
+        })
+        return
+      case 'POST /api/show':
+        if (model) json(model.shown)
+        else wrong(404, `model '${name}' not found`)
+        return
+      case 'POST /api/generate': {
+        if (!model) {
+          wrong(404, `model '${String(body.model)}' not found`)
+          return
+        }
+        const { keep_alive: keep = '5m' } = body
+        const leaves = keep === 0
+        if (leaves) loaded.delete(name)
+        else {
+          const minutes = typeof keep === 'string' ? Number.parseInt(keep) : 60 * 24 * 365 * 292
+          loaded.set(name, {
+            expires_at: new Date(Date.now() + minutes * 60_000).toISOString(),
+            context_length: 4096,
+          })
+        }
+        json({
+          ...{ model: body.model, created_at: new Date().toISOString(), response: '', done: true },
+          done_reason: leaves ? 'unload' : 'load',
+        })
+        return
+      }
+      case 'POST /api/pull': {
+        if (/\s/.test(name)) {
+          wrong(400, 'invalid model name')
+          return
+        }
+        if (name.startsWith('nope')) {
+          await lines([
+            { status: 'pulling manifest' },
+            { error: 'pull model manifest: file does not exist' },
+          ])
+          return
+        }
+        const total = 522640096
+        const digest = 'sha256:7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa'
+        await lines([
+          { status: 'pulling manifest' },
+          ...Array.from({ length: 21 }, (_, step) => ({
+            ...{ status: 'pulling 7f4030143c1c', digest, total },
+            completed: Math.round((total * step) / 20),
+          })),
+          { status: 'verifying sha256 digest' },
+          { status: 'writing manifest' },
+          { status: 'success' },
+        ])
+        // Whoever goes away in the middle has nothing.
+        if (reply.destroyed) return
+        models.set(name, { listed: { ...first, ...{ name, model: name } }, shown: show })
+        return
+      }
+      case 'POST /api/copy': {
+        const from = models.get(latest(String(body.source)))
+        const to = String(body.destination)
+        if (/\s/.test(to)) wrong(400, `destination "${to}" is invalid`)
+        else if (!from) wrong(404, `model "${String(body.source)}" not found`)
+        else {
+          const as = latest(to)
+          models.set(as, { ...from, listed: { ...from.listed, ...{ name: as, model: as } } })
+          json({ status: 'success' })
+        }
+        return
+      }
+      case 'POST /api/create': {
+        const from = models.get(latest(String(body.from)))
+        if (!from) {
+          await lines([
+            { status: 'pulling manifest' },
+            { error: 'pull model manifest: file does not exist' },
+          ])
+          return
+        }
+        const details = from.listed.details as Json
+        const listed = {
+          ...from.listed,
+          ...{ name, model: name, modified_at: new Date().toISOString() },
+          details: { ...details, parent_model: body.from },
+        }
+        const { system, template, messages, license, parameters, requires } = body
+        const shown = {
+          ...from.shown,
+          ...{ details: listed.details, parameters: written({ ...own, ...(parameters as Json) }) },
+          ...(system !== undefined && { system }),
+          ...(template !== undefined && { template }),
+          ...(messages !== undefined && { messages }),
+          ...(requires !== undefined && { requires }),
+          ...(license !== undefined && { license, licenses: [license] }),
+        }
+        models.set(name, { listed, shown })
+        await lines([
+          { status: `using existing layer ${String(from.listed.digest)}` },
+          { status: 'writing manifest' },
+          { status: 'success' },
+        ])
+        return
+      }
+      case 'DELETE /api/delete':
+        if (!models.delete(name)) wrong(404, `model '${String(body.model)}' not found`)
+        else {
+          loaded.delete(name)
+          reply.end()
+        }
+        return
+      default:
+        reply.writeHead(404, { 'content-type': 'text/plain' }).end('404 page not found')
+    }
+  }
+
+  const server = createServer((request, reply) => {
+    answer(request, reply).catch(() => reply.destroy())
+  })
+  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
+  const { port: given } = server.address() as AddressInfo
+  return {
+    address: new URL(`http://127.0.0.1:${String(given)}/`),
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => {
+          resolve()
+        })
+        server.closeAllConnections()
+      }),
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { address } = await startOllama({ port: Number(process.argv[2] ?? 11434), stepMs: 200 })
+  console.log(address.href)
+}

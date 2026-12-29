@@ -1,0 +1,229 @@
+import {
+  languageModel,
+  languageModelDetails,
+  modelName,
+  newLanguageModel,
+  suggestedModel,
+  type LanguageModel,
+} from '@let-there-be/shared'
+import { z } from 'zod'
+import { Problem } from '../../problem.ts'
+import { action, connector, read, type ConnectionContext } from '../contract.ts'
+import {
+  ask,
+  follow,
+  ps,
+  readParameters,
+  recommendations,
+  report,
+  show,
+  tags,
+  version,
+} from './answers.ts'
+
+const config = z.strictObject({})
+type Config = z.infer<typeof config>
+type Context = ConnectionContext<Config>
+
+const one = z.strictObject({ name: modelName })
+const nothing = z.strictObject({})
+const models = 'models'
+
+/** `qwen3` and `qwen3:latest` are the same one, and rights are given for one name. */
+const full = (name: string): string =>
+  (name.split('/').at(-1) ?? '').includes(':') ? name : `${name}:latest`
+
+/** Years ahead means that it was told to stay. */
+const leaving = (at: string): string | null =>
+  new Date(at).getUTCFullYear() > new Date().getUTCFullYear() + 5 ? null : at
+
+async function listModels(context: Context): Promise<LanguageModel[]> {
+  const [installed, running] = await Promise.all([
+    ask(context, { path: '/api/tags' }, tags),
+    ask(context, { path: '/api/ps' }, ps),
+  ])
+  return installed.models.map((model) => {
+    const now = running.models.find(({ name }) => name === model.name)
+    return {
+      name: model.name,
+      size: model.size,
+      changedAt: model.modified_at,
+      parameters: model.details.parameter_size,
+      quantization: model.details.quantization_level,
+      family: model.details.family,
+      longestContext: model.details.context_length ?? null,
+      abilities: model.capabilities,
+      remote: model.remote_host || null,
+      loaded: now
+        ? {
+            until: leaving(now.expires_at),
+            memory: now.size,
+            graphics: now.size_vram,
+            context: now.context_length,
+          }
+        : null,
+    }
+  })
+}
+
+/** Words and numbers. Whole vocabularies stand in there as well, and nobody reads those. */
+const isShort = (value: unknown): value is string | number | boolean =>
+  ['string', 'number', 'boolean'].includes(typeof value) && String(value).length <= 200
+
+/** A model runner (docs/services/ollama.md). What is not here yet stands in docs/coverage/ollama.md. */
+export const ollama = connector<Config>({
+  id: 'ollama',
+  accounts: ['shared'],
+  areas: [
+    {
+      id: models,
+      objects: true,
+      actions: [
+        'model.load',
+        'model.unload',
+        'model.download',
+        'model.copy',
+        'model.create',
+        'model.delete',
+      ],
+    },
+  ],
+  config,
+  every: () => ({ watched: 10, otherwise: 60 }),
+  health: (context) => ask(context, { path: '/api/version' }, version),
+  reads: [
+    read({
+      id: 'models',
+      area: models,
+      query: nothing,
+      reply: z.strictObject({ models: z.array(languageModel) }),
+      run: async (context: Context) => ({ models: await listModels(context) }),
+      only: (reply, sees) => ({ models: reply.models.filter(({ name }) => sees(name)) }),
+    }),
+    read({
+      id: 'model',
+      area: models,
+      query: one,
+      reply: languageModelDetails,
+      object: ({ name }) => full(name),
+      run: async (context: Context, { name }) => {
+        const answer = { method: 'POST', path: '/api/show', body: { model: name } }
+        const found = await ask(context, answer, show)
+        const { system, template, renderer, parser, requires, messages, thinking } = found
+        return {
+          ...{ name: full(name), base: found.details.parent_model },
+          ...{ system, template, renderer, parser, requires, messages, thinking },
+          licences: found.licenses,
+          parameters: readParameters(found.parameters),
+          abilities: found.capabilities,
+          build: Object.fromEntries(
+            Object.entries(found.model_info).filter(
+              (entry): entry is [string, string | number | boolean] => isShort(entry[1]),
+            ),
+          ),
+        }
+      },
+    }),
+    read({
+      id: 'suggestions',
+      area: models,
+      query: nothing,
+      reply: z.strictObject({ models: z.array(suggestedModel) }),
+      // What could be downloaded is no secret.
+      only: (reply) => reply,
+      run: async (context: Context) => {
+        const path = '/api/experimental/model-recommendations'
+        const found = await ask(context, { path }, recommendations)
+        return {
+          models: found.recommendations.map(({ model, description, vram_bytes }) => ({
+            ...{ name: model, description },
+            memory: vram_bytes ?? null,
+          })),
+        }
+      },
+    }),
+  ],
+  actions: [
+    action({
+      ...{ id: 'model.load', area: models, need: 'use', level: 1, long: true },
+      // Minus one keeps it until somebody unloads it.
+      input: one.extend({ minutes: z.int().min(-1).max(100_000).optional() }),
+      object: ({ name }) => full(name),
+      run: async (context: Context, { name, minutes }) => {
+        const stay =
+          minutes === undefined ? {} : { keep_alive: minutes < 0 ? -1 : `${String(minutes)}m` }
+        // Without a question it only loads. Its answer comes when it is ready, after minutes perhaps.
+        await finished(follow(context, '/api/generate', { model: name, ...stay }))
+      },
+    }),
+    action({
+      ...{ id: 'model.unload', area: models, need: 'use', level: 1 },
+      input: one,
+      object: ({ name }) => full(name),
+      run: async (context: Context, { name }) => {
+        const body = { model: name, keep_alive: 0 }
+        await ask(context, { method: 'POST', path: '/api/generate', body }, z.unknown())
+      },
+    }),
+    action({
+      ...{ id: 'model.download', area: models, need: 'manage', level: 1, long: true },
+      input: one,
+      object: ({ name }) => full(name),
+      run: (context: Context, { name }, listener) =>
+        report(follow(context, '/api/pull', { model: name }), listener),
+    }),
+    action({
+      ...{ id: 'model.copy', area: models, need: 'manage', level: 1 },
+      input: one.extend({ to: modelName }),
+      object: ({ name }) => full(name),
+      run: async (context: Context, { name, to }) => {
+        await isFree(context, to)
+        const body = { source: name, destination: to }
+        await ask(context, { method: 'POST', path: '/api/copy', body }, z.unknown())
+      },
+    }),
+    action({
+      ...{ id: 'model.create', area: models, need: 'manage', level: 1, long: true },
+      input: newLanguageModel.extend({ replace: z.boolean().optional() }),
+      object: ({ name }) => full(name),
+      check: async (context: Context, { name, replace = false }) => {
+        if (!replace) await isFree(context, name)
+      },
+      run: async (context: Context, wish, listener) => {
+        const { name, from, licence, system, template, parameters, messages } = wish
+        const { renderer, parser, requires } = wish
+        // What is undefined is not sent.
+        const body = {
+          ...{ model: name, from, license: licence, system, template, parameters, messages },
+          ...{ renderer, parser, requires },
+        }
+        await report(follow(context, '/api/create', body), listener)
+      },
+    }),
+    action({
+      ...{ id: 'model.delete', area: models, need: 'manage', level: 2 },
+      input: one,
+      object: ({ name }) => full(name),
+      run: async (context: Context, { name }) => {
+        await ask(
+          context,
+          { method: 'DELETE', path: '/api/delete', body: { model: name } },
+          z.unknown(),
+        )
+      },
+    }),
+  ],
+})
+
+/** Waits for the end. What went wrong on the way is thrown. */
+async function finished(steps: AsyncGenerator): Promise<void> {
+  while (!(await steps.next()).done);
+}
+
+/** Ollama would overwrite it without a word. */
+async function isFree(context: Context, name: string): Promise<void> {
+  const { models: installed } = await ask(context, { path: '/api/tags' }, tags)
+  if (installed.some((model) => model.name === full(name))) {
+    throw new Problem('conflict', { detail: 'name_taken' })
+  }
+}

@@ -1,0 +1,186 @@
+import type { LanguageModel, LanguageModelDetails, Task, TaskDetails } from '@let-there-be/shared'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  addConnection,
+  setUpOwner,
+  startTestServer,
+  type Browser,
+  type TestServer,
+} from '../../testing/server.ts'
+
+/**
+ * What our side expects of an Ollama, through our own API. Runs against the fake with every check,
+ * and against a real one by hand, so that both stay the same. It must hold `qwen3:0.6b`.
+ */
+export function speaksWithOllama(
+  open: () => Promise<{ address: URL; close: () => Promise<void> }>,
+): void {
+  describe('Ollama', () => {
+    let server: TestServer
+    let owner: Browser
+    let close: () => Promise<void>
+    const own = 'let-there-be-test:latest'
+
+    beforeAll(async () => {
+      const ollama = await open()
+      close = ollama.close
+      server = await startTestServer()
+      owner = (await setUpOwner(server)).browser
+      server.tasks.start()
+      const { href } = ollama.address
+      addConnection(server, { id: 'ollama', connector: 'ollama', address: href })
+    })
+    afterAll(async () => {
+      for (const name of [own, 'let-there-be-copy:latest']) {
+        if ((await models()).some((model) => model.name === name)) await remove(name)
+      }
+      await server.close()
+      await close()
+    })
+
+    const get = (path: string) => owner.get(`/api/apps/ollama/reads/${path}`)
+    const run = (action: string, body: object) =>
+      owner.post(`/api/apps/ollama/actions/${action}`, body)
+    const models = async () => ((await get('models')).body as { models: LanguageModel[] }).models
+    const find = async (name: string) => (await models()).find((model) => model.name === name)
+    const remove = async (name: string) => {
+      const deed = { action: 'ollama.model.delete', object: `ollama/${name}` }
+      const { body } = await owner.post('/api/confirmations', deed)
+      const headers = { 'x-confirmation': (body as { token: string }).token }
+      owner.headers = headers
+      const answer = await run('model.delete', { name })
+      owner.headers = {}
+      return answer
+    }
+    /** Waits until a long one is over. */
+    const finished = async (action: string, body: object): Promise<TaskDetails> => {
+      const answer = await run(action, body)
+      expect(answer.status).toBe(200)
+      const { task } = answer.body as { task: string }
+      const states: Task['state'][] = ['done', 'failed', 'undone']
+      return vi.waitFor(
+        async () => {
+          const found = (await owner.get(`/api/tasks/${task}`)).body as TaskDetails
+          if (!states.includes(found.state)) throw new Error(found.state)
+          return found
+        },
+        { timeout: 25_000, interval: 50 },
+      )
+    }
+
+    it('lists its models with what they can do', async () => {
+      expect(await find('qwen3:0.6b')).toMatchObject({
+        ...{ parameters: '751.63M', quantization: 'Q4_K_M', family: 'qwen3', remote: null },
+        ...{ longestContext: 40960, abilities: ['completion', 'tools', 'thinking'] },
+      })
+    })
+
+    it('shows everything about one', async () => {
+      const { body, status } = await get('model?name=qwen3:0.6b')
+      expect(status).toBe(200)
+      const found = body as LanguageModelDetails
+      expect(found.parameters).toEqual({
+        ...{ repeat_penalty: 1, top_k: 20, top_p: 0.95, temperature: 0.6 },
+        stop: ['<|im_start|>', '<|im_end|>'],
+      })
+      expect(found.thinking).toEqual({ values: [false, true], default: true })
+      expect(found.licences[0]).toContain('Apache License')
+      expect(found.template).toContain('.Messages')
+      expect(found.build['general.architecture']).toBe('qwen3')
+      // Lists of a hundred thousand words stay where they are.
+      expect(JSON.stringify(found.build).length).toBeLessThan(5000)
+    })
+
+    it('says that there is no such model', async () => {
+      expect((await get('model?name=nothing')).body).toMatchObject({ code: 'not_found' })
+      const { state, problem } = await finished('model.download', { name: 'nope-nothing' })
+      expect(state).not.toBe('done')
+      expect(problem?.code).toBe('not_found')
+    })
+
+    it('suggests models', async () => {
+      const { body } = await get('suggestions')
+      const { models: found } = body as { models: { name: string; memory: number | null }[] }
+      expect(found.length).toBeGreaterThan(2)
+      expect(found.some(({ memory }) => (memory ?? 0) > 1e9)).toBe(true)
+    })
+
+    it('loads a model, and lets it go again', async () => {
+      const name = 'qwen3:0.6b'
+      expect((await finished('model.load', { name, minutes: 10 })).state).toBe('done')
+      const { loaded } = (await find(name)) ?? {}
+      expect(loaded?.memory).toBeGreaterThan(1e8)
+      const left = Date.parse(loaded?.until ?? '') - Date.now()
+      expect(left).toBeGreaterThan(8 * 60_000)
+      expect(left).toBeLessThan(11 * 60_000)
+      // Until somebody says otherwise.
+      await finished('model.load', { name, minutes: -1 })
+      expect((await find(name))?.loaded?.until).toBeNull()
+      expect((await run('model.unload', { name })).status).toBe(200)
+      await vi.waitFor(async () => {
+        expect((await find(name))?.loaded).toBeNull()
+      })
+    })
+
+    it('downloads a model as a task that says how far it is', async () => {
+      const { progress, ...task } = await finished('model.download', { name: 'qwen3:0.6b' })
+      expect(task).toMatchObject({
+        ...{ state: 'done', kind: 'ollama.model.download', app: 'ollama', thing: 'qwen3:0.6b' },
+        canUndo: false,
+      })
+      expect(progress?.done).toBe(progress?.total)
+      expect(progress?.total).toBeGreaterThan(5e8)
+      const lines = task.log.map(({ text }) => text)
+      expect(lines).toContain('pulling 7f4030143c1c')
+      // Not one line per megabyte.
+      expect(new Set(lines).size).toBe(lines.length)
+    })
+
+    it('makes a model of one’s own, and does not overwrite one by accident', async () => {
+      const wish = {
+        ...{ name: 'let-there-be-test', from: 'qwen3:0.6b', system: 'Answer in one word.' },
+        parameters: { temperature: 0.2, num_ctx: 2048, stop: ['END', 'STOP'] },
+        messages: [
+          { role: 'user', content: 'hi' },
+          { role: 'assistant', content: 'Hi' },
+        ],
+      }
+      expect((await finished('model.create', wish)).state).toBe('done')
+      const found = (await get(`model?name=${own}`)).body as LanguageModelDetails
+      expect(found).toMatchObject({
+        ...{ name: own, base: 'qwen3:0.6b', system: wish.system, messages: wish.messages },
+        parameters: { ...wish.parameters, top_k: 20 },
+      })
+      // At once, and not after a task has begun.
+      expect((await run('model.create', wish)).body).toMatchObject({ code: 'conflict' })
+      const again = { ...wish, replace: true, system: 'Answer in two words.' }
+      expect((await finished('model.create', again)).state).toBe('done')
+      const changed = (await get(`model?name=${own}`)).body as LanguageModelDetails
+      expect(changed.system).toBe(again.system)
+    })
+
+    it('refuses values before Ollama takes them without a word', async () => {
+      const wish = { name: 'let-there-be-hot', from: 'qwen3:0.6b' }
+      for (const parameters of [{ temperature: 'hot' }, { top_p: 2 }, { typical_p: 0.5 }]) {
+        const { status, body } = await run('model.create', { ...wish, parameters })
+        expect(status).toBe(400)
+        expect(body).toMatchObject({ code: 'invalid' })
+      }
+      expect((await run('model.download', { name: 'a b' })).status).toBe(400)
+    })
+
+    it('copies a model, and deletes it after a confirmation', async () => {
+      const [name, to] = ['qwen3:0.6b', 'let-there-be-copy:latest']
+      expect((await run('model.copy', { name, to: 'let-there-be-copy' })).status).toBe(200)
+      expect((await run('model.copy', { name, to })).body).toMatchObject({
+        ...{ code: 'conflict', detail: 'name_taken' },
+      })
+      expect((await run('model.delete', { name: to })).body).toMatchObject({
+        detail: 'unconfirmed',
+      })
+      expect(await find(to)).toBeDefined()
+      expect((await remove(to)).status).toBe(200)
+      expect(await find(to)).toBeUndefined()
+    })
+  })
+}
