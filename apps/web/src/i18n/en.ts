@@ -467,6 +467,8 @@ export const en = {
     added: '{{name}} added',
   },
   machines: {
+    nearlyFull: 'Nearly full.',
+    giveMore: 'Give it more',
     lab: 'Lab',
     search: 'Search for machines',
     count: '{{running}} of {{total}} running',
@@ -757,6 +759,7 @@ export const en = {
       why: 'Every click shows at once. Only you see it like this.',
     },
     host: {
+      room: 'Room on {{host}}',
       title: 'Where should your apps run?',
       why: 'On a machine that is always on.',
       good: 'Looks good',

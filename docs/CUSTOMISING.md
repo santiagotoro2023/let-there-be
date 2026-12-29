@@ -50,7 +50,7 @@ export interface WidgetDefinition<Settings> {
 }
 ```
 
-Grid: 4 columns inside the stage column, cell height 112px, gap 16px. A widget is a normal card.
+Grid: 4 columns inside the stage column, cells at least 112px high, gap 16px. A widget with more to say makes its row higher, it never scrolls inside. A widget is a normal card.
 
 Every Home starts with (D18): Needs attention, Favourite apps, Server load, Running now, Recent activity. "Needs attention" can be moved but not removed while a problem exists.
 

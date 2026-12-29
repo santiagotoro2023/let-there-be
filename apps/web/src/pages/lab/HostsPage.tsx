@@ -111,6 +111,7 @@ function HostCard({ host }: { host: Host }) {
               total: number.format(memory.total),
               unit: 'GiB',
             })}
+            note={t('machines.nearlyFull')}
           />
           <Meter
             label={t('apps.disk')}
@@ -121,6 +122,7 @@ function HostCard({ host }: { host: Host }) {
               total: number.format(disk.total),
               unit: 'GB',
             })}
+            note={t('machines.nearlyFull')}
           />
         </div>
         <dl className={styles.facts}>

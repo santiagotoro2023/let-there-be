@@ -1,12 +1,13 @@
 .window {
   display: grid;
   grid-template-columns: minmax(0, 560px);
-  align-items: start;
-  justify-content: center;
-  min-height: 100%;
 
   /* From a fixed line, so that the title stays where it is from step to step. */
-  padding: max(var(--space-6), 12vh) var(--space-6) var(--space-12);
+  align-content: start;
+  min-height: 100%;
+
+  /* On the left, because every picture keeps its figure in the centre or on the right. */
+  padding: max(var(--space-6), 12vh) var(--space-6) var(--space-12) max(var(--space-6), 10vw);
 }
 
 .card {
@@ -119,6 +120,10 @@ a.step:hover {
 
 .looks {
   gap: var(--space-3);
+}
+
+.looks > h2 + * + h2 {
+  margin-top: var(--space-3);
 }
 
 .choices {
@@ -234,5 +239,20 @@ a.step:hover {
 @keyframes dawn {
   from {
     opacity: 0.05;
+  }
+}
+
+/* The buttons stay in sight on a small screen. */
+@media (height <= 800px) {
+  .window {
+    padding-block: var(--space-4);
+  }
+
+  .card {
+    padding-block: var(--space-6);
+  }
+
+  .head {
+    margin-bottom: var(--space-6);
   }
 }

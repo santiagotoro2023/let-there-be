@@ -65,6 +65,7 @@ export function HostStep() {
       />
       {host === 'proxmox' && found && (
         <div className={styles.meters}>
+          <h2 className={styles.name}>{t('setup.host.room', { host: found.id })}</h2>
           <Meter
             label={t('home.processor')}
             value={found.processor}

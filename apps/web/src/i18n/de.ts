@@ -470,6 +470,8 @@ export const de: Messages = {
     added: '{{name}} hinzugefügt',
   },
   machines: {
+    nearlyFull: 'Fast voll.',
+    giveMore: 'Mehr geben',
     lab: 'Lab',
     search: 'Maschinen suchen',
     count: '{{running}} von {{total}} laufen',
@@ -763,6 +765,7 @@ export const de: Messages = {
     },
     look: { title: 'Wie soll es aussehen?', why: 'Jeder Klick wirkt sofort. Nur du siehst es so.' },
     host: {
+      room: 'Platz auf {{host}}',
       title: 'Wo sollen deine Apps laufen?',
       why: 'Auf einer Maschine, die immer eingeschaltet ist.',
       good: 'Passt so',

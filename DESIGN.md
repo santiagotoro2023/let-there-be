@@ -215,11 +215,11 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 | ChoiceTile | `accent-swatch.tsx`, `reference/05` | Preview 92 × 60 with a name below. Selected: border and ring in `--accent-ink` |
 | Card, Section | `page-section.tsx`, `page-section.css` | Section title with optional count or button above the card, 12px gap. Never a card in a card |
 | Row | `row-button.tsx`, `portal-pages.css` | 63px high, or 65px if it holds a control. Description 12px if the row opens something, otherwise 14px. Icon (16px) or 40px logo tile left (50px in directories), title and description, value, button or chevron right |
-| DirectoryCard | `connector-card.tsx`, `reference/03` | Two columns in one card |
+| DirectoryCard | `connector-card.tsx`, `reference/03` | Two columns in one card. Unlike Hermes, a description may take two lines: for somebody new it is the only explanation |
 | PanelCard | `portal-shell.css`, `reference/01` | Selected item in the list panel: 12px corners, border in `--accent-ink` at 60%, soft fill from the accent at 45% to 20% |
 | Table | none | Header in Small, sort by clicking, row menu at the end, selection column only if there are bulk actions, first column stays when scrolling sideways |
 | Status | `status-label.tsx` | 8px dot and a word. The filled label only on detail pages |
-| Meter | `progress.tsx` | 4px. `--ink-2` on `--fill-selected`. `--warn` from 80%, `--bad` from 95%. The number stands beside it |
+| Meter | `progress.tsx` | 4px. `--ink-2` on `--fill-selected`. `--warn` from 80%, `--bad` from 95%. The number stands beside it. Where it turns yellow, a line below says what that means and what to do |
 | Chart | none | uPlot. One or two lines, 1.5px, no fill. Units on the axis, a value on hover, a visible gap where data is missing |
 | Dialog | `dialog.tsx`, `confirm-dialog.tsx` | 480px, or 760px with a diff. The title asks the question. Confirm button last |
 | Sheet | `sheet.tsx` | From the right, 480px, for creating and editing |
@@ -313,7 +313,7 @@ Record here what was built without a Hermes model, in one line each: what, built
 - **Diff.** Code font on `--ground` with a hairline, like LogView. Lines in `--added` and `--removed`, which are 14% of `--ok` and `--bad`. A plus or minus stands at each changed line, so colour is never alone.
 - **Countdown.** A 56px bar in `--floating` over every page, with a line in `--warn` that gets shorter. Nothing covers it, and it pushes the page down instead of lying on it.
 - **Helper.** 380px on `--panel` at the right of the frame. Below 1440px it lies over the page. What it proposes stands in the box of an accent notice.
-- **Sign-in and wizard.** One card in `--stage` over the picture, 560px, from a fixed line so that the title stays where it is from step to step. Answers are large rows with the look of a chosen card.
+- **Sign-in and wizard.** One card in `--stage` over the picture, 560px, from a fixed line so that the title stays where it is from step to step. It stands on the left, so that the figure in the picture is free. Answers are large rows with the look of a chosen card.
 - **Search.** The dialog of Hermes at 640px, 96px from the top. Its field carries no focus ring, because it is the only one and always has the focus.
 - **Tour.** The page dimmed with `--scrim`, the target cut out with a ring in `--accent-ink`, a 320px card in `--floating` beside it.
 - **Document.** A page in `--paper` keeps its white in every appearance, as a scan is what it is.

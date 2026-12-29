@@ -1,7 +1,9 @@
 .grid {
   display: grid;
   grid-auto-flow: row dense;
-  grid-auto-rows: 112px;
+
+  /* A widget with more to say grows, instead of hiding it behind a scrollbar of its own. */
+  grid-auto-rows: minmax(112px, auto);
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
   margin: 0 calc(-1 * var(--card-bleed));

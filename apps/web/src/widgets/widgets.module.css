@@ -44,6 +44,13 @@
   padding-block: 3px;
 }
 
+/* As many columns as have room: the states of all apps at a glance. */
+.states {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  column-gap: var(--space-8);
+}
+
 .plain {
   min-width: 0;
   overflow: hidden;

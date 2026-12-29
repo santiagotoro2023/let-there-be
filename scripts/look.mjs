@@ -59,6 +59,8 @@ const measure = () => {
   for (const element of document.querySelectorAll('body *')) {
     const text = [...element.childNodes].some((node) => node.nodeType === 3 && node.data.trim())
     if (!text || element.closest('.visuallyHidden, [aria-hidden="true"], svg, .cm-editor')) continue
+    // Base UI keeps a hidden "x" in every meter.
+    if (element.closest('[role="meter"]') && element.textContent === 'x') continue
     const style = getComputedStyle(element)
     const cut = element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0
     if (cut && style.overflowX !== 'visible' && style.overflowX !== 'auto') {

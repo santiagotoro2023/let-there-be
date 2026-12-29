@@ -9,6 +9,7 @@ import { changeSetup, laterSteps, useSetup } from '../sample/setup'
 import {
   buttonClass,
   Chart,
+  cx,
   Icon,
   linkClass,
   IconButton,
@@ -87,7 +88,7 @@ function Running() {
   const { t } = useTranslation()
   const { apps, problems } = useHouse()
   return (
-    <ul className={styles.list}>
+    <ul className={cx(styles.list, styles.states)}>
       {apps.map(({ id, name }) => {
         const silent = problems.some(({ app, kind }) => app === id && kind === 'silent')
         return (

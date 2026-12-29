@@ -14,6 +14,7 @@ import {
   ConfirmDialog,
   EmptyState,
   IconButton,
+  linkClass,
   Menu,
   Meter,
   NumberField,
@@ -51,7 +52,7 @@ function endingAt(curve: readonly number[], now: number): number[] {
   return curve.map((value) => Math.min(100, Math.max(0, value - last + now)))
 }
 
-function Overview({ guest }: { guest: Guest }) {
+function Overview({ guest, onHardware }: { guest: Guest; onHardware: () => void }) {
   const { t } = useTranslation()
   const { locale, number, percent } = useNumbers()
   const [range, setRange] = useState<(typeof ranges)[number]>('hour')
@@ -60,6 +61,14 @@ function Overview({ guest }: { guest: Guest }) {
   const minutes = { hour: 60, day: 24 * 60, week: 7 * 24 * 60 }[range]
   const end = loadTimes.at(-1) ?? 0
   const shape = loadTimes.length - 1
+  const nearlyFull = (
+    <>
+      {t('machines.nearlyFull')}{' '}
+      <button type="button" className={linkClass} onClick={onHardware}>
+        {t('machines.giveMore')}
+      </button>
+    </>
+  )
   return (
     <>
       <Section title={t('machines.now')}>
@@ -80,6 +89,7 @@ function Overview({ guest }: { guest: Guest }) {
                 total: number(memory.total),
                 unit: 'GiB',
               })}
+              note={nearlyFull}
             />
             <Meter
               label={t('apps.disk')}
@@ -90,6 +100,7 @@ function Overview({ guest }: { guest: Guest }) {
                 total: number(disk.total),
                 unit: 'GB',
               })}
+              note={nearlyFull}
             />
           </div>
         </Card>
@@ -525,7 +536,13 @@ export function VmPage() {
         >
           <TabPanel value={tab}>
             {/* A new machine starts with fresh tabs. */}
-            <Panel key={id} guest={guest} />
+            <Panel
+              key={id}
+              guest={guest}
+              onHardware={() => {
+                setTab('hardware')
+              }}
+            />
           </TabPanel>
         </Tabs>
         {dialog}

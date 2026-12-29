@@ -76,9 +76,16 @@ export function Chart({ label, times, series, format, max, height = 160 }: Chart
             grid: { show: false },
             space: 70,
             size: 24,
-            values: (_, splits) => {
+            values: ({ width, scales: { x } }, splits) => {
               const long = (splits.at(-1) ?? 0) - (splits[0] ?? 0) > 2 * day
-              return splits.map((time) => (long ? date : clock).format(time * 1000))
+              const from = x?.min ?? 0
+              const span = (x?.max ?? 0) - from
+              return splits.map((time) => {
+                // A label at the edge would be cut off in the middle.
+                const place = span > 0 ? ((time - from) / span) * (width - 50) : 0
+                if (place < 20 || place > width - 70) return ''
+                return (long ? date : clock).format(time * 1000)
+              })
             },
           },
           {
