@@ -1,0 +1,12 @@
+{
+  "id": "code-server",
+  "name": "code-server",
+  "category": "code",
+  "summary": {
+    "en": "VS Code in the browser",
+    "de": "VS Code im Browser"
+  },
+  "website": "https://coder.com",
+  "level": "tile",
+  "install": false
+}

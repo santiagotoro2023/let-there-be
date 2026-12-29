@@ -1,0 +1,12 @@
+{
+  "id": "kavita",
+  "name": "Kavita",
+  "category": "media",
+  "summary": {
+    "en": "Reads comics, manga and books in the browser",
+    "de": "Liest Comics, Manga und Bücher im Browser"
+  },
+  "website": "https://kavitareader.com",
+  "level": "tile",
+  "install": false
+}

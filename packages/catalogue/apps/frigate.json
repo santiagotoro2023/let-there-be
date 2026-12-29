@@ -1,0 +1,12 @@
+{
+  "id": "frigate",
+  "name": "Frigate",
+  "category": "home",
+  "summary": {
+    "en": "Watches the cameras and tells people from cats",
+    "de": "Schaut auf die Kameras und unterscheidet Mensch und Katze"
+  },
+  "website": "https://frigate.video",
+  "level": "tile",
+  "install": false
+}

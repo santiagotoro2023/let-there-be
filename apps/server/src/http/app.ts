@@ -14,6 +14,7 @@ import type { Tasks } from '../core/tasks.ts'
 import type { Certificate } from './certificate.ts'
 import { activityRoutes } from './routes/activity.ts'
 import { alertRoutes } from './routes/alerts.ts'
+import { catalogueRoutes } from './routes/catalogue.ts'
 import { confirmationRoutes } from './routes/confirmations.ts'
 import { liveRoute } from './routes/live.ts'
 import { ownAccountRoutes } from './routes/me.ts'
@@ -137,6 +138,7 @@ export async function createApp({
   liveRoute(routes)
   taskRoutes(routes, tasks)
   alertRoutes(routes)
+  catalogueRoutes(routes)
 
   if (web) {
     await app.register(staticFiles, {

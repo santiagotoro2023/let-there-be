@@ -1,0 +1,12 @@
+{
+  "id": "proxmox",
+  "name": "Proxmox VE",
+  "category": "machines",
+  "summary": {
+    "en": "Runs virtual machines and containers",
+    "de": "Betreibt virtuelle Maschinen und Container"
+  },
+  "website": "https://proxmox.com",
+  "level": "tile",
+  "install": false
+}

@@ -1,0 +1,12 @@
+{
+  "id": "baikal",
+  "name": "Baïkal",
+  "category": "home",
+  "summary": {
+    "en": "Calendars and contacts for all your devices",
+    "de": "Kalender und Kontakte für alle deine Geräte"
+  },
+  "website": "https://sabre.io/baikal",
+  "level": "tile",
+  "install": false
+}

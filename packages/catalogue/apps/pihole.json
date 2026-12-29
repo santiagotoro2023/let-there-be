@@ -1,0 +1,12 @@
+{
+  "id": "pihole",
+  "name": "Pi-hole",
+  "category": "network",
+  "summary": {
+    "en": "Blocks advertising for the whole network",
+    "de": "Blockiert Werbung im ganzen Netz"
+  },
+  "website": "https://pi-hole.net",
+  "level": "tile",
+  "install": false
+}

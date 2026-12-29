@@ -1,0 +1,12 @@
+{
+  "id": "wireguard",
+  "name": "WireGuard",
+  "category": "network",
+  "summary": {
+    "en": "Brings your phone home from anywhere",
+    "de": "Bringt dein Handy von überall ins Heimnetz"
+  },
+  "website": "https://wireguard.com",
+  "level": "tile",
+  "install": false
+}

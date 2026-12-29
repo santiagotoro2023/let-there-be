@@ -1,0 +1,12 @@
+{
+  "id": "actual",
+  "name": "Actual Budget",
+  "category": "money",
+  "summary": {
+    "en": "Plans what your money is for",
+    "de": "Plant, wofür dein Geld da ist"
+  },
+  "website": "https://actualbudget.org",
+  "level": "tile",
+  "install": false
+}

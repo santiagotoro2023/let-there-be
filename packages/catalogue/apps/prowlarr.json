@@ -1,0 +1,12 @@
+{
+  "id": "prowlarr",
+  "name": "Prowlarr",
+  "category": "media",
+  "summary": {
+    "en": "Keeps the sources for films, series and music in one place",
+    "de": "Verwaltet die Quellen für Filme, Serien und Musik an einem Ort"
+  },
+  "website": "https://prowlarr.com",
+  "level": "tile",
+  "install": false
+}

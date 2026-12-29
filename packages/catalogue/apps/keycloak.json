@@ -1,0 +1,12 @@
+{
+  "id": "keycloak",
+  "name": "Keycloak",
+  "category": "access",
+  "summary": {
+    "en": "One sign-in for many apps and many people",
+    "de": "Eine Anmeldung für viele Apps und viele Menschen"
+  },
+  "website": "https://keycloak.org",
+  "level": "tile",
+  "install": false
+}

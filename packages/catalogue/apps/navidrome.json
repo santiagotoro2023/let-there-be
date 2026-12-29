@@ -1,0 +1,12 @@
+{
+  "id": "navidrome",
+  "name": "Navidrome",
+  "category": "media",
+  "summary": {
+    "en": "Your music collection in the browser and on the phone",
+    "de": "Deine Musiksammlung im Browser und auf dem Handy"
+  },
+  "website": "https://navidrome.org",
+  "level": "tile",
+  "install": false
+}

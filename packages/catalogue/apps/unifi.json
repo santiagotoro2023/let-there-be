@@ -1,0 +1,12 @@
+{
+  "id": "unifi",
+  "name": "UniFi Network",
+  "category": "network",
+  "summary": {
+    "en": "Manages access points and switches",
+    "de": "Verwaltet Access Points und Switches"
+  },
+  "website": "https://ui.com",
+  "level": "tile",
+  "install": false
+}

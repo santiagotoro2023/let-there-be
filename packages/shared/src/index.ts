@@ -2,6 +2,7 @@
 export * from './activity.ts'
 export * from './alerts.ts'
 export * from './brand.ts'
+export * from './catalogue.ts'
 export * from './confirm.ts'
 export * from './errors.ts'
 export * from './live.ts'

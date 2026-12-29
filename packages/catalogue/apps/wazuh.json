@@ -1,0 +1,12 @@
+{
+  "id": "wazuh",
+  "name": "Wazuh",
+  "category": "network",
+  "summary": {
+    "en": "Notices break-ins on your machines",
+    "de": "Bemerkt Einbrüche auf deinen Maschinen"
+  },
+  "website": "https://wazuh.com",
+  "level": "tile",
+  "install": false
+}

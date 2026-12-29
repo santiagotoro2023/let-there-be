@@ -1,0 +1,12 @@
+{
+  "id": "litellm",
+  "name": "LiteLLM",
+  "category": "ai",
+  "summary": {
+    "en": "One address for many language models",
+    "de": "Eine Adresse für viele Sprachmodelle"
+  },
+  "website": "https://litellm.ai",
+  "level": "tile",
+  "install": false
+}

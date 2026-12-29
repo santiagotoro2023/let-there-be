@@ -1,0 +1,12 @@
+{
+  "id": "outline",
+  "name": "Outline",
+  "category": "notes",
+  "summary": {
+    "en": "Shared notes for a team, quick to search",
+    "de": "Gemeinsame Notizen für ein Team, schnell durchsucht"
+  },
+  "website": "https://getoutline.com",
+  "level": "tile",
+  "install": false
+}

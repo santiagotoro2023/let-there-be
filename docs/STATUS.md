@@ -32,13 +32,14 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 | 3 People, groups, roles, rights, invitations | done. Server tested, with a table over every route (`http/routes.test.ts`). Single sign-on tested against the real Keycloak 26.8.4 (`pnpm test:real`). Pages for users, groups, roles, rights per app, single sign-on and networks are real |
 | 4 Credentials, calls to services, activity log | done. The credential store (`core/credentials.ts`) waits for the first connector to use it. Deleting a person, resetting factors, removing a provider and opening the internet need a confirmation from the server |
 | 5 Tasks, scheduler, events, alerts | server done and tested. In the browser: open pages follow what others change, and the status bar says when the server is gone. The alerts page and the list of tasks still show sample data: they become real with the first thing that raises an alert (point 6, an app that does not answer) and the first real task (point 8, the backup) |
-| 6 to 10 | not begun |
+| 6 Connectors, tiles, catalogue, connecting, embedding | begun. The catalogue is done: 102 files in `packages/catalogue/apps`, each with its logo, served by `GET /api/catalogue`. `defaultPort` and `detect` are still empty in all of them: look them up per app. **Missing:** everything else |
+| 7 to 10 | not begun |
 
 Passkeys are tested in Chromium with its virtual authenticator, not yet with a real fingerprint reader. The commands `reset-access <name>` and `new-key` exist in `main.ts`; their place in the image follows in point 8.
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** point 6: connector contract, tiles, catalogue files, connecting an existing app, embedding. `docs/CONNECTORS.md` first. The status of an app is polled by a `Job` (`every` with `isWatched`), and raises alerts of the kind `silent`.
+**Next step:** the rest of point 6: connector contract, tiles, connecting an existing app, embedding. The page "Add app" still reads `sample/catalogue.ts`. `docs/CONNECTORS.md` first. The status of an app is polled by a `Job` (`every` with `isWatched`), and raises alerts of the kind `silent`.
 
 **What is still made up:** the apps and everything in them, tasks, alerts, wizard steps 5 to 10, and who may see which app in the sidebar (a small table by role in `sample/people.ts`; the rights set on the pages are real, but do not steer the made-up apps). "Sample data" in the status bar switches between their states.
 

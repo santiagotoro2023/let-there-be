@@ -1,0 +1,12 @@
+{
+  "id": "synapse",
+  "name": "Matrix Synapse",
+  "category": "talk",
+  "summary": {
+    "en": "A chat server that can talk to others",
+    "de": "Ein Chatserver, der mit anderen reden kann"
+  },
+  "website": "https://element-hq.github.io/synapse",
+  "level": "tile",
+  "install": false
+}

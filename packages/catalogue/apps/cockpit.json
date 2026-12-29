@@ -1,0 +1,12 @@
+{
+  "id": "cockpit",
+  "name": "Cockpit",
+  "category": "machines",
+  "summary": {
+    "en": "Looks after a Linux server in the browser",
+    "de": "Verwaltet einen Linux-Server im Browser"
+  },
+  "website": "https://cockpit-project.org",
+  "level": "tile",
+  "install": false
+}

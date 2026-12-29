@@ -1,0 +1,12 @@
+{
+  "id": "bookstack",
+  "name": "BookStack",
+  "category": "notes",
+  "summary": {
+    "en": "A handbook that several people write",
+    "de": "Ein Handbuch, an dem mehrere schreiben"
+  },
+  "website": "https://bookstackapp.com",
+  "level": "tile",
+  "install": false
+}

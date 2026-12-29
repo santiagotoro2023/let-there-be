@@ -1,0 +1,12 @@
+{
+  "id": "netbird",
+  "name": "NetBird",
+  "category": "network",
+  "summary": {
+    "en": "Connects devices directly, wherever they are",
+    "de": "Verbindet Geräte direkt, egal wo sie sind"
+  },
+  "website": "https://netbird.io",
+  "level": "tile",
+  "install": false
+}

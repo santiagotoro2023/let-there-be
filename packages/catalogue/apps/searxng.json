@@ -1,0 +1,12 @@
+{
+  "id": "searxng",
+  "name": "SearXNG",
+  "category": "ai",
+  "summary": {
+    "en": "Searches many search engines at once, without tracking",
+    "de": "Fragt viele Suchmaschinen auf einmal, ohne Tracking"
+  },
+  "website": "https://searxng.org",
+  "level": "tile",
+  "install": false
+}

@@ -1,0 +1,12 @@
+{
+  "id": "openvpn",
+  "name": "OpenVPN",
+  "category": "network",
+  "summary": {
+    "en": "Brings your devices home, also through strict networks",
+    "de": "Bringt deine Geräte nach Hause, auch durch strenge Netze"
+  },
+  "website": "https://openvpn.net",
+  "level": "tile",
+  "install": false
+}

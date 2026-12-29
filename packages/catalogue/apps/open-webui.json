@@ -1,0 +1,12 @@
+{
+  "id": "open-webui",
+  "name": "Open WebUI",
+  "category": "ai",
+  "summary": {
+    "en": "Chat with your own models",
+    "de": "Chatten mit deinen eigenen Modellen"
+  },
+  "website": "https://openwebui.com",
+  "level": "tile",
+  "install": false
+}

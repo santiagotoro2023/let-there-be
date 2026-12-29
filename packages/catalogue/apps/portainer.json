@@ -1,0 +1,12 @@
+{
+  "id": "portainer",
+  "name": "Portainer",
+  "category": "machines",
+  "summary": {
+    "en": "Shows and controls containers",
+    "de": "Zeigt und steuert Container"
+  },
+  "website": "https://portainer.io",
+  "level": "tile",
+  "install": false
+}

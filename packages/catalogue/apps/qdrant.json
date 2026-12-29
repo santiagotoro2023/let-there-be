@@ -1,0 +1,12 @@
+{
+  "id": "qdrant",
+  "name": "Qdrant",
+  "category": "ai",
+  "summary": {
+    "en": "A memory in which models find similar things",
+    "de": "Ein Gedächtnis, in dem Modelle Ähnliches finden"
+  },
+  "website": "https://qdrant.tech",
+  "level": "tile",
+  "install": false
+}

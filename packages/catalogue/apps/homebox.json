@@ -1,0 +1,12 @@
+{
+  "id": "homebox",
+  "name": "Homebox",
+  "category": "home",
+  "summary": {
+    "en": "A list of what you own, and where it is",
+    "de": "Eine Liste, was du besitzt und wo es liegt"
+  },
+  "website": "https://homebox.software",
+  "level": "tile",
+  "install": false
+}

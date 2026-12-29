@@ -1,0 +1,12 @@
+{
+  "id": "stirling",
+  "name": "Stirling PDF",
+  "category": "files",
+  "summary": {
+    "en": "Merges, splits and converts PDF files",
+    "de": "Verbindet, teilt und wandelt PDF-Dateien um"
+  },
+  "website": "https://www.stirling.com",
+  "level": "tile",
+  "install": false
+}

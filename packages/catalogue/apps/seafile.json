@@ -1,0 +1,12 @@
+{
+  "id": "seafile",
+  "name": "Seafile",
+  "category": "files",
+  "summary": {
+    "en": "Files on all devices, fast also with many of them",
+    "de": "Dateien auf allen Geräten, schnell auch bei sehr vielen"
+  },
+  "website": "https://seafile.com",
+  "level": "tile",
+  "install": false
+}

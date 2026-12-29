@@ -1,3 +1,4 @@
+import type { Category } from '@let-there-be/shared'
 import type { IconName } from '../ui'
 
 /** The groups of the rail, in their order (docs/CATALOGUE.md). The key follows "g". */
@@ -18,7 +19,7 @@ export const categories = {
   code: { icon: 'code', key: 'k' },
   talk: { icon: 'mail', key: 't' },
   other: { icon: 'grid-3x3', key: 'x' },
-} as const satisfies Record<string, { icon: IconName; key: string }>
+} as const satisfies Record<Category, { icon: IconName; key: string }>
 
-export type Category = keyof typeof categories
+export type { Category }
 export const categoryIds = Object.keys(categories) as Category[]

@@ -1,0 +1,12 @@
+{
+  "id": "qbittorrent",
+  "name": "qBittorrent",
+  "category": "media",
+  "summary": {
+    "en": "Downloads torrents, one after the other or all at once",
+    "de": "Lädt Torrents, nacheinander oder alle zusammen"
+  },
+  "website": "https://qbittorrent.org",
+  "level": "tile",
+  "install": false
+}

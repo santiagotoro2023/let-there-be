@@ -1,0 +1,12 @@
+{
+  "id": "loki",
+  "name": "Loki",
+  "category": "monitoring",
+  "summary": {
+    "en": "Collects log lines and makes them searchable",
+    "de": "Sammelt Logzeilen und macht sie durchsuchbar"
+  },
+  "website": "https://grafana.com/oss/loki",
+  "level": "tile",
+  "install": false
+}

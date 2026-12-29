@@ -66,6 +66,7 @@ const table: Record<string, readonly Who[]> = {
   'PATCH /api/networks/ranges': admins,
   'PATCH /api/networks/zones/:zone': ['owner'],
   'POST /api/confirmations': people,
+  'GET /api/catalogue': admins,
   'GET /api/events': people,
   'GET /api/tasks': people,
   'GET /api/tasks/:id': people,

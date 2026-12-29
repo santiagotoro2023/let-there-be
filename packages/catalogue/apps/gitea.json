@@ -1,0 +1,12 @@
+{
+  "id": "gitea",
+  "name": "Gitea",
+  "category": "code",
+  "summary": {
+    "en": "Hosts code, small and quick",
+    "de": "Beherbergt Code, klein und schnell"
+  },
+  "website": "https://about.gitea.com",
+  "level": "tile",
+  "install": false
+}

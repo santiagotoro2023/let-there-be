@@ -1,0 +1,12 @@
+{
+  "id": "komga",
+  "name": "Komga",
+  "category": "media",
+  "summary": {
+    "en": "A library for comics and manga",
+    "de": "Eine Bibliothek für Comics und Manga"
+  },
+  "website": "https://komga.org",
+  "level": "tile",
+  "install": false
+}

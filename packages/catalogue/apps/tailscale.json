@@ -1,0 +1,12 @@
+{
+  "id": "tailscale",
+  "name": "Tailscale",
+  "category": "network",
+  "summary": {
+    "en": "Connects your devices without opening a port",
+    "de": "Verbindet deine Geräte ohne offenen Port"
+  },
+  "website": "https://tailscale.com",
+  "level": "tile",
+  "install": false
+}

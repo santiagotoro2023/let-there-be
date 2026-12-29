@@ -1,0 +1,12 @@
+{
+  "id": "stalwart",
+  "name": "Stalwart",
+  "category": "talk",
+  "summary": {
+    "en": "A mail server in one program",
+    "de": "Ein Mailserver in einem einzigen Programm"
+  },
+  "website": "https://stalw.art",
+  "level": "tile",
+  "install": false
+}

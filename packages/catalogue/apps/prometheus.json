@@ -1,0 +1,12 @@
+{
+  "id": "prometheus",
+  "name": "Prometheus",
+  "category": "monitoring",
+  "summary": {
+    "en": "Collects measured values from machines and apps",
+    "de": "Sammelt Messwerte von Maschinen und Apps"
+  },
+  "website": "https://prometheus.io",
+  "level": "tile",
+  "install": false
+}

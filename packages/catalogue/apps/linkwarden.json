@@ -1,0 +1,12 @@
+{
+  "id": "linkwarden",
+  "name": "Linkwarden",
+  "category": "notes",
+  "summary": {
+    "en": "Keeps links together with a copy of the page",
+    "de": "Bewahrt Links zusammen mit einer Kopie der Seite auf"
+  },
+  "website": "https://linkwarden.app",
+  "level": "tile",
+  "install": false
+}

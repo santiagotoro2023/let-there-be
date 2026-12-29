@@ -1,0 +1,12 @@
+{
+  "id": "ollama",
+  "name": "Ollama",
+  "category": "ai",
+  "summary": {
+    "en": "Runs language models on your own machine",
+    "de": "Lässt Sprachmodelle auf deiner eigenen Maschine laufen"
+  },
+  "website": "https://ollama.com",
+  "level": "tile",
+  "install": false
+}

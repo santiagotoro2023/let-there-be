@@ -1,0 +1,12 @@
+{
+  "id": "n8n",
+  "name": "n8n",
+  "category": "code",
+  "summary": {
+    "en": "Connects services so that things happen by themselves",
+    "de": "Verbindet Dienste, damit Dinge von selbst passieren"
+  },
+  "website": "https://n8n.io",
+  "level": "tile",
+  "install": false
+}

@@ -1,0 +1,12 @@
+{
+  "id": "netbox",
+  "name": "NetBox",
+  "category": "network",
+  "summary": {
+    "en": "Notes which device has which address and cable",
+    "de": "Hält fest, welches Gerät welche Adresse und welches Kabel hat"
+  },
+  "website": "https://netboxlabs.com",
+  "level": "tile",
+  "install": false
+}

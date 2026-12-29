@@ -1,0 +1,12 @@
+{
+  "id": "nextcloud",
+  "name": "Nextcloud",
+  "category": "files",
+  "summary": {
+    "en": "Files, calendar and contacts on all your devices",
+    "de": "Dateien, Kalender und Kontakte auf allen Geräten"
+  },
+  "website": "https://nextcloud.com",
+  "level": "tile",
+  "install": false
+}

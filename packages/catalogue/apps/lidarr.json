@@ -1,0 +1,12 @@
+{
+  "id": "lidarr",
+  "name": "Lidarr",
+  "category": "media",
+  "summary": {
+    "en": "Completes the albums of the musicians you like",
+    "de": "Vervollständigt die Alben deiner Lieblingsmusiker"
+  },
+  "website": "https://lidarr.audio",
+  "level": "tile",
+  "install": false
+}

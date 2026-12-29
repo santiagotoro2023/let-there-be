@@ -1,0 +1,12 @@
+{
+  "id": "paperless",
+  "name": "Paperless-ngx",
+  "category": "documents",
+  "summary": {
+    "en": "Scanned letters that can be searched",
+    "de": "Gescannte Briefe, die sich durchsuchen lassen"
+  },
+  "website": "https://docs.paperless-ngx.com",
+  "level": "tile",
+  "install": false
+}

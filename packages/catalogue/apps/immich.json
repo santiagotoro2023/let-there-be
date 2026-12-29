@@ -1,0 +1,12 @@
+{
+  "id": "immich",
+  "name": "Immich",
+  "category": "files",
+  "summary": {
+    "en": "Photos and videos from your phone, sorted by day and person",
+    "de": "Fotos und Videos vom Handy, nach Tag und Person sortiert"
+  },
+  "website": "https://immich.app",
+  "level": "tile",
+  "install": false
+}

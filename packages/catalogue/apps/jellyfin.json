@@ -1,0 +1,12 @@
+{
+  "id": "jellyfin",
+  "name": "Jellyfin",
+  "category": "media",
+  "summary": {
+    "en": "Films, series and music on every screen in the house",
+    "de": "Filme, Serien und Musik auf jedem Bildschirm im Haus"
+  },
+  "website": "https://jellyfin.org",
+  "level": "tile",
+  "install": false
+}

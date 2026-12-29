@@ -1,0 +1,12 @@
+{
+  "id": "uptime-kuma",
+  "name": "Uptime Kuma",
+  "category": "monitoring",
+  "summary": {
+    "en": "Checks whether things answer, and tells you when not",
+    "de": "Prüft, ob alles antwortet, und meldet sich, wenn nicht"
+  },
+  "website": "https://uptime.kuma.pet",
+  "level": "tile",
+  "install": false
+}

@@ -1,0 +1,12 @@
+{
+  "id": "nginx",
+  "name": "NGINX",
+  "category": "sites",
+  "summary": {
+    "en": "Gives every app a proper address",
+    "de": "Gibt jeder App eine eigene Adresse"
+  },
+  "website": "https://nginx.org",
+  "level": "tile",
+  "install": false
+}

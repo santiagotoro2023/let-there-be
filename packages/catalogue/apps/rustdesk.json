@@ -1,0 +1,12 @@
+{
+  "id": "rustdesk",
+  "name": "RustDesk",
+  "category": "other",
+  "summary": {
+    "en": "Helps others on their screen, over your own server",
+    "de": "Hilft anderen auf ihrem Bildschirm, über deinen Server"
+  },
+  "website": "https://rustdesk.com",
+  "level": "tile",
+  "install": false
+}

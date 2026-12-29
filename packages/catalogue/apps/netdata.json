@@ -1,0 +1,12 @@
+{
+  "id": "netdata",
+  "name": "Netdata",
+  "category": "monitoring",
+  "summary": {
+    "en": "Measures a machine every second",
+    "de": "Misst eine Maschine jede Sekunde"
+  },
+  "website": "https://netdata.cloud",
+  "level": "tile",
+  "install": false
+}

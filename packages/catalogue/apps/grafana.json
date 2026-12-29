@@ -1,0 +1,12 @@
+{
+  "id": "grafana",
+  "name": "Grafana",
+  "category": "monitoring",
+  "summary": {
+    "en": "Draws charts from measured values",
+    "de": "Zeichnet Diagramme aus Messwerten"
+  },
+  "website": "https://grafana.com",
+  "level": "tile",
+  "install": false
+}

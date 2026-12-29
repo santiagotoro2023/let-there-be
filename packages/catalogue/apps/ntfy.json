@@ -1,0 +1,12 @@
+{
+  "id": "ntfy",
+  "name": "ntfy",
+  "category": "monitoring",
+  "summary": {
+    "en": "Sends messages to your phone",
+    "de": "Schickt Nachrichten auf dein Handy"
+  },
+  "website": "https://ntfy.sh",
+  "level": "tile",
+  "install": false
+}
