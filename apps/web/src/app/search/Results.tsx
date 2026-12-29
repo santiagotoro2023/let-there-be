@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent 
 import { useTranslation } from 'react-i18next'
 import { Icon, KeyHint, Spinner } from '../../ui'
 import { useLastPlaces } from '../places'
+import { setPreferences, usePreferences, usePreferenceState } from '../preferences'
 import { find, type Entry, type Group } from './find'
 import { closeSearch } from './open'
 import styles from './Search.module.css'
@@ -43,6 +44,8 @@ export function Results() {
   /** Enter came before the first answer. */
   const [early, setEarly] = useState<string>()
   const sources = useSources()
+  const { favourites } = usePreferences()
+  const mayKeep = !usePreferenceState().isLocked('favourites')
   const words = query.trim()
   const answered = useAnswers(words, sources)
 
@@ -61,9 +64,16 @@ export function Results() {
             .slice(0, lastPlaces),
         },
         {
+          id: 'favourites',
+          title: t('search.favourites'),
+          entries: favourites.flatMap((id) => everything.find((entry) => entry.id === id) ?? []),
+        },
+        {
           id: 'actions',
           title: t('ui.actions'),
-          entries: sources.find(({ id }) => id === 'actions')?.entries ?? [],
+          entries: (sources.find(({ id }) => id === 'actions')?.entries ?? []).filter(
+            ({ id }) => !favourites.includes(id),
+          ),
         },
       ]
   const shown = groups.filter(({ entries }) => entries.length > 0)
@@ -88,6 +98,13 @@ export function Results() {
     if (run) run()
     else if (to) void navigate({ to, search: view ? { view } : {} })
   }
+  /** What somebody does often stands in the search before they type. */
+  const keep = ({ id }: Entry) => {
+    const others = favourites.filter((one) => one !== id)
+    setPreferences({
+      favourites: others.length < favourites.length ? others : [...favourites, id].slice(-50),
+    })
+  }
   const goEarly = useEffectEvent(() => {
     if (current && early === words) go(current.entry)
   })
@@ -106,6 +123,10 @@ export function Results() {
         window.open(current.entry.original, '_blank', 'noreferrer')
         closeSearch()
       } else go(current.entry)
+    } else if (event.key.toLowerCase() === 'd' && (event.ctrlKey || event.metaKey) && current) {
+      // The browser would make a bookmark of the page behind.
+      event.preventDefault()
+      if (mayKeep) keep(current.entry)
     } else if (event.key === 'Enter' && words) {
       event.preventDefault()
       setEarly(words)
@@ -165,6 +186,12 @@ export function Results() {
                     <Icon name={entry.icon} size={16} />
                     <span className={styles.title}>{entry.title}</span>
                     {entry.second && <span className={styles.second}>{entry.second}</span>}
+                    {favourites.includes(entry.id) && (
+                      <>
+                        <Icon name="bookmark" size={16} />
+                        <span className="visuallyHidden">{t('search.isFavourite')}</span>
+                      </>
+                    )}
                     {entry.keys && <KeyHint keys={entry.keys} />}
                   </div>
                 )
@@ -191,6 +218,23 @@ export function Results() {
             <>
               <KeyHint keys={['Ctrl', '↵']} /> {t('search.openOriginal')}
             </>
+          )}
+          {mayKeep && (
+            <button
+              type="button"
+              className={styles.keep}
+              // The field keeps the focus and has the keyboard.
+              tabIndex={-1}
+              onMouseDown={(event) => {
+                event.preventDefault()
+              }}
+              onClick={() => {
+                keep(current.entry)
+              }}
+            >
+              <KeyHint keys={['Ctrl', 'D']} />
+              {t(favourites.includes(current.entry.id) ? 'search.forget' : 'search.keep')}
+            </button>
           )}
         </p>
       )}

@@ -70,7 +70,8 @@ function widgetFor(rights: Rights, widget: Widget): Widget {
 
 /** The defaults name apps. Nobody learns from them about one they may not see. */
 function forEyesOf(rights: Rights, everyone: Preferences): Preferences {
-  const { railPins, ownApps, railOrder, railGroups, widgets, homes, keys, alertsFor } = everyone
+  const { railPins, ownApps, railOrder, railGroups, widgets, homes, keys, alertsFor, favourites } =
+    everyone
   const seen = Object.entries(ownApps ?? {}).filter(([app]) => seesApp(rights, app))
   const inUse = new Set(seen.map(([, { group }]) => group))
   const { start, ...rest } = everyone
@@ -87,7 +88,13 @@ function forEyesOf(rights: Rights, everyone: Preferences): Preferences {
         Object.entries(keys).filter(([id]) => seenIn(rights, [id.replace(/^go:/, '')]).length > 0),
       ),
     }),
-    ...(railPins && { railPins: railPins.filter((app) => seesApp(rights, app)) }),
+    ...(railPins && {
+      railPins: railPins.filter((pin) => pin.startsWith('page:') || seesApp(rights, pin)),
+    }),
+    ...(favourites && {
+      // `app:<id> settings` is something about the app, and only for who sees it.
+      favourites: favourites.filter((one) => seenIn(rights, one.split(' ', 1)).length > 0),
+    }),
     ...(ownApps && { ownApps: Object.fromEntries(seen) }),
     ...(railOrder && { railOrder: seenIn(rights, railOrder) }),
     ...(widgets && { widgets: widgets.map((widget) => widgetFor(rights, widget)) }),

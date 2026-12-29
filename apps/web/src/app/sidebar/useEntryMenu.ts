@@ -10,6 +10,8 @@ import { pinApp, showGroup } from './change'
 interface Place {
   /** The group, unless it is a pin. */
   group?: string
+  /** The page, if this is one, as `page:<id>`. */
+  page?: { id: string; to: string }
   /** The app, if this place stands for one alone. */
   app?: App | undefined
   /** Whether the name shown is that of the app. */
@@ -22,8 +24,9 @@ export function useEntryMenu(ask: (asked: Asked) => void): (place: Place) => Men
   const navigate = useNavigate()
   const { admin } = useViewer()
   const { isLocked } = usePreferenceState()
-  return ({ group, app, isNamedByApp }) => {
+  return ({ group, app, page, isNamedByApp }) => {
     const byApp = app && isNamedByApp
+    const pin = group ? undefined : (page?.id ?? app?.id)
     const all: MenuGroups = [
       {
         entries: app
@@ -39,11 +42,19 @@ export function useEntryMenu(ask: (asked: Asked) => void): (place: Place) => Men
                 onSelect: () => window.open(app.address, '_blank', 'noreferrer'),
               },
             ]
-          : [],
+          : page
+            ? [
+                {
+                  label: t('sidebar.newTab'),
+                  icon: 'external-link',
+                  onSelect: () => window.open(page.to, '_blank', 'noreferrer'),
+                },
+              ]
+            : [],
       },
       {
         entries: [
-          ...(isLocked(byApp ? 'ownApps' : 'railGroups')
+          ...((page ?? isLocked(byApp ? 'ownApps' : 'railGroups'))
             ? []
             : [
                 {
@@ -87,13 +98,13 @@ export function useEntryMenu(ask: (asked: Asked) => void): (place: Place) => Men
                 },
               ]
             : []),
-          ...(!group && app && !isLocked('railPins')
+          ...(pin !== undefined && !isLocked('railPins')
             ? [
                 {
                   label: t('sidebar.unpin'),
                   icon: 'close' as const,
                   onSelect: () => {
-                    pinApp(app.id, false)
+                    pinApp(pin, false)
                   },
                 },
               ]

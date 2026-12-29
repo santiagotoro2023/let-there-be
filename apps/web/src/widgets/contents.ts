@@ -19,13 +19,6 @@ export const linksIn = (settings: WidgetSettings | undefined): Bookmark[] =>
 
 export const standardActions: readonly string[] = ['action:add', 'page:activity']
 
-const prefixes: Partial<Record<string, string>> = { pages: 'page', apps: 'app', actions: 'action' }
-
-/** Everything a quick action can be, with a name that stays: `page:home`, `app:jellyfin`. */
+/** Everything a quick action can be, by the name that search and favourites use too. */
 export const useActions = (): (Entry & { group: string })[] =>
-  useSources().flatMap(({ id, title, entries }) => {
-    const prefix = prefixes[id]
-    return prefix
-      ? entries.map((entry) => ({ ...entry, id: `${prefix}:${entry.id}`, group: title }))
-      : []
-  })
+  useSources().flatMap(({ title, entries }) => entries.map((entry) => ({ ...entry, group: title })))

@@ -5,6 +5,7 @@ import { laterOn } from '../../app/later'
 import { NameDialog } from '../../app/NameDialog'
 import { setPreferences, usePreferences, usePreferenceState } from '../../app/preferences'
 import { Stage } from '../../app/shell'
+import { usePages } from '../../app/pages'
 import { groupOf, pinId } from '../../app/sidebar/arrange'
 import type { Asked } from '../../app/sidebar/asked'
 import {
@@ -70,6 +71,8 @@ export function SidebarPage() {
     }))
     .filter(({ id, apps: inside }) => inside.length > 0 || isOwn(id))
   const pinned = now.railPins.flatMap((id) => apps.find((app) => app.id === id) ?? [])
+  const pages = usePages().filter(({ to }) => to !== '/')
+  const pinnedPages = pages.filter(({ id }) => now.railPins.includes(id))
   const placeOf = ({ id }: { id: string }) => {
     const place = now.railOrder.indexOf(id)
     return place < 0 ? now.railOrder.length : place
@@ -131,6 +134,21 @@ export function SidebarPage() {
             ],
       }
     }),
+    ...pinnedPages.map(({ id, title, icon }): Place => ({
+      ...{ id, title, icon, menu: [] },
+      description: t('sidebar.pinnedPage'),
+      end: (
+        <Button
+          size="small"
+          disabled={isLocked('railPins')}
+          onClick={() => {
+            pinApp(id, false)
+          }}
+        >
+          {t('sidebar.unpin')}
+        </Button>
+      ),
+    })),
     ...pinned.map((app): Place => ({
       id: pinId(app.id),
       title: app.name,
@@ -183,6 +201,25 @@ export function SidebarPage() {
           >
             {t('home.standard')}
           </Button>
+          <Menu
+            trigger={
+              <Button icon="plus" disabled={isLocked('railPins')}>
+                {t('sidebar.addPage')}
+              </Button>
+            }
+            groups={[
+              {
+                entries: pages.map(({ id, title, icon }) => ({
+                  label: title,
+                  icon,
+                  disabled: now.railPins.includes(id),
+                  onSelect: () => {
+                    pinApp(id, true)
+                  },
+                })),
+              },
+            ]}
+          />
           <Button
             icon="plus"
             disabled={isLocked('railGroups')}

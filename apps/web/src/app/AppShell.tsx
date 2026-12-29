@@ -23,7 +23,7 @@ import { accentOf, usePreferences, usePreferenceState } from './preferences'
 import { Rail, Shell, StatusChip, type RailEntry } from './shell'
 import { useShortcut } from './shortcuts'
 import type { Asked } from './sidebar/asked'
-import { orderSidebar } from './sidebar/change'
+import { orderSidebar, unfoldGroup } from './sidebar/change'
 import { useEntryMenu } from './sidebar/useEntryMenu'
 import { useSidebar } from './sidebar/useSidebar'
 
@@ -81,7 +81,7 @@ function Frame() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const path = useRouterState({ select: ({ location }) => location.pathname })
-  const { background, accent, size, railNames } = usePreferences()
+  const { background, accent, size, railNames, railOpen } = usePreferences()
   const { isLocked } = usePreferenceState()
   const { loud } = useAlerts()
   const zone = useSession()?.zone ?? 'home'
@@ -98,6 +98,19 @@ function Frame() {
   const menuOf = useEntryMenu(setAsked)
   const isAt = (id: string) => path === `/a/${id}` || path.startsWith(`/a/${id}/`)
   const places = entries.flatMap((entry): (RailEntry & { shortcut: string | undefined })[] => {
+    if (entry.kind === 'page') {
+      const { id, page } = entry
+      const shortcut = keyOf(goTo(id))
+      return [
+        {
+          ...{ id, shortcut, label: page.title, icon: page.icon, movable: true },
+          keys: shownKeys(shortcut),
+          render: <Link to={page.to} activeOptions={{ exact: true }} />,
+          open: () => void navigate({ to: page.to }),
+          menu: menuOf({ page, isNamedByApp: false }),
+        },
+      ]
+    }
     const inside = entry.kind === 'pin' ? [entry.app] : entry.apps
     const first = inside[0]
     if (!first) return []
@@ -139,6 +152,22 @@ function Frame() {
         // With an icon that somebody has given the app itself.
         ...(alone?.icon && { tile: <AppTile app={alone} size="icon" /> }),
         menu: menuOf({ group: id, app: alone, isNamedByApp: Boolean(alone) && !name }),
+        ...(inside.length > 1 && {
+          inside: inside.map((app) => ({
+            id: `${id} ${app.id}`,
+            label: app.name,
+            icon: 'play' as const,
+            tile: <AppTile app={app} size="icon" />,
+            render: <Link to="/a/$app" params={{ app: app.id }} />,
+            open: () => void navigate({ to: '/a/$app', params: { app: app.id } }),
+          })),
+          isOpen: railOpen.includes(id),
+          ...(!isLocked('railOpen') && {
+            onUnfold: (open: boolean) => {
+              unfoldGroup(id, open)
+            },
+          }),
+        }),
       },
     ]
   })

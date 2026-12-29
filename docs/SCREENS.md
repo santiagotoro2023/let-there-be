@@ -35,7 +35,7 @@ Guests and members see only their apps, problems of those apps and what they did
 
 A dialog, 640px wide, 96px from the top. One field, results grouped by app, at most five per group, only what the person may see.
 
-- Without input: the last six places and favourite actions.
+- Without input: the last six places, favourites, actions. `Ctrl D` makes the chosen line a favourite, or no longer; the line below says so and can be clicked.
 - With input: pages and actions at once, then objects as each service answers. New groups are added at the end, nothing jumps under the cursor. A slow service shows "Searching {name}".
 - `Enter` opens, `Ctrl Enter` opens the original. Actions still ask for confirmation. `Enter` before the first answer opens the first result as soon as it is there.
 - **A name leads to the thing.** What can be done to it ("Restart: build-01") is offered only when the action itself is typed. Nobody who types the name of a machine and presses `Enter` wants to restart it.

@@ -20,7 +20,7 @@ export interface Arrangement {
   railGroups: readonly OwnGroup[]
   ownApps: Readonly<Record<string, OwnApp>>
 }
-interface Known {
+export interface Known {
   id: string
   name: string
   category: Category
@@ -37,8 +37,9 @@ export interface SidebarGroup<App extends Known> {
   hidden: boolean
 }
 
+const isPage = (pin: string): boolean => pin.startsWith('page:')
 /** Pins stand in the same order as the groups, so they need a name that no group can have. */
-export const pinId = (app: string): string => `app:${app}`
+export const pinId = (pin: string): string => (isPage(pin) ? pin : `app:${pin}`)
 
 /** With the names and icons somebody has given them. */
 export const named = <App extends Known>(
@@ -93,7 +94,9 @@ export function allGroups<App extends Known>(
 }
 
 export type SidebarEntry<App extends Known> =
-  (SidebarGroup<App> & { kind: 'group' }) | { kind: 'pin'; id: string; app: App }
+  | (SidebarGroup<App> & { kind: 'group' })
+  | { kind: 'pin'; id: string; app: App }
+  | { kind: 'page'; id: string }
 
 /**
  * What stands in the sidebar. `apps` are those the server gives this person: a pin or a name for
@@ -102,13 +105,16 @@ export type SidebarEntry<App extends Known> =
 export function sidebarOf<App extends Known>(
   apps: readonly App[],
   now: Arrangement,
+  /** The pages this person has, as `page:<id>`. */
+  pages: readonly string[] = [],
 ): SidebarEntry<App>[] {
   const groups = allGroups(apps, now)
     // A pinned app has its own place and leaves the one it had.
     .map((group) => ({ ...group, apps: group.apps.filter(({ id }) => !now.railPins.includes(id)) }))
     .filter((group) => group.apps.length > 0 && !group.hidden)
     .map((group) => ({ ...group, kind: 'group' as const }))
-  const pins = [...new Set(now.railPins)].flatMap((id) => {
+  const pins = [...new Set(now.railPins)].flatMap((id): SidebarEntry<App>[] => {
+    if (isPage(id)) return pages.includes(id) ? [{ kind: 'page' as const, id }] : []
     const app = apps.find((one) => one.id === id)
     return app ? [{ kind: 'pin' as const, id: pinId(id), app }] : []
   })

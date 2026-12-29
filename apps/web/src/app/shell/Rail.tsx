@@ -26,6 +26,10 @@ export interface RailEntry {
   movable?: boolean
   /** More that a right-click offers. */
   menu?: MenuGroups
+  /** What a group holds. The rail with names can show it below the group. */
+  inside?: readonly RailEntry[]
+  isOpen?: boolean
+  onUnfold?: (open: boolean) => void
   /** The same from the "More" menu. */
   open: () => void
 }
@@ -82,6 +86,24 @@ function MovableEntry({
           }}
         >
           <Entry entry={entry} names={names} />
+          {names && entry.inside && entry.onUnfold && (
+            <button
+              type="button"
+              className={styles.unfold}
+              aria-label={t('shell.unfold', { name: entry.label })}
+              aria-expanded={Boolean(entry.isOpen)}
+              onClick={() => entry.onUnfold?.(!entry.isOpen)}
+            >
+              <Icon name={entry.isOpen ? 'chevron-up' : 'chevron-down'} size={16} />
+            </button>
+          )}
+          {names && entry.isOpen && entry.inside && (
+            <div className={styles.unfolded} role="group" aria-label={entry.label}>
+              {entry.inside.map((one) => (
+                <Entry key={one.id} entry={one} names />
+              ))}
+            </div>
+          )}
         </div>
       }
       groups={[
@@ -144,10 +166,15 @@ interface RailProps {
 
 export function Rail({ home, main, foot, names = false, onOrder }: RailProps) {
   const { t } = useTranslation()
-  const { list, room } = useRoom(main.length)
-  const fits = main.length <= room
-  const shown = fits ? main : main.slice(0, room - 1)
-  const rest = fits ? [] : main.slice(room - 1)
+  const lines = main.map(({ inside = [], isOpen }) => (names && isOpen ? 1 + inside.length : 1))
+  /** The line at which each entry ends. */
+  const ends = lines.map((_, index) => lines.slice(0, index + 1).reduce((sum, one) => sum + one, 0))
+  const all = ends.at(-1) ?? 0
+  const { list, room } = useRoom(all)
+  // The last line is for "More", if not everything has room.
+  const cut = all <= room ? main.length : ends.filter((end) => end <= room - 1).length
+  const shown = main.slice(0, cut)
+  const rest = main.slice(cut)
   const [news, setNews] = useState('')
   /** The mouse was here once. Before that, nobody drags. */
   const [near, setNear] = useState(false)

@@ -226,7 +226,9 @@ export const de: Messages = {
     nothing: 'Leer',
     railOrder: 'Reihenfolge der Seitenleiste',
     railHidden: 'Ausgeblendete Gruppen',
-    railPins: 'Angeheftete Apps',
+    railPins: 'Angeheftete Apps und Seiten',
+    railOpen: 'Aufgeklappte Gruppen',
+    favourites: 'Favoriten in der Suche',
     railGroups: 'Eigene Gruppen',
     ownApps: 'Eigene Namen von Apps',
     widgets: 'Widgets auf Home',
@@ -668,6 +670,10 @@ export const de: Messages = {
     viewAs: 'Ansehen als {{name}}',
   },
   search: {
+    favourites: 'Favoriten',
+    isFavourite: 'Favorit',
+    keep: 'Zu den Favoriten',
+    forget: 'Aus den Favoriten entfernen',
     title: 'Suche',
     placeholder: 'Seiten, Apps und Aktionen suchen',
     results: 'Treffer',
@@ -803,6 +809,8 @@ export const de: Messages = {
     notCreated: 'Die Gruppe wurde nicht erstellt',
   },
   sidebar: {
+    addPage: 'Seite anheften',
+    pinnedPage: 'Angeheftete Seite',
     locked: 'Ein Teil davon ist festgelegt',
     lockedText: 'Ein Admin hat ihn für alle bestimmt. Was du noch ändern kannst, geht wie gewohnt.',
     text: 'Reihenfolge, Gruppen und Namen. Ein Rechtsklick in der Seitenleiste kann dasselbe. Es gilt nur für dich.',
@@ -967,6 +975,7 @@ export const de: Messages = {
     look: { title: 'Wie soll es aussehen?', why: 'Jeder Klick wirkt sofort. Nur du siehst es so.' },
   },
   shell: {
+    unfold: 'Apps in {{name}}',
     up: 'Nach oben',
     down: 'Nach unten',
     navigation: 'Hauptnavigation',

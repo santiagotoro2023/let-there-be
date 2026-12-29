@@ -1,6 +1,7 @@
 import type { IconName } from '../../ui'
 
 export interface Entry {
+  /** The same for ever and in every group: favourites are kept by it. */
   id: string
   title: string
   second?: string

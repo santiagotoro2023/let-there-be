@@ -121,3 +121,48 @@ test('a guest cannot bring in an app they may not see', async ({ as, family }) =
   await expect(title(page)).toHaveText('Sidebar')
   await expect(page.getByRole('main')).not.toContainText(/Proxmox|Mine now/)
 })
+
+test('a page gets a place of its own, and leaves it again', async ({ page }) => {
+  await page.goto('/settings/sidebar')
+  await page.getByRole('button', { name: 'Pin page' }).click()
+  await page.getByRole('menuitem', { name: 'Users' }).click()
+  await expect.poll(() => places(page)).toContain('Users')
+  await rail(page).getByRole('link', { name: 'Users' }).click()
+  await expect(page).toHaveURL('/settings/users')
+  await expect(rail(page).getByRole('link', { name: 'Users' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await rail(page).getByRole('link', { name: 'Users' }).click({ button: 'right' })
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: 'Unpin' }).click()
+  await expect.poll(() => places(page)).not.toContain('Users')
+})
+
+test('with names, a group shows its apps below it and keeps them after a reload', async ({
+  page,
+  family,
+}) => {
+  const { apps } = await family.marco.client.get<{ apps: { id: string; name: string }[] }>('/apps')
+  const films = apps.find(({ name }) => name === 'Jellyfin')?.id ?? ''
+  await family.marco.client.patch('/me/preferences', {
+    railNames: true,
+    ownApps: { [films]: { group: 'documents' } },
+  })
+  await page.goto('/')
+  const button = rail(page).getByRole('button', { name: 'Apps in Documents' })
+  const inside = rail(page).getByRole('group', { name: 'Documents' }).getByRole('link')
+  await expect(inside).toHaveCount(0)
+  await button.click()
+  await expect(inside).toHaveText(['Paperless-ngx', 'Jellyfin'])
+  await accessible(page)
+  await page.reload()
+  await inside.last().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jellyfin')
+  // Too low for everything: what is left over goes under More.
+  await page.setViewportSize({ width: 1280, height: 620 })
+  await expect(rail(page).getByRole('button', { name: 'More' })).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await button.click()
+  await expect(inside).toHaveCount(0)
+})

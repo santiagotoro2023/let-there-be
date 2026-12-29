@@ -96,6 +96,10 @@ export const preferences = z
     railHidden: z.array(id).max(200),
     /** Apps with a place of their own. */
     railPins: z.array(id).max(200),
+    /** Groups that show their apps below them in the sidebar with names. */
+    railOpen: z.array(id).max(200),
+    /** What the search offers first: pages, actions, and apps as `app:<id>`. */
+    favourites: z.array(z.string().min(1).max(120)).max(50),
     /** Other names and icons for groups, and groups of one's own. */
     railGroups: z
       .array(z.strictObject({ id, name: name.optional(), icon: word.optional() }))

@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Bookmark,
   Code,
   Grid3x3,
   Lightbulb,
@@ -91,6 +92,7 @@ import {
 /** The icons in use, by their name in the set. Add one here before using it. */
 export const icons = {
   'book-open': BookOpen,
+  bookmark: Bookmark,
   code: Code,
   'grid-3x3': Grid3x3,
   lightbulb: Lightbulb,

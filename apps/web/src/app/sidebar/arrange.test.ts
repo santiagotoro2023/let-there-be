@@ -29,6 +29,14 @@ describe('the sidebar', () => {
     expect(ids(now)).toEqual(['app:romm', 'documents', 'media'])
   })
 
+  it('takes pinned pages, but only those the person has', () => {
+    const now = { ...plain, railPins: ['page:users', 'page:gone'], railOrder: ['page:users'] }
+    expect(sidebarOf(apps, now, ['page:users']).map(({ id }) => id)).toEqual([
+      ...['page:users', 'documents', 'media'],
+    ])
+    expect(sidebarOf(apps, now).map(({ id }) => id)).toEqual(['documents', 'media'])
+  })
+
   it('gives a pinned app one place, not two', () => {
     expect(ids({ railPins: ['paperless'] })).toEqual(['media', 'app:paperless'])
     const media = sidebarOf(apps, { ...plain, railPins: ['romm'] }).find(({ id }) => id === 'media')

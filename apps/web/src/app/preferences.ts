@@ -62,8 +62,12 @@ export interface Preferences {
   /** The groups of the sidebar in this person's order. New ones come after them. */
   railOrder: readonly string[]
   railHidden: readonly string[]
-  /** Apps with a place of their own. */
+  /** Apps with a place of their own, and pages as `page:<id>`. */
   railPins: readonly string[]
+  /** Groups that show their apps below them in the sidebar with names. */
+  railOpen: readonly string[]
+  /** What the search offers first. */
+  favourites: readonly string[]
   /** Other names and icons for groups, and groups of one's own. */
   railGroups: readonly OwnGroup[]
   /** What this person calls an app, and where they look for it. */
@@ -112,6 +116,8 @@ export const defaults: Preferences = {
   railOrder: [],
   railHidden: [],
   railPins: [],
+  railOpen: [],
+  favourites: [],
   railGroups: [],
   ownApps: {},
   widgets: null,
@@ -164,6 +170,8 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   railOrder: isWords,
   railHidden: isWords,
   railPins: isWords,
+  railOpen: isWords,
+  favourites: isWords,
   railGroups: (value): value is Preferences['railGroups'] =>
     Array.isArray(value) && value.every((one) => isThing(one) && 'id' in one),
   ownApps: (value): value is Preferences['ownApps'] =>

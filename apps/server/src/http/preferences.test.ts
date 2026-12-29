@@ -148,7 +148,8 @@ it('tells nobody through the defaults about apps they may not see', async () => 
   })
   const { id } = secret.body as { id: string }
   const change = {
-    railPins: [id],
+    railPins: [id, 'page:users'],
+    favourites: [`app:${id}`, `app:${id} settings`, 'page:users'],
     start: `app:${id}`,
     keys: { [`go:app:${id}`]: 'alt j', search: 'alt s' },
     alertsFor: { [`app:${id}`]: 'never', 'kind:silent': '15' },
@@ -168,7 +169,8 @@ it('tells nobody through the defaults about apps they may not see', async () => 
   expect((await seenBy(anna)).everyone).toEqual({
     keys: { search: 'alt s' },
     alertsFor: { 'kind:silent': '15' },
-    ...{ railPins: [], railOrder: ['media'], ownApps: {} },
+    favourites: ['page:users'],
+    ...{ railPins: ['page:users'], railOrder: ['media'], ownApps: {} },
     widgets: [{ ...note, id: 'actions', settings: { entries: ['page:home'] } }],
     homes: [{ id: 'own-1', name: 'Lab', widgets: [{ ...note, settings: { apps: [] } }] }],
     railGroups: [{ id: 'media', name: 'Films' }],

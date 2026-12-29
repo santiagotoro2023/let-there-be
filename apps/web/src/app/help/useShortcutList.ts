@@ -18,6 +18,7 @@ export function useShortcutList(): ShortcutLine[] {
   const { keyOf } = useKeys()
   const places = useSidebar().entries.map((entry) => {
     if (entry.kind === 'pin') return { id: entry.id, name: entry.app.name, letter: undefined }
+    if (entry.kind === 'page') return { id: entry.id, name: entry.page.title, letter: undefined }
     return { id: entry.id, name: entry.label, letter: entry.key }
   })
   return [

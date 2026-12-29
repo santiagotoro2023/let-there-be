@@ -220,7 +220,9 @@ export const en = {
     nothing: 'Empty',
     railOrder: 'Order of the sidebar',
     railHidden: 'Hidden groups',
-    railPins: 'Pinned apps',
+    railPins: 'Pinned apps and pages',
+    railOpen: 'Unfolded groups',
+    favourites: 'Favourites in the search',
     railGroups: 'Own groups',
     ownApps: 'Own names of apps',
     widgets: 'Widgets on Home',
@@ -655,6 +657,10 @@ export const en = {
     viewAs: 'View as {{name}}',
   },
   search: {
+    favourites: 'Favourites',
+    isFavourite: 'Favourite',
+    keep: 'Add to favourites',
+    forget: 'Remove from favourites',
     title: 'Search',
     placeholder: 'Search for pages, apps and actions',
     results: 'Results',
@@ -788,6 +794,8 @@ export const en = {
     notCreated: 'The group was not created',
   },
   sidebar: {
+    addPage: 'Pin page',
+    pinnedPage: 'Pinned page',
     locked: 'Part of this is fixed',
     lockedText: 'An admin has set it for everyone. What you can still change works as usual.',
     text: 'Order, groups and names. Right-click in the sidebar does the same. It counts only for you.',
@@ -955,6 +963,7 @@ export const en = {
     },
   },
   shell: {
+    unfold: 'Apps in {{name}}',
     up: 'Move up',
     down: 'Move down',
     navigation: 'Main navigation',

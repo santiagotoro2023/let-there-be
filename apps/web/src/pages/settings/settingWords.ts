@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useApps } from '../../app/apps'
 import { categories, type Category } from '../../app/categories'
 import { actionKeys, goTo, type Action } from '../../app/keys'
+import { usePages } from '../../app/pages'
 import type { Preferences } from '../../app/preferences'
 import { accents } from '../../art/accent'
 import { isOwnPicture } from '../../art/pictures'
@@ -42,10 +43,12 @@ export const settingKeys = [
   'railOrder',
   'railHidden',
   'railPins',
+  'railOpen',
   'railGroups',
   'ownApps',
   'widgets',
   'homes',
+  'favourites',
   'lists',
   'start',
   'keys',
@@ -71,6 +74,8 @@ export function useSettingWords() {
   const { appOf } = useApps()
   const startName = useStartName()
   const locale = useLocale()
+  const pages = usePages()
+  const pageName = (id: string) => pages.find((page) => page.id === id)?.title
   const nameOf = (key: PreferenceKey): string => t(`appearance.${key}`)
   const groupName = (id: string, { railGroups }: Preferences): string =>
     railGroups.find((group) => group.id === id)?.name ??
@@ -119,7 +124,20 @@ export function useSettingWords() {
           : t('appearance.nothing')
       case 'railPins': {
         // Of an app that is not there (for them), only that person could know the ID.
-        const names = all.railPins.flatMap((id) => appOf(id)?.name ?? [])
+        const names = all.railPins.flatMap((id) => pageName(id) ?? appOf(id)?.name ?? [])
+        return names.length > 0 ? list(names) : t('appearance.nothing')
+      }
+      case 'railOpen':
+        return all.railOpen.length > 0
+          ? list(all.railOpen.map((id) => groupName(id, all)))
+          : t('appearance.nothing')
+      case 'favourites': {
+        const names = all.favourites.flatMap((one) => {
+          const [id = ''] = one.split(' ', 1)
+          if (one === 'action:add') return t('apps.add')
+          if (one === 'action:shortcuts') return t('help.showShortcuts')
+          return pageName(one) ?? (id.startsWith('app:') ? (appOf(id.slice(4))?.name ?? []) : [])
+        })
         return names.length > 0 ? list(names) : t('appearance.nothing')
       }
       case 'railGroups':

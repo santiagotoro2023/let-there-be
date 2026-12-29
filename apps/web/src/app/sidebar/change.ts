@@ -12,11 +12,18 @@ export function orderSidebar(shown: readonly string[]): void {
   setPreferences({ railOrder: reorder(before, shown) })
 }
 
+/** Shows the apps of a group below it, or no longer. */
+export function unfoldGroup(id: string, open: boolean): void {
+  const rest = getPreferences().railOpen.filter((one) => one !== id)
+  setPreferences({ railOpen: open ? [...rest, id] : rest })
+}
+
 export function showGroup(id: string, show: boolean): void {
   const rest = getPreferences().railHidden.filter((one) => one !== id)
   setPreferences({ railHidden: show ? rest : [...rest, id] })
 }
 
+/** An app, or a page as `page:<id>`. */
 export function pinApp(id: string, pin: boolean): void {
   const rest = getPreferences().railPins.filter((one) => one !== id)
   setPreferences({ railPins: pin ? [...rest, id] : rest })
@@ -58,11 +65,12 @@ export function addGroup(name: string): string {
 
 /** Its apps go back to where they came from. */
 export function removeGroup(id: string): void {
-  const { railGroups, ownApps, railOrder, railHidden } = getPreferences()
+  const { railGroups, ownApps, railOrder, railHidden, railOpen } = getPreferences()
   setPreferences({
     railGroups: railGroups.filter((group) => group.id !== id),
     railOrder: railOrder.filter((one) => one !== id),
     railHidden: railHidden.filter((one) => one !== id),
+    railOpen: railOpen.filter((one) => one !== id),
     ownApps: Object.fromEntries(
       Object.entries(ownApps).flatMap(([app, own]) => {
         if (own.group !== id) return [[app, own]]
