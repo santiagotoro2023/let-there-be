@@ -7,6 +7,8 @@ const signIn = async (page: Page, { name }: Resident) => {
   await page.keyboard.press('Enter')
 }
 
+const onlyChromium = 'only Chromium can pretend to have a fingerprint reader'
+
 /** A fingerprint reader that always says yes. */
 async function withFingerprint(page: Page) {
   const session = await page.context().newCDPSession(page)
@@ -65,7 +67,8 @@ test('from the code back to the name', async ({ as, family }) => {
   await expect(title(page)).toHaveText('Sign in')
 })
 
-test('a passkey is created, signs in and is removed', async ({ as, family }) => {
+test('a passkey is created, signs in and is removed', async ({ as, family, browserName }) => {
+  test.skip(browserName !== 'chromium', onlyChromium)
   const kim = await family.add(family.marco, 'Kim')
   const page = await as(kim)
   await withFingerprint(page)
@@ -80,7 +83,12 @@ test('a passkey is created, signs in and is removed', async ({ as, family }) => 
   await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0)
 })
 
-test('the first step of the wizard for owners works with a passkey', async ({ browser, empty }) => {
+test('the first step of the wizard for owners works with a passkey', async ({
+  browser,
+  browserName,
+  empty,
+}) => {
+  test.skip(browserName !== 'chromium', onlyChromium)
   const page = await browser.newPage({ storageState: { cookies: [], origins: [] } })
   await withFingerprint(page)
   await page.goto(empty.address)

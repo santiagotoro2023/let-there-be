@@ -41,6 +41,8 @@ const all = [
   '/settings/providers',
   '/settings/networks',
   '/settings/defaults',
+  '/settings/backup',
+  '/settings/update',
   '/settings/about',
   '/sign-in',
   '/nothing-here',

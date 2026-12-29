@@ -252,12 +252,9 @@ test('the target of the tour works, and Escape ends the tour', async ({ page }) 
   await expect(tour).toBeHidden()
 })
 
-test('copies without a certificate, as right after the installation', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('copies without a certificate, as right after the installation', async ({ page }) => {
   await page.addInitScript(() => {
     // What browsers do when the page is opened by its IP address.
-    const real = navigator.clipboard
-    Object.assign(window, { readCopied: () => real.readText() })
     Object.defineProperty(navigator, 'clipboard', { value: undefined })
   })
   await page.goto('/settings/providers')
@@ -267,7 +264,10 @@ test('copies without a certificate, as right after the installation', async ({ p
   await copy.click()
   await expect(copy).toBeFocused()
   expect(line).not.toBe('')
-  expect(await page.evaluate('readCopied()')).toBe(line)
+  const field = page.getByRole('dialog').getByRole('textbox', { name: 'Name', exact: true })
+  await field.fill('')
+  await field.press('ControlOrMeta+V')
+  await expect(field).toHaveValue(line)
 })
 
 test('whoever skips what can be skipped has a working app, and finds it again later', async ({

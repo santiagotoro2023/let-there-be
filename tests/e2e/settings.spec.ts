@@ -199,10 +199,16 @@ test('a role can be copied, demand a second factor, and be deleted', async ({ pa
   await expect(page.getByRole('tab', { name })).toHaveCount(0)
 })
 
-test('a menu that closes leaves the focus in the dialog it has opened', async ({ page }) => {
-  // On a slow computer the menu is still closing when the dialog already has the focus.
-  const browser = await page.context().newCDPSession(page)
-  await browser.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+test('a menu that closes leaves the focus in the dialog it has opened', async ({
+  page,
+  browserName,
+}) => {
+  // On a slow computer the menu is still closing when the dialog already has the focus. Only
+  // Chromium can be slowed down.
+  if (browserName === 'chromium') {
+    const browser = await page.context().newCDPSession(page)
+    await browser.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+  }
   await page.goto('/settings/roles')
   await page.getByRole('button', { name: 'Actions for Member' }).click()
   await page.evaluate(() => {
