@@ -20,7 +20,7 @@ Adding a recipe must be possible for somebody who does not write code. Try it: f
 - **The reference screenshots** (`reference/*.png`). They show another product and part of a private chat. `.gitignore` keeps them out; a check in `pnpm check` and in CI fails if one is staged.
 - `docs/STATUS.md` may name the test machine's size, never its address or host name. Those stand in `.testlab.env`, which is ignored.
 - Screenshots in reports go to `.review/`, which is ignored. Pictures for the README are made with sample data.
-- The author address of commits is public. In phase 0 offer the owner GitHub's private address (`<id>+<user>@users.noreply.github.com`) for `git config user.email` in this repository.
+- The author address of commits is public. The owner chose GitHub's private address (`<id>+<user>@users.noreply.github.com`, D58). It is set with `git config user.email` in this repository only, so set it again in a new clone.
 
 ## Before the first release
 

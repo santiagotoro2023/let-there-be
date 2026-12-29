@@ -19,7 +19,7 @@ Own VM, because models need much memory. With a GPU on the host: offer it, expla
 
 ## Pages
 
-**Chat:** laid out as `reference/01`: list of chats in the panel, conversation on the stage at 16 / 26 and at most 72 characters wide, composer at the bottom with model choice. Own messages right in a flat card, answers without a box. Thinking text, if the model sends it, is folded away. Code blocks have "Copy". Every answer can show speed and length. Chats are stored in this app's database, can be renamed, searched and deleted.
+**Chat:** laid out as `reference/01`: list of chats in the panel, conversation on the stage at 15 / 24 (`DESIGN.md` section 4) and at most 72 characters wide, composer at the bottom with model choice. Own messages right in a flat card, answers without a box. Thinking text, if the model sends it, is folded away. Code blocks have "Copy". Every answer can show speed and length. Chats are stored in this app's database, can be renamed, searched and deleted.
 
 **Models:** installed models with size, parameters, quantisation, last change, loaded or not. "Download model" by name, with progress per layer that survives closing the page. Delete is level 2.
 

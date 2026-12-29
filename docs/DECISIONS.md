@@ -98,3 +98,9 @@ The only place where decisions are recorded. Other files point here by number. `
 ## Added during the build
 
 New decisions from D56 on, with date, status and reason.
+
+| No. | Decision | Status |
+|---|---|---|
+| D56 | 29.12.2026: Page widths follow the Hermes source and the screenshots: the column grows at 1440 and 1760px, and settings pages are narrower. `DESIGN.md` said 1920 and 2560px. Reason: D12 | OURS |
+| D57 | 29.12.2026: The recipe of AdGuard Home comes in phase 5, its pages stay in phase 11. Reason: the wizard offers it as internal DNS, and the first app needs a name | OURS |
+| D58 | 29.12.2026: Commits, tags and pull requests show only `santiagotoro2023` with GitHub's private address. No co-author line, no session link, no mention of a tool | DECIDED |

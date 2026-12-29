@@ -27,7 +27,7 @@ What was skipped is on Home as the card "Finish setting up": one row per open po
 
 **One moment.** When the wizard is done, the artwork goes from almost black to its normal light once, over 900ms. The only decorative animation in the whole product. Not with `prefers-reduced-motion`. Never again after that.
 
-**People who are invited** see steps 1 to 4 only (without the setup code), then the tour.
+**People who are invited** see steps 1 to 4 only (without the setup code), then the tour. They can skip step 3 if their role does not demand a second factor (D37). The page then says that they cannot sign in from the internet without one.
 
 ## 2. The tour
 

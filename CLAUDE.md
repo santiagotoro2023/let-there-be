@@ -76,7 +76,7 @@ Before you stop, collect every open question, put them in one numbered list with
 
 ## Working habits
 
-- Branch per phase, for example `phase-3-proxmox`, merged into `main` when the phase is done. Small commits in the imperative. Push to `https://github.com/santiagotoro2023/let-there-be` at the end of each session and phase. **It is public**: before each push run the secret scan and follow `docs/OPEN-SOURCE.md`. Never force-push `main`.
+- Branch per phase, for example `phase-3-proxmox`, merged into `main` when the phase is done. Small commits in the imperative, under the owner's name only: no co-author line, no session link, no "generated with", also not in pull requests (D58). Push to `https://github.com/santiagotoro2023/let-there-be` at the end of each session and phase. **It is public**: before each push run the secret scan and follow `docs/OPEN-SOURCE.md`. Never force-push `main`.
 - `pnpm check` before each commit. Never weaken a test to get it green.
 - Exact versions, no `^` or `~`. A dependency that `docs/ARCHITECTURE.md` does not list needs: a licence that D07 allows, a release within the last year, and a line there with the reason. Otherwise ask.
 - Comments say why. No commented-out code. No `TODO` in a finished phase.

@@ -177,12 +177,12 @@ artwork fills the whole window
 +------------------------------------------------------+
 ```
 
-- **Rail.** 80px, directly on the artwork, no edge. Logo at the top, 24px wide. Buttons 40 × 40, icons 20px, 8px apart, first button 79px from the top. Resting icon `--ink-4`, hover `--fill-hover`, active `--fill-selected` with `--ink`. Name and shortcut in a tooltip after 400ms. Alerts and Settings at the bottom.
+- **Rail.** 80px, directly on the artwork, no edge. Logo at the top, 24px wide. Buttons 40 × 40, icons 20px, 8px apart, first button 79px from the top. Resting icon `--ink-4`, hover `--fill-hover`, active `--fill-selected` with `--ink`. Name and shortcut in a tooltip after 400ms. Helper, Alerts, Help and Settings at the bottom.
 - **Frame.** One rounded rectangle, 6px from the top and right edge of the window, ending above the status bar. List panel and stage share it, with one hairline between them.
 - **List panel.** 340px, can be dragged from 260 to 480, can be hidden with `Ctrl B`. Panel title 30px from the top and left edge, up to two icon buttons beside it. Then the panel's main action as a full-width button with its key hint. Then the list, which scrolls on its own.
-- **Stage.** Page title starts 48px from the top. Column 980px. Window from 1920px: 1152px. From 2560px: 1280px. Chats 960px. Tables with many columns may use the whole stage, minus 48px per side.
+- **Stage.** Page title starts 48px from the top. Column 980px. Window from 1440px: 1152px. From 1760px: 1280px. Settings pages are narrower: the text is 592px wide, from 1440px 784px, from 1760px 880px (Hermes counts the card, 640, 832 and 928). Chats 960px. Tables with many columns may use the whole stage, minus 48px per side.
 - **Page header.** Title, one line of description in `--ink-2`, buttons at the top right on the title's line. 24px below: tabs, search or the first section.
-- **Status bar.** 20px high, entries as small chips on the right: running tasks, tunnel or reach ("Home network"), app version. Each opens something useful. Left: "No connection to the server" when that is the case. Nothing without a function.
+- **Status bar.** 20px high, 8px below the frame and 12px above the window's edge, entries as small chips on the right: running tasks, tunnel or reach ("Home network"), app version. Each opens something useful. Left: "No connection to the server" when that is the case. Nothing without a function.
 
 ### Cards line up with the title
 
@@ -229,7 +229,7 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 | Composer | `portal-composer.css` | Chat input as in `reference/01` |
 | CodeEditor | none | CodeMirror 6, line numbers, errors marked on their line |
 | LogView | none | Virtual list. Follows new lines, stops when you scroll up, then offers "Jump to newest" |
-| WidgetGrid | none | Home. Section 8 of `docs/CUSTOMISING.md` |
+| WidgetGrid | none | Home. Section 4 of `docs/CUSTOMISING.md` |
 
 ## 8. Icons and logo
 
@@ -274,7 +274,7 @@ The grain on rail and panel is a 128px still tile made by a script in the same f
 | Dialog, sheet, toast | 180ms, opacity and 8px of movement |
 | Panel opening or closing | 240ms |
 
-Easing `cubic-bezier(0.2, 0.8, 0.2, 1)`. Pages change at once. Numbers, status and log lines do not animate. With `prefers-reduced-motion: reduce` nothing moves.
+Easing `cubic-bezier(0.2, 0.8, 0.2, 1)`. Pages change at once. Numbers, status and log lines do not animate. One exception, once per installation: the light at the end of the wizard (`docs/FIRST-RUN.md` section 1). With `prefers-reduced-motion: reduce` nothing moves.
 
 ## 11. States every page must have
 

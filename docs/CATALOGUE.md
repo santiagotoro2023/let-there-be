@@ -17,7 +17,7 @@ Proxmox VE, NGINX, Paperless-ngx, Ollama, Hermes Agent, Jellyfin, Nextcloud, Wir
 
 ## Wave 1, phase 11
 
-Immich, Vaultwarden, AdGuard Home, Uptime Kuma, Proxmox Backup Server.
+Immich, Vaultwarden, AdGuard Home (its recipe already comes in phase 5, D57), Uptime Kuma, Proxmox Backup Server.
 
 **Vaultwarden is special.** Its API returns only encrypted vaults, and the master password must never reach this app. It gets status, users, invitations and server settings through the admin page's interface if that is stable enough, and a link to the vault. Never build a vault viewer.
 

@@ -8,7 +8,7 @@ Section Chat. Conversations with Hermes or a local model through Ollama. Laid ou
 
 ## Helper
 
-`Ctrl J` or the icon at the top right of the stage opens a panel of 380px on the right, over or beside the page. The same chat, but it knows where you are. It is there on every page once Hermes or a model that can use tools is connected. Without one, the icon is hidden and nothing mentions it.
+`Ctrl J` or the icon at the bottom of the rail opens a panel of 380px on the right, over or beside the page. The same chat, but it knows where you are. It is there on every page once Hermes or a model that can use tools is connected. Without one, the icon is hidden and nothing mentions it.
 
 - Above the input stands what it can see: "This page: VM web-01", removable with one click. It gets the page's data in readable form (names, states, the last 100 log lines), never credentials, never other pages.
 - Three suggestions that fit the page, for example on a failed installation "Why did this fail?". No greeting.

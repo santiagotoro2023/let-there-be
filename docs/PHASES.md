@@ -94,7 +94,8 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 1. Docker and bridges modules of the agent.
 2. The engine: recipes, checker, placement, all steps with undo, backup, dump, restore, update, remove, libraries.
 3. Paperless-ngx: recipe, `setup()`, connector, all pages.
-4. Wizard steps 8 to 10. Map, Libraries, Backup and Updates pages.
+4. The recipe of AdGuard Home, without its pages, because the internal DNS in the wizard needs it (D57). Until then the wizard offers only the other two ways.
+5. Wizard steps 8 to 10. Map, Libraries, Backup and Updates pages.
 
 **Done when:** both lists, in `PROVISIONING.md` and `paperless.md`, and the complete list in `docs/FIRST-RUN.md`. **This is the moment the product exists.** Take a day for the walk "Somebody new" from a wiped machine.
 

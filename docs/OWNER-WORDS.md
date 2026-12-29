@@ -118,3 +118,7 @@ State: `open`, `part` (say what is missing), `done` (say how it was checked), `l
 ## Said later
 
 New sentences from here on, with date.
+
+| No. | What they said | Where | State |
+|---|---|---|---|
+| W72 | 29.12.2026, on commits: "santiagotoro2023 with no reference to Claude or anything" | D58, `CLAUDE.md` | part: the first commit, already public, still names Claude |

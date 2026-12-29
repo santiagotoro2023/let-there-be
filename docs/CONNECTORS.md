@@ -36,7 +36,7 @@ export interface Action<Client, Input> {
   area: string                     // for rights, with the id: '<app>:guest:shutdown'
   object?: (input: Input) => string                   // for rights on single objects
   input: z.ZodType<Input>
-  level: 1 | 2 | 3 | 'nginx'       // docs/SECURITY.md section 6
+  level: 1 | 2 | 3 | 'nginx'       // docs/SECURITY.md section 7
   protectedCheck?: (input: Input) => string | null    // ID of the object that may be protected
   permission: string
   run(client: Client, input: Input, ctx: ActionContext): Promise<ActionResult>  // done, or a task to follow

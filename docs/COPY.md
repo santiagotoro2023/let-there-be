@@ -93,7 +93,7 @@ Use these exactly. They set the tone for the rest.
 | Empty Home | Your apps will show up here. Install one, or connect one you already have. | Hier erscheinen deine Apps. Installiere eine oder verbinde eine, die schon läuft. |
 | Install, running | Installing {name}. You can close this page. | {name} wird installiert. Du kannst die Seite schliessen. |
 | Install, failed | {name} could not be installed: {reason}. Nothing was left behind. | {name} konnte nicht installiert werden: {reason}. Es blieb nichts zurück. |
-| Not enough memory | {name} needs {n} GB of memory. {host} has {m} GB free. | {name} braucht {n} GB Arbeitsspeicher. Auf {host} sind {m} GB frei. |
+| Not enough memory | {name} needs {n} GiB of memory. {host} has {m} GiB free. | {name} braucht {n} GiB Arbeitsspeicher. Auf {host} sind {m} GiB frei. |
 | Remove, keep data | Remove {name} and keep its data | {name} entfernen, Daten behalten |
 | Remove, delete data | Remove {name} and delete its data | {name} entfernen und Daten löschen |
 | Backup on same disk | The backup is on the same disk as your data. If the disk fails, both are gone. | Das Backup liegt auf derselben Disk wie deine Daten. Fällt sie aus, ist beides weg. |
