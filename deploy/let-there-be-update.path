@@ -1,0 +1,8 @@
+[Unit]
+Description=Waits until an owner asks for an update of Let There Be
+
+[Path]
+PathExists=/srv/let-there-be/request/version
+
+[Install]
+WantedBy=multi-user.target

@@ -95,7 +95,7 @@ packages/shared/src/  zod schemas and types used by both sides, brand.ts
 packages/catalogue/   one JSON file and logo per app (docs/CATALOGUE.md)
 agent/              Go program, systemd unit, installer
 fakes/<id>/         fake services for development and tests
-deploy/             Dockerfile, compose.yaml, .env.example
+deploy/             Dockerfile, compose.yaml, install.sh, update.sh, the command let-there-be, systemd units
 scripts/            setup, checks, artwork/
 docs/  reference/
 ```
@@ -176,16 +176,19 @@ A backup is a folder in `LET_THERE_BE_BACKUP_DIR`, named by its time: `let-there
 
 A restore has two parts (`core/restore.ts`). `prepareRestore` builds everything in `/data/restoring` beside the running app: it compares the files, brings the database up to this version, checks that the master key fits, ends all sessions, marks tasks that were running as failed, and writes the file `ready` last. `finishRestore` runs at every start before the database is opened and exchanges the files. Each of its steps can be repeated, so a power cut in between does no harm.
 
-Commands in the container, with `node apps/server/src/main.ts`: `backup`, `backups`, `restore <ID|latest>`, `new-key` (both with the server stopped), `reset-access`.
+Commands of the image: `backup`, `backups`, `restore <ID|latest>`, `new-key` (both with the server stopped), `reset-access`. On the machine they are called with `let-there-be <command>`.
 
 Migrations run at start, after an automatic backup of the file. A failed migration stops the start with a clear message and leaves the backup.
 
 ## Deployment
 
-- Runs on its own VM (D49). `deploy/install.sh` prepares a fresh Debian 13 VM: Docker, folder `/srv/let-there-be`, master key with the right file mode, `compose.yaml`, start, then prints address and setup code. Running it again is safe.
-- Updates (D35): once a day, if switched on, it asks the repository for a newer release. `deploy/update.sh` makes a backup, pulls, starts, waits for `/healthz` and goes back to the old version if it does not come up. The button in the app creates a request file that a systemd path unit on the VM picks up, so the container never gets control over Docker.
-
-- One image, built in stages, `node:26-trixie-slim`, runs as a non-root user with a read-only file system, `cap_drop: ALL`, `no-new-privileges`. Writable: `/data` only.
+- Runs on its own VM (D49). `deploy/install.sh` prepares a fresh Debian 13: Docker, Compose and cosign from Debian itself, folder `/srv/let-there-be`, master key, `compose.yaml`, start, then prints address and setup code. Running it again is safe.
+- In `/srv/let-there-be`: `settings.env` (what a person may change), `image` (which image runs, written only by install and update), `master.key`, `data/`, `backup/`, `request/` (the only three folders the container can write), `updates/` (the container can only read it), `previous/` (files of the version before). The files of `deploy/` come out of the image, so one signature covers everything.
+- The command `let-there-be` on that machine does everything a person needs there: start, stop, status, logs, update, backup, backups, restore, reset-access, new-key. It stops the app where that is necessary and starts it again whatever happens.
+- Updates (D35): once a day, if switched on, it asks the repository for a newer release. `deploy/update.sh` checks who signed the image, makes a backup, starts the new version and waits until it is healthy. If it does not come up, the version from before starts again; if that one refuses the data, it restores the backup first. The button in the app writes a version number into `request/`, and a systemd path unit picks it up, so the container never gets control over Docker. The script believes nothing in there that does not look exactly like a newer version, and writes only into folders that the container cannot write to.
+- Releases are signed with cosign by GitHub's own identity for the workflow `release.yml` and its tag. There is no signing key that somebody could lose or steal. An image given with `--image` at the console is not checked: whoever is root there decides.
+- One image, built in stages, `node:26-trixie-slim`, runs as user 10001 with a read-only file system, `cap_drop: ALL`, `no-new-privileges`. No npm, no tests in it.
+- `network_mode: host`. With a published port, Docker passes on some visitors (over IPv6, or from the machine itself) under the address of its own bridge, and they would count as Home. If somebody uses a bridge anyway, that address counts as Internet and the log says so (`http/bridge.ts`).
 - It never mounts the Docker socket.
 - The server speaks HTTPS itself on port 8443. With no certificate in `/data/tls` (`certificate.pem`, `key.pem`) it creates a self-signed one there with `openssl`, which our image installs because `node:26-trixie-slim` does not have it. Normal use goes through NGINX on the owner's domain. Port 8443 stays reachable in the home network as the emergency entrance when NGINX is broken, because this app manages NGINX and must not depend on it to repair it.
 - Configuration by environment: `LET_THERE_BE_ORIGIN` (the normal address, for example `https://home.example.ch`), `LET_THERE_BE_TRUSTED_PROXY` (NGINX's address; forwarded headers from anyone else are ignored), `LET_THERE_BE_MASTER_KEY_FILE`, `LET_THERE_BE_BACKUP_DIR`, `TZ`. The server refuses to start with an unknown or invalid value and says which one.

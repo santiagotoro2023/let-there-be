@@ -24,6 +24,8 @@ export interface Caller {
   client: string
   /** Whether the connection carries the headers of a proxy. */
   forwarded: boolean
+  /** The address behind which Docker hides visitors, if it does (`http/bridge.ts`). */
+  bridge?: string | undefined
 }
 
 /**
@@ -31,7 +33,7 @@ export interface Caller {
  * whatever is wrong with the proxy must never make a stranger look like somebody at home.
  */
 export function zoneOf(
-  { peer, client, forwarded }: Caller,
+  { peer, client, forwarded, bridge }: Caller,
   proxies: readonly string[],
   ranges: Networks['ranges'],
 ): Zone {
@@ -40,6 +42,7 @@ export function zoneOf(
   if (forwarded !== trusted) return 'internet'
   const address = plainAddress(client)
   if (!isIPv4(address) && !isIPv6(address)) return 'internet'
+  if (address === bridge) return 'internet'
   if (holds(ranges.vpn, address)) return 'vpn'
   return holds(ranges.home, address) ? 'home' : 'internet'
 }

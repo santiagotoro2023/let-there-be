@@ -15,8 +15,12 @@ test('a backup is made, restored and deleted, and everybody signs in again', asy
   await page.goto('/settings/backup')
   await expect(title(page)).toHaveText('Backup')
   await expect(page.getByText('No backup yet')).toBeVisible()
-  // The settings have more pages than fit beside this one.
+  // The settings have more pages than fit into the list. In a narrow window it is closed.
+  const open = page.getByRole('button', { name: 'Show list' })
+  const wasClosed = await open.isVisible()
+  if (wasClosed) await open.click()
   await expect(page.getByRole('link', { name: 'Backup', exact: true })).toBeInViewport({ ratio: 1 })
+  if (wasClosed) await page.keyboard.press('Escape')
   await expect(page.getByText('The backups are on the same disk as the data')).toBeVisible()
   await accessible(page)
   await page.screenshot({ path: info.outputPath('none.png') })

@@ -7,6 +7,7 @@ import { findSession, isFresh, longestDays, type Viewer } from '../core/sessions
 import { plainAddress, zoneOf, type Caller } from '../core/zones.ts'
 import type { Visitor } from '../core/accounts.ts'
 import { Problem } from '../problem.ts'
+import { dockerBridge } from './bridge.ts'
 import type { Confirmable } from './route.ts'
 
 /**
@@ -83,12 +84,20 @@ const proxyHeaders = ['x-forwarded-for', 'x-real-ip', 'forwarded', 'via'] as con
 
 /** Finds out who calls and from where, before anything else happens. */
 export function recognise(core: Core, proxies: readonly string[], cookies: Cookies) {
+  const bridge = dockerBridge()
+  if (bridge) {
+    core.log.warn(
+      { bridge },
+      'Docker can hide who calls. Visitors with this address count as from the internet. Use "network_mode: host", as in deploy/compose.yaml',
+    )
+  }
   return (request: FastifyRequest): void => {
     const { ranges, ...rules } = getSetting(core, networkSettings)
     const caller = {
       peer: request.socket.remoteAddress ?? '',
       client: request.ip,
       forwarded: proxyHeaders.some((name) => request.headers[name] !== undefined),
+      bridge,
     }
     const zone = zoneOf(caller, proxies, ranges)
     if (!rules[zone].open) throw new Problem('forbidden', { detail: 'network' })

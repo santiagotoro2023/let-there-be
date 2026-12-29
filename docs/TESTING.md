@@ -14,6 +14,7 @@
 | Accessibility | axe in Playwright | Every page. No violations |
 | Real | Script and browser | Each connector against the real, installed app in the test lab (`docs/TESTLAB.md`) |
 | Real, in Docker | `pnpm test:real` | Single sign-on against the real Keycloak. Files end in `.real.ts`. Before each release and after changes to sign-in |
+| Deployment | `scripts/test-deploy.sh` | On a fresh Debian 13 with systemd in Docker: install, install again, back up, update, two updates that break and go back by themselves, a new master key, a restore on an empty machine. After every change to `deploy/`, and in CI |
 | Walks | By hand, in the browser | `docs/UX.md` section 4, at the end of each phase |
 
 ## Fakes
