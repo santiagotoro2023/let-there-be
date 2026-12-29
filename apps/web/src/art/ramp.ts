@@ -1,4 +1,5 @@
-import { converter, formatHex, interpolate, wcagContrast } from 'culori'
+import './colorModes'
+import { converter, formatHex, interpolate, wcagContrast } from 'culori/fn'
 
 const toRgb = converter('rgb')
 

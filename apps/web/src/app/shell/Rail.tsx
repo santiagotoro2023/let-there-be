@@ -1,6 +1,3 @@
-import { Accessibility, PointerActivationConstraints, PointerSensor } from '@dnd-kit/dom'
-import { DragDropProvider } from '@dnd-kit/react'
-import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import {
   cloneElement,
   useLayoutEffect,
@@ -10,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ContextMenu, cx, Icon, Menu, Tooltip, type IconName } from '../../ui'
+import { ContextMenu, Icon, Menu, Sorting, Tooltip, type IconName } from '../../ui'
 import { Logo } from './Logo'
 import styles from './Shell.module.css'
 
@@ -54,14 +51,6 @@ function Entry({ entry, names }: { entry: RailEntry; names: boolean }) {
   )
 }
 
-// By default, nothing starts on a link. Here it does after a few pixels, so that a click stays a click.
-const sensors = [
-  PointerSensor.configure({
-    activationConstraints: [new PointerActivationConstraints.Distance({ value: 6 })],
-    preventActivation: () => false,
-  }),
-]
-
 /** Dragged with the mouse. Right-click and the menu key offer the same. */
 function MovableEntry({
   entry,
@@ -77,14 +66,13 @@ function MovableEntry({
   onMove: (from: number, to: number) => void
 }) {
   const { t } = useTranslation()
-  const { ref, isDragging } = useSortable({ id: entry.id, index, sensors })
   return (
     <ContextMenu
       trigger={
         // A link has a drag of its own in the browser, which would win.
         <div
-          ref={ref}
-          className={cx(isDragging && styles.moving)}
+          data-sort={entry.id}
+          className={styles.movable}
           onDragStart={(event) => {
             event.preventDefault()
           }}
@@ -156,6 +144,8 @@ export function Rail({ home, main, foot, names = false, onOrder }: RailProps) {
   const shown = fits ? main : main.slice(0, room - 1)
   const rest = fits ? [] : main.slice(room - 1)
   const [news, setNews] = useState('')
+  /** The mouse was here once. Before that, nobody drags. */
+  const [near, setNear] = useState(false)
   const movable = main.filter((entry) => entry.movable)
   const move = (from: number, to: number) => {
     const ids = movable.map(({ id }) => id)
@@ -171,30 +161,35 @@ export function Rail({ home, main, foot, names = false, onOrder }: RailProps) {
       <div className={styles.brand}>
         {cloneElement(home, { 'aria-label': t('home.title'), children: <Logo /> })}
       </div>
-      <div ref={list} className={`${styles.group ?? ''} ${styles.main ?? ''}`} data-tour="sidebar">
-        <DragDropProvider
-          // It speaks English only and makes a button out of every entry.
-          plugins={(defaults) => defaults.filter((plugin) => plugin !== Accessibility)}
-          onDragEnd={({ canceled, operation: { source } }) => {
-            if (canceled || !isSortable(source) || source.initialIndex === source.index) return
-            move(source.initialIndex, source.index)
-          }}
-        >
-          {shown.map((entry) =>
-            entry.movable && onOrder ? (
-              <MovableEntry
-                key={entry.id}
-                entry={entry}
-                names={names}
-                index={movable.indexOf(entry)}
-                last={movable.at(-1) === entry}
-                onMove={move}
-              />
-            ) : (
-              <Entry key={entry.id} entry={entry} names={names} />
-            ),
-          )}
-        </DragDropProvider>
+      <div
+        ref={list}
+        className={`${styles.group ?? ''} ${styles.main ?? ''}`}
+        data-tour="sidebar"
+        onPointerEnter={() => {
+          setNear(true)
+        }}
+      >
+        {shown.map((entry) =>
+          entry.movable && onOrder ? (
+            <MovableEntry
+              key={entry.id}
+              entry={entry}
+              names={names}
+              index={movable.indexOf(entry)}
+              last={movable.at(-1) === entry}
+              onMove={move}
+            />
+          ) : (
+            <Entry key={entry.id} entry={entry} names={names} />
+          ),
+        )}
+        {near && onOrder && (
+          <Sorting
+            list={list}
+            ids={shown.filter((entry) => entry.movable).map(({ id }) => id)}
+            onMove={move}
+          />
+        )}
         {rest.length > 0 && (
           <Menu
             side="right"

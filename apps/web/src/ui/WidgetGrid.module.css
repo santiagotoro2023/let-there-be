@@ -25,7 +25,7 @@
   border: 1px dashed var(--line-field);
 }
 
-.moving {
+.widget[data-dnd-dragging] {
   border: 1px solid var(--accent-ink);
   background-color: var(--elevated);
 }

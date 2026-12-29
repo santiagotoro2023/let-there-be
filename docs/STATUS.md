@@ -8,7 +8,9 @@ Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file
 
 Point 6: all main screens, clickable, with sample data from `apps/web/src/sample/`.
 
-**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, points 7 and 8 of phase 1.
+Points 7 and 8: every page seen in both languages, at three widths and densities. Critique, walks and measurements below.
+
+**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it).
 
 **Surprises:** contradictions found while reading, fixed on 29.12.2026:
 
@@ -21,12 +23,38 @@ Point 6: all main screens, clickable, with sample data from `apps/web/src/sample
 - The selected card in the list panel is indigo in the reference, because it takes the colour of that agent. Ours takes the accent.
 - Chat text size, unit of memory and two section numbers differed between files.
 
-**Next step:** finish points 7 and 8 of phase 1 on the branch `phase-1-design`.
+**Next step:** the owner looks at the clickable design and says yes or what to change (`docs/PHASES.md`, end of phase 1). After the yes: merge `phase-1-design` into `main`, tag `phase-1`, start phase 2.
 
-- Done: all 27 pages pictured in eight views (`node scripts/look.mjs`, needs `pnpm dev`, writes `.review/look/`). Nothing scrolls sideways, the console is empty, no request to another server. Home, wizard, Add app and VM were looked at closely, the pictures of the other pages were not yet.
-- `/impeccable critique`, in one pass: the wizard card jumped between steps and hid the figure, descriptions in Add app were cut off, widgets on Home hid their last line, times on the chart were cut off at the edge, yellow meters did not say what they mean. All changed and seen in pictures. Copy buttons did nothing when the page was opened by IP address; `copyText` in `ui/` solves that. Rejected: "AI purple" for the selected card and the 2px offset of the list title, both are as in Hermes (`DESIGN.md`).
-- To look at it from another machine: `pnpm dev --host 0.0.0.0`, then the address of the build machine with port 5173.
-- Open: the pictures of the other pages, the three walks with their numbers, the report of the critique, then show the owner and wait.
+To look at it from another machine: `pnpm dev --host 0.0.0.0`, then the address of the build machine with port 5173.
+
+**The walks** (`node scripts/walks.mjs`, needs `pnpm dev`, pictures in `.review/walks/`). Seconds are estimated from clicks and letters, without the installation itself. Only a real person shows where somebody hesitates.
+
+| Who | Wants | Steps | Seconds | Stumbled over, now fixed |
+|---|---|---|---|---|
+| Somebody new | Photos off the phone, films on the TV | 21 | 65 | Nothing said how to get the photos off the phone. An address under a domain they had skipped. A message lay over "Install" |
+| The owner | A machine, a log, a restart, a site, by keyboard | 14 | 33 | A machine's name and Enter offered a restart. No log to be found |
+| Guest | One film | 4 | 9 | No film to be found. Running, version and network were on the page |
+| Member | One document | 3 | 6 | Nothing |
+
+Not walked: a file for the guest. Files come with Nextcloud (`docs/CATALOGUE.md`).
+
+**Speed** (`pnpm build && node scripts/speed.mjs`, limits in `docs/UX.md` section 5):
+
+| What | Measured | Limit |
+|---|---|---|
+| First content after opening | 328 ms | 1000 ms |
+| Page change, data known | 52 ms | 100 ms |
+| Reaction to a shortcut | 31 ms | 100 ms |
+| Search, pages and actions | 15 ms | 150 ms |
+| JavaScript of the first page | 249 KB | 250 KB |
+
+The size is tight. Phase 2 removes the sample data but adds the real data layer: search, helper and tour can then come in files of their own.
+
+Not measured: scrolling 5,000 rows and pages with new data. Both need a real service.
+
+**Critique** of Home, wizard, Add app and VM, in one pass: the wizard card jumped between steps and hid the figure, descriptions in Add app were cut off, widgets on Home hid their last line, times on the chart were cut off at the edge, yellow meters did not say what they mean. All fixed. Rejected: "AI purple" for the selected card and the 2px offset of the list title, both are as in Hermes.
+
+**To decide in phase 5:** how films get from somebody's computer into the folder "films" (`docs/PROVISIONING.md` section 7 has the folder, but no way in for people).
 
 All pages of point 6 exist and are clickable. "Sample data" in the status bar switches between the states, changes who is signed in, and opens the first setup, an invitation and the sign-in page. Two endings show what goes wrong: a target or a domain that ends in `.invalid` is refused. Nextcloud fails to install.
 

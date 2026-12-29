@@ -1,32 +1,35 @@
-import type { ReactNode } from 'react'
 import {
   createRootRoute,
   createRoute,
   createRouter,
   lazyRouteComponent,
   Outlet,
+  type RouteComponent,
 } from '@tanstack/react-router'
-import { ActivityPage } from '../pages/activity/ActivityPage'
-import { AlertsPage } from '../pages/alerts/AlertsPage'
-import { AppPage } from '../pages/apps/AppPage'
-import { AppSettingsPage } from '../pages/apps/AppSettingsPage'
-import { AddAppPage, ConnectedPage } from '../pages/apps/Catalogue'
-import { CataloguePage } from '../pages/apps/CataloguePage'
-import { ProgressPage } from '../pages/apps/ProgressPage'
 import { CrashPage, NotFoundPage } from '../pages/errors/ErrorPages'
-import { HostsPage } from '../pages/lab/HostsPage'
-import { MapPage } from '../pages/lab/MapPage'
-import { ChatPage } from '../services/chat/ChatPage'
-import { ChangePage } from '../services/nginx/ChangePage'
-import { SitePage } from '../services/nginx/SitePage'
-import { DocumentPage } from '../services/paperless/DocumentPage'
-import { VmPage } from '../services/proxmox/VmPage'
 import { HomePage } from '../pages/home/HomePage'
-import { SettingsFrame, SettingsStart, UserFrame } from '../pages/settings/SettingsFrame'
-import { SetupPage } from '../pages/setup/SetupPage'
-import { SignInPage } from '../pages/setup/SignInPage'
 import { AppShell } from './AppShell'
 import { forAdmins } from './forAdmins'
+
+const waiting: (() => Promise<unknown>)[] = []
+/** A page that comes in its own file. */
+const lazily: typeof lazyRouteComponent = (load, name) => {
+  waiting.push(load)
+  return lazyRouteComponent(load, name)
+}
+
+/** Loads all pages one by one once the first one stands, so that no change of page waits for a file. */
+export function loadPages(): void {
+  const next = () => {
+    const load = waiting.shift()
+    // Without a network the page itself says so when somebody opens it.
+    if (load) void load().then(later, later)
+  }
+  const later = () => {
+    window.setTimeout(next, 50)
+  }
+  window.setTimeout(next, 1000)
+}
 
 const root = createRootRoute({ component: Outlet })
 
@@ -35,36 +38,75 @@ const app = createRoute({
   id: 'app',
   component: AppShell,
 })
-const page = <Path extends string>(path: Path, component: () => ReactNode) =>
+const page = <Path extends string>(path: Path, component: RouteComponent) =>
   createRoute({ getParentRoute: () => app, path, component })
 
 const validateSearch = ({ view }: Record<string, unknown>): { view?: string } =>
   typeof view === 'string' ? { view } : {}
 
 /** Shows a part of a list or opens one entry: `?view=inbox`. */
-const pageWithView = <Path extends string>(path: Path, component: () => ReactNode) =>
+const pageWithView = <Path extends string>(path: Path, component: RouteComponent) =>
   createRoute({ getParentRoute: () => app, path, component, validateSearch })
 
 const pages = [
   page('/', HomePage),
-  pageWithView('/a/$app', AppPage),
-  pageWithView('/a/$app/document/$document', DocumentPage),
-  page('/a/$app/chat/$chat', ChatPage),
-  page('/a/$app/change', forAdmins(ChangePage)),
-  page('/a/$app/settings', forAdmins(AppSettingsPage)),
-  page('/a/$app/vm/$vm', forAdmins(VmPage)),
-  page('/a/$app/site/$site', forAdmins(SitePage)),
-  page('/lab/hosts', forAdmins(HostsPage)),
-  page('/lab/map', forAdmins(MapPage)),
-  page('/apps', ConnectedPage),
-  page('/add', forAdmins(AddAppPage)),
-  page('/add/$id', forAdmins(CataloguePage)),
-  page('/add/$id/progress', forAdmins(ProgressPage)),
-  page('/alerts', AlertsPage),
-  pageWithView('/activity', ActivityPage),
-  page('/settings', SettingsStart),
-  page('/settings/$page', SettingsFrame),
-  page('/settings/users/$user', UserFrame),
+  pageWithView(
+    '/a/$app',
+    lazily(() => import('../pages/apps/AppPage'), 'AppPage'),
+  ),
+  pageWithView(
+    '/a/$app/document/$document',
+    lazily(() => import('../services/paperless/DocumentPage'), 'DocumentPage'),
+  ),
+  page(
+    '/a/$app/chat/$chat',
+    lazily(() => import('../services/chat/ChatPage'), 'ChatPage'),
+  ),
+  page(
+    '/a/$app/change',
+    forAdmins(lazily(() => import('../services/nginx/ChangePage'), 'ChangePage')),
+  ),
+  page(
+    '/a/$app/settings',
+    forAdmins(lazily(() => import('../pages/apps/AppSettingsPage'), 'AppSettingsPage')),
+  ),
+  page('/a/$app/vm/$vm', forAdmins(lazily(() => import('../services/proxmox/VmPage'), 'VmPage'))),
+  page(
+    '/a/$app/site/$site',
+    forAdmins(lazily(() => import('../services/nginx/SitePage'), 'SitePage')),
+  ),
+  page('/lab/hosts', forAdmins(lazily(() => import('../pages/lab/HostsPage'), 'HostsPage'))),
+  page('/lab/map', forAdmins(lazily(() => import('../pages/lab/MapPage'), 'MapPage'))),
+  page(
+    '/apps',
+    lazily(() => import('../pages/apps/Catalogue'), 'ConnectedPage'),
+  ),
+  page('/add', forAdmins(lazily(() => import('../pages/apps/Catalogue'), 'AddAppPage'))),
+  page('/add/$id', forAdmins(lazily(() => import('../pages/apps/CataloguePage'), 'CataloguePage'))),
+  page(
+    '/add/$id/progress',
+    forAdmins(lazily(() => import('../pages/apps/ProgressPage'), 'ProgressPage')),
+  ),
+  page(
+    '/alerts',
+    lazily(() => import('../pages/alerts/AlertsPage'), 'AlertsPage'),
+  ),
+  pageWithView(
+    '/activity',
+    lazily(() => import('../pages/activity/ActivityPage'), 'ActivityPage'),
+  ),
+  page(
+    '/settings',
+    lazily(() => import('../pages/settings/SettingsFrame'), 'SettingsStart'),
+  ),
+  page(
+    '/settings/$page',
+    lazily(() => import('../pages/settings/SettingsFrame'), 'SettingsFrame'),
+  ),
+  page(
+    '/settings/users/$user',
+    lazily(() => import('../pages/settings/SettingsFrame'), 'UserFrame'),
+  ),
   // Everything else, inside the frame: whoever is lost still has the rail.
   page('$', NotFoundPage),
 ] as const
@@ -73,12 +115,12 @@ const pages = [
 const signIn = createRoute({
   getParentRoute: () => root,
   path: '/sign-in',
-  component: SignInPage,
+  component: lazily(() => import('../pages/setup/SignInPage'), 'SignInPage'),
 })
 const setup = createRoute({
   getParentRoute: () => root,
   path: '/setup/$step',
-  component: SetupPage,
+  component: lazily(() => import('../pages/setup/SetupPage'), 'SetupPage'),
 })
 
 // Only for building the app. A production build does not contain them.

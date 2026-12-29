@@ -4,11 +4,11 @@ import {
   converter,
   formatHex,
   interpolate,
-  oklch,
   parse,
   wcagContrast,
   type Color,
-} from 'culori'
+} from 'culori/fn'
+import { oklch } from './colorModes'
 
 /** Text on a surface needs at least this contrast (DESIGN.md section 12). */
 export const readable = 4.5

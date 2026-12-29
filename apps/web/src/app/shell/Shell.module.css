@@ -109,7 +109,7 @@
   cursor: pointer;
 }
 
-.moving {
+.movable[data-dnd-dragging] {
   z-index: var(--layer-panel);
   border-radius: var(--corner-menu);
   background-color: var(--floating);

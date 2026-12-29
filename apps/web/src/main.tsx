@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
+import { loadPages } from './app/router'
 import { applyLook, getPreferences } from './app/preferences'
 import { startTexts } from './i18n'
 import './styles/fonts.css'
@@ -18,3 +19,4 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 )
+loadPages()

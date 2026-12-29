@@ -1,11 +1,9 @@
-import { DragDropProvider } from '@dnd-kit/react'
-import { Accessibility } from '@dnd-kit/dom'
-import { isSortable, useSortable } from '@dnd-kit/react/sortable'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from './Button'
 import { cx } from './cx'
 import { Menu, type MenuGroups } from './Menu'
+import { Sorting } from './onDemand'
 import styles from './WidgetGrid.module.css'
 
 export interface WidgetSize {
@@ -43,7 +41,6 @@ interface TileProps extends Omit<WidgetGridProps, 'label' | 'widgets'> {
 function Tile({ widget, index, last, editing, onMove, onResize, onRemove }: TileProps) {
   const { t } = useTranslation()
   const { id, title, size, sizes, keep, onSettings, content } = widget
-  const { ref, handleRef, isDragging } = useSortable({ id, index, disabled: !editing })
   const move = (to: number) => () => {
     onMove(index, to)
   }
@@ -93,8 +90,8 @@ function Tile({ widget, index, last, editing, onMove, onResize, onRemove }: Tile
   ]
   return (
     <li
-      ref={ref}
-      className={cx(styles.widget, editing && styles.editing, isDragging && styles.moving)}
+      data-sort={id}
+      className={cx(styles.widget, editing && styles.editing)}
       style={{ gridColumn: `span ${String(size.w)}`, gridRow: `span ${String(size.h)}` }}
     >
       <div className={styles.head}>
@@ -102,7 +99,7 @@ function Tile({ widget, index, last, editing, onMove, onResize, onRemove }: Tile
         {editing && (
           <>
             <IconButton
-              ref={handleRef}
+              data-sort-handle
               icon="menu"
               label={t('ui.moveIt', { name: title })}
               size="small"
@@ -129,21 +126,15 @@ function Tile({ widget, index, last, editing, onMove, onResize, onRemove }: Tile
 /** Cards in four columns, which a person can move, resize and remove while editing. */
 export function WidgetGrid({ label, widgets, onMove, ...rest }: WidgetGridProps) {
   const { t } = useTranslation()
+  const list = useRef<HTMLUListElement>(null)
   const [news, setNews] = useState('')
   const moveTo = (from: number, to: number) => {
     onMove(from, to)
     setNews(t('ui.movedTo', { name: widgets[from]?.title, place: to + 1, count: widgets.length }))
   }
   return (
-    <DragDropProvider
-      // It would turn every widget into a button around other buttons and speak English only.
-      plugins={(defaults) => defaults.filter((plugin) => plugin !== Accessibility)}
-      onDragEnd={({ canceled, operation: { source } }) => {
-        if (canceled || !isSortable(source) || source.initialIndex === source.index) return
-        moveTo(source.initialIndex, source.index)
-      }}
-    >
-      <ul className={styles.grid} aria-label={label}>
+    <>
+      <ul ref={list} className={styles.grid} aria-label={label}>
         {widgets.map((widget, index) => (
           <Tile
             key={widget.id}
@@ -155,9 +146,10 @@ export function WidgetGrid({ label, widgets, onMove, ...rest }: WidgetGridProps)
           />
         ))}
       </ul>
+      {rest.editing && <Sorting list={list} ids={widgets.map(({ id }) => id)} onMove={moveTo} />}
       <p className="visuallyHidden" aria-live="polite">
         {news}
       </p>
-    </DragDropProvider>
+    </>
   )
 }

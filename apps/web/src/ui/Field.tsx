@@ -1,12 +1,9 @@
 import { Field as Base } from '@base-ui/react/field'
-import { NumberField as BaseNumber } from '@base-ui/react/number-field'
 import type { ComponentProps, ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
 import { cx } from './cx'
 import styles from './Field.module.css'
-import { Icon } from './Icon'
 
-interface Around {
+export interface Around {
   label: string
   /** Below the field. An error takes its place. */
   help?: ReactNode
@@ -63,42 +60,6 @@ export function TextArea({ label, help, error, disabled, code, ...area }: TextAr
         render={<textarea {...area} />}
         className={cx(styles.box, styles.area, code && styles.code)}
       />
-    </Field>
-  )
-}
-
-interface NumberFieldProps extends Around {
-  value: number | null
-  onChange: (value: number | null) => void
-  min?: number
-  max?: number
-  step?: number
-  format?: Intl.NumberFormatOptions
-  unit?: string
-}
-
-export function NumberField(props: NumberFieldProps) {
-  const { label, help, error, disabled, unit, value, onChange, ...limits } = props
-  const { t, i18n } = useTranslation()
-  return (
-    <Field label={label} help={help} error={error} disabled={disabled ?? false}>
-      <BaseNumber.Root
-        value={value}
-        onValueChange={onChange}
-        locale={i18n.language === 'de' ? 'de-CH' : 'en-GB'}
-        {...limits}
-      >
-        <BaseNumber.Group className={styles.box}>
-          <BaseNumber.Input className={cx(styles.input, styles.number)} />
-          {unit && <span className={styles.unit}>{unit}</span>}
-          <BaseNumber.Decrement className={styles.step} aria-label={t('ui.less')}>
-            <Icon name="minus" size={16} />
-          </BaseNumber.Decrement>
-          <BaseNumber.Increment className={styles.step} aria-label={t('ui.more')}>
-            <Icon name="plus" size={16} />
-          </BaseNumber.Increment>
-        </BaseNumber.Group>
-      </BaseNumber.Root>
     </Field>
   )
 }

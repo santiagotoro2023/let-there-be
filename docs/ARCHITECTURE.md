@@ -181,7 +181,7 @@ Migrations run at start, after an automatic backup of the file. A failed migrati
 
 Checked in CI and at the end of each phase:
 
-- First load at most 250 KB of JavaScript, compressed. Each service's pages are their own bundle. noVNC, CodeMirror, xterm, pdf.js and uPlot load only on the pages that use them.
+- First load at most 250 KB of JavaScript, compressed. Measured by `scripts/speed.mjs`, without what the first page loads once it stands, like the chart on Home. All pages but Home, the second language and dragging come in files of their own; `loadPages` fetches the pages in the background after a second, so that changing the page never waits. Each service's pages are their own bundle. noVNC, CodeMirror, xterm, pdf.js and uPlot load only on the pages that use them.
 - Home shows real data within 2 seconds in the home network with 12 connections, and works with 100.
 - Lists with 5,000 rows scroll without dropped frames.
 - Server memory below 300 MB with 12 connections.
