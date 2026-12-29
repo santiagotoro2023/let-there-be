@@ -10,7 +10,8 @@ The rail holds, from top to bottom: logo, Home, one button per group that has an
 - A group with one app opens that app. A group with several opens the list panel with one entry per app at the top, and the chosen app's own list below.
 - More entries than fit: the rail does not scroll. The last visible place becomes "More" with the rest in a menu.
 - With "Show names" the rail is 240px wide and groups can be unfolded in place.
-- Right-click or the menu key on an entry: Open in new tab, Open original, Rename, Change icon, Move to group, Pin, Hide, App settings.
+- Right-click or the menu key on an entry: Open in new tab, Open original, Rename, Change icon, Hide or Unpin, App settings, Customise sidebar, Move up and down.
+- **Settings, Sidebar** does all of it in one list, by keyboard too: order, show or hide, own groups, names, and per app its group and whether it is pinned. A name somebody gives an app is used everywhere, for them alone. A pinned app leaves the place of its group, so nothing stands there twice.
 
 ## 1. First start
 

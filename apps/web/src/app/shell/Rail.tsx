@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ContextMenu, Icon, Menu, Sorting, Tooltip, type IconName } from '../../ui'
+import { ContextMenu, Icon, Menu, Sorting, Tooltip, type IconName, type MenuGroups } from '../../ui'
 import { Logo } from './Logo'
 import styles from './Shell.module.css'
 
@@ -15,6 +15,8 @@ export interface RailEntry {
   id: string
   label: string
   icon: IconName
+  /** Instead of the icon: the logo of a pinned app. */
+  tile?: ReactNode
   keys?: readonly string[]
   /** Counted on the icon, for example open alerts. */
   count?: number
@@ -22,18 +24,20 @@ export interface RailEntry {
   render: ReactElement<{ className?: string; 'aria-label'?: string; children?: ReactNode }>
   /** Can be put in another place by the person. */
   movable?: boolean
+  /** More that a right-click offers. */
+  menu?: MenuGroups
   /** The same from the "More" menu. */
   open: () => void
 }
 
 function Entry({ entry, names }: { entry: RailEntry; names: boolean }) {
-  const { label, icon, keys, count } = entry
+  const { label, icon, tile, keys, count } = entry
   const target = cloneElement(entry.render, {
     className: styles.entry ?? '',
     'aria-label': count ? `${label}, ${String(count)}` : label,
     children: (
       <>
-        <Icon name={icon} />
+        {tile ?? <Icon name={icon} />}
         {names && <span className={styles.name}>{label}</span>}
         {count ? (
           <span className={styles.badge} aria-hidden="true">
@@ -63,7 +67,7 @@ function MovableEntry({
   names: boolean
   index: number
   last: boolean
-  onMove: (from: number, to: number) => void
+  onMove?: ((from: number, to: number) => void) | undefined
 }) {
   const { t } = useTranslation()
   return (
@@ -81,22 +85,23 @@ function MovableEntry({
         </div>
       }
       groups={[
+        ...(entry.menu ?? []),
         {
           entries: [
             {
               label: t('shell.up'),
               icon: 'arrow-up',
-              disabled: index === 0,
+              disabled: index === 0 || !onMove,
               onSelect: () => {
-                onMove(index, index - 1)
+                onMove?.(index, index - 1)
               },
             },
             {
               label: t('shell.down'),
               icon: 'arrow-down',
-              disabled: last,
+              disabled: last || !onMove,
               onSelect: () => {
-                onMove(index, index + 1)
+                onMove?.(index, index + 1)
               },
             },
           ],
@@ -170,14 +175,14 @@ export function Rail({ home, main, foot, names = false, onOrder }: RailProps) {
         }}
       >
         {shown.map((entry) =>
-          entry.movable && onOrder ? (
+          entry.movable ? (
             <MovableEntry
               key={entry.id}
               entry={entry}
               names={names}
               index={movable.indexOf(entry)}
               last={movable.at(-1) === entry}
-              onMove={move}
+              onMove={onOrder && move}
             />
           ) : (
             <Entry key={entry.id} entry={entry} names={names} />

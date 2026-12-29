@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allGroups, groupOf, named, reorder, sidebarOf, type Arrangement } from './sidebar'
+import { allGroups, groupOf, named, reorder, sidebarOf, type Arrangement } from './arrange'
 
 const apps = [
   { id: 'jellyfin', name: 'Jellyfin', category: 'media' },
@@ -27,6 +27,12 @@ describe('the sidebar', () => {
   it('takes pins among the groups, each once', () => {
     const now = { railPins: ['romm', 'romm'], railOrder: ['app:romm'] }
     expect(ids(now)).toEqual(['app:romm', 'documents', 'media'])
+  })
+
+  it('gives a pinned app one place, not two', () => {
+    expect(ids({ railPins: ['paperless'] })).toEqual(['media', 'app:paperless'])
+    const media = sidebarOf(apps, { ...plain, railPins: ['romm'] }).find(({ id }) => id === 'media')
+    expect(media).toMatchObject({ apps: [{ id: 'jellyfin' }] })
   })
 
   it('shows nothing of an app the person may not see', () => {

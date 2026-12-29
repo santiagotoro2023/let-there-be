@@ -21,7 +21,7 @@ import {
   Tabs,
   toast,
 } from '../../ui'
-import { NameDialog } from './NameDialog'
+import { NameDialog } from '../../app/NameDialog'
 import { useNames } from './people'
 import { RightsCard } from './RightsCard'
 

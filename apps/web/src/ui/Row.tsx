@@ -10,8 +10,8 @@ interface LogoTileProps {
   name: string
   /** Address of a drawing of 16 by 16 pixels. It takes the colour of the text. */
   logo?: string | undefined
-  /** 50px in directories, 32px in the list panel. */
-  size?: 'small' | 'normal' | 'large'
+  /** 50px in directories, 32px in the list panel, and without a tile among icons. */
+  size?: 'icon' | 'small' | 'normal' | 'large'
 }
 
 /** An app's logo in our pixels (DESIGN.md section 8), or the first letter of its name. */

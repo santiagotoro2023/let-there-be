@@ -1,4 +1,4 @@
-import { categories, categoryIds, type Category } from './categories'
+import { categories, categoryIds, type Category } from '../categories'
 
 /** A group with a name or an icon of one's own, or a whole group of one's own. */
 export interface OwnGroup {
@@ -98,6 +98,8 @@ export function sidebarOf<App extends Known>(
   now: Arrangement,
 ): SidebarEntry<App>[] {
   const groups = allGroups(apps, now)
+    // A pinned app has its own place and leaves the one it had.
+    .map((group) => ({ ...group, apps: group.apps.filter(({ id }) => !now.railPins.includes(id)) }))
     .filter((group) => group.apps.length > 0 && !group.hidden)
     .map((group) => ({ ...group, kind: 'group' as const }))
   const pins = [...new Set(now.railPins)].flatMap((id) => {

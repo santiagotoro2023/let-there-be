@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Dialog, TextField } from '../../ui'
+import { Button, Dialog, TextField } from '../ui'
 
 /** One question: what should it be called? */
 export function NameDialog({
   title,
   description,
   confirm,
+  initial = '',
   children,
   onClose,
   onName,
@@ -14,13 +15,14 @@ export function NameDialog({
   title: string
   description: string
   confirm: string
+  initial?: string
   children?: ReactNode
   onClose: () => void
   /** Gives back whether it worked. Then the dialog closes. */
   onName: (name: string) => Promise<boolean>
 }) {
   const { t } = useTranslation()
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initial)
   const [busy, setBusy] = useState(false)
   return (
     <Dialog

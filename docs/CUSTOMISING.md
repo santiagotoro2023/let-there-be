@@ -7,7 +7,7 @@ The owner: "EVERYTHING should be adjustable and customisable, everything, withou
 - **Defaults** for everyone, set by owner and admins under Settings, "Defaults for everyone".
 - **Own settings** per person, on top. "Reset to default" exists for each group and for everything.
 
-An admin can lock single settings ("Fixed" on the page of the defaults). They then count for everyone except owner and admins, and the server refuses a change. A locked setting is shown with the reason. Rights always win: nobody can make something visible that they may not see.
+An admin can lock single settings ("Fixed" on the page of the defaults). They then count for everyone except owner and admins, and the server refuses a change. A locked setting is shown with the reason. Rights always win: nobody can make something visible that they may not see. The defaults may name apps, for example a pin for everyone; the server leaves out what a person may not see before it sends them.
 
 ## 2. What can be changed
 
@@ -30,7 +30,8 @@ Presets, also for sharing: a look can be saved with a name, exported as a file a
 
 ## 3. Editing
 
-- "Customise" on Home and at the end of the sidebar switches to edit mode. The page stays the same; handles, "Add" and "Remove" appear. "Done" saves, "Cancel" discards everything since the start.
+- The sidebar is dragged and right-clicked where it stands, and arranged completely under Settings, Sidebar.
+- "Customise" on Home switches to edit mode. The page stays the same; handles, "Add" and "Remove" appear. "Done" saves, "Cancel" discards everything since the start.
 - Everything that can be dragged can also be moved by keyboard: focus, space, arrow keys, space. Use `@dnd-kit/react`.
 - Each save keeps the version before it. "Undo last change" works until the next one.
 - "Export" and "Import" write and read all own settings as one JSON file, without credentials. An import is checked against the schema and shows what will change.

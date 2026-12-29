@@ -33,16 +33,27 @@ const all = [
   '/activity',
   '/settings/account',
   '/settings/appearance',
+  '/settings/sidebar',
   '/settings/users',
   '/settings/users/anna',
   '/settings/groups',
   '/settings/roles',
   '/settings/providers',
   '/settings/networks',
+  '/settings/defaults',
   '/settings/about',
   '/sign-in',
   '/nothing-here',
 ]
+/** A sidebar that somebody has made their own. */
+const arranged = {
+  railNames: true,
+  railGroups: [
+    { id: 'own-house', name: 'Everything about the house and the garden', icon: 'home' },
+  ],
+  ownApps: { paperless: { name: 'Letters', group: 'own-house' }, nginx: { group: 'own-house' } },
+  railPins: ['jellyfin'],
+}
 const views = [
   { name: 'en-1024', width: 1024, height: 768 },
   { name: 'en-1440', width: 1440, height: 900 },
@@ -50,7 +61,7 @@ const views = [
   { name: 'de-1440', width: 1440, height: 900, look: { language: 'de' } },
   { name: 'compact', width: 1440, height: 900, look: { density: 'compact' } },
   { name: 'extra-compact', width: 1440, height: 900, look: { density: 'extra-compact' } },
-  { name: 'yellow', width: 1440, height: 900, look: { accent: 'yellow' } },
+  { name: 'yellow', width: 1440, height: 900, look: { accent: 'yellow', ...arranged } },
   { name: 'bright', width: 1440, height: 900, look: { background: 'wings', accent: 'cyan' } },
 ]
 
@@ -91,6 +102,15 @@ async function look({ name, width, height, look: chosen }) {
     await context.addInitScript((value) => {
       localStorage.setItem('let-there-be.preferences', JSON.stringify(value))
     }, chosen ?? {})
+    // Several views at a time, all of the same person: each gets its own look, the server none.
+    await context.route('**/api/session', async (route) => {
+      const answer = await route.fetch()
+      const state = await answer.json()
+      const { language = 'en', ...own } = chosen ?? {}
+      if (state.me) Object.assign(state.me, { language })
+      if (state.me) state.me.preferences.own = own
+      await route.fulfill({ response: answer, json: state })
+    })
     context.on('console', (message) => {
       if (message.type() === 'error') found.push([path, name, message.text().slice(0, 160)])
     })

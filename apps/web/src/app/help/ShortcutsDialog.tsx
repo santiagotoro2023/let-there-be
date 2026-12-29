@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Dialog, KeyHint } from '../../ui'
-import { useApps } from '../apps'
-import { categories, categoryIds } from '../categories'
+import { useSidebar } from '../sidebar/useSidebar'
 import styles from './help.module.css'
 import { closeShortcuts } from './open'
 
@@ -27,9 +26,10 @@ const groups = [
 
 export function ShortcutsDialog({ open }: { open: boolean }) {
   const { t } = useTranslation()
-  const { apps } = useApps()
-  // Only groups that this person has.
-  const sections = categoryIds.filter((id) => apps.some(({ category }) => category === id))
+  // Only groups that this person has, by the names they gave them.
+  const sections = useSidebar().entries.flatMap((entry) =>
+    entry.kind === 'group' && entry.key ? { id: entry.id, word: entry.word, key: entry.key } : [],
+  )
   return (
     <Dialog open={open} onClose={closeShortcuts} title={t('help.shortcuts')}>
       {groups.map(({ id, lines }) => (
@@ -45,11 +45,11 @@ export function ShortcutsDialog({ open }: { open: boolean }) {
               </div>
             ))}
             {id === 'pages' &&
-              sections.map((section) => (
+              sections.map(({ id: section, word, key }) => (
                 <div key={section} className={styles.line}>
-                  <dt>{t(`category.${section}`)}</dt>
+                  <dt>{word}</dt>
                   <dd>
-                    <KeyHint keys={['G', categories[section].key.toUpperCase()]} />
+                    <KeyHint keys={['G', key.toUpperCase()]} />
                   </dd>
                 </div>
               ))}

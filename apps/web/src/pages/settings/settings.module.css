@@ -133,3 +133,14 @@
   font-size: var(--text-code);
   overflow-wrap: anywhere;
 }
+
+/* The line between two rows is drawn by the card for its own children. */
+.sortable + .sortable {
+  border-top: 1px solid var(--line);
+}
+
+.sortable[data-dnd-dragging] {
+  position: relative;
+  z-index: var(--layer-panel);
+  background-color: var(--floating);
+}

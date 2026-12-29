@@ -13,6 +13,7 @@ import { preferences, users } from '../db/schema.ts'
 import { Problem } from '../problem.ts'
 import type { Core } from './core.ts'
 import { publish } from './events.ts'
+import { seesApp, type Rights } from './rights.ts'
 import { administrates, type Viewer } from './sessions.ts'
 import { defineSetting, getSetting, setSetting } from './settings.ts'
 
@@ -44,10 +45,31 @@ const documentOf = (core: Core, userId: string): Preferences =>
 const locksFor = (core: Core, viewer: Viewer) =>
   administrates(core, viewer) ? [] : getSetting(core, defaults).locked
 
+/** The defaults name apps. Nobody learns from them about one they may not see. */
+function forEyesOf(rights: Rights, everyone: Preferences): Preferences {
+  const { railPins, ownApps, railOrder, railGroups } = everyone
+  const seen = Object.entries(ownApps ?? {}).filter(([app]) => seesApp(rights, app))
+  const inUse = new Set(seen.map(([, { group }]) => group))
+  return {
+    ...everyone,
+    ...(railPins && { railPins: railPins.filter((app) => seesApp(rights, app)) }),
+    ...(ownApps && { ownApps: Object.fromEntries(seen) }),
+    ...(railOrder && {
+      railOrder: railOrder.filter((id) => !id.startsWith('app:') || seesApp(rights, id.slice(4))),
+    }),
+    // A group for the machines alone would give away that there are any.
+    ...(railGroups &&
+      rights.base !== 'owner' &&
+      rights.base !== 'admin' && {
+        railGroups: railGroups.filter(({ id }) => !id.startsWith('own-') || inUse.has(id)),
+      }),
+  }
+}
+
 export function viewPreferences(core: Core, viewer: Viewer): PreferencesView {
   return {
     own: documentOf(core, viewer.user.id),
-    everyone: getSetting(core, defaults).preferences,
+    everyone: forEyesOf(viewer.rights, getSetting(core, defaults).preferences),
     locked: locksFor(core, viewer),
     undoable: (rowOf(core, viewer.user.id)?.previous ?? null) !== null,
   }

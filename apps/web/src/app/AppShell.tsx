@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Task } from '@let-there-be/shared'
 import { stopViewingAs, useSession, useViewer } from './session'
@@ -7,7 +7,7 @@ import { useLive, useLost } from '../server/live'
 import { useServer } from '../server/queries'
 import { OfflineContext } from '../ui'
 import { useAlertList, useAlerts } from './alerts'
-import { useAppList, useApps } from './apps'
+import { AppTile, useAppList } from './apps'
 import { version } from './version'
 import { HelpMenu } from './help/HelpMenu'
 import { PersonMenu } from './account/PersonMenu'
@@ -17,10 +17,17 @@ import { rememberPlace } from './places'
 import { openSearch } from './search/open'
 import { Search } from './search/Search'
 import { Tour } from './tour/Tour'
-import { categories, categoryIds } from './categories'
-import { accentOf, setPreferences, usePreferences } from './preferences'
+import { accentOf, usePreferences, usePreferenceState } from './preferences'
 import { Rail, Shell, StatusChip, type RailEntry } from './shell'
 import { useShortcut } from './shortcuts'
+import type { Asked } from './sidebar/asked'
+import { orderSidebar } from './sidebar/change'
+import { useEntryMenu } from './sidebar/useEntryMenu'
+import { useSidebar } from './sidebar/useSidebar'
+
+const SidebarDialogs = lazy(() =>
+  import('./sidebar/SidebarDialogs').then((all) => ({ default: all.SidebarDialogs })),
+)
 
 /** One entry of the rail with its shortcut "g" and a letter. */
 function Shortcut({ letter, open }: { letter: string; open: () => void }) {
@@ -52,8 +59,8 @@ function Frame() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const path = useRouterState({ select: ({ location }) => location.pathname })
-  const { background, accent, railNames, railOrder } = usePreferences()
-  const { apps } = useApps()
+  const { background, accent, railNames } = usePreferences()
+  const { isLocked } = usePreferenceState()
   const { loud } = useAlerts()
   const zone = useSession()?.zone ?? 'home'
   const { me, admin, as } = useViewer()
@@ -62,39 +69,50 @@ function Frame() {
   useEffect(() => {
     rememberPlace(path)
   }, [path])
-  const groups = categoryIds.flatMap((id): (RailEntry & { letter: string })[] => {
-    const inside = apps.filter(({ category }) => category === id)
+  const { entries } = useSidebar()
+  const [asked, setAsked] = useState<Asked>()
+  const menuOf = useEntryMenu(setAsked)
+  const isAt = (id: string) => path === `/a/${id}` || path.startsWith(`/a/${id}/`)
+  const places = entries.flatMap((entry): (RailEntry & { letter?: string })[] => {
+    const inside = entry.kind === 'pin' ? [entry.app] : entry.apps
     const first = inside[0]
     if (!first) return []
-    const { icon, key } = categories[id]
-    const current = inside.some(
-      (app) => path === `/a/${app.id}` || path.startsWith(`/a/${app.id}/`),
-    )
+    const current = inside.some(({ id }) => isAt(id))
+    const common = {
+      id: entry.id,
+      movable: true,
+      render: (
+        <Link
+          to="/a/$app"
+          params={{ app: first.id }}
+          {...(current && { 'aria-current': 'page' as const })}
+        />
+      ),
+      open: () => void navigate({ to: '/a/$app', params: { app: first.id } }),
+    }
+    if (entry.kind === 'pin') {
+      return [
+        {
+          ...common,
+          label: first.name,
+          icon: 'play',
+          tile: <AppTile app={first} size="icon" />,
+          menu: menuOf({ app: first, isNamedByApp: true }),
+        },
+      ]
+    }
+    const { id, icon, key, label, name } = entry
+    const alone = inside.length === 1 ? first : undefined
     return [
       {
-        id,
-        movable: true,
-        label: inside.length > 1 ? t(`category.${id}`) : first.name,
+        ...common,
+        label,
         icon,
-        keys: ['G', key.toUpperCase()],
-        letter: key,
-        render: (
-          <Link
-            to="/a/$app"
-            params={{ app: first.id }}
-            {...(current && { 'aria-current': 'page' as const })}
-          />
-        ),
-        open: () => void navigate({ to: '/a/$app', params: { app: first.id } }),
+        ...(key && { keys: ['G', key.toUpperCase()], letter: key }),
+        menu: menuOf({ group: id, app: alone, isNamedByApp: Boolean(alone) && !name }),
       },
     ]
   })
-
-  const placeOf = (id: string) => {
-    const place = railOrder.indexOf(id)
-    return place < 0 ? railOrder.length : place
-  }
-  groups.sort((one, other) => placeOf(one.id) - placeOf(other.id))
 
   const home: RailEntry = {
     id: 'home',
@@ -115,9 +133,9 @@ function Frame() {
   return (
     <OfflineContext value={lost}>
       <Shortcut letter="h" open={home.open} />
-      {groups.map(({ id, letter, open }) => (
-        <Shortcut key={id} letter={letter} open={open} />
-      ))}
+      {places.map(
+        ({ id, letter, open }) => letter && <Shortcut key={id} letter={letter} open={open} />,
+      )}
       <Shell
         {...(lost && { trouble: `${t('problems.noServer')} ${t('problems.noServerText')}` })}
         background={background}
@@ -126,11 +144,9 @@ function Frame() {
         rail={
           <Rail
             names={railNames}
-            onOrder={(ids) => {
-              setPreferences({ railOrder: ids })
-            }}
+            {...(!isLocked('railOrder') && { onOrder: orderSidebar })}
             home={<Link to="/" />}
-            main={[home, ...groups, ...(admin ? [add] : [])]}
+            main={[home, ...places, ...(admin ? [add] : [])]}
             foot={[
               {
                 id: 'search',
@@ -211,6 +227,16 @@ function Frame() {
       >
         <Outlet />
       </Shell>
+      {asked && (
+        <Suspense>
+          <SidebarDialogs
+            asked={asked}
+            onClose={() => {
+              setAsked(undefined)
+            }}
+          />
+        </Suspense>
+      )}
       <Search />
       <Shortcuts />
       <Tour />

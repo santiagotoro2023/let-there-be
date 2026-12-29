@@ -2,7 +2,7 @@ import type { IconName } from '../../ui'
 
 /** The pages of the settings in their groups (docs/SCREENS.md section 9). */
 export const settingsGroups = [
-  { id: 'you', pages: ['account', 'appearance'] },
+  { id: 'you', pages: ['account', 'appearance', 'sidebar'] },
   {
     id: 'administration',
     pages: ['users', 'groups', 'roles', 'providers', 'networks', 'defaults', 'about'],
@@ -14,6 +14,7 @@ export type SettingsPage = (typeof settingsGroups)[number]['pages'][number]
 export const settingsIcons: Record<SettingsPage, IconName> = {
   account: 'user',
   appearance: 'colors-swatch',
+  sidebar: 'layout',
   users: 'user-plus',
   groups: 'users',
   roles: 'key',

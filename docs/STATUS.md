@@ -33,7 +33,7 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 | 4 Credentials, calls to services, activity log | done. The credential store (`core/credentials.ts`) waits for the first connector to use it. Deleting a person, resetting factors, removing a provider and opening the internet need a confirmation from the server |
 | 5 Tasks, scheduler, events, alerts | done. Open pages follow what others change, the status bar says when the server is gone, alerts are real. The chip for tasks counts real ones and leads to the activity; the list with steps comes with the first real task (point 8, the backup) |
 | 6 Connectors, tiles, catalogue, connecting, embedding | tiles, catalogue (102 apps, each with its logo), connecting, embedding, settings per app: done, on the server and in the browser. **Missing:** `defaultPort` and `detect` are empty in all catalogue files: look them up per app in its documentation. The gate for actions and protected things comes with the first connector that has an action (phase 3) |
-| 7 Customising | **in work.** Done: settings per person on the server, defaults for everyone with fixed ones, undo of the last change, export and import, the tour once per person. Missing: section 2 of `docs/CUSTOMISING.md` beyond what the prototype had (sidebar groups, pins, hiding and names; several Homes, note, bookmarks, quick actions; own background and icons; interface size and fonts; start page, shortcuts, alerts per app) |
+| 7 Customising | **in work.** Done: settings per person on the server, defaults for everyone with fixed ones, undo of the last change, export and import, the tour once per person. The sidebar: own groups, names, icons, pins, hiding (`apps/web/src/app/sidebar/`, Settings, Sidebar). Missing from section 2 of `docs/CUSTOMISING.md`: pinning single pages and unfolding groups in the sidebar; several Homes, note, bookmarks, quick actions; own background and icons; interface size and fonts; start page, shortcuts, alerts per app |
 | 8, 9 | not begun |
 | 10 Sample data | done, brought forward: mixing real and made-up apps would have been wasted work |
 
@@ -41,7 +41,7 @@ Passkeys are tested in Chromium with its virtual authenticator, not yet with a r
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** point 7, the sidebar: own groups, pins, hiding, own names and icons (`docs/SCREENS.md`, Sidebar; `docs/CUSTOMISING.md` section 2). Then Home, look, behaviour. New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`.
+**Next step:** point 7, Home: several Home pages with tabs, settings per widget, note, bookmarks, quick actions (`docs/CUSTOMISING.md` sections 2 and 4). Then look and behaviour. New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`.
 
 **What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10), `app/helper/`. Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
 
@@ -74,7 +74,7 @@ The walks of the prototype (installing, a machine, a log, a film, a document) co
 | Page change, data known | 45 ms | 100 ms |
 | Reaction to a shortcut | 28 ms | 100 ms |
 | Search, pages and actions | 14 ms | 150 ms |
-| JavaScript of the first page | 242 KB | 250 KB |
+| JavaScript of the first page | 247 KB | 250 KB |
 
 The size is tight. Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand; search and tour can follow into files of their own. A lint rule keeps zod out of the browser: values that both sides need are in `packages/shared/src/wire.ts`.
 

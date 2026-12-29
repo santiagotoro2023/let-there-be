@@ -6,6 +6,9 @@ export const placedWidget = z.strictObject({
   size: z.strictObject({ w: z.int().min(1).max(4), h: z.int().min(1).max(3) }),
 })
 const word = z.string().regex(/^[a-z][a-z\d-]{0,39}$/)
+const name = z.string().trim().min(1).max(60)
+/** Of an app or of a group. */
+const id = z.string().min(1).max(100)
 
 /**
  * Everything people can arrange for themselves (docs/CUSTOMISING.md). Only what differs from the
@@ -25,7 +28,18 @@ export const preferences = z
     motion: z.boolean(),
     wide: z.boolean(),
     railNames: z.boolean(),
-    railOrder: z.array(z.string().max(100)).max(200),
+    /** Groups, and pinned apps as `app:<id>`. */
+    railOrder: z.array(z.string().max(110)).max(400),
+    /** Groups that do not show. */
+    railHidden: z.array(id).max(200),
+    /** Apps with a place of their own. */
+    railPins: z.array(id).max(200),
+    /** Other names and icons for groups, and groups of one's own. */
+    railGroups: z
+      .array(z.strictObject({ id, name: name.optional(), icon: word.optional() }))
+      .max(100),
+    /** What somebody calls an app, and the group they look for it in. */
+    ownApps: z.record(id, z.strictObject({ name: name.optional(), group: id.optional() })),
     widgets: z.array(placedWidget).max(100),
   })
   .partial()

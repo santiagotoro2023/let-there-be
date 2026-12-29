@@ -126,6 +126,29 @@ describe('what everybody begins with', () => {
   })
 })
 
+it('tells nobody through the defaults about apps they may not see', async () => {
+  const secret = await marco.post('/api/apps', {
+    ...{ name: 'Vault', address: 'https://localhost:1', category: 'machines', entry: null },
+    ...{ fingerprint: null, embed: false, roleIds: [], groupIds: [] },
+  })
+  const { id } = secret.body as { id: string }
+  const change = {
+    railPins: [id],
+    railOrder: [`app:${id}`, 'media'],
+    ownApps: { [id]: { name: 'Safe', group: 'own-secret' } },
+    railGroups: [
+      { id: 'own-secret', name: 'Hidden things' },
+      { id: 'media', name: 'Films' },
+    ],
+  }
+  expect((await marco.patch('/api/defaults', { preferences: change })).status).toBe(200)
+  expect((await seenBy(marco)).everyone).toEqual(change)
+  expect((await seenBy(anna)).everyone).toEqual({
+    ...{ railPins: [], railOrder: ['media'], ownApps: {} },
+    railGroups: [{ id: 'media', name: 'Films' }],
+  })
+})
+
 describe('a file from another installation', () => {
   it('is read as far as it can be used', async () => {
     const answer = await anna.post(`${own}/check`, {

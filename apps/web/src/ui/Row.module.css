@@ -166,6 +166,20 @@
   height: 16px;
 }
 
+/* Stands in a row of icons and takes their room and colour, in every density. */
+:root .tile.icon {
+  width: 20px;
+  height: 20px;
+  background: none;
+  color: inherit;
+  font-size: var(--text-body);
+}
+
+:root .tile.icon > .logo {
+  width: 16px;
+  height: 16px;
+}
+
 /* No room below the title, so the description moves behind it. */
 :root[data-density='extra-compact'] .words {
   display: flex;

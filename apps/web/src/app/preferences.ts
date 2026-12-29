@@ -7,6 +7,7 @@ import type {
 import { accents, cardStrength, customAccent, type Accent, type AccentName } from '../art/accent'
 import { pictureIds, type PictureId } from '../art/pictures'
 import { languages, type Language } from '../i18n'
+import type { OwnApp, OwnGroup } from './sidebar/arrange'
 import { createStore } from './store'
 
 export const densities = ['default', 'compact', 'extra-compact'] as const
@@ -35,6 +36,13 @@ export interface Preferences {
   railNames: boolean
   /** The groups of the sidebar in this person's order. New ones come after them. */
   railOrder: readonly string[]
+  railHidden: readonly string[]
+  /** Apps with a place of their own. */
+  railPins: readonly string[]
+  /** Other names and icons for groups, and groups of one's own. */
+  railGroups: readonly OwnGroup[]
+  /** What this person calls an app, and where they look for it. */
+  ownApps: Readonly<Record<string, OwnApp>>
   /** What is on Home. Null: what everybody begins with. */
   widgets: readonly PlacedWidget[] | null
   /** These two belong to the device: they depend on its screen. */
@@ -59,6 +67,10 @@ export const defaults: Preferences = {
   density: 'default',
   railNames: false,
   railOrder: [],
+  railHidden: [],
+  railPins: [],
+  railGroups: [],
+  ownApps: {},
   widgets: null,
   panelWidth: 340,
   panelHidden: false,
@@ -66,6 +78,11 @@ export const defaults: Preferences = {
 
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
   list.includes(value as T)
+
+const isWords = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((one) => typeof one === 'string')
+
+const isThing = (value: unknown): value is object => typeof value === 'object' && value !== null
 
 const isOnOff = (value: unknown): value is boolean => typeof value === 'boolean'
 
@@ -83,8 +100,13 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   clock: (value) => isOneOf(clocks, value),
   density: (value) => isOneOf(densities, value),
   railNames: isOnOff,
-  railOrder: (value): value is readonly string[] =>
-    Array.isArray(value) && value.every((id) => typeof id === 'string'),
+  railOrder: isWords,
+  railHidden: isWords,
+  railPins: isWords,
+  railGroups: (value): value is Preferences['railGroups'] =>
+    Array.isArray(value) && value.every((one) => isThing(one) && 'id' in one),
+  ownApps: (value): value is Preferences['ownApps'] =>
+    isThing(value) && Object.values(value).every(isThing),
   widgets: (value): value is Preferences['widgets'] => value === null || Array.isArray(value),
   panelWidth: (value): value is number =>
     typeof value === 'number' && value >= panelLimits.min && value <= panelLimits.max,
