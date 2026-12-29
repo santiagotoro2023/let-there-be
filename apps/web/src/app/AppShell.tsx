@@ -31,9 +31,9 @@ export function AppShell() {
     const first = inside[0]
     if (!first) return []
     const { icon, key } = categories[id]
-    const current = inside.some(
-      (app) => path === `/a/${app.id}` || path.startsWith(`/a/${app.id}/`),
-    )
+    const current =
+      (id === 'machines' && path.startsWith('/lab/')) ||
+      inside.some((app) => path === `/a/${app.id}` || path.startsWith(`/a/${app.id}/`))
     return [
       {
         id,

@@ -7,10 +7,14 @@ import {
   Outlet,
 } from '@tanstack/react-router'
 import { AppPage } from '../pages/apps/AppPage'
+import { AppSettingsPage } from '../pages/apps/AppSettingsPage'
 import { AddAppPage, ConnectedPage } from '../pages/apps/Catalogue'
 import { CataloguePage } from '../pages/apps/CataloguePage'
 import { ProgressPage } from '../pages/apps/ProgressPage'
 import { CrashPage, NotFoundPage } from '../pages/errors/ErrorPages'
+import { HostsPage } from '../pages/lab/HostsPage'
+import { MapPage } from '../pages/lab/MapPage'
+import { VmPage } from '../services/proxmox/VmPage'
 import { HomePage } from '../pages/home/HomePage'
 import { SettingsFrame, SettingsStart, UserFrame } from '../pages/settings/SettingsFrame'
 import { AppShell } from './AppShell'
@@ -29,6 +33,11 @@ const page = <Path extends string>(path: Path, component: () => ReactNode) =>
 const pages = [
   page('/', HomePage),
   page('/a/$app', AppPage),
+  page('/a/$app/settings', forAdmins(AppSettingsPage)),
+  page('/a/$app/vm/$vm', forAdmins(VmPage)),
+  page('/a/$app/site/$site', NotFoundPage),
+  page('/lab/hosts', forAdmins(HostsPage)),
+  page('/lab/map', forAdmins(MapPage)),
   page('/apps', ConnectedPage),
   page('/add', forAdmins(AddAppPage)),
   page('/add/$id', forAdmins(CataloguePage)),

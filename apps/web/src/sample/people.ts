@@ -73,16 +73,18 @@ export const invite = (person: Pick<Person, 'name' | 'role' | 'groups'>): void =
   people.set((all) => [...all, { ...person, id, factor: 'none', state: 'invited' }])
 }
 
-const roles = createStore<Record<'member' | 'guest', Rights>>({
+/** Who can be given rights one app at a time. */
+export type Holder = 'member' | 'guest' | 'family'
+
+const roles = createStore<Record<Holder, Rights>>({
   member: { jellyfin: 'use' },
   guest: { jellyfin: 'see' },
+  family: { paperless: 'use', immich: 'use', 'open-webui': 'use' },
 })
 export const useRoles = roles.use
-export const changeRole = (role: 'member' | 'guest', app: string, level: Level): void => {
+export const changeRole = (role: Holder, app: string, level: Level): void => {
   roles.set((all) => ({ ...all, [role]: { ...all[role], [app]: level } }))
 }
-
-const family: Rights = { paperless: 'use', immich: 'use', 'open-webui': 'use' }
 
 export interface Right {
   level: Level
@@ -93,11 +95,11 @@ export interface Right {
 export function rightOf(
   { role, groups }: Pick<Person, 'role' | 'groups'>,
   app: string,
-  all: Record<'member' | 'guest', Rights>,
+  all: Record<Holder, Rights>,
 ): Right {
   if (role === 'owner' || role === 'admin') return { level: 'manage', from: 'role' }
   const byRole = all[role][app] ?? 'none'
-  const byGroup = groups.includes('family') ? (family[app] ?? 'none') : 'none'
+  const byGroup = groups.includes('family') ? (all.family[app] ?? 'none') : 'none'
   return levels.indexOf(byGroup) > levels.indexOf(byRole)
     ? { level: byGroup, from: 'group' }
     : { level: byRole, from: 'role' }

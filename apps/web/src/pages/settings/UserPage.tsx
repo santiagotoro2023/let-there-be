@@ -26,7 +26,6 @@ import {
   Section,
   Select,
   Status,
-  TextField,
   toast,
 } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
@@ -43,7 +42,6 @@ export function UserPage() {
   const roles = useRoles()
   const block = useBlock()
   const [asking, setAsking] = useState<'factor' | 'delete'>()
-  const [typed, setTyped] = useState('')
   const person = usePeople().find(({ id }) => id === user)
   if (!person) return <NotFoundPage />
 
@@ -55,7 +53,6 @@ export function UserPage() {
   })
   const close = () => {
     setAsking(undefined)
-    setTyped('')
   }
 
   return (
@@ -223,7 +220,7 @@ export function UserPage() {
         description={t('users.deleteText')}
         confirm={t('users.delete', { name })}
         destructive
-        blocked={typed.trim() !== name}
+        typed={{ text: name, label: t('users.typeName', { name }) }}
         onConfirm={() => {
           const before = getPeople()
           close()
@@ -235,16 +232,7 @@ export function UserPage() {
             },
           })
         }}
-      >
-        <TextField
-          label={t('users.typeName', { name })}
-          autoComplete="off"
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.target.value)
-          }}
-        />
-      </ConfirmDialog>
+      />
     </Stage>
   )
 }

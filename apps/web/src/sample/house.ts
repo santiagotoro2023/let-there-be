@@ -3,6 +3,7 @@ import { useAdded } from './added'
 import { catalogue } from './catalogue'
 import { useViewer } from './people'
 import { useScenario } from './scenario'
+import { createStore } from './store'
 import { useTasks } from './tasks'
 
 /*
@@ -127,6 +128,19 @@ export const load = { processor: wave(22, 9, 14), memory: wave(58, 3, 30) }
 
 export const person = { name: 'Marco', role: 'owner' as const }
 
+const changed = createStore<Readonly<Record<string, Partial<SampleApp>>>>({})
+export const changeApp = (id: string, change: Partial<SampleApp>): void => {
+  changed.set((all) => ({ ...all, [id]: { ...all[id], ...change } }))
+}
+const gone = createStore<readonly string[]>([])
+/** Gives back the way to undo it. */
+export function disconnectApp(id: string): () => void {
+  gone.set((all) => [...all, id])
+  return () => {
+    gone.set((all) => all.filter((other) => other !== id))
+  }
+}
+
 const none: readonly never[] = []
 
 /** What exists in the chosen state. */
@@ -139,12 +153,16 @@ export function useHouse() {
     const installing = state === 'running'
     return [{ id: app, name, address, category: entry.category, version: '1.0.0', installing }]
   })
+  const changes = changed.use()
+  const disconnected = gone.use()
   const connected = useAdded().map((app): SampleApp => ({ ...app, version: '' }))
   const extra = [...connected, ...installed]
   const all = [
     ...(first ? none : apps.filter(({ id }) => !extra.some((app) => app.id === id))),
     ...extra,
   ]
+    .filter(({ id }) => !disconnected.includes(id))
+    .map((app): SampleApp => ({ ...app, ...changes[app.id] }))
   // Nobody learns from a list, a number or a name that there is more than they may see.
   const { admin, levelOf } = useViewer()
   const may = (app: string) => levelOf(app) !== 'none'

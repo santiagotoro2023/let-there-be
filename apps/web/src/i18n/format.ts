@@ -28,3 +28,14 @@ export function agoIn(locale: string, minutes: number): string {
     Date.now() - minutes * 60_000,
   )
 }
+
+/** "12 days", "5 hours": the largest unit that fits. */
+export function durationIn(locale: string, minutes: number): string {
+  const [value, unit] =
+    minutes >= day
+      ? [Math.floor(minutes / day), 'day']
+      : minutes >= 60
+        ? [Math.floor(minutes / 60), 'hour']
+        : [Math.floor(minutes), 'minute']
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value)
+}

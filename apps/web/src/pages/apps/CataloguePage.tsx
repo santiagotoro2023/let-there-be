@@ -5,15 +5,12 @@ import { Stage } from '../../app/shell'
 import type { Language } from '../../i18n'
 import { catalogue, free } from '../../sample/catalogue'
 import { useHouse } from '../../sample/house'
-import { Button, buttonClass, Card, cx, Icon, Meter, Notice, Row, Section } from '../../ui'
+import { Button, buttonClass, Card, Meter, Notice, Row, Section } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
+import { Abilities } from './Abilities'
 import { ConnectSheet } from './ConnectSheet'
 import { InstallSheet } from './InstallSheet'
 import styles from './apps.module.css'
-
-/** What the pages of an app can do here, by level (docs/CATALOGUE.md). */
-const abilities = ['open', 'watch', 'read', 'act'] as const
-const able = { tile: 2, simple: 3, full: 4 }
 
 /** One app of the catalogue: what it does, what it needs, one button. */
 export function CataloguePage() {
@@ -100,19 +97,7 @@ export function CataloguePage() {
       )}
       <Section title={t('apps.can')}>
         <Card>
-          <ul className={styles.can}>
-            {abilities.map((ability, index) => {
-              const yes = index < able[level]
-              return (
-                <li key={ability}>
-                  <span className={cx(styles.sign, yes && styles.yes)}>
-                    <Icon name={yes ? 'check' : 'minus'} size={16} />
-                  </span>
-                  {t(`apps.${yes ? 'ability' : 'inability'}.${ability}`, { name })}
-                </li>
-              )
-            })}
-          </ul>
+          <Abilities name={name} level={level} />
         </Card>
       </Section>
       <Section title={t('apps.about')}>

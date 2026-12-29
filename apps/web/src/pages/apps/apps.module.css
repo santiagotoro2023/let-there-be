@@ -100,3 +100,13 @@
   font-size: var(--text-code);
   overflow-wrap: anywhere;
 }
+
+.look {
+  display: flex;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.look > .fields {
+  flex: 1;
+}
