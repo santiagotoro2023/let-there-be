@@ -6,7 +6,7 @@
 
 Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file, contrast test). Point 3 in part: nine background pictures (`scripts/artwork/`).
 
-**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, three logos, the grain tile, phase 1 from point 4 on, `pnpm e2e` (no tests yet, they start with the shell), and the first push.
+**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, three logos, the grain tile, phase 1 from point 4 on, and `pnpm e2e` (no tests yet, they start with the shell).
 
 **Surprises:** contradictions found while reading, fixed on 29.12.2026:
 
@@ -23,11 +23,11 @@ Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file
 
 | Phase | Started | Finished | Notes |
 |---|---|---|---|
-| 0 | 29.12.2026 | 29.12.2026 | Not pushed yet, no GitHub sign-in on the build machine |
+| 0 | 29.12.2026 | 29.12.2026 | Pushed on 29.12.2026 |
 | 1 | 29.12.2026 | | |
 
 ## Waiting for the owner
 
 Questions and steps only the owner can do, with the date and what they block.
 
-- 29.12.2026: sign in to GitHub on the build machine. Blocks every push.
+- Phase 2, before the CI files are pushed: GitHub refuses workflow files from this sign-in. The owner runs `gh auth refresh -h github.com -s workflow` once.
