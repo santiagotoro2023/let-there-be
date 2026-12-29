@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import type { Logger } from 'pino'
 import { ConfigError, type Config } from './config.ts'
 import { signInName } from './core/accounts.ts'
+import { record } from './core/activity.ts'
 import type { Core } from './core/core.ts'
 import { inviteBack } from './core/people.ts'
 import { Vault } from './core/vault.ts'
@@ -9,6 +10,9 @@ import { openDatabase } from './db/open.ts'
 import { users } from './db/schema.ts'
 import { createApp } from './http/app.ts'
 import { certificateFor } from './http/certificate.ts'
+
+/** What is still running when the app has to stop gets this long. */
+const graceMs = 5000
 
 export interface Running {
   /** Where it listens, with the port it got. */
@@ -53,9 +57,16 @@ export async function resetAccess(config: Config, log: Logger, name: string): Pr
     if (user.state === 'blocked') {
       throw new ConfigError(`${user.name} is blocked. An owner can unblock them under Users.`)
     }
+    const link = inviteBack(core, 'console', user.id)
+    record(core, {
+      userId: null,
+      kind: 'person.way_back',
+      thing: user.displayName,
+      from: 'console',
+    })
     return [
       `${user.name} can choose a new password here, once and within 72 hours:`,
-      inviteBack(core, 'console', user.id),
+      link,
       'The old password, second factors, links and sessions end when it is used.',
     ].join('\n')
   } finally {
@@ -84,7 +95,17 @@ export async function start(
     return {
       address,
       stop: async () => {
+        // Browsers keep a connection after its answer, and Node would wait a minute for them. Docker
+        // waits ten seconds, then kills, and the database would not be closed cleanly.
+        const tidy = setInterval(() => {
+          app.server.closeIdleConnections()
+        }, 100)
+        const enough = setTimeout(() => {
+          app.server.closeAllConnections()
+        }, graceMs)
         await app.close()
+        clearInterval(tidy)
+        clearTimeout(enough)
         db.$client.close()
         log.info('stopped')
       },

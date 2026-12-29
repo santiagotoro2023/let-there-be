@@ -1,7 +1,9 @@
 import { execFile } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { request } from 'node:https'
+import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -55,6 +57,57 @@ it('starts on an empty folder, answers over HTTPS, stops and starts again', asyn
     expect(existsSync(join(dir, 'let-there-be.db-wal'))).toBe(false)
   }
 })
+
+const signInRequest = (body: string, length = body.length) =>
+  [
+    'POST /api/session HTTP/1.1',
+    'host: localhost',
+    'origin: http://localhost',
+    'x-requested-with: let-there-be',
+    'content-type: application/json',
+    `content-length: ${String(length)}`,
+    '',
+    body,
+  ].join('\r\n')
+
+// Docker waits ten seconds before it kills.
+it.each([
+  // Whoever is being answered gets their answer. The browser would like to keep the connection.
+  [
+    'a request is still running',
+    signInRequest('{"name":"a","password":"b"}'),
+    /^HTTP\/1.1 401/,
+    2000,
+  ],
+  ['somebody never finishes theirs', signInRequest('{', 50), /^$/, 7000],
+])(
+  'stops soon while %s',
+  async (_, sent, expected, limit) => {
+    const config = {
+      origin: new URL('http://localhost'),
+      trustedProxies: [],
+      masterKey: randomBytes(32),
+      backupDir: join(dir, 'backup'),
+      dataDir: dir,
+    }
+    const log = createLog({ write: () => undefined })
+    const running = await start(config, log, { port: 0, host: '127.0.0.1', secure: false })
+    const socket = connect(Number(new URL(running.address).port), '127.0.0.1')
+    let answer = ''
+    socket.setEncoding('utf8').on('data', (text: string) => (answer += text))
+    socket.on('error', () => undefined)
+    await once(socket, 'connect')
+    socket.write(sent)
+    // The checking of a password takes longer than this.
+    await new Promise((done) => setTimeout(done, 20))
+    const before = Date.now()
+    await running.stop()
+    expect(Date.now() - before).toBeLessThan(limit)
+    expect(answer).toMatch(expected)
+    expect(existsSync(join(dir, 'let-there-be.db-wal'))).toBe(false)
+  },
+  10_000,
+)
 
 it('gives somebody a new way in from the console, while the server runs', async () => {
   const lines: string[] = []
