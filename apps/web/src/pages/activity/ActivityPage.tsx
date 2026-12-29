@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useActivityWords } from '../../app/activity'
 import { Loaded } from '../../app/Loaded'
+import { useList } from '../../app/lists'
 import { useProblems } from '../../app/problems'
 import { saveFile } from '../../app/saveFile'
 import { Stage } from '../../app/shell'
@@ -31,6 +32,7 @@ import {
 } from '../../ui'
 import styles from './activity.module.css'
 import { csvOf } from './csv'
+import { SavedFilters } from './SavedFilters'
 
 const any = ''
 const spans = { day: 1, week: 7, month: 30 } as const
@@ -97,6 +99,7 @@ export function ActivityPage() {
   const locale = useLocale()
   const navigate = useNavigate()
   const { attempt } = useProblems()
+  const { arrangement } = useList('activity')
   const { view, person = any } = useSearch({ from: '/app/activity' })
   const { appName, kindName, personName, detailsOf } = useActivityWords()
   const [typed, setTyped] = useState('')
@@ -123,8 +126,9 @@ export function ActivityPage() {
     }
   }, [typed])
 
-  const setPerson = (next: string) =>
+  const setPerson = (next: string) => {
     void navigate({ to: '/activity', search: next === any ? {} : { person: next }, replace: true })
+  }
 
   const save = () =>
     attempt(t('activity.notSaved'), async () => {
@@ -152,26 +156,43 @@ export function ActivityPage() {
       saveFile(`${t('activity.title')}.csv`, 'text/csv', content)
     })
 
+  const chooseSpan = (next: Span | '') => {
+    setSpan(next)
+    const since = next && new Date(Date.now() - spans[next] * 24 * 60 * 60_000)
+    change({ since: since ? since.toISOString() : any })
+  }
+  /** The span and not its first moment, so that "last week" is always the last one. */
+  const values = Object.fromEntries(
+    Object.entries({ ...asked, thing: typed, span }).filter(
+      ([key, value]) => value && key !== 'since',
+    ),
+  )
+  const choose = ({ span: next = any, person: whom = any, ...rest }: Record<string, string>) => {
+    setTyped(rest.thing ?? any)
+    setQuery(rest)
+    chooseSpan(next in spans ? (next as Span) : any)
+    setPerson(whom)
+  }
+
   const everything = { value: any, label: t('activity.all') } as const
   return (
     <Stage
       title={t('activity.title')}
       description={t('activity.text')}
       actions={
-        <Button icon="download" disabled={entries.length === 0} onClick={() => void save()}>
-          {t('activity.export')}
-        </Button>
+        <>
+          <SavedFilters list="activity" now={values} onChoose={choose} />
+          <Button icon="download" disabled={entries.length === 0} onClick={() => void save()}>
+            {t('activity.export')}
+          </Button>
+        </>
       }
     >
       <div className={styles.filters}>
         <Select<Span | ''>
           label={t('activity.time')}
           value={span}
-          onChange={(next) => {
-            setSpan(next)
-            const since = next && new Date(Date.now() - spans[next] * 24 * 60 * 60_000)
-            change({ since: since ? since.toISOString() : any })
-          }}
+          onChange={chooseSpan}
           options={[
             everything,
             ...(['day', 'week', 'month'] as const).map((value) => ({
@@ -273,6 +294,7 @@ export function ActivityPage() {
             link={({ id }) => (
               <Link to="/activity" search={(before) => ({ ...before, view: id })} />
             )}
+            arrangement={arrangement}
             // Not to be sorted: only a part is here, and the newest is what counts.
             columns={[
               {
@@ -283,6 +305,18 @@ export function ActivityPage() {
               { id: 'person', header: t('activity.person'), cell: personName },
               { id: 'what', header: t('activity.what'), cell: ({ kind }) => kindName(kind) },
               { id: 'thing', header: t('activity.thing'), cell: ({ thing }) => thing },
+              {
+                id: 'app',
+                header: t('activity.app'),
+                cell: ({ app }) => appName(app),
+                extra: true,
+              },
+              {
+                id: 'from',
+                header: t('activity.from'),
+                cell: ({ from }) => t(`activity.places.${from}`),
+                extra: true,
+              },
               {
                 id: 'result',
                 header: t('activity.result'),

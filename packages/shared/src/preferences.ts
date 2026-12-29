@@ -65,6 +65,24 @@ export const preferences = z
     singleKeys: z.boolean(),
     /** When somebody wants to hear about alerts of a kind (`kind:<kind>`) or an app (`app:<id>`). */
     alertsFor: z.record(z.string().min(1).max(110), z.enum(['now', '5', '15', '60', 'never'])),
+    /** How each list is arranged, by its name. The browser knows which columns there are. */
+    lists: z.record(
+      word,
+      z.strictObject({
+        order: z.array(word).max(100).optional(),
+        hidden: z.array(word).max(100).optional(),
+        /** Columns that only show when somebody wants them. */
+        shown: z.array(word).max(100).optional(),
+        widths: z.record(word, z.int().min(60).max(800)).optional(),
+        sort: z.strictObject({ id: word, desc: z.boolean() }).optional(),
+        filters: z
+          .array(
+            z.strictObject({ id, name, values: z.record(z.string().max(40), z.string().max(200)) }),
+          )
+          .max(50)
+          .optional(),
+      }),
+    ),
     /** Hours of the day, in the time of their computer. */
     quietHours: z.strictObject({
       on: z.boolean(),

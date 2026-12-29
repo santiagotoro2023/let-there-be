@@ -46,6 +46,7 @@ export const settingKeys = [
   'ownApps',
   'widgets',
   'homes',
+  'lists',
   'start',
   'keys',
   'singleKeys',
@@ -156,6 +157,16 @@ export function useSettingWords() {
         const { on, from, to } = all.quietHours
         return on ? `${hourIn(locale, from)}–${hourIn(locale, to)}` : t('appearance.off')
       }
+      case 'lists':
+        return list(
+          Object.keys(all.lists).flatMap((id) =>
+            id === 'users'
+              ? t('settings.pages.users')
+              : id === 'activity'
+                ? t('activity.title')
+                : [],
+          ),
+        )
       case 'looks':
         return all.looks.length > 0
           ? list(all.looks.map(({ name }) => name))

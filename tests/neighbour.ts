@@ -43,7 +43,9 @@ export async function openNeighbour(): Promise<Neighbour> {
   rmSync(dir, { recursive: true })
   const listen = (server: Server) =>
     new Promise<number>((done) => {
-      server.listen(0, 'localhost', () => {
+      // Where the server under test listens too. On ::1 it could get the same port as that one,
+      // and would then answer in its place.
+      server.listen(0, '127.0.0.1', () => {
         done((server.address() as AddressInfo).port)
       })
     })

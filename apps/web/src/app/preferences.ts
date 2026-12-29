@@ -55,6 +55,8 @@ export interface Preferences {
   /** When this person wants to hear about an alert, by `kind:<kind>` and `app:<id>`. */
   alertsFor: Readonly<Record<string, Patience>>
   quietHours: QuietHours
+  /** Columns, sorting and saved filters of each list, by its name. */
+  lists: Readonly<Record<string, ListSettings>>
   density: Density
   railNames: boolean
   /** The groups of the sidebar in this person's order. New ones come after them. */
@@ -76,6 +78,7 @@ export interface Preferences {
   panelWidth: number
   panelHidden: boolean
 }
+export type ListSettings = NonNullable<Stored['lists']>[string]
 export type QuietHours = NonNullable<Stored['quietHours']>
 export type PlacedWidget = NonNullable<Stored['widgets']>[number]
 export type SavedLook = NonNullable<Stored['looks']>[number]
@@ -103,6 +106,7 @@ export const defaults: Preferences = {
   singleKeys: true,
   alertsFor: {},
   quietHours: { on: false, from: 22, to: 7 },
+  lists: {},
   density: 'default',
   railNames: false,
   railOrder: [],
@@ -151,6 +155,8 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   singleKeys: isOnOff,
   alertsFor: (value): value is Preferences['alertsFor'] =>
     isThing(value) && Object.values(value).every((one) => isOneOf(patiences, one)),
+  lists: (value): value is Preferences['lists'] =>
+    isThing(value) && Object.values(value).every(isThing),
   quietHours: (value): value is QuietHours =>
     isThing(value) && 'on' in value && 'from' in value && 'to' in value,
   density: (value) => isOneOf(densities, value),

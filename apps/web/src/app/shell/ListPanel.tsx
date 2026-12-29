@@ -1,14 +1,11 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cx, Icon, IconButton, KeyHint, type IconName, rem, scaleNow } from '../../ui'
+import { cx, Icon, IconButton, KeyHint, type IconName, rem, useSeam, within } from '../../ui'
 import { panelLimits, setPreferences, usePreferences } from '../preferences'
 import { shownKeys, useKeys } from '../keys'
 import { useShortcut } from '../shortcuts'
 import { useMedia } from '../useMedia'
 import styles from './Shell.module.css'
-
-const within = (width: number): number =>
-  Math.round(Math.min(panelLimits.max, Math.max(panelLimits.min, width)))
 
 /** The panel's right edge. Can be dragged, or moved with the arrow keys. */
 function Seam({
@@ -19,26 +16,7 @@ function Seam({
   onWidth: (width: number, done: boolean) => void
 }) {
   const { t } = useTranslation()
-  const from = useRef<{ x: number; width: number }>(null)
-  const [dragging, setDragging] = useState(false)
-
-  const widthAt = (event: PointerEvent) =>
-    from.current
-      ? within(from.current.width + (event.clientX - from.current.x) / scaleNow())
-      : width
-  const stop = (event: PointerEvent) => {
-    if (!from.current) return
-    onWidth(widthAt(event), true)
-    from.current = null
-    setDragging(false)
-  }
-  const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowRight' ? 16 : event.key === 'ArrowLeft' ? -16 : 0
-    if (step === 0) return
-    event.preventDefault()
-    onWidth(within(width + step), true)
-  }
-
+  const seam = useSeam({ widthNow: () => width, limits: panelLimits, onWidth })
   return (
     <div
       className={styles.seam}
@@ -49,18 +27,13 @@ function Seam({
       aria-valuenow={width}
       aria-valuemin={panelLimits.min}
       aria-valuemax={panelLimits.max}
-      data-dragging={dragging ? '' : undefined}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId)
-        from.current = { x: event.clientX, width }
-        setDragging(true)
+      onKeyDown={(event) => {
+        const step = event.key === 'ArrowRight' ? 16 : event.key === 'ArrowLeft' ? -16 : 0
+        if (step === 0) return
+        event.preventDefault()
+        onWidth(within(panelLimits, width + step), true)
       }}
-      onPointerMove={(event) => {
-        if (from.current) onWidth(widthAt(event), false)
-      }}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onKeyDown={onKeyDown}
+      {...seam}
     />
   )
 }

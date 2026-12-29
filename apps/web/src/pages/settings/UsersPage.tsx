@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loaded } from '../../app/Loaded'
+import { useList } from '../../app/lists'
 import { useProblems } from '../../app/problems'
 import { useViewer, viewAs } from '../../app/session'
 import { Stage } from '../../app/shell'
@@ -31,6 +32,7 @@ function PeopleTable({
   const locale = useLocale()
   const navigate = useNavigate()
   const { attempt } = useProblems()
+  const { arrangement } = useList('users')
   const { me, role: mine } = useViewer()
   const { change, block } = usePersonActions()
   const { roleName, groupNames } = useNames()
@@ -102,6 +104,7 @@ function PeopleTable({
       idOf={(line) => of(line).id}
       nameOf={(line) => of(line).displayName}
       sortedBy={{ id: 'name', desc: false }}
+      arrangement={arrangement}
       link={({ person }) =>
         person && <Link to="/settings/users/$user" params={{ user: person.id }} />
       }

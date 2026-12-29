@@ -219,7 +219,7 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 | Row | `row-button.tsx`, `portal-pages.css` | 63px high, or 65px if it holds a control. Description 12px if the row opens something, otherwise 14px. Icon (16px) or 40px logo tile left (50px in directories), title and description, value, button or chevron right |
 | DirectoryCard | `connector-card.tsx`, `reference/03` | Two columns in one card. Unlike Hermes, a description may take two lines: for somebody new it is the only explanation |
 | PanelCard | `portal-shell.css`, `reference/01` | Selected item in the list panel: 12px corners, border in `--accent-ink` at 60%, soft fill from the accent at 45% to 20% |
-| Table | none | Header in Small, sort by clicking, row menu at the end, selection column only if there are bulk actions, first column stays when scrolling sideways |
+| Table | none | Header in Small, sort by clicking, a button at the end of the header for the columns (which, order, width), the edge of a column can be dragged, row menu at the end, selection column only if there are bulk actions, first column stays when scrolling sideways |
 | Status | `status-label.tsx` | 8px dot and a word. The filled label only on detail pages |
 | Meter | `progress.tsx` | 4px. `--ink-2` on `--fill-selected`. `--warn` from 80%, `--bad` from 95%. The number stands beside it. Where it turns yellow, a line below says what that means and what to do |
 | Chart | none | uPlot. One or two lines, 1.5px, no fill. Units on the axis, a value on hover, a visible gap where data is missing |

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import type { ChartProps } from './Chart'
 import type { CodeEditorProps } from './CodeEditor'
 import type { ConfirmProps } from './ConfirmDialog'
+import type { ColumnsProps } from './ColumnsDialog'
 import type { SortingProps } from './Sorting'
 import { rem } from './scale'
 
@@ -18,6 +19,22 @@ const LazySorting = lazy(() => import('./Sorting').then(({ Sorting }) => ({ defa
 const LazyConfirm = lazy(() =>
   import('./ConfirmDialog').then(({ ConfirmDialog }) => ({ default: ConfirmDialog })),
 )
+
+const LazyColumns = lazy(() =>
+  import('./ColumnsDialog').then(({ ColumnsDialog }) => ({ default: ColumnsDialog })),
+)
+
+/** Loaded when somebody first arranges a table. */
+export function ColumnsDialog(props: ColumnsProps) {
+  const [used, setUsed] = useState(props.open)
+  if (props.open && !used) setUsed(true)
+  if (!used) return null
+  return (
+    <Suspense>
+      <LazyColumns {...props} />
+    </Suspense>
+  )
+}
 
 /** Loaded when the first question is asked, then it stays, so that it can also close softly. */
 export function ConfirmDialog(props: ConfirmProps) {
