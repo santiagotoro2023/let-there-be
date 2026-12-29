@@ -21,3 +21,5 @@ CLAUDE.local.md
 scripts/artwork/originals/
 
 .playwright-mcp/
+# The database, key and certificate of `pnpm dev`.
+.dev/

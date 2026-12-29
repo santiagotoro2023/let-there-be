@@ -1,0 +1,117 @@
+import { brand } from '@let-there-be/shared'
+import staticFiles from '@fastify/static'
+import { sql } from 'drizzle-orm'
+import {
+  fastify,
+  LogController,
+  type FastifyBaseLogger,
+  type FastifyError,
+  type FastifyInstance,
+} from 'fastify'
+import type { Logger } from 'pino'
+import type { Config } from '../config.ts'
+import type { Db } from '../db/open.ts'
+import type { Certificate } from './certificate.ts'
+import { isOwnOrigin, securityHeaders } from './headers.ts'
+import { Problem } from './problem.ts'
+
+export interface AppOptions {
+  config: Pick<Config, 'origin' | 'trustedProxies'>
+  db: Db
+  log: Logger
+  /** Without one it speaks plain HTTP: only for tests and development. */
+  certificate?: Certificate
+  /** The folder with the built pages. */
+  web?: string
+}
+
+const reads = new Set(['GET', 'HEAD', 'OPTIONS'])
+
+function asProblem(error: unknown): Problem {
+  if (error instanceof Problem) return error
+  // Fastify's own: broken JSON, too large, wrong type of content.
+  const { statusCode } = error as Partial<FastifyError>
+  if (statusCode && statusCode >= 400 && statusCode < 500) return new Problem('invalid')
+  return new Problem('internal', {}, { cause: error })
+}
+
+export async function createApp({ config, db, log, certificate, web }: AppOptions) {
+  const loggerInstance: FastifyBaseLogger = log
+  const app: FastifyInstance = fastify({
+    loggerInstance,
+    logController: new LogController({ disableRequestLogging: true }),
+    trustProxy: config.trustedProxies.length > 0 ? [...config.trustedProxies] : false,
+    https: certificate ? { ...certificate, minVersion: 'TLSv1.2' } : null,
+  })
+
+  // Fastify could also add routes past addRoute. Those would be open to everybody without a word.
+  app.addHook('onRoute', ({ url, config: own }) => {
+    if (url.startsWith('/api') && !(own as { access?: unknown } | undefined)?.access) {
+      throw new Error(`${url} does not say who may call it`)
+    }
+  })
+
+  app.addHook('onRequest', async (request, reply) => {
+    reply.headers(securityHeaders(config.origin, request.headers.host))
+    if (reads.has(request.method)) return
+    const { origin, host } = request.headers
+    const marked = request.headers['x-requested-with'] === brand.id
+    if (!marked || !isOwnOrigin(origin, config.origin, host)) throw new Problem('forbidden')
+  })
+
+  app.addHook('onResponse', async (request, reply) => {
+    // Without what follows the "?", where an invitation or a sign-in code may stand.
+    const path = request.url.split('?', 1)[0]
+    const line = {
+      method: request.method,
+      path,
+      status: reply.statusCode,
+      ms: Math.round(reply.elapsedTime),
+    }
+    if (path !== '/healthz') request.log.debug(line, 'request')
+  })
+
+  app.setErrorHandler((error, request, reply) => {
+    const problem = asProblem(error)
+    if (problem.body.code === 'internal') request.log.error({ err: error }, 'request failed')
+    if (problem.body.retryAfterMs !== undefined) {
+      reply.header('retry-after', Math.ceil(problem.body.retryAfterMs / 1000))
+    }
+    return reply.code(problem.status).header('cache-control', 'no-store').send(problem.body)
+  })
+
+  app.get('/healthz', (_request, reply) => {
+    try {
+      db.get(sql`select 1`)
+      return reply.send()
+    } catch {
+      return reply.code(503).send()
+    }
+  })
+
+  if (web) {
+    await app.register(staticFiles, {
+      root: web,
+      preCompressed: true,
+      wildcard: false,
+      cacheControl: false,
+      setHeaders: (reply, path) => {
+        // Files in assets/ carry a hash in their name. A new version has new names.
+        const forever = path.includes('/assets/')
+        void reply.header(
+          'cache-control',
+          forever ? 'public, max-age=31536000, immutable' : 'no-cache',
+        )
+      },
+    })
+  }
+
+  app.setNotFoundHandler((request, reply) => {
+    const isPage = request.method === 'GET' && request.headers.accept?.includes('text/html')
+    // Every other address belongs to the pages, which say themselves if there is nothing.
+    if (web && isPage && !request.url.startsWith('/api/')) return reply.sendFile('index.html')
+    throw new Problem('not_found')
+  })
+
+  return app
+}

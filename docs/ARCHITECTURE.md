@@ -45,7 +45,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | @simplewebauthn/browser, server | 14.2.0, 14.2.1 |
 | @novnc/novnc / @xterm/xterm | 1.7.0 / 6.0.0 |
 | fastify | 5.12.10 |
-| @fastify/static, helmet, rate-limit, websocket, multipart | 11.0.0, 13.2.1, 11.3.1, 11.3.8, 10.1.10 |
+| @fastify/static, rate-limit, websocket, multipart | 11.0.0, 11.3.1, 11.3.8, 10.1.10 |
 | better-sqlite3 / drizzle-orm / drizzle-kit | 13.2.0 / 0.45.4 / 0.31.11 |
 | argon2 / otpauth | 0.45.3 / 9.6.0 |
 | qr (the QR code for authenticator apps: no dependencies, MIT; 0.7.3 was only hours old) | 0.7.2 |
@@ -60,7 +60,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | eslint / typescript-eslint / prettier | 10.17.0 / 8.77.0 / 3.10.3 |
 | stylelint / stylelint-config-standard / stylelint-declaration-strict-value | 18.3.0 / 41.1.0 / 1.13.0 |
 
-Added in phase 1, for building and checking only: `@eslint/js` 10.0.1 and `globals` 17.15.1 (ESLint's own rule set and names), `eslint-plugin-react-hooks` 7.1.1 (wrong use of hooks), `@types/react` 19.3.4, `@types/react-dom` 19.3.0, `@types/node` 26.2.0, `@types/culori` 4.0.1. `eslint-plugin-jsx-a11y` was left out: its last release is from October 2024, and axe tests the real page.
+Added in phase 1, for building and checking only: `@eslint/js` 10.0.1 and `globals` 17.15.1 (ESLint's own rule set and names), `eslint-plugin-react-hooks` 7.1.1 (wrong use of hooks), `@types/react` 19.3.4, `@types/react-dom` 19.3.0, `@types/node` 26.2.0, `@types/culori` 4.0.1. Added in phase 2, for checking only: `@types/better-sqlite3` 9.6.0. `@fastify/helmet` was left out: `docs/SECURITY.md` section 9 lists every header word for word, and that is one short file (`http/headers.ts`). `eslint-plugin-jsx-a11y` was left out: its last release is from October 2024, and axe tests the real page.
 
 Known traps:
 
@@ -172,7 +172,7 @@ Migrations run at start, after an automatic backup of the file. A failed migrati
 
 - One image, built in stages, `node:26-trixie-slim`, runs as a non-root user with a read-only file system, `cap_drop: ALL`, `no-new-privileges`. Writable: `/data` only.
 - It never mounts the Docker socket.
-- The server speaks HTTPS itself on port 8443. With no certificate provided it creates a self-signed one in `/data/tls`. Normal use goes through NGINX on the owner's domain. Port 8443 stays reachable in the home network as the emergency entrance when NGINX is broken, because this app manages NGINX and must not depend on it to repair it.
+- The server speaks HTTPS itself on port 8443. With no certificate in `/data/tls` (`certificate.pem`, `key.pem`) it creates a self-signed one there with `openssl`, which our image installs because `node:26-trixie-slim` does not have it. Normal use goes through NGINX on the owner's domain. Port 8443 stays reachable in the home network as the emergency entrance when NGINX is broken, because this app manages NGINX and must not depend on it to repair it.
 - Configuration by environment: `LET_THERE_BE_ORIGIN` (the normal address, for example `https://home.example.ch`), `LET_THERE_BE_TRUSTED_PROXY` (NGINX's address; forwarded headers from anyone else are ignored), `LET_THERE_BE_MASTER_KEY_FILE`, `LET_THERE_BE_BACKUP_DIR`, `TZ`. The server refuses to start with an unknown or invalid value and says which one.
 - `GET /healthz` returns 200 when the database answers. It says nothing else.
 - Logs: JSON to standard output through pino, with a list of redacted fields and a test that proves the redaction.

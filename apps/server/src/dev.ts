@@ -1,0 +1,29 @@
+import { randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { readMasterKey } from './config.ts'
+import { createLog } from './log.ts'
+import { start, stopOnSignal } from './start.ts'
+
+// `pnpm dev`: plain HTTP behind Vite, with its own database and key in .dev/. Delete that folder
+// to begin as on the first day.
+const dir = join(import.meta.dirname, '../../../.dev')
+const key = join(dir, 'master.key')
+mkdirSync(dir, { recursive: true, mode: 0o700 })
+if (!existsSync(key)) writeFileSync(key, randomBytes(32).toString('base64'), { mode: 0o600 })
+
+const config = {
+  origin: new URL('http://localhost:5173'),
+  trustedProxies: ['127.0.0.1'],
+  masterKey: readMasterKey(key),
+  backupDir: join(dir, 'backup'),
+  dataDir: dir,
+}
+stopOnSignal(
+  await start(config, createLog(undefined, 'debug'), {
+    port: 8787,
+    // Only for Vite on this machine, which passes everything on.
+    host: '127.0.0.1',
+    secure: false,
+  }),
+)

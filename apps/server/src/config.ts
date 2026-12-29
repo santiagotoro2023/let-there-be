@@ -1,0 +1,107 @@
+import { readFileSync, statSync } from 'node:fs'
+import { isIP } from 'node:net'
+import { z } from 'zod'
+
+/** Says in one line which value is wrong and what to do. The server then does not start. */
+export class ConfigError extends Error {
+  override name = 'ConfigError'
+}
+
+export interface Config {
+  /** The normal address, for example `https://home.example.ch`. */
+  origin: URL
+  /** Whose forwarded headers count. */
+  trustedProxies: readonly string[]
+  masterKey: Buffer
+  backupDir: string
+  dataDir: string
+}
+
+const prefix = 'LET_THERE_BE_'
+
+const address = z.string().transform((text, context) => {
+  const url = URL.parse(text)
+  if (url?.protocol === 'https:' && text.replace(/\/$/, '') === url.origin) return url
+  context.addIssue('has to be an https address without a path, like https://home.example.ch')
+  return z.NEVER
+})
+
+const proxies = z
+  .string()
+  .default('')
+  .transform((text) =>
+    text
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean),
+  )
+  .refine((all) => all.every((one) => isIP(one) !== 0), {
+    error: 'has to be the IP address of NGINX, or several with commas between them',
+  })
+
+const path = z.string().startsWith('/', 'has to be a full path that starts with /')
+
+const settings = z.strictObject({
+  LET_THERE_BE_ORIGIN: address,
+  LET_THERE_BE_TRUSTED_PROXY: proxies,
+  LET_THERE_BE_MASTER_KEY_FILE: path,
+  LET_THERE_BE_BACKUP_DIR: path,
+})
+
+/** The key lies outside of the data and its backup, and nobody else may read it. */
+export function readMasterKey(file: string): Buffer {
+  const name = `${prefix}MASTER_KEY_FILE`
+  let mode: number
+  let content: Buffer
+  try {
+    mode = statSync(file).mode
+    content = readFileSync(file)
+  } catch {
+    throw new ConfigError(
+      `${name}: ${file} cannot be read. Is it mounted, and may this user read it?`,
+    )
+  }
+  if ((mode & 0o077) !== 0) {
+    throw new ConfigError(`${name}: others can read ${file}. Run: chmod 600 ${file}`)
+  }
+  const key = Buffer.from(content.toString('utf8').trim(), 'base64')
+  if (key.length !== 32) {
+    // Never quotes the content.
+    throw new ConfigError(
+      `${name}: ${file} does not hold a key. Make one with: openssl rand -base64 32 > ${file}`,
+    )
+  }
+  return key
+}
+
+/** Refuses unknown names too: a typing error would otherwise be a setting that silently does nothing. */
+export function readConfig(env: NodeJS.ProcessEnv, dataDir = '/data'): Config {
+  const own = Object.fromEntries(Object.entries(env).filter(([name]) => name.startsWith(prefix)))
+  const read = settings.safeParse(own)
+  if (!read.success) {
+    throw new ConfigError(
+      read.error.issues
+        .map((issue) => {
+          if (issue.code === 'unrecognized_keys') return `${issue.keys.join(', ')}: unknown setting`
+          const name = issue.path.join('.')
+          return own[name] === undefined ? `${name}: missing` : `${name}: ${issue.message}`
+        })
+        .join('\n'),
+    )
+  }
+  if (env.TZ) {
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: env.TZ })
+    } catch {
+      throw new ConfigError(`TZ: "${env.TZ}" is no time zone. Use a name like Europe/Zurich`)
+    }
+  }
+  const values = read.data
+  return {
+    origin: values.LET_THERE_BE_ORIGIN,
+    trustedProxies: values.LET_THERE_BE_TRUSTED_PROXY,
+    masterKey: readMasterKey(values.LET_THERE_BE_MASTER_KEY_FILE),
+    backupDir: values.LET_THERE_BE_BACKUP_DIR,
+    dataDir,
+  }
+}
