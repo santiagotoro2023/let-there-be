@@ -1,7 +1,7 @@
 import { lookup } from 'node:dns'
 import { BlockList, isIP, type LookupFunction } from 'node:net'
 import { connect as connectTls, type TLSSocket } from 'node:tls'
-import { Agent, buildConnector, request, type Dispatcher } from 'undici'
+import { Agent, buildConnector, request } from 'undici'
 import { hide, isSecret } from '../log.ts'
 import { Problem } from '../problem.ts'
 import { plainAddress } from './zones.ts'
@@ -11,6 +11,8 @@ const connectTimeout = 5000
 const answerTimeout = 15_000
 const largestAnswer = 10 * 1024 * 1024
 const mostRedirects = 3
+/** How long a stream may say nothing. Loading a large model from a slow disk takes minutes. */
+const longestSilence = 15 * 60_000
 
 const forbidden = new BlockList()
 for (const [start, bits] of [
@@ -90,6 +92,14 @@ export interface HttpAnswer {
   body: Buffer
 }
 
+/** An answer that comes line by line, for as long as it takes. */
+export interface HttpLines {
+  status: number
+  headers: Record<string, string>
+  /** Without empty ones. Leaving the loop ends the connection. */
+  lines: AsyncGenerator<string, void, undefined>
+}
+
 const bare = (hostname: string) => hostname.replaceAll(/[[\]]/g, '')
 
 const certificateProblems =
@@ -118,10 +128,30 @@ function asProblem(error: unknown): Problem {
   return new Problem('unreachable', {}, { cause: error })
 }
 
+async function* linesOf(body: AsyncIterable<Uint8Array>): HttpLines['lines'] {
+  // Neither lines nor letters end where the parts of an answer end.
+  const decoder = new TextDecoder()
+  let open = ''
+  try {
+    for await (const part of body) {
+      const lines = (open + decoder.decode(part, { stream: true })).split('\n')
+      open = lines.pop() ?? ''
+      if (open.length > largestAnswer) throw new Problem('unreachable', { detail: 'size' })
+      for (const line of lines) if (line.trim()) yield line
+    }
+  } catch (error) {
+    throw asProblem(error)
+  }
+  open += decoder.decode()
+  if (open.trim()) yield open
+}
+
 /** The only way out of this server. Connectors get one of these and never use `fetch`. */
 export class Http {
   readonly #options: HttpOptions
   readonly #agent: Agent
+  /** For streams, which may be long and may be silent. */
+  readonly #patient: Agent
 
   constructor(options: HttpOptions) {
     this.#options = options
@@ -135,42 +165,60 @@ export class Http {
     }
     const connect = buildConnector(settings)
     const connectPinned = buildConnector({ ...settings, rejectUnauthorized: false })
+    const careful: buildConnector.connector = (target, callback) => {
+      const host = bare(target.hostname)
+      // Node looks up names only. An address in the settings is checked here.
+      if (!allowLocal && isIP(host) && isForbiddenAddress(host)) {
+        callback(new ForbiddenAddress(`${host} is a forbidden address`), null)
+        return
+      }
+      const pinned =
+        fingerprint !== undefined &&
+        target.protocol === 'https:' &&
+        host === bare(base.hostname) &&
+        (target.port || '443') === (base.port || '443')
+      if (!pinned) {
+        connect(target, callback)
+        return
+      }
+      connectPinned(target, (...result) => {
+        const [error, socket] = result
+        if (error) {
+          callback(error, null)
+          return
+        }
+        // Before the first byte is written.
+        const { fingerprint256 } = (socket as TLSSocket).getPeerCertificate()
+        if (fingerprint256 === fingerprint) callback(null, socket)
+        else {
+          socket.destroy()
+          callback(new CertificateChanged('another certificate than the confirmed one'), null)
+        }
+      })
+    }
     this.#agent = new Agent({
       headersTimeout: answerTimeout,
       bodyTimeout: answerTimeout,
       maxResponseSize: largestAnswer,
-      connect: (target, callback) => {
-        const host = bare(target.hostname)
-        // Node looks up names only. An address in the settings is checked here.
-        if (!allowLocal && isIP(host) && isForbiddenAddress(host)) {
-          callback(new ForbiddenAddress(`${host} is a forbidden address`), null)
-          return
-        }
-        const pinned =
-          fingerprint !== undefined &&
-          target.protocol === 'https:' &&
-          host === bare(base.hostname) &&
-          (target.port || '443') === (base.port || '443')
-        if (!pinned) {
-          connect(target, callback)
-          return
-        }
-        connectPinned(target, (...result) => {
-          const [error, socket] = result
-          if (error) {
-            callback(error, null)
-            return
-          }
-          // Before the first byte is written.
-          const { fingerprint256 } = (socket as TLSSocket).getPeerCertificate()
-          if (fingerprint256 === fingerprint) callback(null, socket)
-          else {
-            socket.destroy()
-            callback(new CertificateChanged('another certificate than the confirmed one'), null)
-          }
-        })
-      },
+      connect: careful,
     })
+    this.#patient = new Agent({
+      headersTimeout: longestSilence,
+      bodyTimeout: longestSilence,
+      connect: careful,
+    })
+  }
+
+  /**
+   * Reads an answer that comes line by line. Does not follow redirects.
+   * @param to An address, or a path below `base`.
+   */
+  async stream(to: string | URL, request: HttpRequest = {}): Promise<HttpLines> {
+    const { base } = this.#options
+    const url = new URL(to, base)
+    if (url.origin !== base.origin) throw new Problem('unreachable', { detail: 'other_host' })
+    const { status, headers, body } = await this.#request(this.#patient, url, request)
+    return { status, headers, lines: linesOf(body) }
   }
 
   /** @param to An address, or a path below `base`. Follows redirects only for reading. */
@@ -192,18 +240,29 @@ export class Http {
     throw new Problem('unreachable', { detail: 'redirects' })
   }
 
-  async #once(url: URL, { method, headers, body, signal }: HttpRequest): Promise<HttpAnswer> {
+  async #once(url: URL, request: HttpRequest): Promise<HttpAnswer> {
+    const signal = request.signal ?? AbortSignal.timeout(connectTimeout + answerTimeout)
+    const { body, ...answer } = await this.#request(this.#agent, url, { ...request, signal })
+    try {
+      return { ...answer, body: Buffer.from(await body.arrayBuffer()) }
+    } catch (error) {
+      throw asProblem(error)
+    }
+  }
+
+  async #request(dispatcher: Agent, url: URL, { method = 'GET', ...rest }: HttpRequest) {
+    const { headers, body, signal } = rest
     // A service may repeat in its error message what it was sent.
     for (const [name, value] of Object.entries(headers ?? {})) {
       if (isSecret(name)) hide(value.replace(/^\S+ /, ''))
     }
     try {
       const answer = await request(url, {
-        method: method as Dispatcher.HttpMethod,
+        method: method,
         // Unpacking could turn a small answer into an endless one.
         headers: { ...headers, 'accept-encoding': 'identity' },
-        dispatcher: this.#agent,
-        signal: signal ?? AbortSignal.timeout(connectTimeout + answerTimeout),
+        dispatcher,
+        ...(signal && { signal }),
         ...(body !== undefined && { body }),
       })
       return {
@@ -211,14 +270,17 @@ export class Http {
         headers: Object.fromEntries(
           Object.entries(answer.headers).map(([name, value]) => [name, String(value ?? '')]),
         ),
-        body: Buffer.from(await answer.body.arrayBuffer()),
+        body: answer.body,
       }
     } catch (error) {
       throw asProblem(error)
     }
   }
 
-  close = (): Promise<void> => this.#agent.close()
+  /** Lets ordinary calls end. A stream would never, so it is cut off. */
+  close = async (): Promise<void> => {
+    await Promise.all([this.#agent.close(), this.#patient.destroy()])
+  }
 }
 
 export interface SeenCertificate {

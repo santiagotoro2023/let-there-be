@@ -17,6 +17,7 @@ let plain: Server
 let fingerprint: string
 let own = ''
 let requests: string[] = []
+let closed = 0
 
 const urlOf = (server: Server, scheme = 'https') =>
   new URL(`${scheme}://localhost:${String((server.address() as AddressInfo).port)}`)
@@ -29,7 +30,23 @@ const answer: RequestListener = (request, reply) => {
     const part = Buffer.alloc(1024 * 1024)
     for (let count = 0; count < 12; count++) reply.write(part)
     reply.end()
-  } else if (request.url === '/moved') reply.writeHead(302, { location: '/here' }).end()
+  } else if (request.url === '/lines') {
+    // Cut in the middle of a line, and of the two bytes of a letter.
+    const whole = Buffer.from('{"a":"Tür"}\n\n{"b":2}\n{"c":3}')
+    const cut = whole.indexOf(0xc3) + 1
+    reply.write(whole.subarray(0, cut))
+    setTimeout(() => reply.end(whole.subarray(cut)), 20)
+  } else if (request.url === '/endless') {
+    const timer = setInterval(() => reply.write('more\n'), 5)
+    reply.on('close', () => {
+      clearInterval(timer)
+      closed += 1
+    })
+  } else if (request.url === '/broken') {
+    reply.write('first\n')
+    setTimeout(() => reply.destroy(), 20)
+  } else if (request.url === '/refused') reply.writeHead(404).end('{"error":"none"}')
+  else if (request.url === '/moved') reply.writeHead(302, { location: '/here' }).end()
   else if (request.url === '/away') {
     reply.writeHead(302, { location: 'https://evil.example/' }).end()
   } else if (request.url === '/circle') reply.writeHead(302, { location: '/circle' }).end()
@@ -154,6 +171,78 @@ describe('SECURITY 8: addresses', () => {
     expect(await send({ base }, 'http://evil.example/')).toEqual(wrong)
     expect(await send({ base }, '//evil.example/')).toEqual(wrong)
     expect(await send({ base }, '/away')).toEqual(wrong)
+  })
+})
+
+describe('a stream', () => {
+  const open = (options: Partial<HttpOptions> = {}) =>
+    new Http({ base: urlOf(plain, 'http'), allowLocal: true, ...options })
+  const all = async (lines: AsyncIterable<string>) => {
+    const found = []
+    for await (const line of lines) found.push(line)
+    return found
+  }
+
+  it('comes in whole lines, wherever the parts were cut', async () => {
+    const http = open()
+    const { status, lines } = await http.stream('/lines')
+    expect(status).toBe(200)
+    expect(await all(lines)).toEqual(['{"a":"Tür"}', '{"b":2}', '{"c":3}'])
+    const refused = await http.stream('/refused')
+    expect([refused.status, await all(refused.lines)]).toEqual([404, ['{"error":"none"}']])
+    await http.close()
+  })
+
+  it('ends on the other side as soon as nobody reads it any more', async () => {
+    const http = open()
+    closed = 0
+    const { lines } = await http.stream('/endless')
+    for await (const line of lines) {
+      expect(line).toBe('more')
+      break
+    }
+    await expect.poll(() => closed).toBe(1)
+
+    const stop = new AbortController()
+    const second = await http.stream('/endless', { signal: stop.signal })
+    const reading = all(second.lines)
+    stop.abort()
+    await expect(reading).rejects.toThrow()
+    await expect.poll(() => closed).toBe(2)
+
+    const third = await http.stream('/endless')
+    const left = all(third.lines)
+    const refused = expect(left).rejects.toThrow()
+    await http.close()
+    await refused
+    await expect.poll(() => closed).toBe(3)
+  })
+
+  it('that breaks off is a problem, not an end', async () => {
+    const http = open()
+    const { lines } = await http.stream('/broken')
+    await expect(all(lines)).rejects.toMatchObject({ body: { code: 'unreachable' } })
+    await http.close()
+  })
+
+  it('obeys the same rules: one host, no redirects, a confirmed certificate', async () => {
+    const http = open()
+    await expect(http.stream('https://evil.example/')).rejects.toMatchObject({
+      body: { code: 'unreachable', detail: 'other_host' },
+    })
+    expect((await http.stream('/moved')).status).toBe(302)
+    await http.close()
+
+    const strange = open({ base: urlOf(secure) })
+    requests = []
+    await expect(strange.stream('/lines')).rejects.toMatchObject({
+      body: { code: 'certificate_unknown' },
+    })
+    expect(requests).toEqual([])
+    await strange.close()
+    const known = open({ base: urlOf(secure), fingerprint })
+    expect(await all((await known.stream('/lines')).lines)).toHaveLength(3)
+    await known.close()
   })
 })
 
