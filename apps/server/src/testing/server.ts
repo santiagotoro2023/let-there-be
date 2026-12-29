@@ -2,12 +2,12 @@ import { randomBytes, randomUUIDv7 } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { brand } from '@let-there-be/shared'
+import { brand, confirmationHeader, type Confirmation } from '@let-there-be/shared'
 import type { FastifyInstance, InjectOptions } from 'fastify'
 import { Secret, TOTP } from 'otpauth'
 import type { Core } from '../core/core.ts'
+import { openKeys } from '../core/keys.ts'
 import { hashPassword } from '../core/passwords.ts'
-import { Vault } from '../core/vault.ts'
 import { openDatabase } from '../db/open.ts'
 import { users } from '../db/schema.ts'
 import { createApp, type AppOptions } from '../http/app.ts'
@@ -35,7 +35,12 @@ export class Browser {
     this.address = address
   }
 
-  async #send(method: InjectOptions['method'], url: string, payload?: object): Promise<Answer> {
+  async #send(
+    method: InjectOptions['method'],
+    url: string,
+    payload?: object,
+    more: Record<string, string> = {},
+  ): Promise<Answer> {
     const answer = await this.#app.inject({
       method: method ?? 'GET',
       url,
@@ -47,6 +52,7 @@ export class Browser {
         'user-agent': 'Test browser',
         cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
         ...this.headers,
+        ...more,
       },
       ...(payload && { payload }),
     })
@@ -62,6 +68,19 @@ export class Browser {
   post = (url: string, body: object = {}) => this.#send('POST', url, body)
   patch = (url: string, body: object) => this.#send('PATCH', url, body)
   delete = (url: string) => this.#send('DELETE', url)
+
+  /** As a page does it after its dialog. Stops where the server does. */
+  confirmed = async (
+    { action, object, typed }: Confirmation,
+    method: 'PATCH' | 'DELETE',
+    url: string,
+    body?: object,
+  ): Promise<Answer> => {
+    const asked = await this.post('/api/confirmations', { action, object, typed })
+    if (asked.status !== 200) return asked
+    const { token } = asked.body as { token: string }
+    return this.#send(method, url, body, { [confirmationHeader]: token })
+  }
 }
 
 export interface TestServer {
@@ -93,7 +112,7 @@ export async function startTestServer({
   })
   const core: Core = {
     db,
-    vault: new Vault(randomBytes(32)),
+    vault: openKeys(db, [randomBytes(32)]).vault,
     log: createLog({ write: (line) => void lines.push(line) }, 'debug'),
     origin: new URL(origin),
     now: () => new Date((real ? Date.now() : start) + waited),
@@ -117,6 +136,14 @@ export async function startTestServer({
     },
   }
 }
+
+/** Deletes somebody, with their name typed as the dialog demands. */
+export const removePerson = (browser: Browser, id: string, name: string) =>
+  browser.confirmed(
+    { action: 'person.remove', object: id, typed: name },
+    'DELETE',
+    `/api/people/${id}`,
+  )
 
 /** The app on the phone. */
 export class Phone {

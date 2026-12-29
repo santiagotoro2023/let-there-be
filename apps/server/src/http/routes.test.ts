@@ -65,6 +65,7 @@ const table: Record<string, readonly Who[]> = {
   'GET /api/networks/checks': admins,
   'PATCH /api/networks/ranges': admins,
   'PATCH /api/networks/zones/:zone': ['owner'],
+  'POST /api/confirmations': people,
   'GET /api/activity': people,
   'GET /api/activity/choices': people,
   'GET /api/people': admins,
@@ -106,6 +107,13 @@ const fresh = new Set([
   'DELETE /api/people/:id',
   'DELETE /api/people/:id/factors',
   'POST /api/people/:id/way-back',
+])
+
+/** Do nothing without a dialog that was confirmed (docs/SECURITY.md section 7). */
+const confirmed = new Set([
+  'DELETE /api/people/:id',
+  'DELETE /api/people/:id/factors',
+  'DELETE /api/identity-providers/:id',
 ])
 
 let server: TestServer
@@ -160,7 +168,9 @@ describe('SECURITY 4: the table of rights', () => {
     for (const who of all) {
       const { status, body } = await call(browserOf(who), route)
       expect(status, `${route} as ${who}`).toBeLessThan(500)
-      const refused = status === 401 || status === 403
+      const unconfirmed = (body as { detail?: string }).detail === 'unconfirmed'
+      if (unconfirmed) expect(confirmed).toContain(route)
+      const refused = status === 401 || (status === 403 && !unconfirmed)
       // Only for those who owe the code: everybody here has given it already.
       const pointless = route === 'POST /api/session/code' && status === 409
       if (!refused && !pointless) through.push(who)
@@ -168,6 +178,11 @@ describe('SECURITY 4: the table of rights', () => {
       if (refused) expect(body).toEqual({ code: status === 401 ? 'signed_out' : 'forbidden' })
     }
     expect(through).toEqual(all.filter((who) => allowed.includes(who)))
+  })
+
+  it.each([...confirmed])('%s without a dialog', async (route) => {
+    const { body } = await call(browserOf('owner'), route)
+    expect(body).toEqual({ code: 'forbidden', detail: 'unconfirmed' })
   })
 
   it.each(Object.keys(table))('%s after ten minutes', async (route) => {

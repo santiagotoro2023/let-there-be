@@ -1,4 +1,10 @@
-import { brand, type ApiError } from '@let-there-be/shared'
+import {
+  brand,
+  confirmationHeader,
+  type ApiError,
+  type Confirmation,
+  type OwnConfirmable,
+} from '@let-there-be/shared'
 
 /** The server said no, or said nothing at all: `offline`. */
 export class Refused extends Error {
@@ -33,7 +39,7 @@ export const onApi = (handlers: typeof listeners): void => {
   Object.assign(listeners, handlers)
 }
 
-async function send(method: Method, path: string, body?: object): Promise<unknown> {
+async function send(method: Method, path: string, body?: object, token?: string): Promise<unknown> {
   let answer: Response
   let content: unknown
   try {
@@ -42,6 +48,7 @@ async function send(method: Method, path: string, body?: object): Promise<unknow
       headers: {
         'x-requested-with': brand.id,
         ...(eyes && { 'x-view-as': eyes }),
+        ...(token && { [confirmationHeader]: token }),
         ...(body && { 'content-type': 'application/json' }),
       },
       ...(body && { body: JSON.stringify(body) }),
@@ -59,15 +66,34 @@ async function send(method: Method, path: string, body?: object): Promise<unknow
  * The one way to the server. What comes back was checked there, against the same schema that
  * `Reply` is taken from.
  */
-export async function call<Reply>(method: Method, path: string, body?: object): Promise<Reply> {
+export async function call<Reply>(
+  method: Method,
+  path: string,
+  body?: object,
+  token?: string,
+): Promise<Reply> {
   const sent = method === 'POST' || method === 'PATCH' ? (body ?? {}) : undefined
   try {
-    return (await send(method, path, sent)) as Reply
+    return (await send(method, path, sent, token)) as Reply
   } catch (error) {
     const problem = refusal(error)
     if (problem?.code === 'signed_out') listeners.signedOut?.()
     if (problem?.detail !== 'sign_in_again' || !listeners.prove) throw error
     if (!(await listeners.prove())) throw new Cancelled()
-    return (await send(method, path, sent)) as Reply
+    return (await send(method, path, sent, token)) as Reply
   }
+}
+
+/**
+ * For what somebody has just confirmed in a dialog. The server gives a token for exactly this
+ * action and object, and does nothing without it (docs/SECURITY.md section 7).
+ */
+export async function callConfirmed<Reply>(
+  deed: Confirmation & { action: OwnConfirmable },
+  method: 'PATCH' | 'DELETE',
+  path: string,
+  body?: object,
+): Promise<Reply> {
+  const { token } = await call<{ token: string }>('POST', '/confirmations', deed)
+  return call<Reply>(method, path, body, token)
 }

@@ -1,8 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { OwnActivity } from '@let-there-be/shared'
+import { confirmationHeader, type OwnActivity, type OwnConfirmable } from '@let-there-be/shared'
 import type { z } from 'zod'
 import type { Visitor } from '../core/accounts.ts'
 import { record, type Details } from '../core/activity.ts'
+import { useToken } from '../core/confirm.ts'
 import type { Core } from '../core/core.ts'
 import type { Viewer } from '../core/sessions.ts'
 import { Problem } from '../problem.ts'
@@ -15,6 +16,23 @@ export interface Logged {
   kind: OwnActivity
   thing?: string | undefined
   details?: Details | undefined
+}
+
+/** What a route demands before it does something that is not easily taken back. */
+interface Demand<Params extends z.ZodType | undefined, Body extends z.ZodType | undefined> {
+  action: OwnConfirmable
+  /** 2: a dialog. 3: the name typed as well, and a sign-in younger than ten minutes. */
+  level: 2 | 3
+  /** Which one it is about. Undefined: this request is harmless and needs no confirmation. */
+  object: (input: { params: Input<Params>; body: Input<Body> }) => string | undefined
+  /** What has to be typed for level 3. */
+  nameOf: (object: string) => string | undefined
+}
+
+/** What `POST /api/confirmations` has to know about it. */
+export type Confirmable = Pick<Demand<undefined, undefined>, 'level' | 'nameOf'> & {
+  access: Access
+  fresh: boolean
 }
 
 interface Common<
@@ -66,6 +84,7 @@ type Writes<Params extends z.ZodType | undefined, Body extends z.ZodType | undef
         | false
         | OwnActivity
         | ((input: { params: Input<Params>; body: Input<Body>; viewer: Viewer }) => Logged)
+      confirm?: Demand<Params, Body>
     }
 
 export type Route<
@@ -88,13 +107,20 @@ export function addRoute<
   route: Route<Who, Params, Query, Body, Reply>,
 ) {
   app.apiRoutes.push(`${route.method} ${route.path}`)
+  const { access, fresh = false } = route
+  const demand = route.method === 'GET' ? undefined : route.confirm
+  if (demand) {
+    const { action, level, nameOf } = demand
+    if (level === 3 && !fresh) throw new Error(`${action} is level 3 and has to be fresh`)
+    app.confirmable.set(action, { level, nameOf, access, fresh })
+  }
   app.route({
     method: route.method,
     url: route.path,
-    config: { access: route.access, fresh: route.fresh ?? false },
+    config: { access, fresh },
     // Before the body is read: strangers do not get to send anything.
     onRequest: (request, _reply, done) => {
-      authorise(core, request, route.access, route.fresh)
+      authorise(core, request, access, fresh)
       done()
     },
     handler: async (request, reply) => {
@@ -117,6 +143,11 @@ export function addRoute<
       }
       let answer: z.input<Reply>
       try {
+        const object = demand?.object({ params, body })
+        if (demand && viewer && object !== undefined) {
+          const token = request.headers[confirmationHeader]
+          useToken(core, viewer, token, { action: demand.action, object })
+        }
         answer = await route.handle({
           params,
           query: read(route.query, request.query) as Input<Query>,

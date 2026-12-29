@@ -10,6 +10,7 @@ import { factorsOf } from './factors.ts'
 import { Http } from './http.ts'
 import { mayHandOut, roleOf } from './people.ts'
 import { renewSession, type Viewer } from './sessions.ts'
+import { places } from './vault.ts'
 
 type Provider = typeof identityProviders.$inferSelect
 
@@ -81,8 +82,6 @@ async function connect(
   }
 }
 
-const secretPlace = (id: string) => ['identity-provider', id, 'client-secret']
-
 /** What the providers say about themselves changes rarely. An hour, so that new keys arrive. */
 const known = new WeakMap<Core, Map<string, { until: number; config: openid.Configuration }>>()
 const knownOf = (core: Core) => {
@@ -97,7 +96,7 @@ async function configOf(core: Core, provider: Provider): Promise<openid.Configur
   const found = map.get(provider.id)
   if (found && found.until > now) return found.config
   const { clientSecret, id } = provider
-  const secret = clientSecret ? core.vault.open(clientSecret, ...secretPlace(id)) : undefined
+  const secret = clientSecret ? core.vault.open(clientSecret, ...places.provider(id)) : undefined
   const config = await connect(core, provider, secret)
   map.set(id, { until: now + 60 * 60_000, config })
   return config
@@ -136,7 +135,7 @@ export async function addProvider(
   }
   await connect(core, provider, clientSecret)
   const id = randomUUIDv7()
-  const sealed = clientSecret ? core.vault.seal(clientSecret, ...secretPlace(id)) : null
+  const sealed = clientSecret ? core.vault.seal(clientSecret, ...places.provider(id)) : null
   core.db
     .insert(identityProviders)
     .values({ ...provider, id, clientSecret: sealed })
@@ -165,9 +164,9 @@ export async function changeProvider(
   const next: Provider = { ...before, ...given }
   checkRoles(core, viewer, next)
   if (clientSecret !== undefined) {
-    next.clientSecret = core.vault.seal(clientSecret, ...secretPlace(id))
+    next.clientSecret = core.vault.seal(clientSecret, ...places.provider(id))
   }
-  const place = secretPlace(id)
+  const place = places.provider(id)
   await connect(
     core,
     next,
@@ -178,19 +177,19 @@ export async function changeProvider(
 }
 
 /** Whoever has no other way in would stand before a closed door. */
-function keepsAWayIn(core: Core, userId: string): void {
+function keepsAWayIn(core: Core, userId: string, detail = 'last_way_in'): void {
   const { db } = core
   const user = db.select().from(users).where(eq(users.id, userId)).get()
   const links = db.select().from(identities).where(eq(identities.userId, userId)).all()
   if (!user?.passwordHash && links.length < 2 && factorsOf(core, userId).passkeys === 0) {
-    throw new Problem('conflict', { detail: 'last_way_in' })
+    throw new Problem('conflict', { detail })
   }
 }
 
 export function removeProvider(core: Core, id: string): void {
   providerOf(core, id)
   const linked = core.db.select().from(identities).where(eq(identities.providerId, id)).all()
-  for (const { userId } of linked) keepsAWayIn(core, userId)
+  for (const { userId } of linked) keepsAWayIn(core, userId, 'only_way_in')
   core.db.delete(identityProviders).where(eq(identityProviders.id, id)).run()
   knownOf(core).delete(id)
 }

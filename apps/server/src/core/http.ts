@@ -2,6 +2,7 @@ import { lookup } from 'node:dns'
 import { BlockList, isIP, type LookupFunction } from 'node:net'
 import { connect as connectTls, type TLSSocket } from 'node:tls'
 import { Agent, buildConnector, request, type Dispatcher } from 'undici'
+import { hide, isSecret } from '../log.ts'
 import { Problem } from '../problem.ts'
 import { plainAddress } from './zones.ts'
 
@@ -192,6 +193,10 @@ export class Http {
   }
 
   async #once(url: URL, { method, headers, body, signal }: HttpRequest): Promise<HttpAnswer> {
+    // A service may repeat in its error message what it was sent.
+    for (const [name, value] of Object.entries(headers ?? {})) {
+      if (isSecret(name)) hide(value.replace(/^\S+ /, ''))
+    }
     try {
       const answer = await request(url, {
         method: method as Dispatcher.HttpMethod,

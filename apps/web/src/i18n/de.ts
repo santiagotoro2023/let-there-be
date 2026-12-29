@@ -87,6 +87,7 @@ export const de: Messages = {
         removed: 'Anmeldedienst entfernt',
       },
       networks: { ranges: 'Netze geändert', rules: 'Zugriff aus einem Netz geändert' },
+      key: { changed: 'Hauptschlüssel geändert' },
     },
   },
   alerts: {
@@ -912,6 +913,8 @@ export const de: Messages = {
     detail: {
       last_owner: 'Es muss immer einen Besitzer geben. Ernenne zuerst jemand anderen.',
       last_way_in: 'Es ist der einzige Weg in dieses Konto. Setz zuerst ein Passwort.',
+      only_way_in:
+        'Für manche ist das der einzige Zugang. Erstell ihnen zuerst einen Weg zurück ins Konto.',
       last_factor: 'Hier ist ein zweiter Faktor verlangt. Füge zuerst einen anderen hinzu.',
       no_password: 'Ein Besitzer braucht ein Passwort. Setz zuerst eines im Konto.',
       in_use: 'Jemand hat diese Rolle noch. Gib dieser Person zuerst eine andere.',
@@ -926,6 +929,8 @@ export const de: Messages = {
       public_range:
         'Dieser Bereich gehört zum Internet. Nur ein Besitzer darf ihn als eigenen eintragen.',
       checks: 'Noch stimmt nicht alles auf der Liste.',
+      typed: 'Der eingegebene Name stimmt nicht.',
+      unconfirmed: 'Die Bestätigung ist abgelaufen. Versuch es noch einmal.',
     },
   },
   groups: {

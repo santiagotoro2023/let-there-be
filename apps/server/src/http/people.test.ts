@@ -7,6 +7,7 @@ import {
   Phone,
   setUpOwner,
   signIn,
+  removePerson,
   startTestServer,
   type Browser,
   type TestServer,
@@ -126,8 +127,10 @@ describe('SECURITY 4: owners', () => {
     expect((await change(browser, anna, { roleId: 'owner' })).status).toBe(403)
     expect((await invite(browser, 'owner')).status).toBe(403)
     expect((await change(browser, marcoId, { state: 'blocked' })).status).toBe(403)
-    expect((await browser.delete(`/api/people/${marcoId}`)).status).toBe(403)
-    expect((await browser.delete(`/api/people/${marcoId}/factors`)).status).toBe(403)
+    expect((await removePerson(browser, marcoId, 'Marco')).status).toBe(403)
+    const reset = { action: 'person.reset_factors', object: marcoId }
+    const factors = await browser.confirmed(reset, 'DELETE', `/api/people/${marcoId}/factors`)
+    expect(factors.body).toEqual({ code: 'forbidden' })
     expect((await browser.post(`/api/people/${marcoId}/way-back`)).status).toBe(403)
     expect((await change(marco, id, { roleId: 'owner' })).status).toBe(200)
   })
@@ -141,7 +144,7 @@ describe('SECURITY 4: owners', () => {
         detail: 'last_owner',
       })
     }
-    expect((await marco.delete(`/api/people/${id}`)).status).toBe(409)
+    expect((await removePerson(marco, id, 'Marco')).status).toBe(409)
   })
 })
 
@@ -199,7 +202,7 @@ describe('roles', () => {
     expect((await add(marco, '/api/roles', { from: 'owner', name: 'Me too' })).status).toBe(409)
     const anna = await addPerson(server, 'Anna', id)
     expect((await marco.delete(`/api/roles/${id}`)).body).toMatchObject({ detail: 'in_use' })
-    await marco.delete(`/api/people/${anna}`)
+    await removePerson(marco, anna, 'Anna')
     expect((await marco.delete(`/api/roles/${id}`)).status).toBe(200)
   })
 

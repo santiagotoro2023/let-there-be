@@ -1,4 +1,12 @@
-import { readFileSync, statSync } from 'node:fs'
+import {
+  closeSync,
+  fsyncSync,
+  ftruncateSync,
+  openSync,
+  readFileSync,
+  statSync,
+  writeSync,
+} from 'node:fs'
 import { isIP } from 'node:net'
 import { z } from 'zod'
 
@@ -12,7 +20,9 @@ export interface Config {
   origin: URL
   /** Whose forwarded headers count. */
   trustedProxies: readonly string[]
-  masterKey: Buffer
+  /** One. Two while the key is being changed, the newer one last. */
+  masterKeys: readonly Buffer[]
+  masterKeyFile: string
   backupDir: string
   dataDir: string
 }
@@ -49,7 +59,7 @@ const settings = z.strictObject({
 })
 
 /** The key lies outside of the data and its backup, and nobody else may read it. */
-export function readMasterKey(file: string): Buffer {
+export function readMasterKeys(file: string): Buffer[] {
   const name = `${prefix}MASTER_KEY_FILE`
   let mode: number
   let content: Buffer
@@ -64,14 +74,44 @@ export function readMasterKey(file: string): Buffer {
   if ((mode & 0o077) !== 0) {
     throw new ConfigError(`${name}: others can read ${file}. Run: chmod 600 ${file}`)
   }
-  const key = Buffer.from(content.toString('utf8').trim(), 'base64')
-  if (key.length !== 32) {
+  const lines = content.toString('utf8').trim().split(/\s+/)
+  const keys = lines.map((line) => Buffer.from(line, 'base64'))
+  if (keys.length > 2 || keys.some((key) => key.length !== 32)) {
     // Never quotes the content.
     throw new ConfigError(
       `${name}: ${file} does not hold a key. Make one with: openssl rand -base64 32 > ${file}`,
     )
   }
-  return key
+  return keys
+}
+
+/** Writes and waits until the disk has it. */
+function write(file: string, flags: 'a' | 'r+', text: string, last: boolean): void {
+  const handle = openSync(file, flags)
+  try {
+    writeSync(handle, text)
+    fsyncSync(handle)
+    if (last) {
+      ftruncateSync(handle, text.length)
+      fsyncSync(handle)
+    }
+  } finally {
+    closeSync(handle)
+  }
+}
+
+/**
+ * Puts the new key beside the old one. The file itself stays the same, because Docker may have
+ * mounted exactly this file, and then it cannot be exchanged for another.
+ */
+export function addMasterKey(file: string, key: Buffer): void {
+  const ends = readFileSync(file, 'utf8').endsWith('\n')
+  write(file, 'a', `${ends ? '' : '\n'}${key.toString('base64')}\n`, false)
+}
+
+/** Only this one is left. Whenever it is interrupted, a key that counts stands in the file. */
+export function keepMasterKey(file: string, key: Buffer): void {
+  write(file, 'r+', `${key.toString('base64')}\n`, true)
 }
 
 /** Refuses unknown names too: a typing error would otherwise be a setting that silently does nothing. */
@@ -100,7 +140,8 @@ export function readConfig(env: NodeJS.ProcessEnv, dataDir = '/data'): Config {
   return {
     origin: values.LET_THERE_BE_ORIGIN,
     trustedProxies: values.LET_THERE_BE_TRUSTED_PROXY,
-    masterKey: readMasterKey(values.LET_THERE_BE_MASTER_KEY_FILE),
+    masterKeys: readMasterKeys(values.LET_THERE_BE_MASTER_KEY_FILE),
+    masterKeyFile: values.LET_THERE_BE_MASTER_KEY_FILE,
     backupDir: values.LET_THERE_BE_BACKUP_DIR,
     dataDir,
   }

@@ -154,7 +154,7 @@ SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
 | `uploads` | icons and backgrounds: owner, type, size, file name in `/data/uploads` |
 | `connections` | connector ID, name, icon, category, base address, pinned certificate fingerprint, account mode (shared or per person), settings |
 | `agents` | address, pinned certificate, hashed token, modules |
-| `credentials` | connection, person (empty if shared), field name, ciphertext, nonce, key version. Never leaves the server |
+| `credentials` | connection, person (empty if shared), field name, sealed value (nonce, tag and ciphertext in one), changed. Never leaves the server |
 | `status_samples` | connection, time, status, response time. 30 days |
 | `metric_samples` | connection, object, metric, time, value. Only where the service has no history of its own. 7 days |
 | `hosts` | Proxmox host or cluster, or Docker host: connection, node facts, reserve |

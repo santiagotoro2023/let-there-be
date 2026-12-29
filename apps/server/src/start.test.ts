@@ -44,7 +44,8 @@ it('starts on an empty folder, answers over HTTPS, stops and starts again', asyn
   const config = {
     origin: new URL('https://home.example.com'),
     trustedProxies: [],
-    masterKey: randomBytes(32),
+    masterKeys: [randomBytes(32)],
+    masterKeyFile: join(dir, 'master.key'),
     backupDir: join(dir, 'backup'),
     dataDir: dir,
   }
@@ -86,7 +87,8 @@ it.each([
     const config = {
       origin: new URL('http://localhost'),
       trustedProxies: [],
-      masterKey: randomBytes(32),
+      masterKeys: [randomBytes(32)],
+      masterKeyFile: join(dir, 'master.key'),
       backupDir: join(dir, 'backup'),
       dataDir: dir,
     }
@@ -115,7 +117,8 @@ it('gives somebody a new way in from the console, while the server runs', async 
   const config = {
     origin: new URL('https://home.example.com'),
     trustedProxies: [],
-    masterKey: randomBytes(32),
+    masterKeys: [randomBytes(32)],
+    masterKeyFile: join(dir, 'master.key'),
     backupDir: join(dir, 'backup'),
     dataDir: dir,
   }

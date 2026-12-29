@@ -7,12 +7,13 @@ import { useProblems } from '../../app/problems'
 import { useViewer } from '../../app/session'
 import { Stage } from '../../app/shell'
 import { durationIn, useLocale } from '../../i18n/format'
-import { call } from '../../server/api'
+import { call, callConfirmed } from '../../server/api'
 import { askAgain, useServer } from '../../server/queries'
 import {
   Button,
   buttonClass,
   Card,
+  ConfirmDialog,
   cx,
   Dialog,
   Disclosure,
@@ -215,44 +216,41 @@ function Checklist({ certificate, without, proxy, backup }: InternetChecks) {
   )
 }
 
-function OpenDialog({ onClose }: { onClose: () => void }) {
+function OpenDialog({ name, onClose }: { name: string; onClose: () => void }) {
   const { t } = useTranslation()
-  const change = useZoneChange()
+  const { attempt } = useProblems()
+  const [busy, setBusy] = useState(false)
   const checks = useServer<InternetChecks>('/networks/checks')
   const { data } = checks
   const ready = data && data.certificate && data.proxy && data.backup && data.without.length === 0
+  const open = async () => {
+    setBusy(true)
+    const deed = { action: 'internet.open', object: '', typed: name } as const
+    const worked = await attempt(t('networks.notChanged'), async () => {
+      await callConfirmed(deed, 'PATCH', '/networks/zones/internet', { open: true })
+      await askAgain('/networks')
+    })
+    setBusy(false)
+    if (worked) onClose()
+  }
   return (
-    <Dialog
+    <ConfirmDialog
       open
       onClose={onClose}
       title={t('networks.askTitle')}
       description={t('networks.askText')}
-      actions={
-        <>
-          <Button size="footer" onClick={onClose}>
-            {t('ui.cancel')}
-          </Button>
-          <Button
-            size="footer"
-            look="primary"
-            disabled={!ready}
-            onClick={() =>
-              void change('internet', { open: true }).then((worked) => {
-                if (worked) onClose()
-              })
-            }
-          >
-            {t('networks.switchOn')}
-          </Button>
-        </>
-      }
+      confirm={t('networks.switchOn')}
+      busy={busy}
+      blocked={!ready}
+      {...(ready && { typed: { text: name, label: t('users.typeName', { name }) } })}
+      onConfirm={() => void open()}
     >
       <Loaded from={checks}>{(all) => <Checklist {...all} />}</Loaded>
-    </Dialog>
+    </ConfirmDialog>
   )
 }
 
-function Zones({ networks, here }: NetworksView) {
+function Zones({ networks, here, name }: NetworksView) {
   const { t } = useTranslation()
   const change = useZoneChange()
   const owner = useViewer().role === 'owner'
@@ -346,7 +344,7 @@ function Zones({ networks, here }: NetworksView) {
           <ZoneRules zone="internet" rules={internet} />
         </Card>
       </Section>
-      {asking === 'internet' && <OpenDialog onClose={close} />}
+      {asking === 'internet' && <OpenDialog name={name} onClose={close} />}
       {(asking === 'home' || asking === 'vpn') && (
         <RangesDialog zone={asking} ranges={ranges} onClose={close} />
       )}

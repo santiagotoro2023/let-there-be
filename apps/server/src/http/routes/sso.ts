@@ -185,6 +185,7 @@ export function ssoRoutes(routes: Routes, { cookies }: { cookies: Cookies }): vo
     method: 'DELETE',
     path: '/api/identity-providers/:id',
     log: ({ params }) => ({ kind: 'provider.removed', thing: nameOf(params.id) }),
+    confirm: { action: 'provider.remove', level: 2, object: ({ params }) => params.id, nameOf },
     access: 'admin',
     fresh: true,
     params: byId,

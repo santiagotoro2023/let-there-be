@@ -13,6 +13,7 @@ import { Secret, TOTP } from 'otpauth'
 import { passkeys, recoveryCodes, totpSecrets } from '../db/schema.ts'
 import { Problem } from '../problem.ts'
 import type { Core } from './core.ts'
+import { places } from './vault.ts'
 
 export function factorsOf({ db }: Core, userId: string) {
   const keys = db.select({ n: count() }).from(passkeys).where(eq(passkeys.userId, userId)).get()
@@ -51,7 +52,7 @@ export function startApp({ db, vault }: Core, user: { id: string; name: string }
     throw new Problem('conflict')
   }
   const key = new Secret({ buffer: new Uint8Array(randomBytes(20)).buffer }).base32
-  const row = { secret: vault.seal(key, 'totp', user.id), confirmed: false, lastStep: 0 }
+  const row = { secret: vault.seal(key, ...places.codeApp(user.id)), confirmed: false, lastStep: 0 }
   db.insert(totpSecrets)
     .values({ userId: user.id, ...row })
     .onConflictDoUpdate({ target: totpSecrets.userId, set: row })
@@ -68,7 +69,7 @@ export function useAppCode({ db, vault, now }: Core, userId: string, code: strin
     .get()
   const token = code.replaceAll(/\s/g, '')
   if (!row || !/^\d{6}$/.test(token)) return false
-  const app = totp(vault.open(row.secret, 'totp', userId), '')
+  const app = totp(vault.open(row.secret, ...places.codeApp(userId)), '')
   const timestamp = now().getTime()
   const delta = app.validate({ token, timestamp, window: 1 })
   if (delta === null) return false

@@ -113,7 +113,17 @@ it('the internet stays closed until everything is right', async () => {
   expect((await checksOf(browser)).proxy).toBe(false)
 
   browser.headers = { 'x-forwarded-for': '10.0.0.20' }
-  const opened = await browser.patch('/api/networks/zones/internet', { open: true })
+  const open = (typed: string) =>
+    browser.confirmed(
+      { action: 'internet.open', object: '', typed },
+      'PATCH',
+      '/api/networks/zones/internet',
+      { open: true },
+    )
+  expect((await open('Internet')).body).toEqual({ code: 'invalid', detail: 'typed' })
+  const direct = await browser.patch('/api/networks/zones/internet', { open: true })
+  expect(direct.body).toEqual({ code: 'forbidden', detail: 'unconfirmed' })
+  const opened = await open(server.core.origin.hostname)
   expect(opened.body).toEqual({ code: 'conflict', detail: 'checks' })
   expect((await viewOf(browser)).networks.internet.open).toBe(false)
   // The rest can be chosen before, except for the one cell that never changes.

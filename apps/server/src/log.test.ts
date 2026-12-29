@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createLog, removed } from './log.ts'
+import { createLog, hide, removed } from './log.ts'
 
 function written(write: (log: ReturnType<typeof createLog>) => void) {
   const lines: string[] = []
@@ -56,5 +56,28 @@ describe('SECURITY 6: the log', () => {
         log.info({ body: Buffer.from(secret) })
       }),
     ).toContain('[14 bytes]')
+  })
+
+  it('never repeats a value that went through the vault, wherever it stands', () => {
+    const value = 'p\u00e4ss "word" / 1'
+    hide(value)
+    const text = written((log) => {
+      log.info({ answer: `wrong: ${value}` }, `the service said ${value}`)
+      log.info({ url: `https://a.example.com/?key=${encodeURIComponent(value)}` })
+      log.error({ err: new Error(`cannot use ${value}`, { cause: new Error(value) }) })
+    })
+    expect(text).not.toContain('word')
+    expect(text.split(removed).length).toBeGreaterThan(5)
+    for (const line of text.trim().split('\n'))
+      expect(() => JSON.parse(line) as unknown).not.toThrow()
+  })
+
+  it('does not black out sentences because of a very short value', () => {
+    hide('the')
+    expect(
+      written((log) => {
+        log.info('the disk is full')
+      }),
+    ).toContain('the disk is full')
   })
 })

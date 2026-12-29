@@ -12,6 +12,7 @@ import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
 import type { Core } from '../core/core.ts'
 import type { Certificate } from './certificate.ts'
 import { activityRoutes } from './routes/activity.ts'
+import { confirmationRoutes } from './routes/confirmations.ts'
 import { ownAccountRoutes } from './routes/me.ts'
 import { networkRoutes } from './routes/networks.ts'
 import { peopleRoutes } from './routes/people.ts'
@@ -19,6 +20,7 @@ import { sessionRoutes } from './routes/session.ts'
 import { ssoRoutes } from './routes/sso.ts'
 import { cookieNames, recognise } from './access.ts'
 import { isOwnOrigin, securityHeaders } from './headers.ts'
+import { withoutSecrets } from '../log.ts'
 import { Problem } from '../problem.ts'
 
 export interface AppOptions {
@@ -62,6 +64,7 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
   const cookies = cookieNames(ownOrigin.protocol === 'https:')
   const identify = recognise(core, trustedProxies, cookies)
   app.decorate('apiRoutes', [])
+  app.decorate('confirmable', new Map())
   app.decorateRequest('viewer')
   app.addHook('onRequest', async (request, reply) => {
     reply.headers(securityHeaders(ownOrigin, request.headers.host))
@@ -91,7 +94,8 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
     if (problem.body.retryAfterMs !== undefined) {
       reply.header('retry-after', Math.ceil(problem.body.retryAfterMs / 1000))
     }
-    return reply.code(problem.status).header('cache-control', 'no-store').send(problem.body)
+    const body = withoutSecrets(problem.body)
+    return reply.code(problem.status).header('cache-control', 'no-store').send(body)
   })
 
   app.get('/healthz', (_request, reply) => {
@@ -116,6 +120,7 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
   ssoRoutes(routes, { cookies })
   networkRoutes(routes, trustedProxies)
   activityRoutes(routes)
+  confirmationRoutes(routes)
 
   if (web) {
     await app.register(staticFiles, {

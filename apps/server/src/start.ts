@@ -1,11 +1,12 @@
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import type { Logger } from 'pino'
-import { ConfigError, type Config } from './config.ts'
+import { addMasterKey, ConfigError, keepMasterKey, type Config } from './config.ts'
 import { signInName } from './core/accounts.ts'
 import { record } from './core/activity.ts'
 import type { Core } from './core/core.ts'
+import { changeKey, openKeys } from './core/keys.ts'
 import { inviteBack } from './core/people.ts'
-import { Vault } from './core/vault.ts'
 import { openDatabase } from './db/open.ts'
 import { users } from './db/schema.ts'
 import { createApp } from './http/app.ts'
@@ -29,14 +30,61 @@ interface StartOptions {
   web?: string
 }
 
-async function openCore(config: Config, log: Logger, allowLocal: boolean): Promise<Core> {
-  const db = await openDatabase({
-    file: join(config.dataDir, 'let-there-be.db'),
+const openData = ({ dataDir, backupDir }: Config) =>
+  openDatabase({
+    file: join(dataDir, 'let-there-be.db'),
     migrations: join(import.meta.dirname, '../migrations'),
-    backupDir: config.backupDir,
+    backupDir,
   })
-  const { origin, masterKey } = config
-  return { db, log, vault: new Vault(masterKey), origin, now: () => new Date(), allowLocal }
+
+async function openCore(config: Config, log: Logger, allowLocal: boolean): Promise<Core> {
+  const db = await openData(config)
+  try {
+    const { vault } = openKeys(db, config.masterKeys)
+    return { db, log, vault, origin: config.origin, now: () => new Date(), allowLocal }
+  } catch (error) {
+    db.$client.close()
+    throw error
+  }
+}
+
+/**
+ * `new-key` in the container: a new master key, for whoever fears that somebody has seen the old
+ * one. Gives back what to print. Only while the server is stopped, because a running one would go on
+ * with the old key.
+ */
+export async function newKey(config: Config, log: Logger): Promise<string> {
+  const { masterKeyFile: file } = config
+  const db = await openData(config)
+  try {
+    try {
+      // SQLite only allows this to whoever is alone with the file.
+      db.$client.pragma('journal_mode = DELETE')
+    } catch {
+      throw new ConfigError('Let There Be is still running. Stop it first, then try again.')
+    }
+    const opened = openKeys(db, config.masterKeys)
+    const next = randomBytes(32)
+    try {
+      // First what an earlier, interrupted change has left behind.
+      keepMasterKey(file, opened.key)
+      addMasterKey(file, next)
+    } catch {
+      throw new ConfigError(`${file} cannot be written. Mount it without "ro" for this command.`)
+    }
+    changeKey(db, opened, next)
+    keepMasterKey(file, next)
+    const { vault } = openKeys(db, [next])
+    const core = { db, log, vault, origin: config.origin, now: () => new Date(), allowLocal: false }
+    record(core, { userId: null, kind: 'key.changed', from: 'console' })
+    return [
+      'There is a new master key, and everything is encrypted with it.',
+      'Keep a copy of the key file outside of this machine, not beside the backups.',
+      'Backups from before still need the old key.',
+    ].join('\n')
+  } finally {
+    db.$client.close()
+  }
 }
 
 /**

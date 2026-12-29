@@ -7,7 +7,16 @@ import {
   type ActivityEntry,
 } from '@let-there-be/shared'
 import { sql } from 'drizzle-orm'
-import { blob, check, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import {
+  blob,
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core'
 
 /* Times are UTC in ISO 8601, IDs are UUIDv7 (docs/ARCHITECTURE.md, "Database"). */
 
@@ -238,4 +247,44 @@ export const activity = sqliteTable(
     problem: text({ enum: errorCodes }),
   },
   (table) => [index('activity_at').on(table.at), index('activity_user').on(table.userId, table.at)],
+)
+
+/** A service this app is connected with. */
+export const connections = sqliteTable('connections', {
+  id: text().primaryKey(),
+  /** The connector that speaks with it, for example `proxmox`. */
+  connector: text().notNull(),
+  name: text().notNull(),
+  address: text().notNull(),
+  /** Of the one certificate an admin has confirmed, if no known authority vouches for it. */
+  fingerprint: text(),
+  /** Whether everybody uses the same account there, or each their own. */
+  accounts: text({ enum: ['shared', 'perPerson'] }).notNull(),
+  /** What the connector wants to know, without anything secret. */
+  settings: text({ mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  createdAt: text().notNull(),
+})
+
+/** Encrypted. Goes with its connection, and with the person it belongs to. */
+export const credentials = sqliteTable(
+  'credentials',
+  {
+    id: text().primaryKey(),
+    connectionId: text()
+      .notNull()
+      .references(() => connections.id, { onDelete: 'cascade' }),
+    /** Empty: everybody uses it. */
+    userId: text().references(() => users.id, { onDelete: 'cascade' }),
+    field: text().notNull(),
+    sealed: blob({ mode: 'buffer' }).notNull(),
+    changedAt: text().notNull(),
+  },
+  (table) => [
+    uniqueIndex('credentials_own').on(table.connectionId, table.field, table.userId),
+    // SQLite takes two empty values for different ones, so the shared ones need their own rule.
+    uniqueIndex('credentials_shared')
+      .on(table.connectionId, table.field)
+      .where(sql`${table.userId} is null`),
+    index('credentials_user').on(table.userId),
+  ],
 )

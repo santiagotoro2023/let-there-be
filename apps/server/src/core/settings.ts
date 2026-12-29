@@ -9,10 +9,10 @@ interface Setting<Schema extends z.ZodType> {
   schema: Schema
   fallback: z.output<Schema>
 }
-const define = <Schema extends z.ZodType>(setting: Setting<Schema>) => setting
+export const defineSetting = <Schema extends z.ZodType>(setting: Setting<Schema>) => setting
 
 /** Settings of the whole installation. Those of a person are in `preferences`. */
-export const networkSettings = define({
+export const networkSettings = defineSetting({
   key: 'networks',
   schema: networks,
   fallback: defaultNetworks,

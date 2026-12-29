@@ -87,6 +87,8 @@ export type InternetChecks = z.infer<typeof internetChecks>
 export const networksView = z.strictObject({
   networks,
   /** From where the person who asks is seen to come. */
+  /** The name of this app in the network. Typed before it is opened to the internet. */
+  name: z.string(),
   here: z.strictObject({ address: z.string(), zone: z.enum(zones) }),
 })
 export type NetworksView = z.infer<typeof networksView>

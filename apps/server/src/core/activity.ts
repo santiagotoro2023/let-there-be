@@ -22,7 +22,7 @@ import {
   type SQL,
 } from 'drizzle-orm'
 import { activity, users } from '../db/schema.ts'
-import { withoutSecrets } from '../log.ts'
+import { withoutSecrets, withoutValues } from '../log.ts'
 import type { Core } from './core.ts'
 import type { Viewer } from './sessions.ts'
 import { getSetting, networkSettings } from './settings.ts'
@@ -64,7 +64,8 @@ export function record(core: Core, entry: NewEntry): void {
   core.db
     .insert(activity)
     .values({
-      ...{ id: randomUUIDv7(), at: core.now().toISOString(), userId, kind, thing, from, address },
+      ...{ id: randomUUIDv7(), at: core.now().toISOString(), userId, kind, from, address },
+      thing: withoutValues(thing),
       personName: person?.displayName ?? null,
       app: app ?? null,
       details: JSON.parse(JSON.stringify(withoutSecrets(details))) as ActivityEntry['details'],

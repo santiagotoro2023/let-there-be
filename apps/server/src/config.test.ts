@@ -41,7 +41,7 @@ describe('configuration', () => {
     const config = readConfig(env)
     expect(config.origin.hostname).toBe('home.example.com')
     expect(config.trustedProxies).toEqual(['10.0.0.2', '10.0.0.3'])
-    expect(config.masterKey.equals(key)).toBe(true)
+    expect(config.masterKeys).toEqual([key])
   })
 
   it('trusts no proxy unless told', () => {

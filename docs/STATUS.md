@@ -30,14 +30,14 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 | 1 Server, database, migrations, configuration check | done |
 | 2 Sign-in, passkeys, codes, recovery, sessions, zones | done, also in the browser: wizard steps 1 to 4, sign-in, account page, "sign in again", "Sign out" in the rail |
 | 3 People, groups, roles, rights, invitations | done. Server tested, with a table over every route (`http/routes.test.ts`). Single sign-on tested against the real Keycloak 26.8.4 (`pnpm test:real`). Pages for users, groups, roles, rights per app, single sign-on and networks are real |
-| 4 Credentials, calls to services, activity log | the way out with confirmed certificates is done (`core/http.ts`). The activity log is done, with its page, the card on Home, and devices and activity on each person's page. **Missing: credential store, action tokens** |
+| 4 Credentials, calls to services, activity log | done. The credential store (`core/credentials.ts`) waits for the first connector to use it. Deleting a person, resetting factors, removing a provider and opening the internet need a confirmation from the server |
 | 5 to 10 | not begun |
 
-Passkeys are tested in Chromium with its virtual authenticator, not yet with a real fingerprint reader. The command `reset-access <name>` exists in `main.ts`; its place in the image follows in point 8.
+Passkeys are tested in Chromium with its virtual authenticator, not yet with a real fingerprint reader. The commands `reset-access <name>` and `new-key` exist in `main.ts`; their place in the image follows in point 8.
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** the rest of point 4: credential store and action tokens (`docs/SECURITY.md` sections 6 and 7). The sentence for the log already comes from every route.
+**Next step:** point 5: tasks, scheduler, live events, alerts.
 
 **What is still made up:** the apps and everything in them, tasks, alerts, wizard steps 5 to 10, and who may see which app in the sidebar (a small table by role in `sample/people.ts`; the rights set on the pages are real, but do not steer the made-up apps). "Sample data" in the status bar switches between their states.
 
@@ -45,13 +45,13 @@ The status bar does not yet say when the server goes away while somebody works (
 
 **To remember:**
 
-- Migrations: until the first release there is one file, `0000_first.sql`, made anew when the schema changes. Delete `.dev/` afterwards.
+- Migrations: every change of the schema gets its own file (`npx drizzle-kit generate --name <what>` in `apps/server`). Old files are never made anew: there are databases with accounts in them, also `.dev/`. Do not delete `.dev/` without looking who is in it.
 - Docker can hide who calls: with its helper process, visitors appear as the bridge's own address, which would count as Home. Decide and test this in point 8, before anything is reachable from outside.
 - Opened from another machine, `pnpm dev` has no HTTPS. Sign-in works there, passkeys do not.
 - Sign-in from the internet cannot be switched on yet: its checklist wants a backup, and backups come in point 8 (`checkInternet` in `core/networks.ts`).
 - `grants.app` and the areas and actions of a right are not checked against real apps until point 6.
 
-To look at it from another machine: `DEV_ORIGIN=http://<address>:5173 pnpm dev --host 0.0.0.0`, then that address. The first page asks for the setup code, which the server prints when it starts. Delete `.dev/` to begin again.
+To look at it from another machine: `DEV_ORIGIN=http://<address>:5173 pnpm dev --host 0.0.0.0`, then that address. The first page asks for the setup code, which the server prints when it starts. Delete `.dev/` to begin again, which also deletes the accounts in it.
 
 **The walks** (`node scripts/walks.mjs`, pictures in `.review/walks/`). Seconds are estimated from clicks and letters, without the installation itself. Only a real person shows where somebody hesitates.
 
@@ -98,4 +98,3 @@ Run single browser tests with `pnpm exec playwright test <name>`.
 
 Questions and steps only the owner can do, with the date and what they block.
 
-One question that blocks nothing before phase 8 (D68): which budget app, Actual Budget or Firefly III? Recommended: the one already in use.

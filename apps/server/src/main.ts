@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { ConfigError, readConfig } from './config.ts'
 import { MigrationError } from './db/open.ts'
 import { createLog } from './log.ts'
-import { resetAccess, start, stopOnSignal } from './start.ts'
+import { newKey, resetAccess, start, stopOnSignal } from './start.ts'
 
 const log = createLog()
 
@@ -15,8 +15,10 @@ try {
   } else if (command === 'reset-access' && words.length > 0) {
     // For the person at the console, not for the log, where the link would stay.
     process.stdout.write(`${await resetAccess(config, log, words.join(' '))}\n`)
+  } else if (command === 'new-key' && words.length === 0) {
+    process.stdout.write(`${await newKey(config, log)}\n`)
   } else {
-    throw new ConfigError('Unknown command. There is one: reset-access <name>')
+    throw new ConfigError('Unknown command. There are two: reset-access <name> and new-key')
   }
 } catch (error) {
   // Whoever set it up wrongly reads one sentence, not a stack trace.

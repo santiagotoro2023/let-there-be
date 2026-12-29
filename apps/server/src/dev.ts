@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readMasterKey } from './config.ts'
+import { readMasterKeys } from './config.ts'
 import { createLog } from './log.ts'
 import { start, stopOnSignal } from './start.ts'
 
@@ -16,7 +16,8 @@ if (!existsSync(key)) writeFileSync(key, randomBytes(32).toString('base64'), { m
 const config = {
   origin: new URL(process.env.DEV_ORIGIN ?? 'http://localhost:5173'),
   trustedProxies: [],
-  masterKey: readMasterKey(key),
+  masterKeys: readMasterKeys(key),
+  masterKeyFile: key,
   backupDir: join(dir, 'backup'),
   dataDir: dir,
 }

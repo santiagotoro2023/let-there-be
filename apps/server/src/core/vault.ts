@@ -1,7 +1,21 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto'
 
+import { hide } from '../log.ts'
+
 const nonceLength = 12
 const tagLength = 16
+
+/** What a sealed value belongs to. Here, so that reading, writing and a new key agree. */
+export const places = {
+  codeApp: (userId: string) => ['totp', userId],
+  provider: (id: string) => ['identity-provider', id, 'client-secret'],
+  credential: (row: { connectionId: string; field: string; userId: string | null }) => [
+    'credential',
+    row.connectionId,
+    row.field,
+    ...(row.userId === null ? [] : [row.userId]),
+  ],
+}
 
 /**
  * Encrypts credentials (docs/SECURITY.md section 6). `belongsTo` says what the value is for. A
@@ -11,15 +25,23 @@ export class Vault {
   readonly #encryption: Buffer
   readonly #fingerprints: Buffer
 
-  constructor(masterKey: Buffer) {
+  /**
+   * @param fingerprintSecret What fingerprints are made with. Outlives a change of the master key,
+   * because a fingerprint cannot be made anew: nobody has the value any more.
+   */
+  constructor(masterKey: Buffer, fingerprintSecret?: string) {
+    hide(masterKey.toString('base64'))
     const derive = (purpose: string) =>
       Buffer.from(hkdfSync('sha256', masterKey, '', `let-there-be ${purpose}`, 32))
     // One key per purpose, so that none can be used to attack the other.
     this.#encryption = derive('encryption')
-    this.#fingerprints = derive('fingerprints')
+    this.#fingerprints = fingerprintSecret
+      ? Buffer.from(fingerprintSecret, 'base64')
+      : derive('fingerprints')
   }
 
   seal(value: string, ...belongsTo: string[]): Buffer {
+    hide(value)
     const nonce = randomBytes(nonceLength)
     const cipher = createCipheriv('aes-256-gcm', this.#encryption, nonce)
     cipher.setAAD(Buffer.from(JSON.stringify(belongsTo)))
@@ -37,7 +59,9 @@ export class Vault {
     decipher.setAAD(Buffer.from(JSON.stringify(belongsTo)))
     decipher.setAuthTag(sealed.subarray(nonceLength, nonceLength + tagLength))
     const text = decipher.update(sealed.subarray(nonceLength + tagLength))
-    return Buffer.concat([text, decipher.final()]).toString('utf8')
+    const value = Buffer.concat([text, decipher.final()]).toString('utf8')
+    hide(value)
+    return value
   }
 
   /**

@@ -5,6 +5,7 @@ import { activity } from '../db/schema.ts'
 import {
   addPerson,
   goodPassword,
+  removePerson,
   setUpOwner,
   signIn,
   startTestServer,
@@ -46,7 +47,7 @@ describe('SECURITY 7, D43: the activity log', () => {
   it('also writes down what failed, and why', async () => {
     const { entries } = await read(owner)
     const id = entries[0]?.person?.id ?? ''
-    expect((await owner.delete(`/api/people/${id}`)).status).toBe(409)
+    expect((await removePerson(owner, id, 'Marco')).status).toBe(409)
     expect(await lastOf(owner)).toMatchObject({
       kind: 'person.removed',
       thing: 'Marco',
@@ -58,9 +59,9 @@ describe('SECURITY 7, D43: the activity log', () => {
     const anna = await addPerson(server)
     const browser = server.browser()
     await signIn(browser)
-    await owner.delete(`/api/people/${anna}`)
+    await removePerson(owner, anna, 'Anna')
     const { entries } = await read(owner)
-    expect(entries[0]).toMatchObject({ kind: 'person.removed', thing: 'Anna' })
+    expect(entries[0]).toMatchObject({ kind: 'person.removed', thing: 'Anna', problem: null })
     expect(entries[1]).toMatchObject({ kind: 'sign_in', person: { id: anna, name: 'Anna' } })
   })
 

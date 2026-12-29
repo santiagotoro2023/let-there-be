@@ -6,6 +6,7 @@ import { toast } from '../ui'
 const known = [
   'last_owner',
   'last_way_in',
+  'only_way_in',
   'last_factor',
   'no_password',
   'in_use',
@@ -18,6 +19,8 @@ const known = [
   'locked_out',
   'public_range',
   'checks',
+  'typed',
+  'unconfirmed',
 ] as const
 
 /** Turns what went wrong into a sentence, and says it. */

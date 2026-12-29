@@ -88,14 +88,14 @@ Admins can copy a role and change it.
 
 - AES-256-GCM, a fresh 96-bit nonce per value. Connection ID, field name and person go in as additional data, so a ciphertext cannot be moved.
 - The 256-bit master key is in the file `LET_THERE_BE_MASTER_KEY_FILE`, outside the data folder and the backup. The server does not start if others can read the file.
-- `key_version` allows a new key. A command re-encrypts everything.
+- `new-key` in the container makes a new master key and encrypts everything again, in one step or not at all. The server has to be stopped for it. The new key goes into the same file beside the old one, and the old one is removed at the end, so an interruption loses nothing. Codes on paper go on working. A database with somebody else's key does not start and says why. Backups from before need the old key.
 - After saving, a credential never goes to the browser again, not even masked.
 - The fewest rights that work. Each service file lists them. The connection test says if a credential can do more than needed.
-- One function removes credentials from logs, errors, activity and fixtures, with its own tests.
+- Every value that goes through the vault or into a header of a call is remembered in memory and removed wherever it turns up again: log, error messages, activity (`hide` and `withoutValues` in `log.ts`, with their own tests). Fields with telling names are removed even if the value is unknown. Values shorter than six characters are only caught by their field name. The recorder for fixtures has to use the same function.
 
 ## 7. Dangerous actions
 
-The server enforces the level. A confirmed action carries a token the server made for exactly this person, action and object, valid for 2 minutes and once.
+The server enforces the level (`core/confirm.ts`, `POST /api/confirmations`). For level 3 it checks the typed name itself. A confirmed action carries a token the server made for exactly this person, action and object, valid for 2 minutes and once.
 
 | Level | Behaviour | Examples |
 |---|---|---|

@@ -10,7 +10,7 @@ import { useViewer, viewAs } from '../../app/session'
 import { Stage } from '../../app/shell'
 import { agoIn, minutesSince, useLocale } from '../../i18n/format'
 import { useHouse } from '../../sample/house'
-import { call } from '../../server/api'
+import { call, callConfirmed } from '../../server/api'
 import { askAgain, usePeople, useRecentActivity, useRoles, useServer } from '../../server/queries'
 import {
   Button,
@@ -292,7 +292,8 @@ function PersonStage({ person, roles, groups, grants }: House & { person: Person
         onConfirm={() => {
           close()
           void attempt(t('users.notChanged', { name }), async () => {
-            await call('DELETE', `/people/${id}/factors`)
+            const deed = { action: 'person.reset_factors', object: id } as const
+            await callConfirmed(deed, 'DELETE', `/people/${id}/factors`)
             await askAgain('/people')
             toast.done(t('users.factorReset', { name }))
           })
@@ -309,7 +310,8 @@ function PersonStage({ person, roles, groups, grants }: House & { person: Person
         onConfirm={() => {
           close()
           void attempt(t('users.notDeleted', { name }), async () => {
-            await call('DELETE', `/people/${id}`)
+            const deed = { action: 'person.remove', object: id, typed: name } as const
+            await callConfirmed(deed, 'DELETE', `/people/${id}`)
             await navigate({ to: '/settings/$page', params: { page: 'users' } })
             await askAgain('/people')
             toast.done(t('users.deleted', { name }))

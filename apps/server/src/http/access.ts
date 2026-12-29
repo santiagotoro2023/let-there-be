@@ -6,6 +6,7 @@ import { findSession, isFresh, longestDays, type Viewer } from '../core/sessions
 import { plainAddress, zoneOf, type Caller } from '../core/zones.ts'
 import type { Visitor } from '../core/accounts.ts'
 import { Problem } from '../problem.ts'
+import type { Confirmable } from './route.ts'
 
 /**
  * Who may call a route. There is no default, so a route without it does not compile
@@ -29,6 +30,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** Every route under /api. A test compares it with the table of rights. */
     apiRoutes: string[]
+    /** What has to be confirmed first, by the name of the action. */
+    confirmable: Map<string, Confirmable>
   }
   interface FastifyRequest {
     visitor: Visitor

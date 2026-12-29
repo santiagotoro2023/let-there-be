@@ -5,7 +5,7 @@ import { Loaded } from '../../app/Loaded'
 import { useProblems } from '../../app/problems'
 import { Stage } from '../../app/shell'
 import { localeOf } from '../../i18n/format'
-import { call, Cancelled, refusal } from '../../server/api'
+import { call, callConfirmed, Cancelled, refusal } from '../../server/api'
 import { askAgain, useRoles, useServer } from '../../server/queries'
 import {
   Button,
@@ -364,7 +364,8 @@ export function ProvidersPage() {
           const id = removing?.id ?? ''
           setRemoving(undefined)
           void attempt(t('account.notRemoved'), async () => {
-            await call('DELETE', `/identity-providers/${id}`)
+            const deed = { action: 'provider.remove', object: id } as const
+            await callConfirmed(deed, 'DELETE', `/identity-providers/${id}`)
             await askAgain('/identity-providers', '/sso')
             toast.done(t('account.removed'))
           })

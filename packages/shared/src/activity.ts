@@ -40,6 +40,7 @@ export const ownActivities = [
   'provider.removed',
   'networks.ranges',
   'networks.rules',
+  'key.changed',
 ] as const
 export type OwnActivity = (typeof ownActivities)[number]
 

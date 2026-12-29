@@ -81,6 +81,7 @@ export const en = {
         removed: 'Sign-in provider removed',
       },
       networks: { ranges: 'Networks changed', rules: 'Access from a network changed' },
+      key: { changed: 'Master key changed' },
     },
   },
   alerts: {
@@ -896,6 +897,7 @@ export const en = {
     detail: {
       last_owner: 'There must always be an owner. Make somebody else one first.',
       last_way_in: 'It is the only way into this account. Set a password first.',
+      only_way_in: 'For some people it is the only way in. Create a way back in for them first.',
       last_factor: 'A second factor is demanded here. Add another one first.',
       no_password: 'An owner needs a password. Set one in the account first.',
       in_use: 'Somebody still has this role. Give them another one first.',
@@ -910,6 +912,8 @@ export const en = {
         'You would shut yourself out with this. Do it from another network, or keep your own.',
       public_range: 'This range belongs to the internet. Only an owner may call it their own.',
       checks: 'Not everything on the list is right yet.',
+      typed: 'The name you typed is not the right one.',
+      unconfirmed: 'The confirmation has expired. Try again.',
     },
   },
   groups: {

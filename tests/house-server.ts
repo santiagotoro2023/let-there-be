@@ -20,7 +20,9 @@ const config = {
   // Browsers trust localhost without a certificate, so that passkeys can be tested too.
   origin: new URL(`http://localhost:${String(port)}`),
   trustedProxies: [],
-  masterKey: randomBytes(32),
+  masterKeys: [randomBytes(32)],
+  // Never written: only `new-key` does that.
+  masterKeyFile: join(dir, 'master.key'),
   backupDir: join(dir, 'backup'),
   dataDir: dir,
 }

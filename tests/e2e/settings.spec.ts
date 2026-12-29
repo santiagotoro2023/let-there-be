@@ -116,6 +116,17 @@ test('deleting somebody asks for the name and ends their session', async ({ page
   await expect(title(theirs)).toHaveText('Sign in')
 })
 
+test('resetting a second factor asks first', async ({ page, family }) => {
+  const otto = await family.add(family.marco, 'Otto', { app: true })
+  await page.goto(`/settings/users/${otto.id}`)
+  await page.getByRole('button', { name: 'Actions for Otto' }).click()
+  await page.getByRole('menuitem', { name: 'Reset second factor' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Reset the second factor of Otto?' })
+  await dialog.getByRole('button', { name: 'Reset second factor' }).click()
+  await expect(page.getByText('Second factor of Otto reset')).toBeVisible()
+  await expect(page.getByText('Missing')).toBeVisible()
+})
+
 test('blocking signs somebody out at once and can be undone', async ({ page, as, family }) => {
   const ben = await family.add(family.marco, 'Ben')
   await page.goto('/settings/users')
@@ -199,6 +210,28 @@ test('the internet stays closed until everything on the list is right', async ({
   await accessible(page)
 })
 
+test('only what the server has confirmed opens the internet', async ({ page, family }) => {
+  // The page believes that all is well. The server looks again.
+  await page.route('**/api/networks/checks', (route) =>
+    route.fulfill({ json: { certificate: true, without: [], proxy: true, backup: true } }),
+  )
+  await page.goto('/settings/networks')
+  const open = page.getByRole('switch', { name: 'Sign-in from the internet' })
+  await open.click()
+  const dialog = page.getByRole('dialog', { name: 'Allow sign-in from the internet?' })
+  const allow = dialog.getByRole('button', { name: 'Allow sign-in' })
+  await expect(allow).toBeDisabled()
+  const { hostname } = new URL(family.address)
+  await dialog.getByLabel(`Type ${hostname} to confirm`).fill(hostname)
+  await accessible(page)
+  await allow.click()
+  await expect(
+    page.getByRole('alert').getByText('Not everything on the list is right yet.'),
+  ).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(open).not.toBeChecked()
+})
+
 test('networks take a range, and nobody shuts themselves out', async ({ page }) => {
   await page.goto('/settings/networks')
   await page.getByRole('button', { name: 'Change addresses of VPN' }).click()
@@ -262,6 +295,15 @@ test('people sign in with an account from elsewhere', async ({ page, as, family 
     await expect(title(berta)).toHaveText('Everything is running.')
     await berta.goto('/settings/account')
     await expect(berta.getByText('Linked. You can sign in with it.')).toBeVisible()
+
+    // Berta has nothing else to sign in with.
+    await page.getByRole('button', { name: `Remove ${name}` }).click()
+    const question = page.getByRole('dialog', { name: `Remove ${name}?` })
+    await question.getByRole('button', { name: `Remove ${name}` }).click()
+    await expect(
+      page.getByRole('alert').getByText('For some people it is the only way in.'),
+    ).toBeVisible()
+    await expect(page.getByText(provider.issuer)).toBeVisible()
 
     // Somebody who has an account links theirs. This one belongs to Berta already.
     const lea = await family.add(family.marco, 'Lea')

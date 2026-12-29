@@ -11,13 +11,15 @@ export interface ConfirmProps extends Omit<Surface, 'actions'> {
   /** Something is lost or interrupted. */
   destructive?: boolean
   busy?: boolean
+  /** Something else is missing first. The content says what. */
+  blocked?: boolean
   /** For what cannot be taken back: the name has to be typed first. */
   typed?: { text: string; label: string }
   wide?: boolean
 }
 
 export function ConfirmDialog(props: ConfirmProps) {
-  const { confirm, onConfirm, destructive, busy, typed, children, ...rest } = props
+  const { confirm, onConfirm, destructive, busy, blocked, typed, children, ...rest } = props
   const [text, setText] = useState('')
   const [wasOpen, setWasOpen] = useState(rest.open)
   if (rest.open !== wasOpen) {
@@ -37,7 +39,7 @@ export function ConfirmDialog(props: ConfirmProps) {
             size="footer"
             look={destructive ? 'danger' : 'primary'}
             busy={busy ?? false}
-            disabled={typed !== undefined && text.trim() !== typed.text}
+            disabled={blocked === true || (typed !== undefined && text.trim() !== typed.text)}
             onClick={onConfirm}
           >
             {confirm}

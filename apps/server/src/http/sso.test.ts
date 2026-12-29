@@ -8,6 +8,7 @@ import {
   addPerson,
   setUpOwner,
   signIn,
+  removePerson,
   startTestServer,
   type Browser,
   type TestServer,
@@ -296,12 +297,14 @@ describe('sign-in providers', () => {
   it('are not removed while somebody has no other way in', async () => {
     const { id } = await add()
     await travel(server.browser(), id)
-    expect((await marco.delete(`/api/identity-providers/${id}`)).body).toEqual({
+    const deed = { action: 'provider.remove', object: id }
+    const remove = () => marco.confirmed(deed, 'DELETE', `/api/identity-providers/${id}`)
+    expect((await remove()).body).toEqual({
       code: 'conflict',
-      detail: 'last_way_in',
+      detail: 'only_way_in',
     })
     const berta = server.core.db.select().from(users).where(eq(users.name, 'berta')).get()
-    await marco.delete(`/api/people/${berta?.id ?? ''}`)
-    expect((await marco.delete(`/api/identity-providers/${id}`)).status).toBe(200)
+    await removePerson(marco, berta?.id ?? '', 'Berta')
+    expect((await remove()).status).toBe(200)
   })
 })

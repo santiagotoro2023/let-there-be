@@ -19,6 +19,7 @@ export function networkRoutes(routes: Routes, proxies: readonly string[]): void 
     handle: ({ visitor: { address, zone } }) => ({
       networks: getSetting(core, networkSettings),
       here: { address, zone },
+      name: core.origin.hostname,
     }),
   })
   addRoute(routes, {
@@ -51,6 +52,13 @@ export function networkRoutes(routes: Routes, proxies: readonly string[]): void 
       kind: 'networks.rules',
       details: { zone: params.zone, ...body },
     }),
+    confirm: {
+      action: 'internet.open',
+      level: 3,
+      object: ({ params, body }) => (params.zone === 'internet' && body.open ? '' : undefined),
+      // The address that everybody can then reach.
+      nameOf: () => core.origin.hostname,
+    },
     access: 'owner',
     fresh: true,
     params: z.strictObject({ zone: z.enum(zones) }),
