@@ -42,7 +42,7 @@ Passkeys are tested in Chromium with its virtual authenticator, not yet with a r
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** a test for every rule of `docs/SECURITY.md`, and the seven points at the end of a phase. New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. The first page is 245 KB of 250. Texts that it does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
+**Next step:** `docs/FIRST-RUN.md` section 4 (every skip, every sentence in both languages), then the points at the end of a phase. New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. The first page is 245 KB of 250. Texts that it does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
 **What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10), `app/helper/`. Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
 

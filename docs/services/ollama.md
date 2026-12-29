@@ -1,6 +1,6 @@
 # Ollama
 
-Phase 6. Group Chat and AI. Headline on Home: the loaded model, or "No model loaded".
+The first connector (D72): phase 6, first half, right after the foundation. It begins with an Ollama that already runs. Group Chat and AI. Headline on Home: the loaded model, or "No model loaded".
 
 ## Installing
 
@@ -25,7 +25,14 @@ Own VM, because models need much memory. With a GPU on the host: offer it, expla
 
 **Model page:** try it, parameters, system text, template, licence, copy under a new name with own settings.
 
+**Settings (D73):** everything Ollama can be told. Two places, and the page does not make anybody think about it:
+
+- *Per model or chat, through the API:* every parameter of a model, its system text and template, how long it stays loaded, unload now.
+- *Of the server:* its environment variables, for example where models lie, how many may be loaded at once, how many requests in parallel, the length of the context, which addresses it answers. The API does not offer them. They can be changed once Let There Be has installed Ollama or has its agent there; until then the page shows them with that reason. The complete list is read from the source of the installed version, not from this file.
+
 ## Done when
+
+- [ ] `docs/coverage/ollama.md` has a line for every setting and every call of the installed version, and none is without a place or a reason.
 
 - [ ] A chat streams smoothly, can be stopped, and is complete after a page reload in the middle of an answer.
 - [ ] A download survives closing the browser.

@@ -54,6 +54,10 @@ As `reference/03`: tabs "Connected" and "Add app", search, groups by category. U
 
 **Add app** lists the whole catalogue with logo, name, one sentence and level ("Full", "Basic", "Link only"). First entry: "Any web app" by address. Categories on the left, search on top, and three honest filters: "Can be installed", "Full pages", "Link only". Each app has its own page as in `docs/PROVISIONING.md` section 3, with "Install" and "I already have it".
 
+**Proxmox first (D72).** As long as no host is connected, Add app begins with one card for admins: "Set up Proxmox first", with the sentence "Then Let There Be can install and look after your other apps itself." Button "Set up Proxmox", beside it "I have no Proxmox", which hides the card for good. It is a suggestion: connecting apps that already run works without it. The page of an app that could be installed says the same where its "Install" would be.
+
+The button opens a **guide** in the frame of the wizard (`docs/FIRST-RUN.md` section 1: one question per page, "Back" loses nothing, closing the browser neither): what it will do and what it will never touch; the one line for the Proxmox shell with "Copy", and the page goes on by itself when the host answers; the host with its real CPU, memory and disks, "Is this the one?"; where apps, data and backups go; the network and its free addresses; done, with "Install your first app". Steps 5 and 6 of the wizard are the same pages, so nothing is built or asked twice.
+
 **"I already have it"** opens the connect sheet:
 
 1. Address. The app checks it and shows product and version.
@@ -101,7 +105,7 @@ Groups and rows as `reference/04`, list of pages in the panel:
 - **Appearance** as `reference/05`: accent, background, density, rail names, language, clock.
 - **Sidebar and Home**, **Shortcuts**, **My alerts**, **Export and import**.
 - **Lab** (owner and admins): Hosts, Storage and libraries, Domain and certificates, DNS, Backup, Updates of apps, Agents.
-- **Administration** (owner and admins): Users, Groups, Roles, Invitations, Single sign-on, Networks and access, Defaults for everyone, Backup (of this app itself; it moves into the page under Lab when apps have backups too), Add-ons, Update Let There Be, Logs, About.
+- **Administration** (owner and admins): Users, Groups, Roles, Invitations, Single sign-on, Networks and access, Defaults for everyone, Helper (which Ollama or Hermes and which model it uses, who may use it), Backup (of this app itself; it moves into the page under Lab when apps have backups too), Add-ons, Update Let There Be, Logs, About.
 
 The person at the foot of the rail opens a menu with their name and role, "Your account" and "Sign out" (D66).
 
