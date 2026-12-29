@@ -1,5 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { useTellHelper } from '../../app/helper/context'
 import { Stage } from '../../app/shell'
 import { installSteps, install, useTasks, type InstallTask } from '../../sample/tasks'
 import {
@@ -54,6 +55,24 @@ export function ProgressPage() {
   const { t } = useTranslation()
   const { id } = useParams({ from: '/app/add/$id/progress' })
   const task = useTasks().find(({ app }) => app === id)
+  const failed = task?.state === 'failed'
+  const taskName = task?.name
+  useTellHelper(
+    failed && taskName !== undefined
+      ? {
+          name: t('progress.failed', { name: taskName }),
+          suggestions: [
+            {
+              question: t('helper.ask.failed'),
+              answer: [
+                { kind: 'tool', text: t('helper.read.log', { name: taskName }) },
+                { kind: 'text', text: t('helper.say.failed', { name: taskName }) },
+              ],
+            },
+          ],
+        }
+      : undefined,
+  )
   if (!task) return <NotFoundPage />
   const { name, address, state, step } = task
 

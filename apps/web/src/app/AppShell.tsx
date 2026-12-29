@@ -4,7 +4,11 @@ import { useHouse } from '../sample/house'
 import { stopViewingAs, useViewer } from '../sample/people'
 import { SampleChip } from '../sample/SampleChip'
 import { useTasks } from '../sample/tasks'
+import { Countdown, useRollbackNews } from '../services/nginx/Countdown'
+import { useChange } from '../sample/sites'
 import { Menu } from '../ui'
+import { toggleHelper, useHelperOpen } from './helper/context'
+import { Helper } from './helper/Helper'
 import { categories, categoryIds } from './categories'
 import { accentOf, usePreferences } from './preferences'
 import { Rail, Shell, StatusChip, type RailEntry } from './shell'
@@ -24,6 +28,12 @@ export function AppShell() {
   const { apps, problems } = useHouse()
   const { admin, as } = useViewer()
   const tasks = useTasks()
+  const counting = useChange()?.phase === 'countdown' && admin
+  useRollbackNews()
+  // Without a model there is no trace of the helper.
+  const model = apps.some(({ id }) => id === 'ollama')
+  const helping = useHelperOpen() && model
+  useShortcut(model ? 'ctrl j' : undefined, toggleHelper)
   const running = tasks.filter(({ state }) => state === 'running').length
 
   const groups = categoryIds.flatMap((id): (RailEntry & { letter: string })[] => {
@@ -84,12 +94,28 @@ export function AppShell() {
         background={background}
         accent={accentOf(accent).fill}
         names={railNames}
+        banner={counting && <Countdown />}
+        side={helping && <Helper />}
         rail={
           <Rail
             names={railNames}
             home={<Link to="/" />}
             main={[home, ...groups, ...(admin ? [add] : [])]}
             foot={[
+              ...(model
+                ? [
+                    {
+                      id: 'helper',
+                      label: t('helper.title'),
+                      icon: 'robot' as const,
+                      keys: ['Ctrl', 'J'],
+                      render: (
+                        <button type="button" aria-expanded={helping} onClick={toggleHelper} />
+                      ),
+                      open: toggleHelper,
+                    },
+                  ]
+                : []),
               {
                 id: 'alerts',
                 label: t('alerts.title'),

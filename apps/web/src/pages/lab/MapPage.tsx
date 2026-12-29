@@ -172,7 +172,7 @@ export function MapPage() {
                   <button
                     key={thing.id}
                     type="button"
-                    className={cx(styles.box, !bright(thing.id) && styles.pale)}
+                    className={cx(styles.box, !bright(thing.id) && styles.aside)}
                     style={{
                       left: `${String((thing.column * 100) / columns.length)}%`,
                       top: middleOf(thing) - box / 2,
@@ -183,7 +183,7 @@ export function MapPage() {
                       setChosen(thing.id === chosen ? undefined : thing.id)
                     }}
                   >
-                    {thing.name}
+                    <span>{thing.name}</span>
                   </button>
                 ))}
               </div>

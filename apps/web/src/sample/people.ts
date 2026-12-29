@@ -1,4 +1,4 @@
-import { createStore } from './store'
+import { createStore } from '../app/store'
 
 export const roleIds = ['owner', 'admin', 'member', 'guest'] as const
 export type RoleId = (typeof roleIds)[number]
@@ -79,7 +79,7 @@ export type Holder = 'member' | 'guest' | 'family'
 const roles = createStore<Record<Holder, Rights>>({
   member: { jellyfin: 'use' },
   guest: { jellyfin: 'see' },
-  family: { paperless: 'use', immich: 'use', 'open-webui': 'use' },
+  family: { paperless: 'use', immich: 'use', ollama: 'use' },
 })
 export const useRoles = roles.use
 export const changeRole = (role: Holder, app: string, level: Level): void => {

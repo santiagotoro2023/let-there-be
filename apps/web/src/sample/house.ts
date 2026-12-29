@@ -3,7 +3,7 @@ import { useAdded } from './added'
 import { catalogue } from './catalogue'
 import { useViewer } from './people'
 import { useScenario } from './scenario'
-import { createStore } from './store'
+import { createStore } from '../app/store'
 import { useTasks } from './tasks'
 
 /*
@@ -44,11 +44,11 @@ export const apps: readonly SampleApp[] = [
     version: '2.20.3',
   },
   {
-    id: 'open-webui',
-    name: 'Open WebUI',
+    id: 'ollama',
+    name: 'Ollama',
     category: 'ai',
     address: 'chat.example.ch',
-    version: '0.7.2',
+    version: '0.14.1',
   },
   {
     id: 'jellyfin',

@@ -1,4 +1,4 @@
-import { createStore } from './store'
+import { createStore } from '../app/store'
 
 /** The steps of docs/PROVISIONING.md section 3. */
 export const installSteps = [

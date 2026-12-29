@@ -1,5 +1,5 @@
 import { Dialog as Base } from '@base-ui/react/dialog'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, IconButton } from './Button'
 import { cx } from './cx'
@@ -27,6 +27,12 @@ function Popup({
   closeButton,
 }: Surface & { className: string; closeButton: boolean }) {
   const { t } = useTranslation()
+  const body = useRef<HTMLDivElement>(null)
+  /** Whoever opens a form wants to type, so not the button that closes it. */
+  const firstField = () =>
+    body.current?.querySelector<HTMLElement>(
+      ':is(input, textarea):not([readonly], [disabled], [type="radio"], [type="checkbox"], [aria-hidden="true"])',
+    ) ?? true
   return (
     <Base.Root
       open={open}
@@ -36,12 +42,12 @@ function Popup({
     >
       <Base.Portal>
         <Base.Backdrop className={styles.scrim} />
-        <Base.Popup className={className}>
+        <Base.Popup className={className} initialFocus={firstField}>
           <div className={styles.head}>
             <Base.Title className={styles.title}>{title}</Base.Title>
             {closeButton && <IconButton icon="close" label={t('ui.close')} onClick={onClose} />}
           </div>
-          <div className={styles.body}>
+          <div ref={body} className={styles.body}>
             {description && (
               <Base.Description className={styles.description}>{description}</Base.Description>
             )}

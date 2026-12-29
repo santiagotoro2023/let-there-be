@@ -310,3 +310,7 @@ Record here what was built without a Hermes model, in one line each: what, built
 - **CodeEditor.** Looks like a text field. Syntax is shown by weight and lightness, for the same reason as in the chart. An error is a `--bad` dot at the line number and a wavy line.
 - **LogView.** On `--ground` with a hairline, code font.
 - **WidgetGrid.** Widgets are cards. While editing, a dashed border in `--line-field`. Everything that dragging does is also in the widget's menu.
+- **Diff.** Code font on `--ground` with a hairline, like LogView. Lines in `--added` and `--removed`, which are 14% of `--ok` and `--bad`. A plus or minus stands at each changed line, so colour is never alone.
+- **Countdown.** A 56px bar in `--floating` over every page, with a line in `--warn` that gets shorter. Nothing covers it, and it pushes the page down instead of lying on it.
+- **Helper.** 380px on `--panel` at the right of the frame. Below 1440px it lies over the page. What it proposes stands in the box of an accent notice.
+- **Document.** A page in `--paper` keeps its white in every appearance, as a scan is what it is.

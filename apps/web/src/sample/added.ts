@@ -1,5 +1,5 @@
 import type { Category } from '../app/categories'
-import { createStore } from './store'
+import { createStore } from '../app/store'
 
 /** An app that was connected in this visit. */
 export interface AddedApp {

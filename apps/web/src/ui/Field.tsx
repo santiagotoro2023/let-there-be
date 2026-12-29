@@ -73,6 +73,7 @@ interface NumberFieldProps extends Around {
   min?: number
   max?: number
   step?: number
+  format?: Intl.NumberFormatOptions
   unit?: string
 }
 

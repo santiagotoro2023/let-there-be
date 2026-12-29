@@ -1,4 +1,4 @@
-import { createStore } from './store'
+import { createStore } from '../app/store'
 
 /** Hosts and machines of the sample house. Nothing here is measured. */
 export interface Host {
@@ -214,7 +214,7 @@ export const libraries = [
 export const runsOn: Readonly<Record<string, { guest: string; libraries: readonly string[] }>> = {
   nginx: { guest: '101', libraries: [] },
   paperless: { guest: '102', libraries: ['documents'] },
-  'open-webui': { guest: '102', libraries: [] },
+  ollama: { guest: '102', libraries: [] },
   jellyfin: { guest: '102', libraries: ['media'] },
   immich: { guest: '102', libraries: ['photos'] },
   adguard: { guest: '120', libraries: [] },

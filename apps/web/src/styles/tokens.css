@@ -60,6 +60,14 @@
   --on-danger: #ffffff;
   --danger-hover: color-mix(in srgb, var(--danger) 88%, var(--on-danger));
 
+  /* A change in a text */
+  --added: color-mix(in srgb, var(--ok) 14%, transparent);
+  --removed: color-mix(in srgb, var(--bad) 14%, transparent);
+
+  /* A scanned page */
+  --paper: #ffffff;
+  --on-paper: #1a1a1a;
+
   /* Type */
   --font-display: 'Oswald Variable', sans-serif;
   --font-text: 'Mona Sans Variable', sans-serif;

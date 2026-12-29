@@ -140,6 +140,16 @@
   outline: 1px solid var(--accent-ink);
 }
 
+.aside {
+  border-color: var(--line);
+  background-color: var(--panel);
+}
+
+/* Only the text pales: the box still covers the lines behind it. */
+.aside > span {
+  opacity: 0.4;
+}
+
 .pale {
   opacity: 0.35;
 }

@@ -8,7 +8,7 @@ Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file
 
 Point 6 in part: the app frame with rail, shortcuts and status bar, Home in its four states ("Sample data" in the status bar switches), error pages. Sample data is in `apps/web/src/sample/`.
 
-**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, the pages of point 6 except Home (their addresses exist in `app/router.tsx` and still show "This page does not exist."), and phase 1 from point 6 on.
+**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, the last pages of point 6 (their addresses exist in `app/router.tsx` and still show "This page does not exist."), and points 7 and 8 of phase 1.
 
 **Surprises:** contradictions found while reading, fixed on 29.12.2026:
 
@@ -21,7 +21,11 @@ Point 6 in part: the app frame with rail, shortcuts and status bar, Home in its 
 - The selected card in the list panel is indigo in the reference, because it takes the colour of that agent. Ours takes the accent.
 - Chat text size, unit of memory and two section numbers differed between files.
 
-**Next step:** on the branch `phase-1-design`: the pages of point 6 with `docs/ux/<page>.md` first, done as well: Add app, an app's page in the catalogue, installing and connecting, settings with Appearance, users, roles, networks, About. "Sample data" in the status bar also changes who is signed in. Next: an app's settings, then hosts, map and VM, then site, document and chat, then sign-in, search, the wizard and the tour. Not in the prototype on purpose: size of the interface and choice of fonts (`docs/CUSTOMISING.md` section 2), the other settings pages. Run single browser tests with `pnpm exec playwright test e2e/<name>`.
+**Next step:** on the branch `phase-1-design`, the rest of point 6, each with `docs/ux/<page>.md` first: search, sign-in, the wizard, the tour with the help menu, alerts and activity. Then points 7 and 8.
+
+Done of point 6: Home, Add app, an app's page in the catalogue, installing and connecting, an app's settings, settings with Appearance, users, roles, networks and About, machines with the VM page, hosts, map, NGINX sites with difference and countdown, Paperless documents, chat and the helper. "Sample data" in the status bar also changes who is signed in. In the sample, a target that ends in `.invalid` shows how NGINX refuses a change.
+
+Not in the prototype on purpose: size of the interface and choice of fonts (`docs/CUSTOMISING.md` section 2), the other settings pages, certificates and history of NGINX, trash and bulk edit of documents, attachments in chats. Run single browser tests with `pnpm exec playwright test e2e/<name>`.
 
 ## Phase log
 

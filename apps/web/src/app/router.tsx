@@ -14,6 +14,10 @@ import { ProgressPage } from '../pages/apps/ProgressPage'
 import { CrashPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { HostsPage } from '../pages/lab/HostsPage'
 import { MapPage } from '../pages/lab/MapPage'
+import { ChatPage } from '../services/chat/ChatPage'
+import { ChangePage } from '../services/nginx/ChangePage'
+import { SitePage } from '../services/nginx/SitePage'
+import { DocumentPage } from '../services/paperless/DocumentPage'
 import { VmPage } from '../services/proxmox/VmPage'
 import { HomePage } from '../pages/home/HomePage'
 import { SettingsFrame, SettingsStart, UserFrame } from '../pages/settings/SettingsFrame'
@@ -30,12 +34,22 @@ const app = createRoute({
 const page = <Path extends string>(path: Path, component: () => ReactNode) =>
   createRoute({ getParentRoute: () => app, path, component })
 
+const validateSearch = ({ view }: Record<string, unknown>): { view?: string } =>
+  typeof view === 'string' ? { view } : {}
+
+/** Shows a part of a list: `?view=inbox`. */
+const pageWithView = <Path extends string>(path: Path, component: () => ReactNode) =>
+  createRoute({ getParentRoute: () => app, path, component, validateSearch })
+
 const pages = [
   page('/', HomePage),
-  page('/a/$app', AppPage),
+  pageWithView('/a/$app', AppPage),
+  pageWithView('/a/$app/document/$document', DocumentPage),
+  page('/a/$app/chat/$chat', ChatPage),
+  page('/a/$app/change', forAdmins(ChangePage)),
   page('/a/$app/settings', forAdmins(AppSettingsPage)),
   page('/a/$app/vm/$vm', forAdmins(VmPage)),
-  page('/a/$app/site/$site', NotFoundPage),
+  page('/a/$app/site/$site', forAdmins(SitePage)),
   page('/lab/hosts', forAdmins(HostsPage)),
   page('/lab/map', forAdmins(MapPage)),
   page('/apps', ConnectedPage),

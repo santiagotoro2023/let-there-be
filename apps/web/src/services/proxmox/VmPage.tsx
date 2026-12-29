@@ -1,11 +1,12 @@
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useTellHelper } from '../../app/helper/context'
 import { Stage } from '../../app/shell'
 import { agoIn, durationIn, useLocale } from '../../i18n/format'
 import { NotFoundPage } from '../../pages/errors/ErrorPages'
 import { load, loadTimes } from '../../sample/house'
-import { changeGuest, useGuests, type Guest } from '../../sample/lab'
+import { changeGuest, power, useGuests, type Guest } from '../../sample/lab'
 import {
   Button,
   Card,
@@ -430,6 +431,36 @@ export function VmPage() {
   const guest = useGuests().find(({ id }) => id === vm)
   const [tab, setTab] = useState<(typeof tabs)[number]>('overview')
   const { menuOf, ask, start, dialog } = useGuestMenu()
+  const guestName = guest?.name
+  const load = guest && Math.round((guest.memory.used / guest.memory.total) * 100)
+  useTellHelper(
+    guestName === undefined || vm === undefined
+      ? undefined
+      : {
+          name: t('helper.machine', { name: guestName }),
+          suggestions: [
+            {
+              question: t('helper.ask.slow', { name: guestName }),
+              answer: [
+                { kind: 'tool', text: t('helper.read.machine', { name: guestName }) },
+                { kind: 'text', text: t('helper.say.slow', { name: guestName, load }) },
+                {
+                  kind: 'proposal',
+                  id: 'restart',
+                  title: t('machines.ask.restart', { name: guestName }),
+                  text: t('machines.askText.restart'),
+                  button: t('machines.restart'),
+                  run: () => {
+                    power(vm, 'restart', () => {
+                      toast.done(t('machines.done.restart', { name: guestName }))
+                    })
+                  },
+                },
+              ],
+            },
+          ],
+        },
+  )
   if (!guest) return <NotFoundPage />
   const { id, name, kind, host, state, snapshots, backups } = guest
   const counts = { snapshots: snapshots.length, backups: backups.length }

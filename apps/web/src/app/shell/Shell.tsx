@@ -14,12 +14,16 @@ interface ShellProps {
   background: PictureId | 'none'
   accent: string
   names?: boolean
+  /** Something that has to be answered, over every page. */
+  banner?: ReactNode
+  /** Beside the page: the helper. */
+  side?: ReactNode
   children: ReactNode
 }
 
 /** The window: artwork, rail, frame and status bar (DESIGN.md section 6). */
 export function Shell(props: ShellProps) {
-  const { rail, status, trouble, background, accent, names, children } = props
+  const { rail, status, trouble, background, accent, names, banner, side, children } = props
   const { t } = useTranslation()
   return (
     <div className={styles.window} data-names={names ? '' : undefined}>
@@ -28,7 +32,13 @@ export function Shell(props: ShellProps) {
       </a>
       {background !== 'none' && <Artwork url={pictureUrl(background)} accent={accent} />}
       {rail}
-      <div className={styles.frame}>{children}</div>
+      <div className={styles.frame}>
+        {banner && <div className={styles.banner}>{banner}</div>}
+        <div className={styles.inside}>
+          {children}
+          {side}
+        </div>
+      </div>
       <footer className={styles.statusBar}>
         <div className={styles.statusLeft} role="status">
           {trouble}
