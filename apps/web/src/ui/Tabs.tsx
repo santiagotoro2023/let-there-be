@@ -15,12 +15,14 @@ interface TabsProps<Value extends string> {
   onChange: (value: Value) => void
   /** Search and buttons on the same line. */
   end?: ReactNode
+  /** For a page whose content is the same for every tab, only filtered. */
+  panel?: Value
   children?: ReactNode
 }
 
 /** The panels inside are `TabPanel`s. */
 export function Tabs<Value extends string>(props: TabsProps<Value>) {
-  const { label, tabs, value, onChange, end, children } = props
+  const { label, tabs, value, onChange, end, panel, children } = props
   return (
     <Base.Root
       value={value}
@@ -42,7 +44,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
         </Base.List>
         {end && <div className={styles.end}>{end}</div>}
       </div>
-      {children}
+      {panel === undefined ? children : <TabPanel value={panel}>{children}</TabPanel>}
     </Base.Root>
   )
 }

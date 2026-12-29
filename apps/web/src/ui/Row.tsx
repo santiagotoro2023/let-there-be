@@ -5,10 +5,17 @@ import { Icon } from './Icon'
 import type { IconName } from './icons'
 import styles from './Row.module.css'
 
+interface LogoTileProps {
+  name: string
+  logo?: string | undefined
+  /** 50px in directories, 32px in the list panel. */
+  size?: 'small' | 'normal' | 'large'
+}
+
 /** A service's own logo, or the first letter of its name. */
-export function LogoTile({ name, logo }: { name: string; logo?: string | undefined }) {
+export function LogoTile({ name, logo, size = 'normal' }: LogoTileProps) {
   return (
-    <span className={styles.tile} aria-hidden="true">
+    <span className={cx(styles.tile, size !== 'normal' && styles[size])} aria-hidden="true">
       {logo ? <img src={logo} alt="" /> : name.slice(0, 1).toUpperCase()}
     </span>
   )
@@ -27,17 +34,19 @@ export interface RowProps {
   /** Makes the whole row a link: a router link without children. */
   link?: ReactElement<{ className?: string; children?: ReactNode }>
   onClick?: () => void
+  /** Takes both columns of a directory. */
+  wide?: boolean
 }
 
 /** One line in a card. If the row opens something, it holds no other control. */
 export function Row(props: RowProps) {
-  const { title, description, icon, tile, value, end, link, onClick } = props
+  const { title, description, icon, tile, value, end, link, onClick, wide } = props
   const opens = Boolean(link ?? onClick)
-  const className = cx(styles.row, opens && styles.opens)
+  const className = cx(styles.row, opens && styles.opens, wide && styles.wide)
   const content = (
     <>
       {(tile ?? icon) && (
-        <span className={styles.lead}>{tile ?? (icon && <Icon name={icon} />)}</span>
+        <span className={styles.lead}>{tile ?? (icon && <Icon name={icon} size={16} />)}</span>
       )}
       <span className={styles.words}>
         <span className={styles.title}>{title}</span>

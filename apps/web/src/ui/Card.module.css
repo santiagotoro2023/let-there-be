@@ -3,7 +3,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--section-head-gap);
   min-width: 0;
 }
 

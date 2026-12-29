@@ -96,8 +96,8 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding-top: var(--space-8);
+  gap: var(--section-gap);
+  padding-top: var(--tabs-gap);
 }
 
 .panel[hidden] {

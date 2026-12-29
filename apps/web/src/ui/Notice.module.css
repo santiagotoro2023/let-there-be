@@ -21,7 +21,10 @@
 }
 
 .text {
+  margin-top: 1px;
   color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 17px;
   text-wrap: pretty;
 }
 
@@ -34,7 +37,7 @@
 .empty {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   align-items: center;
   padding-block: var(--space-6);
   text-align: center;
@@ -46,6 +49,9 @@
 }
 
 .empty > .text {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 20px;
   max-width: 48ch;
 }
 

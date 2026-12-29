@@ -1,12 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { ListPanel, Rail, Shell, Stage, StatusChip, type RailEntry } from '../app/shell'
-import { accentOf, usePreferences } from '../app/preferences'
+import { accentOf, setPreferences, usePreferences, type Preferences } from '../app/preferences'
+import { accents } from '../art/accent'
+import { pictureIds } from '../art/pictures'
+import { Thumbnail } from '../art/Thumbnail'
 import {
   Button,
   Card,
   Checkbox,
   ChoiceTiles,
   Combobox,
+  Composer,
   ConfirmDialog,
   ContextMenu,
   DirectoryCard,
@@ -20,6 +24,7 @@ import {
   Notice,
   NumberField,
   PanelCard,
+  PictureStrip,
   RadioGroup,
   Row,
   SearchField,
@@ -29,6 +34,7 @@ import {
   Sheet,
   SkeletonRows,
   Status,
+  Swatches,
   Switch,
   TabPanel,
   Tabs,
@@ -136,8 +142,8 @@ export function Gallery() {
         title="Gallery"
         tools={
           <>
-            <IconButton icon="filter" label="Filter" look="secondary" />
-            <IconButton icon="search" label="Search" look="secondary" />
+            <IconButton icon="filter" label="Filter" look="panel" />
+            <IconButton icon="search" label="Search" look="panel" />
           </>
         }
         action={{ label: 'New thing', icon: 'plus', keys: ['Alt', 'N'], onSelect: nothing }}
@@ -288,6 +294,55 @@ export function Gallery() {
                       preview: <span className={styles.sample} style={{ display: 'block' }} />,
                     }))}
                   />
+                </Line>
+                <Line name="Swatches">
+                  <Swatches
+                    label="Accent"
+                    value={accent}
+                    onChange={(value) => {
+                      setPreferences({ accent: value as Preferences['accent'] })
+                    }}
+                    options={Object.entries(accents).map(([value, { fill }]) => ({
+                      value,
+                      label: value,
+                      color: fill,
+                    }))}
+                    own={{ label: 'Own colour' }}
+                  />
+                </Line>
+                <Line name="Pictures">
+                  <div className={styles.strip}>
+                    <PictureStrip
+                      label="Background"
+                      value={background}
+                      onChange={(value) => {
+                        setPreferences({ background: value })
+                      }}
+                      options={[
+                        { value: 'none', label: 'No picture' },
+                        ...pictureIds.map((id) => ({
+                          value: id,
+                          label: id,
+                          picture: <Thumbnail id={id} accent={accentOf(accent).fill} />,
+                        })),
+                      ]}
+                      backLabel="Back"
+                      onwardLabel="Onward"
+                    />
+                  </div>
+                </Line>
+                <Line name="Composer">
+                  <div className={styles.strip}>
+                    <Composer
+                      label="Message"
+                      placeholder="Ask something"
+                      sendLabel="Send"
+                      onSend={(text) => {
+                        toast.done(text)
+                      }}
+                      start={<IconButton icon="plus" label="Attach" />}
+                    />
+                  </div>
                 </Line>
                 <Line name="Radio">
                   <RadioGroup

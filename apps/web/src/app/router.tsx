@@ -19,9 +19,23 @@ const gallery = createRoute({
   path: '/dev/gallery',
   component: lazyRouteComponent(() => import('../dev/Gallery'), 'Gallery'),
 })
+const firstTwin = createRoute({
+  getParentRoute: () => root,
+  path: '/dev/twins',
+  component: lazyRouteComponent(() => import('../dev/Twins'), 'Twins'),
+})
+
+const twins = createRoute({
+  getParentRoute: () => root,
+  path: '/dev/twins/$number',
+  component: lazyRouteComponent(() => import('../dev/Twins'), 'Twins'),
+})
 
 export const router = createRouter({
-  routeTree: root.addChildren([app.addChildren([home]), ...(import.meta.env.DEV ? [gallery] : [])]),
+  routeTree: root.addChildren([
+    app.addChildren([home]),
+    ...(import.meta.env.DEV ? [gallery, firstTwin, twins] : []),
+  ]),
   scrollRestoration: true,
 })
 

@@ -164,7 +164,7 @@
 .panelHead {
   display: flex;
   gap: var(--space-2);
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   padding: var(--panel-inset) 28px var(--space-6) var(--panel-inset);
 }
@@ -272,8 +272,19 @@
   padding-block: var(--page-top) var(--space-12);
 }
 
-.settings {
+.settings,
+.choices {
   width: min(var(--column-settings), 100% - 2 * var(--space-12));
+}
+
+.settings {
+  --header-gap: 32px;
+  --section-gap: 40px;
+}
+
+.choices {
+  --section-gap: 16px;
+  --section-head-gap: 16px;
 }
 
 .full {
@@ -281,7 +292,7 @@
 }
 
 .header {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--header-gap);
 }
 
 .headline {
@@ -319,7 +330,24 @@
 .sections {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--section-gap);
+}
+
+.barStage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  height: var(--space-12);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--line);
 }
 
 /* Status bar */

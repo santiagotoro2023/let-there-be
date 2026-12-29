@@ -1,0 +1,60 @@
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.group {
+  padding-block: 2px;
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--corner-round);
+  background: none;
+  cursor: pointer;
+}
+
+/* A dark rim keeps a bright colour apart from the card it stands on. */
+.color {
+  width: 32px;
+  height: 32px;
+  border: 4px solid var(--swatch-rim);
+  border-radius: var(--corner-round);
+  background-clip: padding-box;
+}
+
+.swatch:hover {
+  border-color: var(--line-field);
+}
+
+.swatch[data-pressed],
+.swatch[data-chosen] {
+  border-color: var(--accent-ink);
+}
+
+.swatch:focus-visible,
+.swatch:has(:focus-visible) {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+/* The whole wheel of colours says "any colour". */
+.any {
+  background-image: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+}
+
+.well {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

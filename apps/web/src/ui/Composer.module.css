@@ -1,0 +1,82 @@
+/* Adapted from Hermes Agent v1.0.8 (MIT, © 2025 Nous Research). See THIRD-PARTY-LICENSES. */
+
+.composer {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+  min-height: 53px;
+  padding: 7px 7px 8px var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-tile);
+  background-color: var(--composer);
+}
+
+.composer:focus-within {
+  border-color: var(--accent-ink);
+}
+
+/* The one decorative line of the interface. Brighter while somebody types. */
+.composer::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--composer-edge);
+  opacity: 0.4;
+  content: '';
+}
+
+.composer:focus-within::after {
+  opacity: 1;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  max-height: min(288px, 40vh);
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-long);
+  field-sizing: content;
+  line-height: 24px;
+  resize: none;
+}
+
+/* The whole composer shows the focus, not the text field inside it. */
+.input:focus-visible {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+.side {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  height: 36px;
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-round);
+  background-color: var(--ink);
+  color: var(--ground);
+  cursor: pointer;
+}
+
+.send:disabled {
+  background-color: var(--fill-selected);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}

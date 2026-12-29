@@ -8,8 +8,11 @@ interface StageProps {
   description?: string
   /** Buttons on the title's line. At most one of them is primary. */
   actions?: ReactNode
-  /** `settings` is narrower, `full` is for tables with many columns. */
-  width?: 'page' | 'settings' | 'full'
+  /**
+   * `settings` is narrower. `choices` is as narrow, for settings pages that change things themselves
+   * instead of leading to others. `full` is for tables with many columns.
+   */
+  width?: 'page' | 'settings' | 'choices' | 'full'
   children?: ReactNode
 }
 
@@ -28,6 +31,25 @@ export function Stage({ title, description, actions, width = 'page', children }:
         </header>
         <div className={styles.sections}>{children}</div>
       </div>
+    </main>
+  )
+}
+
+/** A stage under a 48px bar, for chats and embedded apps. The page brings its own scrolling. */
+export function BarStage({
+  title,
+  bar,
+  children,
+}: {
+  title: string
+  bar: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <main id="stage" className={styles.barStage} tabIndex={-1}>
+      <title>{`${title} - ${brand.name}`}</title>
+      <div className={styles.bar}>{bar}</div>
+      {children}
     </main>
   )
 }

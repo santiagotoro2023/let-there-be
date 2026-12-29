@@ -59,6 +59,20 @@
   background-color: var(--fill-selected);
 }
 
+.filled {
+  background-color: var(--fill-control);
+  color: var(--ink);
+}
+
+.filled:hover {
+  background-color: var(--fill-control-hover);
+}
+
+.filled:active,
+.filled[data-popup-open] {
+  background-color: var(--fill-selected);
+}
+
 .quiet {
   background-color: transparent;
   color: var(--ink-2);
@@ -91,6 +105,15 @@
 .small {
   min-height: var(--height-small);
   padding: 0 9px;
+  font-size: var(--text-code);
+}
+
+.small.filled {
+  background-color: var(--fill-selected);
+}
+
+.small.filled:hover {
+  background-color: var(--fill-selected-hover);
 }
 
 .footer {
@@ -131,4 +154,15 @@
 .iconSmall {
   width: var(--height-small);
   min-height: var(--height-small);
+}
+
+/* Smaller and without a border, as measured in reference/01. */
+.panel {
+  width: 30px;
+  min-height: 30px;
+  background-color: var(--fill-control);
+}
+
+.panel:hover {
+  background-color: var(--fill-selected);
 }

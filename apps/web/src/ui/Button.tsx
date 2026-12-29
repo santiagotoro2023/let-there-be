@@ -5,7 +5,8 @@ import { Icon, Spinner } from './Icon'
 import type { IconName } from './icons'
 import { Tooltip } from './Tooltip'
 
-type Look = 'primary' | 'secondary' | 'quiet' | 'danger'
+/** `filled` has no border: for tab bars and directories. */
+type Look = 'primary' | 'secondary' | 'filled' | 'quiet' | 'danger'
 
 export interface ButtonProps extends ComponentProps<'button'> {
   look?: Look
@@ -68,7 +69,8 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
   /** What it does. Read out, and shown as tooltip. */
   label: string
   keys?: readonly string[]
-  look?: 'secondary' | 'quiet'
+  /** `panel` is for the buttons beside the title of the list panel. */
+  look?: 'secondary' | 'quiet' | 'panel'
   size?: 'normal' | 'small'
   badge?: ReactNode
 }
@@ -97,7 +99,7 @@ export function IconButton({
           className,
         )}
       >
-        <Icon name={icon} size={size === 'small' ? 16 : 20} />
+        <Icon name={icon} size={size === 'small' || look === 'panel' ? 16 : 20} />
         {badge}
       </button>
     </Tooltip>

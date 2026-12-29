@@ -27,3 +27,8 @@
   height: 46px;
   background-color: var(--panel);
 }
+
+.strip {
+  flex: 1;
+  min-width: 0;
+}

@@ -48,7 +48,7 @@ These values were calculated from the Hermes 1.0.8 source and compared with the 
 | `--stage` | `rgb(14 14 27 / 0.907)` | Frame and stage, over the artwork |
 | `--panel` | `#151420` | List panel |
 | `--card` | `rgb(27 27 57 / 0.665)` | Cards on the stage |
-| `--composer` | `rgb(18 18 45 / 0.92)` | Chat composer |
+| `--composer` | `rgb(24 24 49 / 0.92)` | Chat composer. As measured in `reference/01` |
 | `--elevated` | `#0d0d1e` | Dialogs, sheets, toasts. Never see-through |
 | `--floating` | `#202033` | Menus, selects, tooltips. Never see-through |
 | `--scrim` | `rgb(0 0 0 / 0.5)` | Behind dialogs and sheets |
@@ -179,9 +179,9 @@ artwork fills the whole window
 
 - **Rail.** 80px, directly on the artwork, no edge. Logo at the top, 20 × 28, 22px from the top. Buttons 40 × 40, icons 20px, 8px apart, first button 64px from the top (79px in the source is for the desktop window with its traffic lights; the screenshots show the browser). Resting icon `--ink-4`, hover `--fill-hover`, active `--fill-selected` with `--ink`. Name and shortcut in a tooltip after 400ms. Helper, Alerts, Help and Settings at the bottom.
 - **Frame.** One rounded rectangle, 6px from the top and right edge of the window, ending above the status bar. List panel and stage share it, with one hairline between them.
-- **List panel.** 340px, can be dragged from 260 to 480, can be hidden with `Ctrl B`. Panel title 30px from the top and left edge, up to two icon buttons beside it. Then the panel's main action as a full-width button with its key hint. Then the list, which scrolls on its own.
-- **Stage.** Page title starts 48px from the top. Column 980px. Window from 1440px: 1152px. From 1760px: 1280px. Settings pages are narrower: the text is 592px wide, from 1440px 784px, from 1760px 880px (Hermes counts the card, 640, 832 and 928). Chats 960px. Tables with many columns may use the whole stage, minus 48px per side.
-- **Page header.** Title, one line of description in `--ink-2`, buttons at the top right on the title's line. 24px below: tabs, search or the first section.
+- **List panel.** 340px, can be dragged from 260 to 480, can be hidden with `Ctrl B`. Panel title 30px from the top and left edge, up to two icon buttons beside it (30px, icon 16px, filled, no border). Entries are 59px high, with a 32px picture. Then the panel's main action as a full-width button with its key hint. Then the list, which scrolls on its own.
+- **Stage.** The line box of the page title starts 45px from the top, so that its letters start where they do in the screenshots. Column 980px. Window from 1440px: 1152px. From 1760px: 1280px. Settings pages are narrower: the text is 592px wide, from 1440px 784px, from 1760px 880px (Hermes counts the card, 640, 832 and 928). Chats 960px. Tables with many columns may use the whole stage, minus 48px per side.
+- **Page header.** Title, one line of description in `--ink-2`, buttons at the top right on the title's line. 24px below: tabs, search or the first section (32px on the settings overview). Sections are 36px apart (40px on the settings overview, 16px on settings pages that change things themselves), and 51px below a tab bar.
 - **Status bar.** 20px high, 8px below the frame and 12px above the window's edge, entries as small chips on the right: running tasks, tunnel or reach ("Home network"), app version. Each opens something useful. Left: "No connection to the server" when that is the case. Nothing without a function.
 
 ### Cards line up with the title
@@ -210,9 +210,11 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 | Switch | `switch.tsx` | Takes effect at once. If something must be saved first, use a checkbox |
 | Segmented | `segmented-control.tsx` | 2 to 4 options. Track `--fill-field`, active `--accent-selected` with a border in `--accent-ink` |
 | Tabs | `tabs.tsx` | Text with a count in `--ink-3`. Active: 2px underline in `--ink` |
-| ChoiceTile | `accent-swatch.tsx`, `reference/05` | Small preview picture with a name below. Selected: border and ring in `--accent-ink` |
+| Swatches | `accent-swatch.tsx`, `reference/05` | 36px with a dark rim, chosen: ring in `--accent-ink`. The last one opens any colour |
+| PictureStrip | `reference/05` | Pictures 135 × 199, 20px apart, scrolls sideways |
+| ChoiceTile | `accent-swatch.tsx`, `reference/05` | Preview 92 × 60 with a name below. Selected: border and ring in `--accent-ink` |
 | Card, Section | `page-section.tsx`, `page-section.css` | Section title with optional count or button above the card, 12px gap. Never a card in a card |
-| Row | `row-button.tsx`, `portal-pages.css` | Icon or 40px logo tile left, title and description, value, button or chevron right |
+| Row | `row-button.tsx`, `portal-pages.css` | 63px high, or 65px if it holds a control. Description 12px if the row opens something, otherwise 14px. Icon (16px) or 40px logo tile left (50px in directories), title and description, value, button or chevron right |
 | DirectoryCard | `connector-card.tsx`, `reference/03` | Two columns in one card |
 | PanelCard | `portal-shell.css`, `reference/01` | Selected item in the list panel: 12px corners, border in `--accent-ink` at 60%, soft fill from the accent at 45% to 20% |
 | Table | none | Header in Small, sort by clicking, row menu at the end, selection column only if there are bulk actions, first column stays when scrolling sideways |
@@ -226,14 +228,14 @@ Build each once in `apps/web/src/ui/`, on Base UI for behaviour, with CSS Module
 | EmptyState | `empty-state.tsx`, `reference/06` | Normal card, one title, one sentence, one button |
 | Skeleton | `skeleton.tsx` | Still bars in the shape of the content. Only after 200ms |
 | KeyHint | `kbd.tsx` | JetBrains Mono 11px on `--fill-control-hover` |
-| Composer | `portal-composer.css` | Chat input as in `reference/01` |
+| Composer | `portal-composer.css` | Chat input as in `reference/01`. The whole composer shows the focus: border in `--accent-ink`, the line below it at full strength |
 | CodeEditor | none | CodeMirror 6, line numbers, errors marked on their line |
 | LogView | none | Virtual list. Follows new lines, stops when you scroll up, then offers "Jump to newest" |
 | WidgetGrid | none | Home. Section 4 of `docs/CUSTOMISING.md` |
 
 ## 8. Icons and logo
 
-- Interface icons: **Pixelarticons** 2.4.2 (MIT), the set Hermes uses. 20px, or 16px inside buttons and menus. No second set. A missing icon is drawn on the same 24-unit grid.
+- Interface icons: **Pixelarticons** 2.4.2 (MIT), the set Hermes uses. 20px, or 16px inside buttons, menus and rows. No second set. A missing icon is drawn on the same 24-unit grid.
 - Icons use `currentColor` and always have a word beside them, a tooltip or an accessible name.
 - Service logos: the project's own SVG, with source and licence in `docs/THIRD-PARTY.md`. 24px in a 40px tile. Without a usable logo: the first letter in Oswald. An app's owner-chosen icon comes from Pixelarticons or an uploaded picture.
 - App logo: a 20 × 28 upright rectangle in the accent, like Hermes's, but with our own mark: **the first light**. One clean opening of light in a dark field, for example a thin upright gap that widens towards the bottom, like a door that opens a hand's width. White on accent, readable at 16px, also in one colour. Make three candidates on this idea, choose the strongest and show all three at the approval in phase 1. No sun with rays, no bulb, no star, no letter in a circle, no hexagon, no network nodes, no lightning, no shield, no hand of God.

@@ -46,6 +46,11 @@
   outline-offset: -2px;
 }
 
+/* The line is part of the row's height. */
+.row + .opens {
+  padding-top: calc(var(--row-pad) - 1px);
+}
+
 .lead {
   display: flex;
   flex: none;
@@ -73,6 +78,14 @@
   color: var(--ink-2);
 }
 
+/* Rows that lead somewhere say less than rows that change something, as in reference/04 and 05. */
+.opens .description,
+.directory .description {
+  margin-top: 2px;
+  font-size: var(--text-small);
+  line-height: 17px;
+}
+
 .end {
   display: flex;
   flex: none;
@@ -98,7 +111,7 @@
   height: 40px;
   overflow: hidden;
   border-radius: var(--corner-tile);
-  background-color: var(--fill-control);
+  background-color: var(--fill-selected);
   font-family: var(--font-display);
   font-size: var(--text-dialog);
   font-weight: 400;
@@ -113,8 +126,6 @@
 
 .directory .description {
   overflow: hidden;
-  font-size: var(--text-small);
-  line-height: 17px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -156,16 +167,32 @@
   white-space: nowrap;
 }
 
+.wide {
+  grid-column: 1 / -1;
+}
+
+.small {
+  /* Shrinks with the entry in compact lists. */
+  width: min(32px, var(--row-panel) - 8px);
+  height: min(32px, var(--row-panel) - 8px);
+  border-radius: var(--corner-menu);
+  font-size: var(--text-long);
+}
+
+.large {
+  width: 50px;
+  height: 50px;
+}
+
 .directory {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--space-16);
-  padding-block: var(--space-3);
+  gap: var(--space-1) var(--space-16);
 }
 
 /* Two columns read as one list only without lines between the rows. */
 .directory > .row {
-  padding-block: calc(var(--row-pad) + 2px);
+  padding-top: var(--row-pad);
   border: 0;
 }
 

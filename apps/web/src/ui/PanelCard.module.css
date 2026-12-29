@@ -6,7 +6,7 @@
   align-items: center;
   width: 100%;
   min-height: var(--row-panel);
-  padding: 7px 11px;
+  padding: 10px 11px;
   border: 1px solid transparent;
   border-radius: var(--corner-tile);
   background: none;
