@@ -4,7 +4,7 @@ The first connector (D72): phase 6, first half, right after the foundation. It b
 
 ## Installing
 
-Own VM, because models need much memory. With a GPU on the host: offer it, explain what must be set on the host (`docs/PROVISIONING.md` section 4). Without one: say honestly that answers will be slow, and suggest a small model that fits the memory. The first model is part of the installation. The size of the test machine decides what can be tested (O2).
+Own VM, because models need much memory. With a GPU on the host: propose to give it to Ollama, at the installation and at any time later (D74, `docs/PROVISIONING.md` section 4, "GPU"). Without one: say honestly that answers will be slow, and suggest a small model that fits the memory. The first model is part of the installation. The size of the test machine decides what can be tested (O2).
 
 ## Connection
 

@@ -89,6 +89,14 @@ Apps reachable from the internet never share a VM with others. Memory is never p
 
 **GPU:** read the devices from the host. Passing one through needs settings on the host (IOMMU, a restart). The app checks, explains and shows the commands. It does not change the host's boot settings.
 
+For Ollama this is a promise (D74), not an extra:
+
+- The install sheet shows the cards of the chosen host by name and memory, with "None" as another choice. A free one is proposed. If the host is not ready for it, the sheet says what is missing, and Ollama can be installed without the card first.
+- The app page has the same choice later: give a card, take it away, or take another one. The VM restarts for it, so that is a question first (level 2).
+- A card passed through belongs to one running VM. If another one has it, for example Jellyfin's, the choice says which, and nothing is taken away silently.
+- After that the card is checked where it counts: `size_vram` in `/api/ps` after loading a model. If Ollama does not use the card, the page says so instead of only being slow.
+- The suggested models follow the memory of the card.
+
 ## 5. Making a VM through the API
 
 1. Once per host: `POST /nodes/{node}/storage/{storage}/download-url` with `content=import`, the image `debian-13-genericcloud-amd64.qcow2` from `cloud.debian.org` with its checksum. The storage must allow the content type "import". The file name must end in `.qcow2`, otherwise Proxmox reads it in the wrong format and the VM does not start. For a VM with a passed-through GPU use the image `generic`, because `genericcloud` has fewer drivers.
