@@ -23,6 +23,8 @@ export const app = z.strictObject({
   connector: id,
   /** As it says itself, once it has answered. */
   version: z.string().nullable(),
+  /** What this person may do with it, or with something in it, for example `model.delete`. */
+  actions: z.array(z.string()),
   state: z.enum(appStates),
   /** Since when it is in that state. */
   since: z.string().nullable(),

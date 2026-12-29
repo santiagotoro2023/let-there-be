@@ -109,9 +109,10 @@ export const ollama = connector<Config>({
       run: async (context: Context, { name }) => {
         const answer = { method: 'POST', path: '/api/show', body: { model: name } }
         const found = await ask(context, answer, show)
+        const { parent_model: base } = found.details
         const { system, template, renderer, parser, requires, messages, thinking } = found
         return {
-          ...{ name: full(name), base: found.details.parent_model },
+          ...{ name: full(name), base: base && full(base) },
           ...{ system, template, renderer, parser, requires, messages, thinking },
           licences: found.licenses,
           parameters: readParameters(found.parameters),

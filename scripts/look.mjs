@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 import build from '../tests/build.ts'
+import { startOllama } from '../fakes/ollama/index.ts'
 import { connect, openFamily } from '../tests/house.ts'
 
 build()
@@ -21,6 +22,10 @@ await connect(family.marco, {
   address: family.neighbour.at('wiki'),
 })
 family.neighbour.let('nginx', { down: true })
+const ollama = await startOllama()
+await connect(family.marco, {
+  ...{ name: 'Ollama', entry: 'ollama', category: 'ai', address: ollama.address.href },
+})
 const all = [
   '/',
   '/apps',
@@ -29,6 +34,8 @@ const all = [
   '/a/jellyfin',
   '/a/jellyfin/settings',
   '/a/wiki',
+  '/a/ollama/models',
+  '/a/ollama/models/qwen3:0.6b',
   '/alerts',
   '/activity',
   '/settings/account',
@@ -160,6 +167,7 @@ await Promise.all(
 )
 await browser.close()
 await family.close()
+await ollama.close()
 
 const cell = { width: 960, height: 600 }
 for (const path of pages) {

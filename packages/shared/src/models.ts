@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { tuning, type Tuning } from './tuning.ts'
 
 /** Language models, whichever program runs them (docs/services/ollama.md). */
 
@@ -17,61 +18,43 @@ export const modelAbilities = [
 ] as const
 export type ModelAbility = (typeof modelAbilities)[number]
 
-const whole = (min: number, max: number) => z.int().min(min).max(max)
-const share = z.number().min(0).max(1)
+const number = (of: Tuning) => z.number().min(tuning[of].min).max(tuning[of].max)
+const whole = (of: Tuning) => z.int().min(tuning[of].min).max(tuning[of].max)
 
 /**
  * Every parameter a model of Ollama takes. Checked here, because Ollama takes any value for a model
  * that is saved and only says no when somebody asks it something. `docs/coverage/ollama.md` lists
- * them, and a test compares.
+ * them.
  */
 export const modelParameters = z.strictObject({
-  temperature: z.number().min(0).max(5),
-  num_ctx: whole(1, 10_000_000),
-  num_predict: whole(-2, 10_000_000),
+  temperature: number('temperature'),
+  num_ctx: whole('num_ctx'),
+  num_predict: whole('num_predict'),
   stop: z.array(z.string().min(1).max(200)).max(50),
-  seed: whole(-1, 2_147_483_647),
-  top_k: whole(0, 100_000),
-  top_p: share,
-  min_p: share,
-  repeat_penalty: z.number().min(0).max(10),
-  repeat_last_n: whole(-1, 10_000_000),
-  presence_penalty: z.number().min(-2).max(2),
-  frequency_penalty: z.number().min(-2).max(2),
-  num_keep: whole(-1, 10_000_000),
-  num_gpu: whole(-1, 10_000),
-  main_gpu: whole(0, 1000),
-  num_thread: whole(0, 10_000),
-  num_batch: whole(1, 1_000_000),
+  seed: whole('seed'),
+  top_k: whole('top_k'),
+  top_p: number('top_p'),
+  min_p: number('min_p'),
+  repeat_penalty: number('repeat_penalty'),
+  repeat_last_n: whole('repeat_last_n'),
+  presence_penalty: number('presence_penalty'),
+  frequency_penalty: number('frequency_penalty'),
+  num_keep: whole('num_keep'),
+  num_gpu: whole('num_gpu'),
+  main_gpu: whole('main_gpu'),
+  num_thread: whole('num_thread'),
+  num_batch: whole('num_batch'),
   use_mmap: z.boolean(),
-  draft_num_predict: whole(0, 10_000),
+  draft_num_predict: whole('draft_num_predict'),
 })
 export type ModelParameters = z.infer<typeof modelParameters>
-export type ModelParameter = keyof ModelParameters
-
-/** What counts if nobody says anything, from its source. Without a value it decides by itself. */
-export const modelDefaults: Partial<ModelParameters> = {
-  temperature: 0.8,
-  num_predict: -1,
-  stop: [],
-  seed: -1,
-  top_k: 40,
-  top_p: 0.9,
-  min_p: 0,
-  repeat_penalty: 1,
-  repeat_last_n: 64,
-  presence_penalty: 0,
-  frequency_penalty: 0,
-  num_keep: 4,
-  num_batch: 512,
-}
 
 /** As its project allows it. A name with a space or a slash too many is refused before it is sent. */
 export const modelName = z
   .string()
   .trim()
   .min(1)
-  .max(300)
+  .max(200)
   .regex(/^[\w.-]+(?::\d+)?(?:\/[\w.-]+){0,3}(?::[\w.-]+)?$/)
 
 export const languageModel = z.strictObject({

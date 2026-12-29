@@ -7,22 +7,23 @@ Version 0.40.26. The names come from Ollama's own source (`node scripts/coverage
 | Name | What it does | Place here | State |
 |---|---|---|---|
 | `GET /` | Says that it runs | Connection test, health | next |
-| `GET /api/version` | Its version | Connection test, app settings | next |
+| `GET /api/version` | Its version | Connection test, app settings | done |
 | `GET /api/status` | Whether its cloud functions are off, and by what | Settings, Account and cloud | next |
-| `GET /api/tags` | Installed models | Models | next |
-| `GET /api/ps` | Loaded models, their memory, until when | Models, Home | next |
-| `POST /api/show` | Everything about one model | Model page | next |
-| `POST /api/pull` | Download a model | Models, "Download model" | next |
+| `GET /api/tags` | Installed models | Models | done |
+| `GET /api/ps` | Loaded models, their memory, until when | Models, Home | done |
+| `POST /api/show` | Everything about one model | Model page | done |
+| `POST /api/pull` | Download a model | Models, "Download model" | done |
 | `POST /api/push` | Publish a model on ollama.com | Model page, "Publish" | next |
-| `POST /api/create` | Make a model from another one or from files | Model page, "Save as new model" | next |
+| `POST /api/create` | Make a model from another one | Model page, "Save as new model" | done |
+| `POST /api/create` with `files` | Make a model from files | Download sheet, "From a file" | next |
 | `POST /api/blobs/:digest` | Hand over a model file | Models, "From a file" | next |
-| `POST /api/copy` | Copy or rename a model | Model page | next |
-| `DELETE /api/delete` | Delete a model | Models, model page | next |
+| `POST /api/copy` | Copy or rename a model | Model page | done |
+| `DELETE /api/delete` | Delete a model | Models, model page | done |
 | `POST /api/chat` | A conversation, with tools, pictures and thinking | Chat, helper | next |
 | `POST /api/generate` | Text without a conversation; loads and unloads a model | Model page, "Try it", "Load", "Unload" | next |
 | `POST /api/embed` | Turns text into numbers for searching | Model page, "Try it" of such models | next |
 | `POST /api/embeddings` | The older form of `/api/embed` | `POST /api/embed` | same |
-| `GET /api/experimental/model-recommendations` | Models that Ollama suggests | "Download model" | next |
+| `GET /api/experimental/model-recommendations` | Models that Ollama suggests | "Download model" | done |
 | `POST /api/experimental/web_search` | Searches the web through ollama.com | Chat, "Search the web" | next |
 | `POST /api/experimental/web_fetch` | Reads a web page through ollama.com | Chat, "Search the web" | next |
 | `POST /api/me` | Who is signed in at ollama.com | Settings, Account and cloud | next |

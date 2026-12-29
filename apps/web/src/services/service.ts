@@ -1,0 +1,47 @@
+import type { App, AppActivity, TaskDetails } from '@let-there-be/shared'
+import { call, callConfirmed, Refused } from '../server/api'
+import { askAgain, useServer } from '../server/queries'
+
+/** One of the reads that the app's connector offers. */
+export const useRead = <Reply>(
+  app: App,
+  read: string,
+  query: Record<string, string> = {},
+  options?: { every?: number },
+) => {
+  const asked = new URLSearchParams(query).toString()
+  return useServer<Reply>(`/apps/${app.id}/reads/${read}${asked && `?${asked}`}`, options)
+}
+
+/** Does one of the actions of the app. Gives back the task, if it is a long one. */
+export async function act(app: App, action: string, input: object): Promise<string | undefined> {
+  const path = `/apps/${app.id}/actions/${action}`
+  const { task } = await call<{ task?: string }>('POST', path, input)
+  await askAgain(`/apps/${app.id}`, ...(task ? ['/tasks'] : []))
+  return task
+}
+
+/** The same after a dialog. `object` is the ID of what it is done to. */
+export async function actConfirmed(
+  app: App,
+  { action, object }: { action: string; object: string },
+  input: object,
+): Promise<void> {
+  const deed = {
+    action: `${app.connector}.${action}` as AppActivity,
+    object: `${app.id}/${object}`,
+  }
+  await callConfirmed(deed, 'POST', `/apps/${app.id}/actions/${action}`, input)
+  await askAgain(`/apps/${app.id}`)
+}
+
+/** Waits for a task that somebody watches. It goes on without them too. */
+export async function finished(task: string): Promise<void> {
+  for (;;) {
+    const { state, problem } = await call<TaskDetails>('GET', `/tasks/${task}`)
+    if (state === 'done') return
+    if (problem) throw new Refused({ code: problem.code, detail: problem.detail })
+    if (state === 'undone') throw new Refused({ code: 'conflict' })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  }
+}

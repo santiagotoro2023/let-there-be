@@ -95,7 +95,8 @@ function refusal(status: number, text: string): Problem {
   } catch {
     // A proxy in between answers with a page.
   }
-  if (status === 404) return new Problem('not_found', { detail })
+  // Without a sentence it was not Ollama that answered.
+  if (status === 404 && detail) return new Problem('not_found', { detail: 'no_model' })
   if (status === 401 || status === 403) return new Problem('credential_rejected', { detail })
   // Its own words say more than any of ours, for example how much memory is missing.
   if (detail) return new Problem('refused', { detail })
@@ -167,7 +168,7 @@ export async function* follow(
 
 const asFailure = (error: string): Problem =>
   /not found|does not exist/i.test(error)
-    ? new Problem('not_found', { detail: error.slice(0, 500) })
+    ? new Problem('not_found', { detail: 'no_model' })
     : new Problem('refused', { detail: error.slice(0, 500) })
 
 /** Says each step once. How far it is goes elsewhere: a download would otherwise fill the log. */

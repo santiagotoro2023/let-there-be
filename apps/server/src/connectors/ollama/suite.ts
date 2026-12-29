@@ -1,4 +1,10 @@
-import type { LanguageModel, LanguageModelDetails, Task, TaskDetails } from '@let-there-be/shared'
+import {
+  modelParameters,
+  type LanguageModel,
+  type LanguageModelDetails,
+  type Task,
+  type TaskDetails,
+} from '@let-there-be/shared'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   addConnection,
@@ -95,7 +101,7 @@ export function speaksWithOllama(
       expect((await get('model?name=nothing')).body).toMatchObject({ code: 'not_found' })
       const { state, problem } = await finished('model.download', { name: 'nope-nothing' })
       expect(state).not.toBe('done')
-      expect(problem?.code).toBe('not_found')
+      expect(problem).toMatchObject({ code: 'not_found', detail: 'no_model' })
     })
 
     it('suggests models', async () => {
@@ -157,6 +163,24 @@ export function speaksWithOllama(
       expect((await finished('model.create', again)).state).toBe('done')
       const changed = (await get(`model?name=${own}`)).body as LanguageModelDetails
       expect(changed.system).toBe(again.system)
+    })
+
+    it('keeps every parameter there is', async () => {
+      const parameters = {
+        ...{ temperature: 0.3, num_ctx: 4096, num_predict: 200, stop: ['<|im_end|>', '\n\nUser:'] },
+        ...{ seed: 7, top_k: 30, top_p: 0.8, min_p: 0.05, repeat_penalty: 1.1, repeat_last_n: 32 },
+        ...{ presence_penalty: 0.5, frequency_penalty: -0.5, num_keep: 8, num_gpu: 0, main_gpu: 0 },
+        ...{ num_thread: 2, num_batch: 256, use_mmap: false, draft_num_predict: 2 },
+      }
+      expect(Object.keys(parameters).sort()).toEqual(Object.keys(modelParameters.shape).sort())
+      const wish = { name: 'let-there-be-test', from: 'qwen3:0.6b', replace: true, parameters }
+      expect((await finished('model.create', wish)).state).toBe('done')
+      const found = (await get(`model?name=${own}`)).body as LanguageModelDetails
+      expect(found.parameters).toEqual(parameters)
+      // It also runs with them.
+      expect((await finished('model.load', { name: own, minutes: 1 })).state).toBe('done')
+      expect((await find(own))?.loaded?.context).toBe(4096)
+      await run('model.unload', { name: own })
     })
 
     it('refuses values before Ollama takes them without a word', async () => {

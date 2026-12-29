@@ -64,6 +64,11 @@ const pages = [
     '/a/$app',
     lazily(() => import('../pages/apps/AppPage'), 'AppPage'),
   ),
+  // The pages of an app itself. Which there are is its own business (services/registry.ts).
+  page(
+    '/a/$app/$',
+    lazily(() => import('../pages/apps/AppPage'), 'AppPage'),
+  ),
   page(
     '/a/$app/settings',
     forAdmins(lazily(() => import('../pages/apps/AppSettingsPage'), 'AppSettingsPage')),

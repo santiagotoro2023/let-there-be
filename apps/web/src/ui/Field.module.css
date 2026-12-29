@@ -104,6 +104,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* At the end of a row nothing gives it a width. */
+.alone {
+  width: 184px;
+}
+
 .step {
   display: grid;
   flex: none;

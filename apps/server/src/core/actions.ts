@@ -5,7 +5,7 @@ import { Problem } from '../problem.ts'
 import type { Apps } from './apps.ts'
 import type { Core } from './core.ts'
 import { publish } from './events.ts'
-import { may, seesApp, type Rights } from './rights.ts'
+import { may, mayWithSome, seesApp, type Rights } from './rights.ts'
 import type { Viewer } from './sessions.ts'
 import type { TaskKind, Tasks } from './tasks.ts'
 
@@ -96,7 +96,7 @@ export class Actions {
     if (!found) throw new Problem('not_found')
     const { area } = found
     // Whoever may see one single thing in it gets the list, and in it only that one.
-    if (!seesArea(rights, app, area)) throw new Problem('forbidden')
+    if (!mayWithSome(rights, { app, area, need: 'see' })) throw new Problem('forbidden')
     const sees = (object: string) => may(rights, { app, area, need: 'see', objects: [object] })
     const wanted = checked(found, query)
     const object = found.object?.(wanted)
@@ -165,15 +165,3 @@ function checked({ query }: Pick<Read<unknown>, 'query'>, value: unknown): unkno
   if (result.success) return result.data
   throw new Problem('invalid', { detail: result.error.issues[0]?.path.join('.') ?? '' })
 }
-
-/** Also true for whoever may see only one thing in it. */
-const seesArea = (rights: Rights, app: string, area: string): boolean =>
-  may(rights, { app, area, need: 'see' }) ||
-  rights.grants.some(
-    (grant) =>
-      grant.app === app &&
-      grant.effect === 'allow' &&
-      (grant.area === null || grant.area === area) &&
-      grant.object !== null &&
-      may(rights, { app, area, need: 'see', objects: [grant.object] }),
-  )

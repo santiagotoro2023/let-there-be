@@ -4,6 +4,7 @@ import {
   idleHeader,
   type ApiError,
   type Confirmation,
+  type AppActivity,
   type OwnConfirmable,
 } from '@let-there-be/shared'
 import { isIdle } from './idle'
@@ -110,7 +111,7 @@ export async function call<Reply>(
  * action and object, and does nothing without it (docs/SECURITY.md section 7).
  */
 export async function callConfirmed<Reply>(
-  deed: Confirmation & { action: OwnConfirmable },
+  deed: Confirmation & { action: OwnConfirmable | AppActivity },
   method: 'POST' | 'PATCH' | 'DELETE',
   path: string,
   body?: object,

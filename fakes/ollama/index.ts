@@ -43,7 +43,10 @@ const written = (parameters: Json) =>
       ),
     )
     .join('\n')
-const own = { repeat_penalty: 1, stop: ['<|im_start|>', '<|im_end|>'], top_k: 20, top_p: 0.95 }
+const own = {
+  ...{ repeat_penalty: 1, stop: ['<|im_start|>', '<|im_end|>'], temperature: 0.6 },
+  ...{ top_k: 20, top_p: 0.95 },
+}
 
 export interface FakeOllama {
   address: URL

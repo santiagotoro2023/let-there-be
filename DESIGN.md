@@ -131,7 +131,7 @@ Fonts come bundled from Fontsource (SIL Open Font License). Never from a font se
 | Code | JetBrains Mono | 13 / 20 | 400 | 0 |
 
 - Oswald only for the first four roles.
-- JetBrains Mono only for what a machine reads: configuration, logs, paths, IDs, addresses, key hints.
+- JetBrains Mono only for what a machine reads: configuration, logs, paths, IDs, addresses, key hints. Without its ligatures: every sign looks like the one somebody has to type.
 - Sentence case. No uppercase except acronyms and key hints (`ALT`).
 - Numbers in tables: tabular figures, right-aligned, unit in the header or in `--ink-3` after the number.
 - Lines of long text are at most 72 characters wide.

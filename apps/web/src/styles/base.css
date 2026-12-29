@@ -22,6 +22,9 @@ body {
   font-weight: 500;
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
+
+  /* The code font otherwise makes one sign of `<|` or `->`, and nobody could type what they see. */
+  font-variant-ligatures: no-contextual;
 }
 
 #root {

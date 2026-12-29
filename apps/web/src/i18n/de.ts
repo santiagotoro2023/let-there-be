@@ -206,6 +206,7 @@ export const de: First = {
       act: 'Zum Arbeiten öffnest du {{name}} selbst',
     },
     about: 'Über die App',
+    settingsOf: 'Einstellungen von {{name}}',
     website: 'Website',
     name: 'Name',
     nameMissing: 'Gib einen Namen ein. Er steht in der Seitenleiste.',
@@ -515,6 +516,8 @@ export const de: First = {
       damaged: 'Dieses Backup ist beschädigt. Nimm ein anderes.',
       key: 'Dieses Backup entstand mit einem anderen Hauptschlüssel. Lege zuerst jenen zurück.',
       space: 'Auf der Festplatte ist zu wenig Platz.',
+      no_model:
+        'Es gibt kein Modell mit diesem Namen. Prüfe ihn, auch was nach dem Doppelpunkt steht.',
       last_owner: 'Es muss immer einen Besitzer geben. Ernenne zuerst jemand anderen.',
       last_way_in: 'Es ist der einzige Weg in dieses Konto. Setz zuerst ein Passwort.',
       only_way_in:

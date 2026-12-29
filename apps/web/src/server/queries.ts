@@ -28,11 +28,21 @@ const client = new QueryClient({
   },
 })
 
-/** Reads from the server and keeps it. Whoever looks through other eyes gets their own answers. */
-export function useServer<Reply>(path: string): UseQueryResult<Reply> {
+/**
+ * Reads from the server and keeps it. Whoever looks through other eyes gets their own answers.
+ * @param options.every In seconds, for what changes without anybody here doing something.
+ */
+export function useServer<Reply>(
+  path: string,
+  { every }: { every?: number } = {},
+): UseQueryResult<Reply> {
   const { me } = useViewer()
   return useQuery(
-    { queryKey: [path, me.id, me.role.id, me.viewingAs], queryFn: () => call<Reply>('GET', path) },
+    {
+      queryKey: [path, me.id, me.role.id, me.viewingAs],
+      queryFn: () => call<Reply>('GET', path),
+      ...(every && { refetchInterval: every * 1000 }),
+    },
     client,
   )
 }

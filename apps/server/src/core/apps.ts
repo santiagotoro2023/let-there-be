@@ -8,7 +8,7 @@ import { raise, resolve } from './alerts.ts'
 import type { Core } from './core.ts'
 import { isWatched, publish } from './events.ts'
 import { Http, lookAtCertificate, type HttpAnswer } from './http.ts'
-import { may, mayGive, seesApp, type Grant } from './rights.ts'
+import { may, mayGive, mayWithSome, seesApp, type Grant, type Rights } from './rights.ts'
 import { pause, type Job } from './schedule.ts'
 import type { Viewer } from './sessions.ts'
 
@@ -108,7 +108,7 @@ export class Apps {
       .orderBy(connections.createdAt)
       .all()
       .filter(({ id }) => seesApp(rights, id))
-      .map((row) => this.#describe(row))
+      .map((row) => this.#describe(row, rights))
   }
 
   /**
@@ -343,11 +343,17 @@ export class Apps {
     void known?.http.close()
   }
 
-  #describe(row: Row): App {
+  #describe(row: Row, rights: Rights): App {
     const { id, name, entry, category, address, connector } = row
     const { state, since, problem, version } = this.#knownOf(row)
     const embed = isEmbedded(row)
-    return { id, name, entry, category, address, embed, connector, version, state, since, problem }
+    const actions = (this.#connectors.get(connector)?.actions ?? []).filter(
+      ({ id: action, area, need }) => mayWithSome(rights, { app: id, area, need, action }),
+    )
+    return {
+      ...{ id, name, entry, category, address, embed, connector, version, state, since, problem },
+      actions: actions.map((action) => action.id),
+    }
   }
 
   async #ask(row: Row, known: Known, signal: AbortSignal): Promise<void> {

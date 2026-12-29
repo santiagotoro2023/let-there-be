@@ -1,5 +1,6 @@
 import type { App } from '@let-there-be/shared'
 import { Link, useParams } from '@tanstack/react-router'
+import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppStatus, shortAddress, useApps } from '../../app/apps'
 import { useProblems } from '../../app/problems'
@@ -7,6 +8,7 @@ import { useViewer } from '../../app/session'
 import { Stage } from '../../app/shell'
 import { agoIn, minutesSince, useLocale } from '../../i18n/format'
 import { Refused } from '../../server/api'
+import { services } from '../../services/registry'
 import { buttonClass, Card, Icon, Row } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { AppsPanel } from './AppsPanel'
@@ -79,9 +81,18 @@ function LinkedApp({ app }: { app: App }) {
 }
 
 export function AppPage() {
-  const { app: id } = useParams({ from: '/app/a/$app' })
+  const { app: id = '', _splat: path = '' } = useParams({ strict: false })
   const app = useApps().appOf(id)
   if (!app) return <NotFoundPage />
+  const Service = services[app.connector]
+  if (Service) {
+    return (
+      <Suspense>
+        <Service key={id} app={app} path={path} />
+      </Suspense>
+    )
+  }
+  if (path) return <NotFoundPage />
   return (
     <>
       <AppsPanel app={app} />

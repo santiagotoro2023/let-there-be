@@ -42,6 +42,7 @@ export default tseslint.config(
                 'heartbeatMs',
                 'idleHeader',
                 'leastLength',
+                'tuning',
               ],
               message:
                 'Only types: a value from a file with schemas brings all of zod into the browser.',

@@ -27,6 +27,7 @@ const known = [
   'damaged',
   'key',
   'space',
+  'no_model',
 ] as const
 
 /** Turns what went wrong into a sentence, and says it. */

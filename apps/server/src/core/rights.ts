@@ -101,6 +101,21 @@ export function seesApp(rights: Rights, app: string): boolean {
   )
 }
 
+/** Whether there is anything at all in that area with which they may do this. */
+export function mayWithSome(rights: Rights, demand: Omit<Demand, 'objects'>): boolean {
+  return (
+    may(rights, demand) ||
+    rights.grants.some(
+      ({ app, area, object, effect }) =>
+        effect === 'allow' &&
+        app === demand.app &&
+        (area === null || area === demand.area) &&
+        object !== null &&
+        may(rights, { ...demand, objects: [object] }),
+    )
+  )
+}
+
 type Given = Pick<Grant, 'app' | 'area' | 'action' | 'object' | 'effect'>
 
 /** Nobody gives a right they do not have, nor takes away what was forbidden to themselves. */
