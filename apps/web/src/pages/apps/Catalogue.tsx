@@ -202,35 +202,79 @@ function Directory({ catalogue }: { catalogue: readonly CatalogueEntry[] }) {
   )
 }
 
+/** From this many on, the groups get titles. Fewer would be a title for every app. */
+const many = 13
+
 export function ConnectedPage() {
   const { t } = useTranslation()
   const { apps } = useApps()
   const { admin } = useViewer()
+  const [search, setSearch] = useState('')
+  const words = search.trim().toLowerCase()
+  const found = apps.filter(({ name, category, address }) =>
+    `${name} ${t(`category.${category}`)} ${shortAddress(address)}`.toLowerCase().includes(words),
+  )
   // In the order of the sidebar.
-  const sorted = categoryIds.flatMap((id) => apps.filter(({ category }) => category === id))
+  const groups = categoryIds
+    .map((id) => ({ id, apps: found.filter(({ category }) => category === id) }))
+    .filter((group) => group.apps.length > 0)
+  const isLong = apps.length >= many
+  const row = (app: (typeof apps)[number]) => (
+    <Row
+      key={app.id}
+      tile={<AppTile app={app} size="large" />}
+      title={app.name}
+      description={
+        isLong
+          ? shortAddress(app.address)
+          : `${t(`category.${app.category}`)}, ${shortAddress(app.address)}`
+      }
+      end={<AppStatus state={app.state} />}
+      link={<Link to="/a/$app" params={{ app: app.id }} />}
+    />
+  )
   return (
     <Stage title={t('apps.title')} description={t('apps.connectedText')}>
-      <AppsTabs tab="connected">
+      <AppsTabs
+        tab="connected"
+        {...(apps.length > 0 && {
+          end: (
+            <div className={styles.search}>
+              <SearchField label={t('apps.search')} value={search} onSearch={setSearch} />
+            </div>
+          ),
+        })}
+      >
         {apps.length === 0 && (
           <EmptyState
             title={t('home.emptyTitle')}
             text={t(admin ? 'home.empty' : 'home.emptyGuest')}
           />
         )}
-        {sorted.length > 0 && (
-          <DirectoryCard>
-            {sorted.map((app) => (
-              <Row
-                key={app.id}
-                tile={<AppTile app={app} size="large" />}
-                title={app.name}
-                description={`${t(`category.${app.category}`)}, ${shortAddress(app.address)}`}
-                end={<AppStatus state={app.state} />}
-                link={<Link to="/a/$app" params={{ app: app.id }} />}
-              />
-            ))}
-          </DirectoryCard>
+        {apps.length > 0 && found.length === 0 && (
+          <EmptyState
+            title={t('apps.nothing')}
+            text={t('apps.nothingText')}
+            action={
+              <Button
+                onClick={() => {
+                  setSearch('')
+                }}
+              >
+                {t('apps.clear')}
+              </Button>
+            }
+          />
         )}
+        {!isLong && found.length > 0 && (
+          <DirectoryCard>{groups.flatMap((group) => group.apps.map(row))}</DirectoryCard>
+        )}
+        {isLong &&
+          groups.map((group) => (
+            <Section key={group.id} title={t(`category.${group.id}`)} count={group.apps.length}>
+              <DirectoryCard>{group.apps.map(row)}</DirectoryCard>
+            </Section>
+          ))}
       </AppsTabs>
     </Stage>
   )

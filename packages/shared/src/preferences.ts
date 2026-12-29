@@ -94,7 +94,7 @@ export const preferences = z
     railOrder: z.array(z.string().max(110)).max(400),
     /** Groups that do not show. */
     railHidden: z.array(id).max(200),
-    /** Apps with a place of their own. */
+    /** Apps with a place of their own, and pages as `page:<id>`. */
     railPins: z.array(id).max(200),
     /** Groups that show their apps below them in the sidebar with names. */
     railOpen: z.array(id).max(200),

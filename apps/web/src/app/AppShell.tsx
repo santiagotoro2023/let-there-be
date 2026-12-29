@@ -1,3 +1,4 @@
+import { categories } from './categories'
 import { Link, Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -136,7 +137,7 @@ function Frame() {
         {
           ...common,
           label: first.name,
-          icon: 'play',
+          icon: categories[first.category].icon,
           tile: <AppTile app={first} size="icon" />,
           menu: menuOf({ app: first, isNamedByApp: true }),
         },
@@ -156,7 +157,7 @@ function Frame() {
           inside: inside.map((app) => ({
             id: `${id} ${app.id}`,
             label: app.name,
-            icon: 'play' as const,
+            icon: categories[app.category].icon,
             tile: <AppTile app={app} size="icon" />,
             render: <Link to="/a/$app" params={{ app: app.id }} />,
             open: () => void navigate({ to: '/a/$app', params: { app: app.id } }),

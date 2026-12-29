@@ -50,7 +50,7 @@ The page type most apps use, so that a new app feels known.
 
 ## 6. Apps
 
-As `reference/03`: tabs "Connected" and "Add app", search, groups by category.
+As `reference/03`: tabs "Connected" and "Add app", search, groups by category. Up to twelve connected apps stand in one card, in the order of the groups; from thirteen on, each group has its title.
 
 **Add app** lists the whole catalogue with logo, name, one sentence and level ("Full", "Basic", "Link only"). First entry: "Any web app" by address. Categories on the left, search on top, and three honest filters: "Can be installed", "Full pages", "Link only". Each app has its own page as in `docs/PROVISIONING.md` section 3, with "Install" and "I already have it".
 

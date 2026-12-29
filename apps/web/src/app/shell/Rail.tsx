@@ -38,7 +38,8 @@ function Entry({ entry, names }: { entry: RailEntry; names: boolean }) {
   const { label, icon, tile, keys, count } = entry
   const target = cloneElement(entry.render, {
     className: styles.entry ?? '',
-    'aria-label': count ? `${label}, ${String(count)}` : label,
+    // Where the name shows, it is the name. Repeating it would clash with the letter in its tile.
+    ...(count ? { 'aria-label': `${label}, ${String(count)}` } : !names && { 'aria-label': label }),
     children: (
       <>
         {tile ?? <Icon name={icon} />}

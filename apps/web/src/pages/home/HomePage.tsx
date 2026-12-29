@@ -315,7 +315,7 @@ function OnePage(props: PageProps) {
       actions={actions}
     >
       {tabs && !editing && <Tabs {...tabs} />}
-      {name !== undefined && shown.length === 0 && !editing && (
+      {(name !== undefined || apps.length > 0) && shown.length === 0 && !editing && (
         <EmptyState title={t('home.emptyPage')} text={t('home.emptyPageText')} />
       )}
       {apps.length === 0 && name === undefined && !editing && (
