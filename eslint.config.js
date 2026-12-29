@@ -9,7 +9,7 @@ const forbid = (files, group, message) => ({
 })
 
 export default tseslint.config(
-  { ignores: ['**/dist/', '**/coverage/', 'reference/', '.review/', '.claude/'] },
+  { ignores: ['**/dist/', 'coverage/**', 'reference/', '.review/', '.claude/'] },
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

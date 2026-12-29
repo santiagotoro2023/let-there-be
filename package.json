@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @let-there-be/web --filter @let-there-be/server dev",
     "build": "pnpm --filter @let-there-be/web build",
-    "check": "pnpm run --workspace-concurrency=4 \"/^(check:(format|lint|style|types|name|licences|repository)|test)$/\"",
+    "check": "pnpm run --workspace-concurrency=4 \"/^(check:(format|lint|style|types|name|licences|repository|coverage)|test)$/\"",
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
     "check:style": "stylelint \"apps/web/src/**/*.css\" --max-warnings 0",
@@ -22,6 +22,7 @@
     "types:tests": "tsc --noEmit -p tsconfig.json",
     "check:name": "bash scripts/check-name.sh",
     "check:licences": "node scripts/check-licences.mjs",
+    "check:coverage": "node scripts/check-coverage.mjs",
     "check:repository": "bash scripts/check-repository.sh",
     "check:secrets": "bash scripts/check-secrets.sh",
     "format": "prettier --write .",

@@ -113,6 +113,7 @@ Before the first page of a service, write `docs/coverage/<id>.md`: open the orig
 | done | Works here, tested against the real service |
 | next | Planned in this phase |
 | missing | Planned later. Counts as open work |
+| same | Another way into a function that has its own line, which is named |
 | impossible | No API, or the API refuses it for our kind of credential. With proof |
 | original only | Deliberately not here, with the owner's yes |
 
@@ -123,7 +124,7 @@ Before the first page of a service, write `docs/coverage/<id>.md`: open the orig
 - Where a setting lives decides how it is changed: through the app's API; or in its configuration file or environment through the agent, with diff, test and a way back; or not at all, if the app only runs somewhere else and gives us no way in. Then the setting is still shown, with the reason and how to change that ("Let There Be needs its agent there"). Never a dead switch.
 - A setting that needs a restart says so before it is saved.
 
-A phase is done when nothing is left on `next`, and "missing" holds only what the phase in `docs/PHASES.md` allows. A script turns the files into data, and the app shows them under App settings, "Coverage", in both languages. A lint rule fails if a coverage file has a line without a state.
+A phase is done when nothing is left on `next`, and "missing" holds only what the phase in `docs/PHASES.md` allows. A script turns the files into data, and the app shows them under App settings, "Coverage", in both languages. `scripts/check-coverage.mjs` fails if a coverage file has a line without a state.
 
 ## Adding a full connector
 
