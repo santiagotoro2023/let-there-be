@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MigrationError, openDatabase } from './open.ts'
-import { sessions, users } from './schema.ts'
+import { recoveryCodes, settings } from './schema.ts'
 
 const real = join(import.meta.dirname, '../../migrations')
 let dir: string
@@ -46,13 +46,13 @@ function addMigration(sql: string) {
   writeFileSync(join(migrations, '9999_next.sql'), sql)
 }
 
-const anna = { id: 'u1', name: 'anna', displayName: 'Anna', createdAt: '2026-12-29T10:00:00.000Z' }
+const kept = { key: 'kept', value: { answer: 42 } }
 
 describe('the database', () => {
   it('is set up on the first start, without a copy of nothing', async () => {
     const db = await open()
-    db.insert(users).values(anna).run()
-    expect(db.select().from(users).all()).toMatchObject([{ name: 'anna', state: 'active' }])
+    db.insert(settings).values(kept).run()
+    expect(db.select().from(settings).all()).toEqual([kept])
     expect(db.$client.pragma('journal_mode', { simple: true })).toBe('wal')
     db.$client.close()
     expect(readdirSync(dir)).not.toContain('backup')
@@ -60,31 +60,19 @@ describe('the database', () => {
 
   it('refuses rows that refer to nothing', async () => {
     const db = await open()
-    const at = anna.createdAt
-    const lost = {
-      id: 's1',
-      tokenHash: 'x',
-      userId: 'nobody',
-      createdAt: at,
-      lastUsedAt: at,
-      provenAt: at,
-      complete: true,
-      device: '',
-      address: '',
-      zone: 'home' as const,
-    }
-    expect(() => db.insert(sessions).values(lost).run()).toThrow(/FOREIGN KEY/)
+    const nobody = { id: 'r1', userId: 'nobody', codeHash: 'x' }
+    expect(() => db.insert(recoveryCodes).values(nobody).run()).toThrow(/FOREIGN KEY/)
     db.$client.close()
   })
 
   it('is copied before an update, with everything in it', async () => {
     const before = await open()
-    before.insert(users).values(anna).run()
+    before.insert(settings).values(kept).run()
     before.$client.close()
 
     addMigration('CREATE TABLE `later` (`id` text PRIMARY KEY NOT NULL);')
     const after = await open()
-    expect(after.select().from(users).all()).toHaveLength(1)
+    expect(after.select().from(settings).all()).toHaveLength(1)
     after.$client.close()
 
     const [copy, ...others] = readdirSync(backupDir)
@@ -93,7 +81,7 @@ describe('the database', () => {
       expect(statSync(path).mode & 0o077).toBe(0)
     }
     const saved = new Database(join(backupDir, copy ?? ''), { readonly: true })
-    expect(saved.prepare('select name from users').all()).toEqual([{ name: 'anna' }])
+    expect(saved.prepare('select key from settings').all()).toEqual([{ key: 'kept' }])
     expect(saved.prepare("select 1 from sqlite_master where name = 'later'").get()).toBeUndefined()
     saved.close()
   })
@@ -106,15 +94,15 @@ describe('the database', () => {
 
   it('stays as it was when an update fails, and says where the copy is', async () => {
     const before = await open()
-    before.insert(users).values(anna).run()
+    before.insert(settings).values(kept).run()
     before.$client.close()
 
-    addMigration('DELETE FROM `users`;\n--> statement-breakpoint\nDROP TABLE `never_there`;')
+    addMigration('DELETE FROM `settings`;\n--> statement-breakpoint\nDROP TABLE `never_there`;')
     await expect(open()).rejects.toThrow(/could not be updated.*before-update-/)
 
-    const kept = new Database(file, { readonly: true })
-    expect(kept.prepare('select name from users').all()).toEqual([{ name: 'anna' }])
-    kept.close()
+    const after = new Database(file, { readonly: true })
+    expect(after.prepare('select key from settings').all()).toEqual([{ key: 'kept' }])
+    after.close()
   })
 
   it('refuses the file of a newer version', async () => {

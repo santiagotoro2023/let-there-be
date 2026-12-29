@@ -5,38 +5,25 @@ import { apiError } from '@let-there-be/shared'
 import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { openDatabase, type Db } from '../db/open.ts'
-import { createLog } from '../log.ts'
-import { createApp } from './app.ts'
-import { Problem } from './problem.ts'
+import { Problem } from '../problem.ts'
+import { origin, startTestServer, type TestServer } from '../testing/server.ts'
 import { addRoute } from './route.ts'
 
 let dir: string
-let db: Db
+let server: TestServer
 let app: FastifyInstance
-let logged: string[]
 
-const own = { origin: 'https://home.example.com', 'x-requested-with': 'let-there-be' }
+const own = { origin, 'x-requested-with': 'let-there-be' }
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
-  mkdirSync(join(dir, 'web/assets'), { recursive: true })
-  writeFileSync(join(dir, 'web/index.html'), '<!doctype html><title>Let There Be</title>')
-  writeFileSync(join(dir, 'web/assets/main-abc.js'), 'export {}')
-  db = await openDatabase({
-    file: join(dir, 'let-there-be.db'),
-    migrations: join(import.meta.dirname, '../../migrations'),
-    backupDir: join(dir, 'backup'),
-  })
-  logged = []
-  app = await createApp({
-    config: { origin: new URL('https://home.example.com'), trustedProxies: ['10.0.0.2'] },
-    db,
-    log: createLog({ write: (line) => void logged.push(line) }, 'debug'),
-    web: join(dir, 'web'),
-  })
+  mkdirSync(join(dir, 'assets'))
+  writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Let There Be</title>')
+  writeFileSync(join(dir, 'assets/main-abc.js'), 'export {}')
+  server = await startTestServer({ web: dir })
+  ;({ app } = server)
   addRoute(
-    app,
+    { app, core: server.core, strict: true },
     {
       method: 'POST',
       path: '/api/echo',
@@ -50,12 +37,10 @@ beforeEach(async () => {
         return { length: body.password.length }
       },
     },
-    true,
   )
 })
 afterEach(async () => {
-  await app.close()
-  db.$client.close()
+  await server.close()
   rmSync(dir, { recursive: true })
 })
 
@@ -78,7 +63,7 @@ describe('answers', () => {
     const answer = await send({ password: 'crash' })
     expect(answer.statusCode).toBe(500)
     expect(answer.json()).toEqual({ code: 'internal' })
-    expect(logged.join('')).toContain('something with crash in it')
+    expect(server.logged()).toContain('something with crash in it')
   })
 
   it('say when to try again', async () => {
@@ -106,8 +91,8 @@ describe('answers', () => {
 
   it('leave the part after the question mark out of the log', async () => {
     await app.inject('/api/nothing?code=abcdef')
-    expect(logged.join('')).toContain('/api/nothing')
-    expect(logged.join('')).not.toContain('abcdef')
+    expect(server.logged()).toContain('/api/nothing')
+    expect(server.logged()).not.toContain('abcdef')
   })
 })
 
@@ -183,7 +168,7 @@ describe('/healthz', () => {
   it('says 200 while the database answers, and nothing else', async () => {
     const well = await app.inject('/healthz')
     expect([well.statusCode, well.body]).toEqual([200, ''])
-    db.$client.close()
+    server.core.db.$client.close()
     const ill = await app.inject('/healthz')
     expect([ill.statusCode, ill.body]).toEqual([503, ''])
   })

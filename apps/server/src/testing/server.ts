@@ -1,0 +1,162 @@
+import { randomBytes, randomUUIDv7 } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { brand } from '@let-there-be/shared'
+import type { FastifyInstance, InjectOptions } from 'fastify'
+import { Secret, TOTP } from 'otpauth'
+import type { Core } from '../core/core.ts'
+import { hashPassword } from '../core/passwords.ts'
+import { Vault } from '../core/vault.ts'
+import { openDatabase } from '../db/open.ts'
+import { users } from '../db/schema.ts'
+import { createApp, type AppOptions } from '../http/app.ts'
+import { createLog } from '../log.ts'
+
+export const origin = 'https://home.example.com'
+export const goodPassword = 'violet-lamp-on-the-roof'
+
+export interface Answer {
+  status: number
+  body: unknown
+  headers: Record<string, unknown>
+}
+
+/** A browser: keeps cookies and sends what our own page sends. */
+export class Browser {
+  readonly cookies = new Map<string, string>()
+  readonly #app: FastifyInstance
+  address: string
+  /** Extra headers, for example of a proxy. */
+  headers: Record<string, string> = {}
+
+  constructor(app: FastifyInstance, address = '10.0.0.20') {
+    this.#app = app
+    this.address = address
+  }
+
+  async #send(method: InjectOptions['method'], url: string, payload?: object): Promise<Answer> {
+    const answer = await this.#app.inject({
+      method: method ?? 'GET',
+      url,
+      remoteAddress: this.address,
+      headers: {
+        host: new URL(origin).host,
+        origin,
+        'x-requested-with': brand.id,
+        'user-agent': 'Test browser',
+        cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+        ...this.headers,
+      },
+      ...(payload && { payload }),
+    })
+    for (const { name, value, maxAge } of answer.cookies) {
+      if (maxAge === 0) this.cookies.delete(name)
+      else this.cookies.set(name, value)
+    }
+    const body: unknown = answer.body ? JSON.parse(answer.body) : undefined
+    return { status: answer.statusCode, body, headers: answer.headers }
+  }
+
+  get = (url: string) => this.#send('GET', url)
+  post = (url: string, body: object = {}) => this.#send('POST', url, body)
+  patch = (url: string, body: object) => this.#send('PATCH', url, body)
+  delete = (url: string) => this.#send('DELETE', url)
+}
+
+export interface TestServer {
+  app: FastifyInstance
+  core: Core
+  logged: () => string
+  setupCode: () => string
+  /** Lets time pass. */
+  wait: (time: { seconds?: number; minutes?: number; hours?: number; days?: number }) => void
+  browser: (address?: string) => Browser
+  close: () => Promise<void>
+}
+
+export async function startTestServer(
+  options: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> = {},
+): Promise<TestServer> {
+  const dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
+  let now = Date.parse('2026-12-29T10:00:00.000Z')
+  const lines: string[] = []
+  const db = await openDatabase({
+    file: join(dir, 'let-there-be.db'),
+    migrations: join(import.meta.dirname, '../../migrations'),
+    backupDir: join(dir, 'backup'),
+  })
+  const core: Core = {
+    db,
+    vault: new Vault(randomBytes(32)),
+    log: createLog({ write: (line) => void lines.push(line) }, 'debug'),
+    origin: new URL(origin),
+    now: () => new Date(now),
+  }
+  const app = await createApp({ core, trustedProxies: [], strict: true, ...options })
+  const logged = () => lines.join('')
+  return {
+    app,
+    core,
+    logged,
+    setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
+    wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {
+      now += (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000
+    },
+    browser: (address) => new Browser(app, address),
+    close: async () => {
+      await app.close()
+      db.$client.close()
+      rmSync(dir, { recursive: true })
+    },
+  }
+}
+
+/** The app on the phone. */
+export class Phone {
+  readonly #totp: TOTP
+  readonly #core: Core
+
+  constructor(core: Core, key: string) {
+    this.#core = core
+    this.#totp = new TOTP({ secret: Secret.fromBase32(key) })
+  }
+
+  code = (secondsAway = 0): string =>
+    this.#totp.generate({ timestamp: this.#core.now().getTime() + secondsAway * 1000 })
+}
+
+/** Somebody who already exists, by default without administration and so without a second factor. */
+export async function addPerson({ core }: TestServer, displayName = 'Anna', roleId = 'member') {
+  const id = randomUUIDv7()
+  core.db
+    .insert(users)
+    .values({
+      id,
+      name: displayName.toLowerCase(),
+      displayName,
+      passwordHash: await hashPassword(goodPassword),
+      roleId,
+      createdAt: core.now().toISOString(),
+    })
+    .run()
+  return id
+}
+
+export const signIn = (browser: Browser, name = 'Anna', password = goodPassword) =>
+  browser.post('/api/session', { name, password })
+
+/** Goes through the first steps of the wizard: the owner, with an app on the phone. */
+export async function setUpOwner(server: TestServer, name = 'Marco') {
+  const browser = server.browser()
+  await browser.post('/api/setup/code', { code: server.setupCode() })
+  await browser.post('/api/setup/owner', { name, password: goodPassword, language: 'en' })
+  const { body: app } = await browser.post('/api/me/app')
+  const phone = new Phone(server.core, (app as { key: string }).key)
+  await browser.post('/api/me/app/code', { code: phone.code() })
+  const { body } = await browser.post('/api/me/recovery-codes')
+  await browser.post('/api/me/enrolled')
+  // The code of this half minute is used up.
+  server.wait({ seconds: 60 })
+  return { browser, phone, recoveryCodes: (body as { codes: string[] }).codes }
+}

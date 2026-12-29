@@ -16,7 +16,7 @@ Not defended: someone with root on the machine this app runs on. Say so in the R
 
 ## 2. Reachability
 
-Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges of the first two; everything else is Internet. The zone comes from the connection's address, or from `X-Forwarded-For` only if the request comes from `LET_THERE_BE_TRUSTED_PROXY`. A wrong proxy setting must fail towards Internet, never towards Home.
+Three zones: **Home**, **VPN**, **Internet**. An admin sets the address ranges of the first two; everything else is Internet. The zone comes from the connection's address, or from `X-Forwarded-For` only if the request comes from `LET_THERE_BE_TRUSTED_PROXY`. A wrong proxy setting must fail towards Internet, never towards Home: a request with a proxy's headers from an unknown address counts as Internet, and so does one from the trusted proxy without them. Home starts as the private address ranges, VPN empty.
 
 | | Home | VPN | Internet |
 |---|---|---|---|
@@ -34,7 +34,7 @@ The README explains the three usual ways from outside, VPN, forwarded port and t
 
 ## 3. Accounts and sign-in
 
-- **Password:** at least 12 characters, checked against a bundled list of common ones. Argon2id, 64 MiB, 3 passes, parallelism 1.
+- **Password:** at least 12 characters, checked against a bundled list of common ones (`scripts/common-passwords.mjs`; 46,000 as short hashes, so that nobody reads leaked passwords in our repository). Argon2id, 64 MiB, 3 passes, parallelism 1.
 - **Second factors:** passkeys, one-time codes (TOTP, 30 seconds, one step tolerance, each code once), ten recovery codes (stored hashed, each once). A person can register several passkeys and name them.
 - A passkey with user verification replaces password and code together.
 - Owner and admins must have a second factor. A role can demand it for others (D37). Without it they can only reach the page that sets it up.

@@ -8,21 +8,24 @@ import {
   type FastifyError,
   type FastifyInstance,
 } from 'fastify'
-import type { Logger } from 'pino'
-import type { Config } from '../config.ts'
-import type { Db } from '../db/open.ts'
+import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
+import type { Core } from '../core/core.ts'
 import type { Certificate } from './certificate.ts'
+import { ownAccountRoutes } from './routes/me.ts'
+import { sessionRoutes } from './routes/session.ts'
+import { cookieNames, recognise } from './access.ts'
 import { isOwnOrigin, securityHeaders } from './headers.ts'
-import { Problem } from './problem.ts'
+import { Problem } from '../problem.ts'
 
 export interface AppOptions {
-  config: Pick<Config, 'origin' | 'trustedProxies'>
-  db: Db
-  log: Logger
-  /** Without one it speaks plain HTTP: only for tests and development. */
+  core: Core
+  trustedProxies: readonly string[]
+  /** Without one it speaks plain HTTP, and its cookies allow that: only for development. */
   certificate?: Certificate
   /** The folder with the built pages. */
   web?: string
+  /** An answer that is not as promised is an error, not only a line in the log. */
+  strict?: boolean
 }
 
 const reads = new Set(['GET', 'HEAD', 'OPTIONS'])
@@ -35,12 +38,13 @@ function asProblem(error: unknown): Problem {
   return new Problem('internal', {}, { cause: error })
 }
 
-export async function createApp({ config, db, log, certificate, web }: AppOptions) {
+export async function createApp({ core, trustedProxies, certificate, web, strict }: AppOptions) {
+  const { db, log, origin: ownOrigin } = core
   const loggerInstance: FastifyBaseLogger = log
   const app: FastifyInstance = fastify({
     loggerInstance,
     logController: new LogController({ disableRequestLogging: true }),
-    trustProxy: config.trustedProxies.length > 0 ? [...config.trustedProxies] : false,
+    trustProxy: trustedProxies.length > 0 ? [...trustedProxies] : false,
     https: certificate ? { ...certificate, minVersion: 'TLSv1.2' } : null,
   })
 
@@ -51,12 +55,17 @@ export async function createApp({ config, db, log, certificate, web }: AppOption
     }
   })
 
+  const cookies = cookieNames(ownOrigin.protocol === 'https:')
+  const identify = recognise(core, trustedProxies, cookies)
+  app.decorateRequest('viewer')
   app.addHook('onRequest', async (request, reply) => {
-    reply.headers(securityHeaders(config.origin, request.headers.host))
+    reply.headers(securityHeaders(ownOrigin, request.headers.host))
+    if (request.url === '/healthz') return
+    identify(request)
     if (reads.has(request.method)) return
     const { origin, host } = request.headers
     const marked = request.headers['x-requested-with'] === brand.id
-    if (!marked || !isOwnOrigin(origin, config.origin, host)) throw new Problem('forbidden')
+    if (!marked || !isOwnOrigin(origin, ownOrigin, host)) throw new Problem('forbidden')
   })
 
   app.addHook('onResponse', async (request, reply) => {
@@ -88,6 +97,16 @@ export async function createApp({ config, db, log, certificate, web }: AppOption
       return reply.code(503).send()
     }
   })
+
+  seedRoles(core)
+  const setupCode = new SetupCode()
+  if (!hasPeople(core)) {
+    // The one secret that belongs into the log: whoever can read it has installed the app.
+    log.info(`Open ${ownOrigin.origin} and enter this setup code: ${setupCode.code}`)
+  }
+  const routes = { app, core, strict: strict ?? false }
+  sessionRoutes(routes, { cookies, setupCode })
+  ownAccountRoutes(routes, { cookies })
 
   if (web) {
     await app.register(staticFiles, {

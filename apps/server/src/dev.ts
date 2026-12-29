@@ -14,7 +14,7 @@ if (!existsSync(key)) writeFileSync(key, randomBytes(32).toString('base64'), { m
 
 const config = {
   origin: new URL('http://localhost:5173'),
-  trustedProxies: ['127.0.0.1'],
+  trustedProxies: [],
   masterKey: readMasterKey(key),
   backupDir: join(dir, 'backup'),
   dataDir: dir,

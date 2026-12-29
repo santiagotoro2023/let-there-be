@@ -3,6 +3,7 @@ import type { ApiError, ErrorCode } from '@let-there-be/shared'
 const status: Record<ErrorCode, number> = {
   invalid: 400,
   signed_out: 401,
+  wrong: 401,
   forbidden: 403,
   not_found: 404,
   conflict: 409,

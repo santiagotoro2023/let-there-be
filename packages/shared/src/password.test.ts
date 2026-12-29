@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adviceOn } from './passwordAdvice'
+import { adviceOn } from './password.ts'
 
 const text = (password: string, name = 'Anna') => adviceOn(password, name).text
 

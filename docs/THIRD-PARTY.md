@@ -6,6 +6,7 @@ Fill in as it is added. The About page shows this list.
 |---|---|---|---|
 | Oswald, Mona Sans, JetBrains Mono | Fontsource packages | SIL OFL 1.1 | Type |
 | Pixelarticons | npm `pixelarticons` | MIT | Interface icons |
+| Common passwords, as hashes | [SecLists](https://github.com/danielmiessler/SecLists) | MIT, © 2018 Daniel Miessler | Refusing passwords that everybody tries first |
 | Design values and adapted CSS | Hermes Agent v1.0.8 | MIT, © 2025 Nous Research | The look, see `reference/hermes/SOURCE.md` |
 
 ## Background pictures

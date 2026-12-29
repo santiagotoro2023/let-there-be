@@ -1,10 +1,10 @@
 export const leastLength = 12
 
-/** The most common ones. The server checks against a long list (docs/SECURITY.md section 3). */
+/** Parts that make a long password easy to guess all the same. The server also checks a long list. */
 const common = ['password', 'passwort', '12345', 'qwert', 'letmein', 'abc123', 'iloveyou']
 
 export interface Advice {
-  /** 0 cannot be used, 2 is good, 3 is very good. */
+  /** 0 and 1 cannot be used, 2 is good, 3 is very good. */
   level: 0 | 1 | 2 | 3
   /** What would make it better, or that it is good. */
   text: 'short' | 'common' | 'name' | 'repeats' | 'good' | 'strong'

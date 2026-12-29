@@ -13,6 +13,8 @@ export const errorCodes = [
   'unsupported_version',
   'internal',
   'signed_out',
+  /** Name, password or code are wrong. Never says which. */
+  'wrong',
   'too_many',
 ] as const
 export type ErrorCode = (typeof errorCodes)[number]

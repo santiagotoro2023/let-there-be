@@ -145,7 +145,9 @@ SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
 | `invitations` | hashed token, role, groups, expiry, used by |
 | `identity_providers`, `identities` | OpenID Connect settings, link between a person and the provider's subject |
 | `passkeys`, `totp_secrets`, `recovery_codes` | second factors. Codes hashed, secrets encrypted |
-| `sessions` | hashed token, user, created, last used, device, address, zone |
+| `sessions` | hashed token, user, stage (code or second factor still missing, or full), method, created, last used, last proof, device, address, zone |
+| `settings` | one JSON document per area for the whole installation, for example the networks |
+| `attempts` | wrong sign-ins, counted per account and address, keys hashed. A day |
 | `preferences` | scope (`everyone` or a person), area, JSON document, schema version, previous document |
 | `uploads` | icons and backgrounds: owner, type, size, file name in `/data/uploads` |
 | `connections` | connector ID, name, icon, category, base address, pinned certificate fingerprint, account mode (shared or per person), settings |

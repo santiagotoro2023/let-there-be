@@ -1,0 +1,105 @@
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import { getSetting, networkSettings } from '../core/settings.ts'
+import type { Core } from '../core/core.ts'
+import { findSession, isFresh, longestDays, type Viewer } from '../core/sessions.ts'
+import { zoneOf } from '../core/zones.ts'
+import type { Visitor } from '../core/accounts.ts'
+import { Problem } from '../problem.ts'
+
+/**
+ * Who may call a route. There is no default, so a route without it does not compile
+ * (docs/SECURITY.md section 4).
+ *
+ * - `anyone`: also without a session
+ * - `code`: has given name and password, owes the second factor
+ * - `enrolling`: signed in, or has to set up a second factor first
+ * - `person`: signed in
+ * - `admin`, `owner`: administration, and only from networks where that is allowed
+ */
+export const accesses = ['anyone', 'code', 'enrolling', 'person', 'admin', 'owner'] as const
+export type Access = (typeof accesses)[number]
+
+declare module 'fastify' {
+  interface FastifyContextConfig {
+    access?: Access
+    /** Needs a sign-in younger than ten minutes. */
+    fresh?: boolean
+  }
+  interface FastifyRequest {
+    visitor: Visitor
+    viewer: Viewer | undefined
+  }
+}
+
+export interface Cookies {
+  session: string
+  setup: string
+}
+
+/** The names. The prefix makes browsers insist on HTTPS, this host and no other path. */
+export const cookieNames = (secure: boolean): Cookies => {
+  const prefix = secure ? '__Host-' : ''
+  return { session: `${prefix}let-there-be`, setup: `${prefix}let-there-be-setup` }
+}
+
+export function readCookie(request: FastifyRequest, name: string): string | undefined {
+  for (const part of (request.headers.cookie ?? '').split(';')) {
+    const at = part.indexOf('=')
+    if (part.slice(0, at).trim() === name) return part.slice(at + 1).trim()
+  }
+  return undefined
+}
+
+/** Without a value it is taken away. */
+export function writeCookie(reply: FastifyReply, name: string, value: string | undefined): void {
+  const life = value === undefined ? 0 : longestDays * 24 * 60 * 60
+  const secure = name.startsWith('__Host-') ? '; Secure' : ''
+  void reply.header(
+    'set-cookie',
+    `${name}=${value ?? ''}; Path=/; Max-Age=${String(life)}; HttpOnly; SameSite=Strict${secure}`,
+  )
+}
+
+const proxyHeaders = ['x-forwarded-for', 'x-real-ip', 'forwarded', 'via'] as const
+
+/** Finds out who calls and from where, before anything else happens. */
+export function recognise(core: Core, proxies: readonly string[], cookies: Cookies) {
+  return (request: FastifyRequest): void => {
+    const { ranges, ...rules } = getSetting(core, networkSettings)
+    const caller = {
+      peer: request.socket.remoteAddress ?? '',
+      client: request.ip,
+      forwarded: proxyHeaders.some((name) => request.headers[name] !== undefined),
+    }
+    const zone = zoneOf(caller, proxies, ranges)
+    if (!rules[zone].open) throw new Problem('forbidden', { detail: 'network' })
+    const device = request.headers['user-agent'] ?? ''
+    request.visitor = { address: caller.client, device, zone }
+    const token = readCookie(request, cookies.session)
+    request.viewer = token ? findSession(core, token, zone) : undefined
+  }
+}
+
+/** The one place where a route's demand is checked. */
+export function authorise(core: Core, request: FastifyRequest, access: Access, fresh = false) {
+  if (access === 'anyone') return
+  const { viewer } = request
+  if (!viewer) throw new Problem('signed_out')
+  const { stage } = viewer.session
+  if (access === 'code') {
+    if (stage !== 'code') throw new Problem('conflict')
+    return
+  }
+  if (stage === 'code') throw new Problem('signed_out')
+  if (stage === 'factor' && access !== 'enrolling') {
+    throw new Problem('forbidden', { detail: 'second_factor' })
+  }
+  if (access === 'admin' || access === 'owner') {
+    const { base } = viewer.role
+    if (base !== 'owner' && (access === 'owner' || base !== 'admin')) throw new Problem('forbidden')
+    if (!getSetting(core, networkSettings)[viewer.zone].administration) {
+      throw new Problem('forbidden', { detail: 'network' })
+    }
+  }
+  if (fresh && !isFresh(core, viewer)) throw new Problem('forbidden', { detail: 'sign_in_again' })
+}

@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import type { Logger } from 'pino'
 import type { Config } from './config.ts'
+import { Vault } from './core/vault.ts'
 import { openDatabase } from './db/open.ts'
 import { createApp } from './http/app.ts'
 import { certificateFor } from './http/certificate.ts'
@@ -33,9 +34,15 @@ export async function start(
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
-      config,
-      db,
-      log,
+      core: {
+        db,
+        log,
+        vault: new Vault(config.masterKey),
+        origin: config.origin,
+        now: () => new Date(),
+      },
+      trustedProxies: config.trustedProxies,
+      strict: !secure,
       ...(secure && { certificate: await certificateFor(config.origin.hostname, tls) }),
       ...(web && { web }),
     })
