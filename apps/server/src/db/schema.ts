@@ -3,8 +3,10 @@ import {
   builtInRoles,
   errorCodes,
   languages,
+  stepStates,
   zones,
   type ActivityEntry,
+  type Task,
 } from '@let-there-be/shared'
 import { sql } from 'drizzle-orm'
 import {
@@ -287,4 +289,91 @@ export const credentials = sqliteTable(
       .where(sql`${table.userId} is null`),
     index('credentials_user').on(table.userId),
   ],
+)
+
+/** Long jobs. A restart does not lose them (docs/PROVISIONING.md section 3). */
+export const tasks = sqliteTable(
+  'tasks',
+  {
+    id: text().primaryKey(),
+    kind: text().notNull(),
+    /** Never a credential: those belong into the vault. */
+    input: text({ mode: 'json' }).$type<unknown>().notNull(),
+    app: text(),
+    thing: text().notNull(),
+    /** Who started it. Empty if it began by plan. */
+    userId: text().references(() => users.id, { onDelete: 'set null' }),
+    /** Two tasks with the same one never run at the same time. */
+    lock: text(),
+    state: text({ enum: ['running', 'undoing', 'done', 'failed', 'undone'] }).notNull(),
+    problem: text({ mode: 'json' }).$type<Task['problem']>(),
+    createdAt: text().notNull(),
+    endedAt: text(),
+  },
+  (table) => [index('tasks_state').on(table.state)],
+)
+
+export const taskSteps = sqliteTable(
+  'task_steps',
+  {
+    taskId: text()
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    position: integer().notNull(),
+    id: text().notNull(),
+    state: text({ enum: stepStates }).notNull(),
+    /** How often it was begun since somebody last said "try again". */
+    begun: integer().notNull(),
+    /** What it gave back, for later steps and for undoing it. */
+    result: text({ mode: 'json' }).$type<unknown>(),
+    startedAt: text(),
+    endedAt: text(),
+  },
+  (table) => [primaryKey({ columns: [table.taskId, table.position] })],
+)
+
+export const taskLog = sqliteTable(
+  'task_log',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    taskId: text()
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    step: text().notNull(),
+    at: text().notNull(),
+    text: text().notNull(),
+  },
+  (table) => [index('task_log_task').on(table.taskId, table.id)],
+)
+
+/** When what happens by plan last worked, so that a night without power is made up for. */
+export const jobs = sqliteTable('jobs', { id: text().primaryKey(), workedAt: text().notNull() })
+
+export const alerts = sqliteTable(
+  'alerts',
+  {
+    id: text().primaryKey(),
+    /** The cause. As long as it lasts there is one alert, however often it is noticed. */
+    key: text().notNull(),
+    kind: text().notNull(),
+    app: text(),
+    thing: text().notNull(),
+    /** Somebody it concerns although they do not administrate anything. */
+    userId: text().references(() => users.id, { onDelete: 'set null' }),
+    startedAt: text().notNull(),
+    endedAt: text(),
+  },
+  (table) => [
+    uniqueIndex('alerts_open')
+      .on(table.key)
+      .where(sql`${table.endedAt} is null`),
+    index('alerts_ended').on(table.endedAt),
+  ],
+)
+
+/** Each person for themselves. By cause: what comes and goes stays quiet. */
+export const alertMutes = sqliteTable(
+  'alert_mutes',
+  { userId: userId(), key: text().notNull(), until: text().notNull() },
+  (table) => [primaryKey({ columns: [table.userId, table.key] })],
 )

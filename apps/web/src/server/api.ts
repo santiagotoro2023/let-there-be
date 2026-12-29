@@ -1,10 +1,12 @@
 import {
   brand,
   confirmationHeader,
+  idleHeader,
   type ApiError,
   type Confirmation,
   type OwnConfirmable,
 } from '@let-there-be/shared'
+import { isIdle } from './idle'
 
 /** The server said no, or said nothing at all: `offline`. */
 export class Refused extends Error {
@@ -33,11 +35,26 @@ export const borrowEyes = (whose: string | undefined): void => {
   eyes = whose
 }
 
-const listeners: { prove?: () => Promise<boolean>; signedOut?: () => void } = {}
+const listeners: {
+  prove?: () => Promise<boolean>
+  signedOut?: () => void
+  /** Whether the server has gone away. Then nothing is changed any more. */
+  lost?: () => boolean
+} = {}
+/** The session is over. Whoever notices says so. */
+export const sayGone = (): void => listeners.signedOut?.()
+
 /** `prove` asks for a new sign-in and says whether it worked. */
 export const onApi = (handlers: typeof listeners): void => {
   Object.assign(listeners, handlers)
 }
+
+/** What every request says about this page. */
+export const ownHeaders = (): Record<string, string> => ({
+  'x-requested-with': brand.id,
+  ...(eyes && { 'x-view-as': eyes }),
+  ...(isIdle() && { [idleHeader]: '1' }),
+})
 
 async function send(method: Method, path: string, body?: object, token?: string): Promise<unknown> {
   let answer: Response
@@ -46,8 +63,7 @@ async function send(method: Method, path: string, body?: object, token?: string)
     answer = await fetch(`/api${path}`, {
       method,
       headers: {
-        'x-requested-with': brand.id,
-        ...(eyes && { 'x-view-as': eyes }),
+        ...ownHeaders(),
         ...(token && { [confirmationHeader]: token }),
         ...(body && { 'content-type': 'application/json' }),
       },
@@ -72,12 +88,13 @@ export async function call<Reply>(
   body?: object,
   token?: string,
 ): Promise<Reply> {
+  if (method !== 'GET' && listeners.lost?.()) throw new Refused({ code: 'offline' })
   const sent = method === 'POST' || method === 'PATCH' ? (body ?? {}) : undefined
   try {
     return (await send(method, path, sent, token)) as Reply
   } catch (error) {
     const problem = refusal(error)
-    if (problem?.code === 'signed_out') listeners.signedOut?.()
+    if (problem?.code === 'signed_out') sayGone()
     if (problem?.detail !== 'sign_in_again' || !listeners.prove) throw error
     if (!(await listeners.prove())) throw new Cancelled()
     return (await send(method, path, sent, token)) as Reply

@@ -5,7 +5,8 @@ import type { Visitor } from '../core/accounts.ts'
 import { record, type Details } from '../core/activity.ts'
 import { useToken } from '../core/confirm.ts'
 import type { Core } from '../core/core.ts'
-import type { Viewer } from '../core/sessions.ts'
+import { publish } from '../core/events.ts'
+import { administrates, type Viewer } from '../core/sessions.ts'
 import { Problem } from '../problem.ts'
 import { authorise, type Access } from './access.ts'
 
@@ -95,6 +96,13 @@ export type Route<
   Reply extends z.ZodType,
 > = Common<Who, Params, Query, Body, Reply> & Writes<Params, Body>
 
+/** What is changed under one path and shown under another. */
+const shownUnder: Readonly<Record<string, string>> = {
+  invitations: 'people',
+  groups: 'roles',
+  grants: 'roles',
+}
+
 /** The only way to add something under /api. Checks what comes in and what goes out. */
 export function addRoute<
   const Who extends Access,
@@ -162,6 +170,12 @@ export function addRoute<
         throw error
       }
       write()
+      if (route.method !== 'GET' && (access === 'admin' || access === 'owner')) {
+        const [, , part = ''] = route.path.split('/')
+        publish(core, [`/${shownUnder[part] ?? part}`], (other) => administrates(core, other))
+        // What somebody may do has perhaps changed with it. Their pages ask who they are now.
+        publish(core, ['/session'], () => true)
+      }
       const checked = route.reply.safeParse(answer)
       void reply.header('cache-control', 'no-store')
       if (checked.success) return reply.send(checked.data)

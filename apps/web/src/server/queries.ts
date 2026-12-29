@@ -38,7 +38,13 @@ export function useServer<Reply>(path: string): UseQueryResult<Reply> {
 
 /** After a change: what is on the page asks again, everything else when it is next opened. */
 export const askAgain = (...paths: readonly string[]): Promise<unknown> =>
-  Promise.all(paths.map((path) => client.invalidateQueries({ queryKey: [path] })))
+  client.invalidateQueries({
+    predicate: ({ queryKey: [key] }) =>
+      typeof key === 'string' && paths.includes(key.split('?', 1)[0] ?? key),
+  })
+
+/** After a time without news. */
+export const askEverythingAgain = (): Promise<unknown> => client.invalidateQueries()
 
 export const usePeople = () => useServer<{ people: Person[]; invitations: Invitation[] }>('/people')
 export const useRoles = () =>

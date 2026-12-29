@@ -3,11 +3,12 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useHouse } from '../sample/house'
 import { stopViewingAs, useViewer } from './session'
+import { useLive, useLost } from '../server/live'
 import { SampleChip } from '../sample/SampleChip'
 import { useTasks } from '../sample/tasks'
 import { Countdown, useRollbackNews } from '../services/nginx/Countdown'
 import { useChange } from '../sample/sites'
-import { Menu } from '../ui'
+import { Menu, OfflineContext } from '../ui'
 import { toggleHelper, useHelperOpen } from './helper/context'
 import { Helper } from './helper/Helper'
 import { HelpMenu } from './help/HelpMenu'
@@ -36,6 +37,8 @@ export function AppShell() {
   const { background, accent, railNames, railOrder } = usePreferences()
   const { apps, problems } = useHouse()
   const { me, admin, as } = useViewer()
+  useLive()
+  const lost = useLost()
   const tasks = useTasks()
   const counting = useChange()?.phase === 'countdown' && admin
   useRollbackNews()
@@ -104,12 +107,13 @@ export function AppShell() {
   }
 
   return (
-    <>
+    <OfflineContext value={lost}>
       <Shortcut letter="h" open={home.open} />
       {groups.map(({ id, letter, open }) => (
         <Shortcut key={id} letter={letter} open={open} />
       ))}
       <Shell
+        {...(lost && { trouble: `${t('problems.noServer')} ${t('problems.noServerText')}` })}
         background={background}
         accent={accentOf(accent).fill}
         names={railNames}
@@ -252,6 +256,6 @@ export function AppShell() {
       <Search />
       <Shortcuts />
       <Tour />
-    </>
+    </OfflineContext>
   )
 }

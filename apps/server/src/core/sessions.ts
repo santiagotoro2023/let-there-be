@@ -99,7 +99,13 @@ export function mayEnter(
 }
 
 /** Checked anew for every request: rights, networks and people change while sessions run. */
-export function findSession(core: Core, token: string, zone: Zone): Viewer | undefined {
+export function findSession(
+  core: Core,
+  token: string,
+  zone: Zone,
+  /** False: a page that nobody touches asks by itself. That does not keep the session alive. */
+  touch = true,
+): Viewer | undefined {
   const { db } = core
   const now = core.now().getTime()
   const found = db
@@ -127,7 +133,7 @@ export function findSession(core: Core, token: string, zone: Zone): Viewer | und
   if (session.stage === 'full' && mayEnter(core, { role, method: session.method, zone }) !== true) {
     return undefined
   }
-  if (idle > minute || session.zone !== zone) {
+  if (touch && (idle > minute || session.zone !== zone)) {
     db.update(sessions)
       .set({ lastUsedAt: new Date(now).toISOString(), zone })
       .where(eq(sessions.id, session.id))
@@ -148,6 +154,10 @@ export function findSession(core: Core, token: string, zone: Zone): Viewer | und
     rights: rightsOf(core, { userId: user.id, role }),
   }
 }
+
+/** Owners and admins, from where they may administrate. */
+export const administrates = (core: Core, { role: { base }, zone }: Viewer): boolean =>
+  (base === 'owner' || base === 'admin') && getSetting(core, networkSettings)[zone].administration
 
 export const isFresh = ({ now }: Core, { session }: Viewer): boolean =>
   now().getTime() - Date.parse(session.provenAt) < freshMinutes * minute

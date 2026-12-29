@@ -6,9 +6,12 @@ import { signInName } from './core/accounts.ts'
 import { record } from './core/activity.ts'
 import type { Core } from './core/core.ts'
 import { changeKey, openKeys } from './core/keys.ts'
+import { housekeeping } from './core/housekeeping.ts'
 import { inviteBack } from './core/people.ts'
 import { openDatabase } from './db/open.ts'
 import { users } from './db/schema.ts'
+import { Schedule } from './core/schedule.ts'
+import { Tasks, type TaskKind } from './core/tasks.ts'
 import { createApp } from './http/app.ts'
 import { certificateFor } from './http/certificate.ts'
 
@@ -21,6 +24,10 @@ export interface Running {
   /** Lets running requests finish, then closes the database cleanly. */
   stop: () => Promise<void>
 }
+
+/** What this app does by plan, and what it can do step by step. */
+const jobs = [housekeeping]
+const taskKinds: readonly TaskKind<unknown>[] = []
 
 interface StartOptions {
   port: number
@@ -129,16 +136,21 @@ export async function start(
 ): Promise<Running> {
   const core = await openCore(config, log, !secure)
   const { db } = core
+  const tasks = new Tasks(core, taskKinds)
+  const schedule = new Schedule(core, jobs)
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
       core,
+      tasks,
       trustedProxies: config.trustedProxies,
       strict: !secure,
       ...(secure && { certificate: await certificateFor(config.origin.hostname, tls) }),
       ...(web && { web }),
     })
     const address = await app.listen({ host, port })
+    tasks.start()
+    schedule.start()
     log.info({ address: config.origin.origin }, 'started')
     return {
       address,
@@ -148,10 +160,14 @@ export async function start(
         const tidy = setInterval(() => {
           app.server.closeIdleConnections()
         }, 100)
+        const { promise: patience, resolve: loseIt } = Promise.withResolvers<undefined>()
         const enough = setTimeout(() => {
           app.server.closeAllConnections()
+          loseIt(undefined)
         }, graceMs)
-        await app.close()
+        // Work that does not listen to its signal is cut off. It begins again at the next start.
+        const work = Promise.all([schedule.stop(), tasks.stop()])
+        await Promise.all([app.close(), Promise.race([work, patience])])
         clearInterval(tidy)
         clearTimeout(enough)
         db.$client.close()

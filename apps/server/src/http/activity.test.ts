@@ -1,6 +1,7 @@
 import { activityPage, type ActivityPage } from '@let-there-be/shared'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { record } from '../core/activity.ts'
+import { tidyUp } from '../core/housekeeping.ts'
 import { activity } from '../db/schema.ts'
 import {
   addPerson,
@@ -164,8 +165,8 @@ describe('SECURITY 7, D43: the activity log', () => {
     core.now = () => new Date('2020-01-01T10:00:00.000Z')
     record(core, { userId: null, kind: 'old', from: 'app' })
     core.now = now
-    server.wait({ days: 2 })
     record(core, { userId: null, kind: 'new', from: 'app' })
+    tidyUp(core)
     const left = core.db
       .select()
       .from(activity)

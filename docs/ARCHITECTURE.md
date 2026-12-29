@@ -130,10 +130,14 @@ The browser turns `code` into text. The server never sends finished sentences.
 ## Live data
 
 - The server polls services, not the browser. Each connector sets its intervals. Defaults: 10 seconds for status while a browser is connected, 60 seconds otherwise.
-- `GET /api/events` is one Server-Sent Events stream per browser tab, filtered by the person's rights. Events: `status`, `task`, `alert`, `invalidate` (with a query key). TanStack Query refetches what was invalidated.
+- `GET /api/events` is one Server-Sent Events stream per browser tab (`http/routes/live.ts`, `apps/web/src/server/live.ts`). It never sends the news, only the paths to ask again. Whoever publishes says who may know, and that is asked for each person at the moment of sending. The answer to the new question then goes through the same rights as always. TanStack Query refetches what is on the page.
+- The stream shows a sign of life every 20 seconds. A page that hears nothing for 40 comes back by itself, asks everything again, and says after 3 seconds that the server is gone. A page hidden for a minute lets go of its stream, because browsers allow only six connections to one server.
+- A page that nobody has touched for a minute says so (`x-idle`). Its questions do not keep a session alive.
 - After a failure: retry after 5, 10, 20, 40, then every 60 seconds, each with up to 20% random extra. One slow service never delays another.
 - Timeouts: 5 seconds to connect, 15 seconds for an answer, none for streams, which end after 60 seconds of silence unless the service file says otherwise.
-- Long jobs (backup, model download, document processing) are tasks. The server follows them and survives a restart, because the task's ID is in the database.
+- Long jobs (backup, model download, document processing) are tasks (`core/tasks.ts`): steps that can be begun again and taken back, written down one by one. After a restart the server goes on with the step it was at. A step that was interrupted five times in a row counts as failed. Two tasks with the same lock wait for each other. A failure raises an alert, until somebody tries again or takes it back.
+- What happens by plan is a job (`core/schedule.ts`): again after a while, or once a day by the clock of `TZ`. A missed day is made up for at the next start. Three failures in a row raise an alert.
+- An alert belongs to a cause. As long as the cause lasts there is one, and it ends with it. People mute causes for themselves, not for others.
 
 ## Database
 
@@ -162,8 +166,9 @@ SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
 | `installations` | app, recipe version, guest, state, answers, links to connection, site, certificate |
 | `libraries` | shared data folders and which app may use them how |
 | `backups`, `backup_tests` | what, where, when, size, result, last proven restore |
-| `tasks`, `task_steps` | running and finished jobs, each step with state, times, undo information, and the service's own ID |
-| `alerts`, `alert_mutes` | see `docs/SCREENS.md` section 7 |
+| `tasks`, `task_steps`, `task_log` | running and finished jobs, each step with state, times and what it gave back, for example the service's own ID. Up to 2000 lines of log each. Finished ones 90 days |
+| `jobs` | when what happens daily last worked |
+| `alerts`, `alert_mutes` | see `docs/SCREENS.md` section 7. Past ones 90 days. Mutes per person and cause |
 | `activity` | append-only, triggers block update; deletion only by the retention job (D43) |
 | `chats`, `chat_messages` | Ollama chats only. Hermes keeps its own |
 

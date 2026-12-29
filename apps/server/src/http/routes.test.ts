@@ -66,6 +66,14 @@ const table: Record<string, readonly Who[]> = {
   'PATCH /api/networks/ranges': admins,
   'PATCH /api/networks/zones/:zone': ['owner'],
   'POST /api/confirmations': people,
+  'GET /api/events': people,
+  'GET /api/tasks': people,
+  'GET /api/tasks/:id': people,
+  'POST /api/tasks/:id/repeat': admins,
+  'DELETE /api/tasks/:id': admins,
+  'GET /api/alerts': people,
+  'POST /api/alerts/:id/mute': people,
+  'DELETE /api/alerts/:id/mute': people,
   'GET /api/activity': people,
   'GET /api/activity/choices': people,
   'GET /api/people': admins,
@@ -114,6 +122,7 @@ const confirmed = new Set([
   'DELETE /api/people/:id',
   'DELETE /api/people/:id/factors',
   'DELETE /api/identity-providers/:id',
+  'DELETE /api/tasks/:id',
 ])
 
 let server: TestServer

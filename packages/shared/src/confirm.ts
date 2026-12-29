@@ -9,6 +9,7 @@ export const ownConfirmable = [
   'person.reset_factors',
   'provider.remove',
   'internet.open',
+  'task.undo',
 ] as const
 export type OwnConfirmable = (typeof ownConfirmable)[number]
 

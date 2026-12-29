@@ -41,6 +41,10 @@ export const ownActivities = [
   'networks.ranges',
   'networks.rules',
   'key.changed',
+  'task.repeated',
+  'task.undone',
+  'alert.muted',
+  'alert.unmuted',
 ] as const
 export type OwnActivity = (typeof ownActivities)[number]
 

@@ -10,14 +10,18 @@ import {
 } from 'fastify'
 import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
 import type { Core } from '../core/core.ts'
+import type { Tasks } from '../core/tasks.ts'
 import type { Certificate } from './certificate.ts'
 import { activityRoutes } from './routes/activity.ts'
+import { alertRoutes } from './routes/alerts.ts'
 import { confirmationRoutes } from './routes/confirmations.ts'
+import { liveRoute } from './routes/live.ts'
 import { ownAccountRoutes } from './routes/me.ts'
 import { networkRoutes } from './routes/networks.ts'
 import { peopleRoutes } from './routes/people.ts'
 import { sessionRoutes } from './routes/session.ts'
 import { ssoRoutes } from './routes/sso.ts'
+import { taskRoutes } from './routes/tasks.ts'
 import { cookieNames, recognise } from './access.ts'
 import { isOwnOrigin, securityHeaders } from './headers.ts'
 import { withoutSecrets } from '../log.ts'
@@ -25,6 +29,7 @@ import { Problem } from '../problem.ts'
 
 export interface AppOptions {
   core: Core
+  tasks: Tasks
   trustedProxies: readonly string[]
   /** Without one it speaks plain HTTP, and its cookies allow that: only for development. */
   certificate?: Certificate
@@ -44,7 +49,14 @@ function asProblem(error: unknown): Problem {
   return new Problem('internal', {}, { cause: error })
 }
 
-export async function createApp({ core, trustedProxies, certificate, web, strict }: AppOptions) {
+export async function createApp({
+  core,
+  tasks,
+  trustedProxies,
+  certificate,
+  web,
+  strict,
+}: AppOptions) {
   const { db, log, origin: ownOrigin } = core
   const loggerInstance: FastifyBaseLogger = log
   const app: FastifyInstance = fastify({
@@ -66,6 +78,7 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
   app.decorate('apiRoutes', [])
   app.decorate('confirmable', new Map())
   app.decorateRequest('viewer')
+  app.decorateRequest('lookAgain')
   app.addHook('onRequest', async (request, reply) => {
     reply.headers(securityHeaders(ownOrigin, request.headers.host))
     if (request.url === '/healthz') return
@@ -121,6 +134,9 @@ export async function createApp({ core, trustedProxies, certificate, web, strict
   networkRoutes(routes, trustedProxies)
   activityRoutes(routes)
   confirmationRoutes(routes)
+  liveRoute(routes)
+  taskRoutes(routes, tasks)
+  alertRoutes(routes)
 
   if (web) {
     await app.register(staticFiles, {

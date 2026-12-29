@@ -6,6 +6,7 @@ import { Toggle } from '@base-ui/react/toggle'
 import { ToggleGroup } from '@base-ui/react/toggle-group'
 import { useId, type ReactNode } from 'react'
 import styles from './choice.module.css'
+import { useOffline } from './offline'
 import { cx } from './cx'
 import { Icon } from './Icon'
 import type { Option } from './Select'
@@ -17,14 +18,15 @@ interface OnOff {
 }
 
 /** Takes effect at once. If something has to be saved first, use a checkbox. */
-export function Switch({ label, checked, onChange, disabled }: OnOff & { label: string }) {
+export function Switch({ label, checked, onChange, disabled = false }: OnOff & { label: string }) {
+  const offline = useOffline()
   return (
     <BaseSwitch.Root
       className={styles.switch}
       aria-label={label}
       checked={checked}
       onCheckedChange={onChange}
-      disabled={disabled ?? false}
+      disabled={disabled || offline}
     >
       <BaseSwitch.Thumb className={styles.thumb} />
     </BaseSwitch.Root>

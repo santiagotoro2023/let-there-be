@@ -1,3 +1,4 @@
+import { idleHeader } from '@let-there-be/shared'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { getSetting, networkSettings } from '../core/settings.ts'
 import type { Core } from '../core/core.ts'
@@ -38,6 +39,8 @@ declare module 'fastify' {
     /** How the connection came in. Only the settings of the networks care. */
     caller: Caller
     viewer: Viewer | undefined
+    /** Who it is by now, for an answer that takes hours. */
+    lookAgain: () => Viewer | undefined
   }
 }
 
@@ -93,9 +96,13 @@ export function recognise(core: Core, proxies: readonly string[], cookies: Cooki
     request.visitor = { address: caller.client, device, zone }
     request.caller = { ...caller, peer: plainAddress(caller.peer) }
     const token = readCookie(request, cookies.session)
-    const viewer = token ? findSession(core, token, zone) : undefined
     const as = request.headers['x-view-as']
-    request.viewer = viewer && typeof as === 'string' ? viewAs(core, viewer, as) : viewer
+    const look = (touch: boolean) => {
+      const viewer = token ? findSession(core, token, zone, touch) : undefined
+      return viewer && typeof as === 'string' ? viewAs(core, viewer, as) : viewer
+    }
+    request.viewer = look(request.headers[idleHeader] === undefined)
+    request.lookAgain = () => look(false)
   }
 }
 

@@ -82,6 +82,8 @@ export const en = {
       },
       networks: { ranges: 'Networks changed', rules: 'Access from a network changed' },
       key: { changed: 'Master key changed' },
+      task: { repeated: 'Task tried again', undone: 'Task undone' },
+      alert: { muted: 'Alert muted', unmuted: 'Alert no longer muted' },
     },
   },
   alerts: {

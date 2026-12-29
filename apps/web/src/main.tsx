@@ -6,6 +6,7 @@ import { applyLook, getPreferences } from './app/preferences'
 import { getSession, loadSession } from './app/session'
 import { startTexts } from './i18n'
 import { resumeSetup } from './sample/setup'
+import { watchHands } from './server/idle'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/base.css'
@@ -15,6 +16,7 @@ if (!root) throw new Error('index.html has no #root')
 
 // Before the first picture, so that nothing changes colour in front of the person.
 applyLook(getPreferences())
+watchHands()
 await Promise.all([
   startTexts(getPreferences().language),
   // Without an answer the page says so and goes on asking.

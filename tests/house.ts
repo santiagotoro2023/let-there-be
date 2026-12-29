@@ -102,28 +102,42 @@ export interface House {
   ) => Promise<Resident>
   /** As if everybody had signed in long ago, so that changes ask for it again. */
   forgetProofs: () => void
+  /** As in an update or a power cut. */
+  stop: () => Promise<void>
+  startAgain: () => Promise<void>
   close: () => Promise<void>
 }
 
 /** A server of its own with a fresh database. Nobody has an account yet. */
 export async function openHouse(web = builtPages): Promise<House> {
   const dir = mkdtempSync(join(tmpdir(), 'let-there-be-e2e-'))
-  const server = spawn(process.execPath, [join(import.meta.dirname, 'house-server.ts'), dir, web], {
-    stdio: ['ignore', 'pipe', 'inherit'],
-  })
-  const ended = new Promise((done) => server.once('exit', done))
-  let logged = ''
-  const [address, setupCode] = await new Promise<[string, string]>((done, failed) => {
-    server.stdout.setEncoding('utf8').on('data', (text: string) => {
-      logged += text
-      const code = /setup code: (\w{8})/.exec(logged)?.[1]
-      const started = /"address":"([^"]+)"[^\n]*"started"/.exec(logged)?.[1]
-      if (code && started) done([started, code])
+  /** Starts it, at the same address as before if it ran already. */
+  const run = async (port?: string) => {
+    const file = join(import.meta.dirname, 'house-server.ts')
+    const server = spawn(process.execPath, [file, dir, web, ...(port ? [port] : [])], {
+      stdio: ['ignore', 'pipe', 'inherit'],
     })
-    void ended.then(() => {
-      failed(new Error(`The server did not start:\n${logged}`))
+    const ended = new Promise((done) => server.once('exit', done))
+    let logged = ''
+    const started = await new Promise<{ address: string; setupCode: string }>((done, failed) => {
+      server.stdout.setEncoding('utf8').on('data', (text: string) => {
+        logged += text
+        const setupCode = /setup code: (\w{8})/.exec(logged)?.[1] ?? ''
+        const address = /"address":"([^"]+)"[^\n]*"started"/.exec(logged)?.[1]
+        if (address) done({ address, setupCode })
+      })
+      void ended.then(() => {
+        failed(new Error(`The server did not start:\n${logged}`))
+      })
     })
-  })
+    const stop = async () => {
+      server.kill()
+      await ended
+    }
+    return { ...started, stop }
+  }
+  let running = await run()
+  const { address, setupCode } = running
   const me = async (client: Client) =>
     (await client.get<{ me: { id: string; displayName: string } }>('/session')).me
 
@@ -158,9 +172,12 @@ export async function openHouse(web = builtPages): Promise<House> {
       db.exec(`update sessions set proven_at = '2026-01-01T00:00:00.000Z'`)
       db.close()
     },
+    stop: () => running.stop(),
+    startAgain: async () => {
+      running = await run(new URL(address).port)
+    },
     close: async () => {
-      server.kill()
-      await ended
+      await running.stop()
       rmSync(dir, { recursive: true })
     },
   }

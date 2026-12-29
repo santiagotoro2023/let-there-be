@@ -8,6 +8,7 @@ import { Secret, TOTP } from 'otpauth'
 import type { Core } from '../core/core.ts'
 import { openKeys } from '../core/keys.ts'
 import { hashPassword } from '../core/passwords.ts'
+import { Tasks, type TaskKind } from '../core/tasks.ts'
 import { openDatabase } from '../db/open.ts'
 import { users } from '../db/schema.ts'
 import { createApp, type AppOptions } from '../http/app.ts'
@@ -86,6 +87,7 @@ export class Browser {
 export interface TestServer {
   app: FastifyInstance
   core: Core
+  tasks: Tasks
   logged: () => string
   setupCode: () => string
   /** Lets time pass. */
@@ -97,9 +99,11 @@ export interface TestServer {
 /** @param options.real Real time and real addresses, for tests against real programs. */
 export async function startTestServer({
   real = false,
+  taskKinds = [],
   ...options
 }: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> & {
   real?: boolean
+  taskKinds?: readonly TaskKind<unknown>[]
 } = {}): Promise<TestServer> {
   const dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
   const start = Date.parse('2026-12-29T10:00:00.000Z')
@@ -118,11 +122,13 @@ export async function startTestServer({
     now: () => new Date((real ? Date.now() : start) + waited),
     allowLocal: !real,
   }
-  const app = await createApp({ core, trustedProxies: [], strict: true, ...options })
+  const tasks = new Tasks(core, taskKinds)
+  const app = await createApp({ core, tasks, trustedProxies: [], strict: true, ...options })
   const logged = () => lines.join('')
   return {
     app,
     core,
+    tasks,
     logged,
     setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {
@@ -130,7 +136,7 @@ export async function startTestServer({
     },
     browser: (address) => new Browser(app, address),
     close: async () => {
-      await app.close()
+      await Promise.all([app.close(), tasks.stop()])
       db.$client.close()
       rmSync(dir, { recursive: true })
     },

@@ -15,6 +15,13 @@
       "when": 1798557493200,
       "tag": "0001_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798558226835,
+      "tag": "0002_tasks_and_alerts",
+      "breakpoints": true
     }
   ]
 }

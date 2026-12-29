@@ -24,12 +24,8 @@ import {
 import { activity, users } from '../db/schema.ts'
 import { withoutSecrets, withoutValues } from '../log.ts'
 import type { Core } from './core.ts'
-import type { Viewer } from './sessions.ts'
-import { getSetting, networkSettings } from './settings.ts'
-
-/** One day more than the database itself insists on (`db/open.ts`), so that the clocks agree. */
-const keptDays = 366
-const day = 24 * 60 * 60_000
+import { publish } from './events.ts'
+import { administrates, type Viewer } from './sessions.ts'
 
 /** What is undefined is left out. */
 export type Details = Record<string, ActivityEntry['details'][string] | undefined>
@@ -45,20 +41,8 @@ export interface NewEntry {
   problem?: ErrorCode | undefined
 }
 
-const cleaned = new WeakMap<Core, number>()
-
-/** Once a day everything older than a year goes (D43). */
-function forgetOld(core: Core): void {
-  const now = core.now().getTime()
-  if (now - (cleaned.get(core) ?? 0) < day) return
-  cleaned.set(core, now)
-  const limit = new Date(now - keptDays * day).toISOString()
-  core.db.delete(activity).where(lt(activity.at, limit)).run()
-}
-
 /** Writes down who did what. There is no way to change or take back a line. */
 export function record(core: Core, entry: NewEntry): void {
-  forgetOld(core)
   const { userId, app, kind, thing = '', details = {}, from, address = '', problem } = entry
   const person = userId ? core.db.select().from(users).where(eq(users.id, userId)).get() : undefined
   core.db
@@ -72,13 +56,14 @@ export function record(core: Core, entry: NewEntry): void {
       problem: problem ?? null,
     })
     .run()
+  const mayRead = (viewer: Viewer) => userId === viewer.user.id || administrates(core, viewer)
+  publish(core, ['/activity'], mayRead)
 }
 
 /** Admins see everything, from where they may administrate. Everybody else sees their own. */
-function visibleTo(core: Core, { role, user, zone }: Viewer): SQL | undefined {
-  const admin = role.base === 'owner' || role.base === 'admin'
-  if (admin && getSetting(core, networkSettings)[zone].administration) return undefined
-  return eq(activity.userId, user.id)
+function visibleTo(core: Core, viewer: Viewer): SQL | undefined {
+  if (administrates(core, viewer)) return undefined
+  return eq(activity.userId, viewer.user.id)
 }
 
 const comings: readonly OwnActivity[] = ['sign_in', 'sign_out', 'proof']
