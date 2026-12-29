@@ -8,5 +8,6 @@
   },
   "website": "https://homebox.software",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 7745
 }

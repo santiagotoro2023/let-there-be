@@ -9,7 +9,8 @@ All apps the owner wants, "bit by bit". In the app this is the page "Add app".
 - **Phase 2 creates a file for every app below.** Everything starts at level `tile`. That is honest and already useful: status, link, embedding.
 - Two things grow per app, bit by bit: **the recipe** (`docs/RECIPES.md`), so that it can be installed, and **the connector**, so that it has pages of its own. An app may get its recipe long before its pages.
 - An app that needs special hardware, a Windows machine or a paid licence is marked so, and is not offered for installation if it cannot work.
-- Before you write `detect` or `defaultPort`, look them up in the project's own documentation. Leave the field out if you cannot confirm it.
+- Before you write `defaultPort`, look it up in the project's own files: Dockerfile, compose file or documentation. Leave it out if you cannot confirm it, if it is 80 or 443, or if it is only for the first setup (AdGuard Home). All of them were read on 29.12.2026. The connect sheet shows it.
+- `detect` is written when the app's recipe or connector is made, from a real answer of the running app. Nobody writes it from documentation: an answer that was never seen is a guess.
 - A project that has been abandoned or renamed is noted here and shown to the owner in the next report, with a suggested replacement.
 
 ## Core, phases 3 to 9

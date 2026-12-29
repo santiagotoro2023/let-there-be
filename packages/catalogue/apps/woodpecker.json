@@ -8,5 +8,6 @@
   },
   "website": "https://woodpecker-ci.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8000
 }

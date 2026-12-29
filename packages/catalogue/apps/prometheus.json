@@ -8,5 +8,6 @@
   },
   "website": "https://prometheus.io",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 9090
 }

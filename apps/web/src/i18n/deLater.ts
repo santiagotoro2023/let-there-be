@@ -358,6 +358,7 @@ export const deLater: Later = {
     text: 'Die App läuft weiter, wo sie ist. Dort wird nichts geändert.',
     address: 'Adresse',
     addressHelp: 'So, wie du sie im Browser eingibst.',
+    addressPort: 'So, wie du sie im Browser eingibst. {{name}} hat meistens Port {{port}}.',
     wrong: 'Das ist keine Adresse. Gib sie wie im Browser ein, zum Beispiel 10.0.0.12:8096.',
     silent: '{{host}} antwortet nicht. Prüfe die Adresse und ob die App läuft.',
     check: 'Adresse prüfen',

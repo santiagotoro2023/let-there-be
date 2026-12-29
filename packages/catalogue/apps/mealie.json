@@ -8,5 +8,6 @@
   },
   "website": "https://mealie.io",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 9925
 }

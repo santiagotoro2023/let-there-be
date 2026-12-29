@@ -8,5 +8,6 @@
   },
   "website": "https://goauthentik.io",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 9000
 }

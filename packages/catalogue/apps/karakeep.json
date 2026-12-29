@@ -8,5 +8,6 @@
   },
   "website": "https://karakeep.com",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 3000
 }

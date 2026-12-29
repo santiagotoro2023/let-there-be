@@ -8,5 +8,6 @@
   },
   "website": "https://kopia.io",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 51515
 }

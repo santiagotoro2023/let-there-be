@@ -8,5 +8,6 @@
   },
   "website": "https://komga.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 25600
 }

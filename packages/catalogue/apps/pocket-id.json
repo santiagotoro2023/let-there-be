@@ -8,5 +8,6 @@
   },
   "website": "https://pocket-id.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 1411
 }

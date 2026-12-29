@@ -8,5 +8,6 @@
   },
   "website": "https://linkwarden.app",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 3000
 }

@@ -8,5 +8,6 @@
   },
   "website": "https://coder.com",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8080
 }

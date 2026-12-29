@@ -348,6 +348,7 @@ export const enLater = {
     text: 'The app keeps running where it is. Nothing is changed there.',
     address: 'Address',
     addressHelp: 'As you type it into the browser.',
+    addressPort: 'As you type it into the browser. {{name}} usually has port {{port}}.',
     wrong: 'This is not an address. Enter it as in the browser, for example 10.0.0.12:8096.',
     silent: '{{host}} does not answer. Check the address and whether the app is running.',
     check: 'Check address',

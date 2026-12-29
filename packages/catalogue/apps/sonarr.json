@@ -8,5 +8,6 @@
   },
   "website": "https://sonarr.tv",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8989
 }

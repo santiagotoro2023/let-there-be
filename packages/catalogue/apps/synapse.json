@@ -8,5 +8,6 @@
   },
   "website": "https://element-hq.github.io/synapse",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8008
 }

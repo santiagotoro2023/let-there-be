@@ -8,5 +8,6 @@
   },
   "website": "https://guacamole.apache.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8080
 }

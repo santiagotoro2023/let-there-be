@@ -8,7 +8,11 @@ import { Notice, Row, Switch, TextField } from '../../ui'
 import styles from './apps.module.css'
 
 /** Asks for an address, looks at it, and lets an admin confirm a certificate nobody vouches for. */
-export function useAddress(before = ''): {
+export function useAddress(
+  before = '',
+  /** From the catalogue: what this app is called, and where it answers unless somebody changed it. */
+  usual?: { name: string; port: number },
+): {
   fields: ReactNode
   text: string
   busy: boolean
@@ -63,8 +67,8 @@ export function useAddress(before = ''): {
     <>
       <TextField
         label={t('connect.address')}
-        help={t('connect.addressHelp')}
-        placeholder="10.0.0.12:8096"
+        help={usual ? t('connect.addressPort', usual) : t('connect.addressHelp')}
+        placeholder={`10.0.0.12:${String(usual?.port ?? 8096)}`}
         code
         autoComplete="off"
         spellCheck={false}

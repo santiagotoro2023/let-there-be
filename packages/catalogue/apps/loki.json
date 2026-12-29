@@ -8,5 +8,6 @@
   },
   "website": "https://grafana.com/oss/loki",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 3100
 }

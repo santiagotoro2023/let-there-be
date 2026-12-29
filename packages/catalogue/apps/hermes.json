@@ -8,5 +8,6 @@
   },
   "website": "https://github.com/NousResearch/hermes-agent",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 9119
 }

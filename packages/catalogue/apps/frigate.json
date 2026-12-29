@@ -8,5 +8,6 @@
   },
   "website": "https://frigate.video",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8971
 }

@@ -8,5 +8,6 @@
   },
   "website": "https://actualbudget.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 5006
 }

@@ -8,5 +8,6 @@
   },
   "website": "https://syncthing.net",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8384
 }

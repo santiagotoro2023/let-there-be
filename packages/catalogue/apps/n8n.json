@@ -8,5 +8,6 @@
   },
   "website": "https://n8n.io",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 5678
 }

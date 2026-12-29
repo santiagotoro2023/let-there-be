@@ -8,5 +8,6 @@
   },
   "website": "https://radarr.video",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 7878
 }

@@ -8,5 +8,6 @@
   },
   "website": "https://komo.do",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 9120
 }

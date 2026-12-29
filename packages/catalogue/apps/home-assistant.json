@@ -8,5 +8,6 @@
   },
   "website": "https://home-assistant.io",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8123
 }

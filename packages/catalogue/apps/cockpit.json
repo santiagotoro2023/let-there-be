@@ -8,5 +8,6 @@
   },
   "website": "https://cockpit-project.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 9090
 }

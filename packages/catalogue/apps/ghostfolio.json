@@ -8,5 +8,6 @@
   },
   "website": "https://ghostfol.io",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 3333
 }

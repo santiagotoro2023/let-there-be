@@ -34,7 +34,10 @@ export function ConnectSheet({
   const { say } = useProblems()
   const navigate = useNavigate()
   const groups = useRoles().data?.groups ?? []
-  const { fields, text, busy, found, check, refuse } = useAddress()
+  const { fields, text, busy, found, check, refuse } = useAddress(
+    '',
+    entry?.defaultPort ? { name: entry.name, port: entry.defaultPort } : undefined,
+  )
   const [name, setName] = useState(entry?.name ?? '')
   const [category, setCategory] = useState<Category>(entry?.category ?? 'other')
   const [access, setAccess] = useState('admins')

@@ -32,6 +32,7 @@ test('connects an app of the catalogue, and others see it without a reload', asy
   await page.getByRole('button', { name: 'I already have it' }).click()
   const sheet = page.getByRole('dialog', { name: 'Connect Jellyfin' })
   const address = sheet.getByLabel('Address')
+  await expect(sheet.getByText('Jellyfin usually has port 8096.')).toBeVisible()
   await address.fill('localhost:1')
   await page.keyboard.press('Enter')
   await expect(sheet.getByText('localhost:1 does not answer.')).toBeVisible()

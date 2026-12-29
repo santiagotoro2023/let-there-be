@@ -8,5 +8,6 @@
   },
   "website": "https://comfy.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8188
 }

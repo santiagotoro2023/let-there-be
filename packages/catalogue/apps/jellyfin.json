@@ -8,5 +8,6 @@
   },
   "website": "https://jellyfin.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8096
 }

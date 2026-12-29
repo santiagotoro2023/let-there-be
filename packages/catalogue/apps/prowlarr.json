@@ -8,5 +8,6 @@
   },
   "website": "https://prowlarr.com",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 9696
 }

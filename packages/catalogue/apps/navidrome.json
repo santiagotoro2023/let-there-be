@@ -8,5 +8,6 @@
   },
   "website": "https://navidrome.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 4533
 }

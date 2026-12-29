@@ -8,5 +8,6 @@
   },
   "website": "https://ollama.com",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 11434
 }

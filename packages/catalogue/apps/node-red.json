@@ -8,5 +8,6 @@
   },
   "website": "https://nodered.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 1880
 }

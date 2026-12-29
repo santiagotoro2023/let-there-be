@@ -8,5 +8,6 @@
   },
   "website": "https://usememos.com",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 5230
 }

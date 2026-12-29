@@ -8,5 +8,6 @@
   },
   "website": "https://jitsi.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8443
 }

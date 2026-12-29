@@ -8,5 +8,6 @@
   },
   "website": "https://github.com/garethgeorge/backrest",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 9898
 }

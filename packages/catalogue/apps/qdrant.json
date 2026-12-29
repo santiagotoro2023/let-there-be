@@ -8,5 +8,6 @@
   },
   "website": "https://qdrant.tech",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 6333
 }

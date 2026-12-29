@@ -8,5 +8,6 @@
   },
   "website": "https://stalw.art",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8080
 }

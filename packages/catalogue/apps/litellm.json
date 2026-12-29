@@ -8,5 +8,6 @@
   },
   "website": "https://litellm.ai",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 4000
 }

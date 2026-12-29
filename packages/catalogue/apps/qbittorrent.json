@@ -8,5 +8,6 @@
   },
   "website": "https://qbittorrent.org",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8080
 }

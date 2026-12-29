@@ -8,5 +8,6 @@
   },
   "website": "https://docs.paperless-ngx.com",
   "level": "tile",
-  "install": false
+  "install": false,
+  "defaultPort": 8000
 }
