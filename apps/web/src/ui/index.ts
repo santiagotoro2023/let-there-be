@@ -1,4 +1,4 @@
-export { Button, IconButton } from './Button'
+export { Button, buttonClass, IconButton } from './Button'
 export { Card, LinkButton, linkClass, Section } from './Card'
 export { Chart, CodeEditor } from './onDemand'
 export { Checkbox, ChoiceTiles, RadioGroup, Segmented, Switch } from './Choice'

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -5,13 +6,33 @@ import {
   lazyRouteComponent,
   Outlet,
 } from '@tanstack/react-router'
+import { AppPage } from '../pages/apps/AppPage'
+import { CrashPage, NotFoundPage } from '../pages/errors/ErrorPages'
 import { HomePage } from '../pages/home/HomePage'
 import { AppShell } from './AppShell'
 
 const root = createRootRoute({ component: Outlet })
 
-const app = createRoute({ getParentRoute: () => root, id: 'app', component: AppShell })
-const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage })
+const app = createRoute({
+  getParentRoute: () => root,
+  id: 'app',
+  component: AppShell,
+})
+const page = <Path extends string>(path: Path, component: () => ReactNode) =>
+  createRoute({ getParentRoute: () => app, path, component })
+
+const pages = [
+  page('/', HomePage),
+  page('/a/$app', AppPage),
+  page('/add', NotFoundPage),
+  page('/alerts', NotFoundPage),
+  page('/activity', NotFoundPage),
+  page('/settings', NotFoundPage),
+  page('/settings/$page', NotFoundPage),
+  page('/setup/$step', NotFoundPage),
+  // Everything else, inside the frame: whoever is lost still has the rail.
+  page('$', NotFoundPage),
+] as const
 
 // Only for building the app. A production build does not contain them.
 const gallery = createRoute({
@@ -33,10 +54,11 @@ const twins = createRoute({
 
 export const router = createRouter({
   routeTree: root.addChildren([
-    app.addChildren([home]),
+    app.addChildren(pages),
     ...(import.meta.env.DEV ? [gallery, firstTwin, twins] : []),
   ]),
   scrollRestoration: true,
+  defaultErrorComponent: CrashPage,
 })
 
 declare module '@tanstack/react-router' {

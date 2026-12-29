@@ -8,6 +8,19 @@ import { Tooltip } from './Tooltip'
 /** `filled` has no border: for tab bars and directories. */
 type Look = 'primary' | 'secondary' | 'filled' | 'quiet' | 'danger'
 
+/** For router links that look like a button. `icon` if an icon comes first. */
+export const buttonClass = ({
+  look = 'secondary',
+  size = 'normal',
+  icon = false,
+}: { look?: Look; size?: 'normal' | 'small'; icon?: boolean } = {}): string =>
+  cx(
+    styles.button,
+    styles[look],
+    size === 'small' && styles.small,
+    icon && size !== 'small' && styles.withIcon,
+  )
+
 export interface ButtonProps extends ComponentProps<'button'> {
   look?: Look
   size?: 'normal' | 'small' | 'footer'

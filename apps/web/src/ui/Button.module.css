@@ -18,6 +18,7 @@
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  text-decoration: none;
   transition:
     background-color var(--motion-fast) var(--ease),
     color var(--motion-fast) var(--ease);

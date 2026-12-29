@@ -6,7 +6,9 @@
 
 Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file, contrast test). Point 3 except for one picture: nine background pictures, the grain and three logos (`scripts/artwork/`, chosen: `gap`). Point 4: the shell and all components in `apps/web/src/ui/`, seen at `/dev/gallery`, with browser tests in `tests/e2e/`. Point 5: the six reference screens rebuilt at `/dev/twins/1` to `/6`; `node scripts/twins.mjs` measures them against the originals, every line is within 2px (needs `pnpm dev`).
 
-**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, the real rail and status bar in `AppShell.tsx` (it only knows Home so far), an error page and a page for unknown addresses in our design, and phase 1 from point 6 on.
+Point 6 in part: the app frame with rail, shortcuts and status bar, Home in its four states ("Sample data" in the status bar switches), error pages. Sample data is in `apps/web/src/sample/`.
+
+**Not done:** a picture of a rose window (none found under CC0 yet, `DESIGN.md` section 9 lists it), the pictures judged behind the real window, the pages of point 6 except Home (their addresses exist in `app/router.tsx` and still show "This page does not exist."), and phase 1 from point 6 on.
 
 **Surprises:** contradictions found while reading, fixed on 29.12.2026:
 
@@ -19,7 +21,7 @@ Phase 1, point 1 (workspace and checks) and point 2 (tokens, fonts, licence file
 - The selected card in the list panel is indigo in the reference, because it takes the colour of that agent. Ours takes the accent.
 - Chat text size, unit of memory and two section numbers differed between files.
 
-**Next step:** on the branch `phase-1-design`: the pages of point 6 with `docs/ux/<page>.md` first, starting with the app frame and Home.
+**Next step:** on the branch `phase-1-design`: the pages of point 6 with `docs/ux/<page>.md` first, next: Add app with an app's page and the installation, then settings with Appearance, then hosts, map and VM, then site, document and chat, then users, sign-in, search, the wizard and the tour. Run single browser tests with `pnpm exec playwright test e2e/<name>`.
 
 ## Phase log
 

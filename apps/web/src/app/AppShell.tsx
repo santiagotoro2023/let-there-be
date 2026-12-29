@@ -1,44 +1,122 @@
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { accentOf, setPreferences, usePreferences } from './preferences'
-import { Rail, Shell, StatusChip } from './shell'
+import { useHouse } from '../sample/house'
+import { SampleChip } from '../sample/SampleChip'
+import { categories, categoryIds } from './categories'
+import { accentOf, usePreferences } from './preferences'
+import { Rail, Shell, StatusChip, type RailEntry } from './shell'
+import { useShortcut } from './shortcuts'
+
+/** One entry of the rail with its shortcut "g" and a letter. */
+function Shortcut({ letter, open }: { letter: string; open: () => void }) {
+  useShortcut(`g ${letter}`, open)
+  return null
+}
 
 export function AppShell() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const path = useRouterState({ select: ({ location }) => location.pathname })
   const { background, accent, railNames } = usePreferences()
+  const { apps, problems } = useHouse()
+
+  const groups = categoryIds.flatMap((id): (RailEntry & { letter: string })[] => {
+    const inside = apps.filter(({ category }) => category === id)
+    const first = inside[0]
+    if (!first) return []
+    const { icon, key } = categories[id]
+    const current = inside.some(
+      (app) => path === `/a/${app.id}` || path.startsWith(`/a/${app.id}/`),
+    )
+    return [
+      {
+        id,
+        label: inside.length === 1 ? first.name : t(`category.${id}`),
+        icon,
+        keys: ['G', key.toUpperCase()],
+        letter: key,
+        render: (
+          <Link
+            to="/a/$app"
+            params={{ app: first.id }}
+            {...(current && { 'aria-current': 'page' as const })}
+          />
+        ),
+        open: () => void navigate({ to: '/a/$app', params: { app: first.id } }),
+      },
+    ]
+  })
+
+  const home: RailEntry = {
+    id: 'home',
+    label: t('home.title'),
+    icon: 'home',
+    keys: ['G', 'H'],
+    render: <Link to="/" activeOptions={{ exact: true }} />,
+    open: () => void navigate({ to: '/' }),
+  }
+  const add: RailEntry = {
+    id: 'add',
+    label: t('apps.add'),
+    icon: 'plus',
+    render: <Link to="/add" data-tour="add" />,
+    open: () => void navigate({ to: '/add' }),
+  }
+
   return (
-    <Shell
-      background={background}
-      accent={accentOf(accent).fill}
-      names={railNames}
-      rail={
-        <Rail
-          names={railNames}
-          home={<Link to="/" />}
-          main={[
-            {
-              id: 'home',
-              label: t('home.title'),
-              icon: 'home',
-              render: <Link to="/" activeOptions={{ exact: true }} />,
-              open: () => void navigate({ to: '/' }),
-            },
-          ]}
-          foot={[]}
-        />
-      }
-      status={
-        <StatusChip
-          onClick={() => {
-            setPreferences({ railNames: !railNames })
-          }}
-        >
-          {import.meta.env.MODE}
-        </StatusChip>
-      }
-    >
-      <Outlet />
-    </Shell>
+    <>
+      <Shortcut letter="h" open={home.open} />
+      {groups.map(({ id, letter, open }) => (
+        <Shortcut key={id} letter={letter} open={open} />
+      ))}
+      <Shell
+        background={background}
+        accent={accentOf(accent).fill}
+        names={railNames}
+        rail={
+          <Rail
+            names={railNames}
+            home={<Link to="/" />}
+            main={[home, ...groups, add]}
+            foot={[
+              {
+                id: 'alerts',
+                label: t('alerts.title'),
+                icon: 'bell',
+                count: problems.length,
+                render: <Link to="/alerts" data-tour="alerts" />,
+                open: () => void navigate({ to: '/alerts' }),
+              },
+              {
+                id: 'settings',
+                label: t('settings.title'),
+                icon: 'gear',
+                keys: ['G', ','],
+                render: <Link to="/settings" />,
+                open: () => void navigate({ to: '/settings' }),
+              },
+            ]}
+          />
+        }
+        status={
+          <>
+            <SampleChip />
+            <StatusChip
+              icon="home"
+              onClick={() => void navigate({ to: '/settings/$page', params: { page: 'networks' } })}
+            >
+              {t('status.homeNetwork')}
+            </StatusChip>
+            <StatusChip
+              onClick={() => void navigate({ to: '/settings/$page', params: { page: 'about' } })}
+            >
+              0.1.0
+            </StatusChip>
+          </>
+        }
+      >
+        <Outlet />
+      </Shell>
+    </>
   )
 }

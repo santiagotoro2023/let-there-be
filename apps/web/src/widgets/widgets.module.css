@@ -1,0 +1,84 @@
+.quiet {
+  color: var(--ink-2);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 6px var(--space-3) 6px var(--space-2);
+  border-radius: var(--corner-tile);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tile:hover {
+  background-color: var(--fill-hover);
+}
+
+.name {
+  white-space: nowrap;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  gap: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: 3px;
+}
+
+.plain {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plain:hover {
+  text-decoration: underline;
+}
+
+.event {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.action {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: 6px var(--space-2);
+  border-radius: var(--corner-control);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.action:hover {
+  background-color: var(--fill-hover);
+}

@@ -55,8 +55,11 @@
   max-width: 48ch;
 }
 
-.empty > button,
-.empty > a {
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
   margin-top: var(--space-2);
 }
 

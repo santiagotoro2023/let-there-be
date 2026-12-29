@@ -39,7 +39,7 @@ export function EmptyState({
     <Card className={styles.empty}>
       <h2 className={styles.title}>{title}</h2>
       <p className={styles.text}>{text}</p>
-      {action}
+      {action && <div className={styles.first}>{action}</div>}
     </Card>
   )
 }
