@@ -74,6 +74,7 @@ beforeEach(async () => {
     talk: {
       area: 'models',
       object: (name) => (name.includes(':') ? name : `${name}:latest`),
+      look: () => Promise.resolve({ usesTools: false, away: null }),
       answer: ({ signal }, question) => talker.answer(signal, question),
     },
   })
@@ -136,7 +137,7 @@ describe('chats', () => {
     ])
     expect((await list()).chats).toEqual([
       {
-        ...{ id, title: 'What is a VM?', model },
+        ...{ id, app: 'ai', kind: 'chat', title: 'What is a VM?', model },
         isWriting: false,
         found: null,
         changedAt: chat.changedAt,
@@ -331,7 +332,7 @@ describe('chats', () => {
     expect(row()).toMatchObject({ state: 'failed', text: 'Half of ', problem: restarted })
     // Without a warning, as when the power goes.
     server.core.db.update(chatMessages).set({ state: 'writing', problem: null }).run()
-    new Chats(server.core, server.apps)
+    new Chats(server.core, server.apps, server.helper)
     expect(row()).toMatchObject({ state: 'failed', problem: restarted })
   })
 })

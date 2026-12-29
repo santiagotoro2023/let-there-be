@@ -41,6 +41,7 @@ export const ownActivities = [
   'networks.ranges',
   'networks.rules',
   'defaults.changed',
+  'helper.changed',
   'key.changed',
   'backup.made',
   'backup.restored',
@@ -69,6 +70,8 @@ export const activityEntry = z.strictObject({
   at: z.string(),
   /** Empty if nobody was signed in. The name is from that day: people leave, entries stay. */
   person: z.strictObject({ id: z.string(), name: z.string() }).nullable(),
+  /** The model that had the idea. The person has said yes to it. */
+  proposedBy: z.string().nullable(),
   /** Empty for Let There Be itself. */
   app: z.string().nullable(),
   kind: z.string(),

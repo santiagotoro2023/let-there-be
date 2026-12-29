@@ -1,4 +1,4 @@
-import type { AnswerFacts, ChatMessage, ChatSettings } from '@let-there-be/shared'
+import type { AnswerFacts, ChatSettings } from '@let-there-be/shared'
 import type { z } from 'zod'
 import type { Http } from '../core/http.ts'
 
@@ -25,6 +25,8 @@ export interface Read<Config, Query = unknown, Reply = unknown> {
   /** For the address: `/api/apps/<app>/reads/<id>`. */
   id: string
   area: string
+  /** For the helper: what it finds out, in one English sentence. Without it, it has no such tool. */
+  forModel?: string
   query: z.ZodType<Query>
   reply: z.ZodType<Reply>
   run: (context: ConnectionContext<Config>, query: Query) => Promise<Reply>
@@ -53,6 +55,8 @@ export interface Action<Config, Input = unknown> {
   need: 'use' | 'manage'
   /** How easily it is taken back (docs/SECURITY.md section 7). */
   level: 1 | 2 | 3
+  /** For the helper, which only proposes it: what it does, in one English sentence. Never for level 3. */
+  forModel?: string
   input: z.ZodType<Input>
   /** The ID of what it is done to: for the rights, and for what somebody confirms. */
   object: (input: Input) => string
@@ -64,17 +68,44 @@ export interface Action<Config, Input = unknown> {
   run: (context: ConnectionContext<Config>, input: Input, listener: Listener) => Promise<void>
 }
 
+/** What a model wants to have done by a tool. */
+export interface ToolCall {
+  name: string
+  input: unknown
+}
+
+/** What a model may use. */
+export interface ToolOffer {
+  name: string
+  description: string
+  /** A JSON schema. */
+  input: Record<string, unknown>
+}
+
+/** A part of what was said before. */
+export type Said =
+  | { role: 'user'; text: string }
+  | { role: 'assistant'; text: string; calls?: readonly ToolCall[] }
+  /** What came out of a tool. */
+  | { role: 'tool'; name: string; text: string }
+
 /** One question to a model, with everything that was said before. */
 export interface Question {
   model: string
-  messages: readonly Pick<ChatMessage, 'role' | 'text'>[]
+  messages: readonly Said[]
   settings: ChatSettings
+  tools?: readonly ToolOffer[] | undefined
 }
 
 /** An answer comes in many of these. */
 export type Piece =
   /** The model is not in memory yet. That can take minutes. */
-  { loading: true } | { thinking: string } | { text: string } | { facts: AnswerFacts }
+
+  | { loading: true }
+  | { thinking: string }
+  | { text: string }
+  | { calls: readonly ToolCall[] }
+  | { facts: AnswerFacts }
 
 /** A service with models that somebody can talk to. */
 export interface Talk<Config> {
@@ -82,6 +113,14 @@ export interface Talk<Config> {
   area: string
   /** The name under which rights are given for a model. */
   object: (model: string) => string
+  /**
+   * What has to be known before the helper uses a model: whether it can call tools, and the host it
+   * runs at if that is not the service itself. Throws if there is no such model.
+   */
+  look: (
+    context: ConnectionContext<Config>,
+    model: string,
+  ) => Promise<{ usesTools: boolean; away: string | null }>
   /** Ends when the answer does. The core stops it through the signal. */
   answer: (context: ConnectionContext<Config>, question: Question) => AsyncIterable<Piece>
 }
@@ -132,6 +171,8 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
     ({ area, object, only }) =>
       !object && !only && rest.areas.some(({ id, objects }) => id === area && objects),
   )
+  const loud = actions.find(({ level, forModel }) => level === 3 && forModel !== undefined)
+  if (loud) throw new Error(`${rest.id}: ${loud.id} is nothing for the helper (docs/HELPER.md)`)
   if (open) throw new Error(`${rest.id}: ${open.id} does not say whom it shows what`)
   const known = (context: ConnectionContext<unknown>): ConnectionContext<Config> => ({
     ...context,
@@ -143,7 +184,11 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
     every: (given) => every(config.parse(given)),
     health: (context) => health(known(context)),
     ...(talk && {
-      talk: { ...talk, answer: (context, question) => talk.answer(known(context), question) },
+      talk: {
+        ...talk,
+        look: (context, model) => talk.look(known(context), model),
+        answer: (context, question) => talk.answer(known(context), question),
+      },
     }),
     reads: reads.map((one) => ({
       ...one,

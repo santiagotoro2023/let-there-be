@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { helperState } from './helper.ts'
 import { zones } from './networks.ts'
 import { preferencesChange, preferencesView } from './preferences.ts'
 
@@ -42,6 +43,8 @@ export const me = z.strictObject({
   factorDemanded: z.boolean(),
   /** With the first answer, so that the first picture already looks right. */
   preferences: preferencesView,
+  /** Null: there is none, or not for them. */
+  helper: helperState.nullable(),
 })
 export type Me = z.infer<typeof me>
 

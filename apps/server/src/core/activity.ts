@@ -33,6 +33,7 @@ export type Details = Record<string, ActivityEntry['details'][string] | undefine
 
 export interface NewEntry {
   userId: string | null
+  proposedBy?: string | undefined
   app?: string | undefined
   kind: string
   thing?: string | undefined
@@ -44,12 +45,23 @@ export interface NewEntry {
 
 /** Writes down who did what. There is no way to change or take back a line. */
 export function record(core: Core, entry: NewEntry): void {
-  const { userId, app, kind, thing = '', details = {}, from, address = '', problem } = entry
+  const {
+    userId,
+    proposedBy = null,
+    app,
+    kind,
+    thing = '',
+    details = {},
+    from,
+    address = '',
+    problem,
+  } = entry
   const person = userId ? core.db.select().from(users).where(eq(users.id, userId)).get() : undefined
   core.db
     .insert(activity)
     .values({
       ...{ id: randomUUIDv7(), at: core.now().toISOString(), userId, kind, from, address },
+      proposedBy,
       thing: withoutValues(thing),
       personName: person?.displayName ?? null,
       app: app ?? null,

@@ -11,6 +11,7 @@ import type { Core } from './core/core.ts'
 import { connectors } from './connectors/index.ts'
 import { Actions, longAction } from './core/actions.ts'
 import { Apps } from './core/apps.ts'
+import { Helper } from './core/helper.ts'
 import { Chats } from './core/chats.ts'
 import { changeKey, openKeys } from './core/keys.ts'
 import {
@@ -291,14 +292,15 @@ export async function start(
   const long = longAction(apps)
   const tasks = new Tasks(core, [...taskKinds, long])
   const actions = new Actions(core, apps, tasks, long)
-  const chats = new Chats(core, apps)
+  const helper = new Helper(core, apps, actions)
+  const chats = new Chats(core, apps, helper)
   const updates = new Updates(core, update)
   const schedule = new Schedule(core, [...jobs, nightlyBackup(tasks), updates.watch, apps.watch])
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
       core,
-      ...{ tasks, apps, actions, chats, updates },
+      ...{ tasks, apps, actions, chats, helper, updates },
       restorer: { prepare: (wish) => prepareRestore(config, log, wish), restart },
       trustedProxies: config.trustedProxies,
       strict: !secure,

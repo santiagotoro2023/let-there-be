@@ -149,6 +149,32 @@ export function speaksWithOllama(
       })
     }, 60_000)
 
+    it('helps with tools, and knows which models can', async () => {
+      const model = 'qwen3:0.6b'
+      const text = 'Use the tool list_apps, then name the apps.'
+      const trial = { app: 'ollama', model, context: 8192, text }
+      const { status, body } = await owner.post('/api/helper/trials', trial)
+      expect(status, JSON.stringify(body)).toBe(200)
+      const { id } = body as { id: string }
+      const chat = await vi.waitFor(
+        async () => {
+          const found = (await owner.get(`/api/chats/${id}`)).body as Chat
+          if (found.isWriting) throw new Error('still writing')
+          return found
+        },
+        { timeout: 55_000, interval: 100 },
+      )
+      expect(chat.messages[1]).toMatchObject({ state: 'done', problem: null })
+      expect(chat.messages[1]?.steps).toContainEqual(
+        expect.objectContaining({ tool: 'list_apps', state: 'done' }),
+      )
+      // The name it only knows from the tool.
+      expect(chat.messages[1]?.text).toMatch(/ollama/i)
+      expect(await owner.post('/api/helper/trials', { ...trial, model: 'nothing' })).toMatchObject({
+        body: { code: 'not_found', detail: 'no_model' },
+      })
+    }, 60_000)
+
     it('suggests models', async () => {
       const { body } = await get('suggestions')
       const { models: found } = body as { models: { name: string; memory: number | null }[] }

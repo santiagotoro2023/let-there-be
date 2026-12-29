@@ -24,6 +24,8 @@ export interface Logged {
   app?: string | undefined
   thing?: string | undefined
   details?: Details | undefined
+  /** The model whose proposal somebody carries out. */
+  proposedBy?: string | undefined
 }
 
 /** What a route demands before it does something that is not easily taken back. */

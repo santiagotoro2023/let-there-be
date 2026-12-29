@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { errorCodes } from './errors.ts'
+import { helperQuestion } from './helper.ts'
 import { modelName, modelParameters } from './models.ts'
 
 /** Conversations with a model. They are kept here, not where the model runs. */
@@ -38,23 +39,67 @@ export const answerFacts = z.strictObject({
 })
 export type AnswerFacts = z.infer<typeof answerFacts>
 
+const stepProblem = z
+  .strictObject({ code: z.enum(errorCodes), detail: z.string().optional() })
+  .nullable()
+
+/** What the helper did before it answered, or would do if somebody lets it. */
+export const chatStep = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('read'),
+    id: z.string(),
+    /** `alerts`, or for something of an app its connector and what was read: `ollama.models`. */
+    tool: z.string(),
+    app: z.string().nullable(),
+    /** The one thing it is about, or nothing. */
+    about: z.string(),
+    state: z.enum(['running', 'done', 'failed']),
+  }),
+  z.strictObject({
+    type: z.literal('proposal'),
+    id: z.string(),
+    app: z.string(),
+    /** `ollama.model.delete`. */
+    kind: z.string(),
+    /** `model.delete`. */
+    action: z.string(),
+    level: z.union([z.literal(1), z.literal(2)]),
+    /** What it is done to. From the action itself, not from the words of the model. */
+    object: z.string(),
+    input: z.record(z.string(), z.unknown()),
+    state: z.enum(['open', 'running', 'done', 'failed', 'cancelled']),
+    problem: stepProblem,
+    /** If it goes on for longer. */
+    task: z.string().nullable(),
+  }),
+])
+export type ChatStep = z.infer<typeof chatStep>
+export type Proposal = Extract<ChatStep, { type: 'proposal' }>
+
 export const chatMessage = z.strictObject({
   id: z.string(),
   role: z.enum(['user', 'assistant']),
   text: z.string(),
   /** What it thought before it answered. */
   thinking: z.string(),
+  /** Only the helper has some. */
+  steps: z.array(chatStep),
   /** Who answered. */
   model: z.string().nullable(),
   at: z.string(),
   state: z.enum(['writing', 'done', 'stopped', 'failed']),
-  problem: z.strictObject({ code: z.enum(errorCodes), detail: z.string().optional() }).nullable(),
+  problem: stepProblem,
   facts: answerFacts.nullable(),
 })
 export type ChatMessage = z.infer<typeof chatMessage>
 
+/** `trial`: an admin tries whether a model is good enough. It stands in no list. */
+export const chatKinds = ['chat', 'helper', 'trial'] as const
+
 export const chatSummary = z.strictObject({
   id: z.string(),
+  app: z.string(),
+  kind: z.enum(chatKinds),
   title: z.string(),
   model: z.string(),
   changedAt: z.string(),
@@ -65,7 +110,6 @@ export const chatSummary = z.strictObject({
 export type ChatSummary = z.infer<typeof chatSummary>
 
 export const chat = chatSummary.omit({ found: true }).extend({
-  app: z.string(),
   settings: chatSettings,
   messages: z.array(chatMessage),
 })
@@ -80,6 +124,9 @@ export const newChat = z.strictObject({
 })
 export type NewChat = z.infer<typeof newChat>
 
+export const newHelperChat = helperQuestion.extend({ text })
+export type NewHelperChat = z.infer<typeof newHelperChat>
+
 /** Another message, or an earlier one once more. */
 export const newMessage = z
   .strictObject({
@@ -87,6 +134,8 @@ export const newMessage = z
     /** One of their own messages. It and everything after it is replaced. */
     instead: z.uuid().optional(),
     model: modelName.optional(),
+    /** Only the helper wants to know them. */
+    ...helperQuestion.shape,
   })
   .refine(({ text: said, instead }) => said !== undefined || instead !== undefined)
 export type NewMessage = z.infer<typeof newMessage>
@@ -100,8 +149,15 @@ export type ChatChange = z.infer<typeof chatChange>
 
 /** What `GET /api/chats/<id>/live` says while an answer is being written. */
 export type AnswerNews =
-  /** Everything so far. Always the first one. */
-  | { type: 'now'; message: string; isLoading: boolean; thinking: string; text: string }
+  /** Everything so far. Always the first one, and again when there is more than words. */
+  | {
+      type: 'now'
+      message: string
+      isLoading: boolean
+      thinking: string
+      text: string
+      steps: ChatStep[]
+    }
   | { type: 'more'; thinking: string; text: string }
   /** It is over. The chat itself says how. */
   | { type: 'end' }

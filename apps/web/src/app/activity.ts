@@ -11,7 +11,10 @@ export function useActivityWords() {
   const appName = (id: string | null) => (id === null ? 'Let There Be' : (appOf(id)?.name ?? id))
   const kindName = (kind: string) =>
     t(`activity.kinds.${kind as OwnActivity | 'ollama.model.load'}`)
-  const personName = ({ person, from }: ActivityEntry) => {
+  const personName = ({ person, from, proposedBy }: ActivityEntry) => {
+    if (person && proposedBy) {
+      return t('activity.proposed', { name: person.name, model: proposedBy })
+    }
     if (person) return person.name
     return from === 'app' || from === 'console' ? t('home.byItself') : t('activity.unknown')
   }
@@ -53,6 +56,8 @@ export function useActivityWords() {
           return { name: t('networks.idle'), value: t('activity.hours', { count: Number(value) }) }
         case 'app':
           return { name: t('activity.app'), value: appName(text) }
+        case 'model':
+          return { name: t('activity.model'), value: text }
         case 'action':
           return { name: t('activity.right'), value: t(`activity.rights.${text as 'see'}`, text) }
         case 'effect':

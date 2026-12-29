@@ -62,6 +62,7 @@ export interface FakeOllama {
 
 interface Question {
   messages?: { role: string; content: string }[]
+  tools?: { function: { name: string } }[]
   options?: { num_predict?: number; num_ctx?: number }
   think?: boolean | string
 }
@@ -180,14 +181,25 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
           wrong(404, `model '${String(body.model)}' not found`)
           return
         }
-        const { messages = [], options = {}, think = true } = body as unknown as Question
-        const last = messages.at(-1)?.content ?? ''
+        const {
+          messages = [],
+          options = {},
+          think = true,
+          tools = [],
+        } = body as unknown as Question
+        const { role, content: last = '' } = messages.at(-1) ?? {}
+        /** "Use the tool alerts", or "Use the tool x with {"name":"y"}". */
+        const wish = /use the tool ([\w-]+)(?: with (\{.*\}))?/i.exec(role === 'user' ? last : '')
+        const tool = tools.find((one) => one.function.name === wish?.[1])
         const { num_predict: most = -1, num_ctx = 4096 } = options
         const minutes = Number.parseInt(typeof body.keep_alive === 'string' ? body.keep_alive : '5')
         const expires_at = new Date(Date.now() + minutes * 60_000).toISOString()
         loaded.set(name, { expires_at, context_length: num_ctx })
-        const said = answers[last] ?? `You said: ${last}`
-        const written = said.split(/(?<= )/)
+        const said =
+          role === 'tool'
+            ? `It says: ${last.slice(0, 1500)}`
+            : (answers[last] ?? `You said: ${last}`)
+        const written = tool ? [] : said.split(/(?<= )/)
         const cut = most >= 0 && written.length > most
         const line = (message: Json, more: Json = { done: false }) => ({
           ...{ model: body.model, created_at: new Date().toISOString() },
@@ -198,6 +210,21 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
             line({ thinking }),
           ),
           ...written.slice(0, cut ? most : undefined).map((content) => line({ content })),
+          ...(tool
+            ? [
+                line({
+                  tool_calls: [
+                    {
+                      id: 'call_1',
+                      function: {
+                        ...{ index: 0, name: tool.function.name },
+                        arguments: JSON.parse(wish?.[2] ?? '{}') as Json,
+                      },
+                    },
+                  ],
+                }),
+              ]
+            : []),
           line(
             {},
             {

@@ -317,7 +317,8 @@ export class Apps {
 
   /** To everybody: whoever may no longer see it has to hear of it too. It says nothing about which. */
   #tell(): void {
-    publish(this.#core, ['/apps'], () => true)
+    // Without the app in which its model runs, there is no helper either.
+    publish(this.#core, ['/apps', '/session'], () => true)
   }
 
   #knownOf(row: Row): Known {

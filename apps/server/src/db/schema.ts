@@ -8,8 +8,10 @@ import {
   uploadKinds,
   zones,
   type ActivityEntry,
+  chatKinds,
   type ChatMessage,
   type ChatSettings,
+  type ChatStep,
   type Preferences,
   type Task,
 } from '@let-there-be/shared'
@@ -245,6 +247,8 @@ export const activity = sqliteTable(
     /** Refers to nobody: the entry stays when the person goes. */
     userId: text(),
     personName: text(),
+    /** The model whose proposal it was. */
+    proposedBy: text(),
     /** Empty for Let There Be itself. */
     app: text(),
     kind: text().notNull(),
@@ -403,6 +407,7 @@ export const chats = sqliteTable(
      * again when it comes back.
      */
     app: text().notNull(),
+    kind: text({ enum: chatKinds }).notNull().default('chat'),
     title: text().notNull(),
     model: text().notNull(),
     settings: text({ mode: 'json' }).$type<ChatSettings>().notNull(),
@@ -426,6 +431,7 @@ export const chatMessages = sqliteTable(
     role: text({ enum: ['user', 'assistant'] }).notNull(),
     text: text().notNull(),
     thinking: text().notNull().default(''),
+    steps: text({ mode: 'json' }).$type<ChatStep[]>().notNull().default([]),
     model: text(),
     at: text().notNull(),
     state: text({ enum: ['writing', 'done', 'stopped', 'failed'] }).notNull(),

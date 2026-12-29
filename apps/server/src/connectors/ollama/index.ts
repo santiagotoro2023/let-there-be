@@ -98,16 +98,36 @@ export const ollama = connector<Config>({
   talk: {
     area: models,
     object: full,
-    answer: async function* (context, { model, messages, settings }) {
+    look: async (context, model) => {
+      const found = (await listModels(context)).find(({ name }) => name === full(model))
+      if (!found) throw new Problem('not_found', { detail: 'no_model' })
+      return { usesTools: found.abilities.includes('tools'), away: found.remote }
+    },
+    answer: async function* (context, { model, messages, settings, tools }) {
       const { system, parameters, think, minutes, format, truncate, shift } = settings
       const running = await ask(context, { path: '/api/ps' }, ps)
       if (!running.models.some(({ name }) => name === full(model))) yield { loading: true }
-      const said = messages.map(({ role, text }) => ({ role, content: text }))
+      const said = messages.map((message) => {
+        const { role, text: content } = message
+        if (role === 'tool') return { role, content, tool_name: message.name }
+        const calls = role === 'assistant' ? message.calls : undefined
+        if (!calls) return { role, content }
+        const tool_calls = calls.map(({ name, input }) => ({
+          function: { name, arguments: input },
+        }))
+        return { role, content, tool_calls }
+      })
       // What is undefined is not sent, and is then as the model has it.
       const body = {
         ...{ model, options: parameters, think, format, truncate, shift },
         messages: system ? [{ role: 'system', content: system }, ...said] : said,
         ...(minutes !== undefined && { keep_alive: stayFor(minutes) }),
+        ...(tools && {
+          tools: tools.map(({ name, description, input: parameters }) => ({
+            type: 'function',
+            function: { name, description, parameters },
+          })),
+        }),
       }
       yield* pieces(follow(context, '/api/chat', body))
     },
@@ -116,6 +136,8 @@ export const ollama = connector<Config>({
     read({
       id: 'models',
       area: models,
+      forModel:
+        'Lists the language models: size in bytes, what each can do, and which are in memory.',
       query: nothing,
       reply: z.strictObject({ models: z.array(languageModel) }),
       run: async (context: Context) => ({ models: await listModels(context) }),
@@ -124,6 +146,8 @@ export const ollama = connector<Config>({
     read({
       id: 'model',
       area: models,
+      forModel:
+        'Shows one language model: its parameters, instructions, licence and how it was built.',
       query: one,
       reply: languageModelDetails,
       object: ({ name }) => full(name),
@@ -149,6 +173,7 @@ export const ollama = connector<Config>({
     read({
       id: 'suggestions',
       area: models,
+      forModel: 'Lists models that could be downloaded, with the memory each of them needs.',
       query: nothing,
       reply: z.strictObject({ models: z.array(suggestedModel) }),
       // What could be downloaded is no secret.
@@ -168,6 +193,7 @@ export const ollama = connector<Config>({
   actions: [
     action({
       ...{ id: 'model.load', area: models, need: 'use', level: 1, long: true },
+      forModel: 'Loads a model into memory, so that it answers at once.',
       // Minus one keeps it until somebody unloads it.
       input: one.extend({ minutes: z.int().min(-1).max(100_000).optional() }),
       object: ({ name }) => full(name),
@@ -179,6 +205,7 @@ export const ollama = connector<Config>({
     }),
     action({
       ...{ id: 'model.unload', area: models, need: 'use', level: 1 },
+      forModel: 'Takes a model out of memory, which frees that memory.',
       input: one,
       object: ({ name }) => full(name),
       run: async (context: Context, { name }) => {
@@ -188,6 +215,7 @@ export const ollama = connector<Config>({
     }),
     action({
       ...{ id: 'model.download', area: models, need: 'manage', level: 1, long: true },
+      forModel: 'Downloads a model from ollama.com. The name has its size after a colon.',
       input: one,
       object: ({ name }) => full(name),
       run: (context: Context, { name }, listener) =>
@@ -195,6 +223,7 @@ export const ollama = connector<Config>({
     }),
     action({
       ...{ id: 'model.copy', area: models, need: 'manage', level: 1 },
+      forModel: 'Copies a model to another name.',
       input: one.extend({ to: modelName }),
       object: ({ name }) => full(name),
       run: async (context: Context, { name, to }) => {
@@ -223,6 +252,7 @@ export const ollama = connector<Config>({
     }),
     action({
       ...{ id: 'model.delete', area: models, need: 'manage', level: 2 },
+      forModel: 'Deletes a model from the disk.',
       input: one,
       object: ({ name }) => full(name),
       run: async (context: Context, { name }) => {

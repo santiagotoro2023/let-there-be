@@ -31,6 +31,8 @@ const known = [
   'restarted',
   'writing',
   'answers',
+  'no_tools',
+  'no_helper',
 ] as const
 
 /** Turns what went wrong into a sentence, and says it. */

@@ -90,8 +90,18 @@ const progress = z.object({
 /** One line of a conversation. The last one says how it went. Times are in nanoseconds. */
 const chatLine = z.object({
   message: z
-    .object({ content: z.string().default(''), thinking: z.string().default('') })
-    .default({ content: '', thinking: '' }),
+    .object({
+      content: z.string().default(''),
+      thinking: z.string().default(''),
+      tool_calls: z
+        .array(
+          z.object({
+            function: z.object({ name: z.string(), arguments: z.unknown().default({}) }),
+          }),
+        )
+        .default([]),
+    })
+    .default({ content: '', thinking: '', tool_calls: [] }),
   done: z.boolean().default(false),
   done_reason: z.string().default(''),
   load_duration: z.number().default(0),
@@ -109,6 +119,14 @@ export async function* pieces(lines: AsyncIterable<unknown>): AsyncGenerator<Pie
     const { message, done, ...rest } = chatLine.parse(line)
     if (message.thinking) yield { thinking: message.thinking }
     if (message.content) yield { text: message.content }
+    if (message.tool_calls.length > 0) {
+      yield {
+        calls: message.tool_calls.map(({ function: { name, arguments: input } }) => ({
+          name,
+          input,
+        })),
+      }
+    }
     if (!done) continue
     yield {
       facts: {

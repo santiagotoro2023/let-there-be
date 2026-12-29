@@ -28,6 +28,7 @@ import type { Core } from '../../core/core.ts'
 import { askForPasskey, factorsOf } from '../../core/factors.ts'
 import { endSession, findSession, type Viewer } from '../../core/sessions.ts'
 import { viewPreferences } from '../../core/preferences.ts'
+import { helperFor } from '../../core/helper.ts'
 import { getSetting, networkSettings } from '../../core/settings.ts'
 import { passkeys, users } from '../../db/schema.ts'
 import { Problem } from '../../problem.ts'
@@ -65,6 +66,7 @@ export function describe(core: Core, request: FastifyRequest, viewer?: Viewer): 
       hasPassword: user.passwordHash !== null,
       viewingAs: viewer.viewingAs,
       preferences: viewPreferences(core, viewer),
+      helper: helperFor(core, viewer),
       factorDemanded:
         role.factorDemanded || getSetting(core, networkSettings)[zone].secondFactor === 'always',
     },

@@ -10,6 +10,7 @@ import { connector, type Connector } from '../connectors/contract.ts'
 import { connectors as own } from '../connectors/index.ts'
 import { Actions, longAction } from '../core/actions.ts'
 import { Apps } from '../core/apps.ts'
+import { Helper } from '../core/helper.ts'
 import { Chats } from '../core/chats.ts'
 import { backupTask } from '../core/backup.ts'
 import type { Core } from '../core/core.ts'
@@ -111,6 +112,7 @@ export interface TestServer {
   tasks: Tasks
   apps: Apps
   chats: Chats
+  helper: Helper
   /** What somebody wanted to restore. Here it is only written down. */
   restored: readonly Wish[]
   logged: () => string
@@ -155,7 +157,8 @@ export async function startTestServer({
   const long = longAction(apps)
   const tasks = new Tasks(core, [backupTask, long, ...taskKinds])
   const actions = new Actions(core, apps, tasks, long)
-  const chats = new Chats(core, apps)
+  const helper = new Helper(core, apps, actions)
+  const chats = new Chats(core, apps, helper)
   const restored: Wish[] = []
   const restorer: Restorer = {
     prepare: (wish) => {
@@ -171,6 +174,7 @@ export async function startTestServer({
       apps,
       actions,
       chats,
+      helper,
       restorer,
       updates: new Updates(core),
       trustedProxies: [],
@@ -182,7 +186,7 @@ export async function startTestServer({
   return {
     app,
     core,
-    ...{ tasks, apps, chats, restored },
+    ...{ tasks, apps, chats, helper, restored },
     logged,
     setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {

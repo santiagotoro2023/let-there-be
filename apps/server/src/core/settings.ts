@@ -1,6 +1,12 @@
-import { defaultNetworks, networks } from '@let-there-be/shared'
+import {
+  defaultHelper,
+  defaultNetworks,
+  helperSettings,
+  helperTrial,
+  networks,
+} from '@let-there-be/shared'
 import { eq } from 'drizzle-orm'
-import type { z } from 'zod'
+import { z } from 'zod'
 import { settings } from '../db/schema.ts'
 import type { Core } from './core.ts'
 
@@ -16,6 +22,18 @@ export const networkSettings = defineSetting({
   key: 'networks',
   schema: networks,
   fallback: defaultNetworks,
+})
+
+/** `away`: looked up when the model was chosen. */
+export const helperSetting = defineSetting({
+  key: 'helper',
+  schema: helperSettings.extend({ away: z.string().nullable() }),
+  fallback: { ...defaultHelper, away: null },
+})
+export const helperTried = defineSetting({
+  key: 'helper.tried',
+  schema: helperTrial.nullable(),
+  fallback: null,
 })
 
 export function getSetting<Schema extends z.ZodType>(
