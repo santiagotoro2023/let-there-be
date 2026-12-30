@@ -676,6 +676,8 @@ export const de: First = {
       no_network: 'Der Server hat im VPN noch keine eigene Adresse.',
       no_site_folder:
         'NGINX liest hier keinen Ordner mit einer Datei pro Website. In der Hauptdatei braucht es zuerst eine solche Zeile: include /etc/nginx/conf.d/*.conf;',
+      no_streams: 'Dieses NGINX kann keine Ports weiterleiten.',
+      port_of_sites: 'An diesem Port antworten deine Websites. Wähle einen anderen.',
       site_there: 'Für eine Website mit diesem Namen gibt es schon eine Datei.',
       no_endpoint:
         'Die Geräte wissen noch nicht, wo sie dein Zuhause finden. Das stellst du auf der Seite des Servers ein.',

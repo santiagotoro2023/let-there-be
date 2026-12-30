@@ -25,6 +25,7 @@ export function NginxPanel({ app }: { app: App }) {
         end={worst && <Status {...certificateState(worst)} />}
         link={to('certificates')}
       />
+      <PanelCard title={t('web.ports.title')} link={to('ports')} />
       <PanelCard title={t('web.files')} link={to('files')} />
       <PanelCard title={t('web.history')} link={to('history')} />
       {data?.sites.length === 0 && <p className={styles.nothing}>{t('web.none')}</p>}

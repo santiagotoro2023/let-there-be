@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { startNginx, type FakeNginx } from '../../fakes/nginx/index.ts'
 import { startProxmox } from '../../fakes/proxmox/index.ts'
 import { connect, type Resident } from '../house.ts'
-import { accessible, expect, test, title, type Page } from './test.ts'
+import { accessible, expect, showList, test, title, type Page } from './test.ts'
 
 let web: FakeNginx
 test.beforeEach(async () => {
@@ -362,4 +362,83 @@ test('a certificate from elsewhere is brought, and its key is not shown again', 
     'By you',
   )
   expect(web.certificates).toMatchObject([{ name: 'home.example.com', how: 'brought' }])
+})
+
+test('a remote desktop gets a port, which is changed, turned off and deleted', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  const ports = '/etc/nginx/let-there-be-ports.conf'
+  await page.goto('/a/nginx')
+  await showList(page)
+  await page.getByRole('link', { name: 'Ports', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'No port forwarded' })).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Forward port' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Forward port' })
+  const look = sheet.getByRole('button', { name: 'Check the change' })
+  await sheet.getByRole('combobox', { name: 'What for' }).click()
+  await page.getByRole('option', { name: 'Remote Desktop' }).click()
+  await expect(sheet.getByLabel('Port at NGINX')).toHaveValue('3389')
+  await expect(sheet.getByRole('radio', { name: 'TCP and UDP' })).toBeChecked()
+  await expect(look).toBeDisabled()
+  await sheet.getByLabel('Machine', { exact: true }).fill('192.168.1.50:3389')
+  await expect(sheet.getByText('An address or a name, without a port.')).toBeVisible()
+  await sheet.getByLabel('Machine', { exact: true }).fill('192.168.1.50')
+  // Open for everybody, that is said clearly.
+  await expect(sheet.getByText('Strangers will try to get in here')).toBeVisible()
+  await sheet.getByLabel('Port at NGINX').fill('80')
+  await expect(sheet.getByText('Your sites answer there.')).toBeVisible()
+  await sheet.getByLabel('Port at NGINX').fill('3390')
+  await accessible(page)
+  await sheet.getByRole('radio', { name: /^Only certain networks/ }).click()
+  await expect(sheet.getByText('Strangers will try to get in here')).toBeHidden()
+  await look.click()
+  await expect(review(page).getByRole('region', { name: ports })).toContainText(
+    'proxy_pass 192.168.1.50:3389;',
+  )
+  expect(web.files.has(ports)).toBe(false)
+  await apply(page)
+  await keep(page)
+  const row = page.getByRole('table', { name: 'Ports' }).getByRole('row')
+  await expect(row.filter({ hasText: 'Remote Desktop' })).toContainText('3390 TCP and UDP')
+  await expect(row.filter({ hasText: 'Remote Desktop' })).toContainText('Answers')
+  expect(web.files.get(ports)?.text).toContain('allow 192.168.1.0/24;')
+  expect(web.files.get('/etc/nginx/nginx.conf')?.text).toContain(`include ${ports};`)
+  await accessible(page)
+
+  const menu = page.getByRole('button', { name: 'Actions for Remote Desktop' })
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  const again = page.getByRole('dialog', { name: 'Edit Remote Desktop' })
+  await again.getByLabel('Name', { exact: true }).fill('Office')
+  await again.getByRole('button', { name: 'Check the change' }).click()
+  await apply(page)
+  await keep(page)
+  const office = page.getByRole('button', { name: 'Actions for Office' })
+  await office.click()
+  await page.getByRole('menuitem', { name: 'Turn off' }).click()
+  await apply(page)
+  await keep(page)
+  await expect(row.filter({ hasText: 'Office' })).toContainText('Off')
+  expect(web.files.get(ports)?.text).not.toContain('listen')
+  await office.click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await apply(page)
+  await keep(page)
+  await expect(page.getByRole('heading', { name: 'No port forwarded' })).toBeVisible()
+})
+
+test('an NGINX that cannot forward ports says so, and what helps', async ({ as, empty }) => {
+  web.canStream = false
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/nginx/ports')
+  await expect(page.getByText(/package libnginx-mod-stream/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Forward port' })).toHaveCount(0)
+  await accessible(page)
 })

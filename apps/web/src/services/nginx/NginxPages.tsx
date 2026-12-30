@@ -4,6 +4,7 @@ import { CertificatesPage } from './CertificatesPage'
 import { FilePage, FilesPage } from './FilesPage'
 import { HistoryPage } from './HistoryPage'
 import { NginxPanel } from './NginxPanel'
+import { PortsPage } from './PortsPage'
 import { SitePage } from './SitePage'
 import { SitesPage } from './SitesPage'
 
@@ -18,6 +19,8 @@ export function NginxPages({ app, path }: ServiceProps) {
       <SitePage key={what} app={app} id={what} />
     ) : place === 'certificates' && !what ? (
       <CertificatesPage app={app} />
+    ) : place === 'ports' && !what ? (
+      <PortsPage app={app} />
     ) : place === 'files' ? (
       what ? (
         <FilePage key={what} app={app} path={`/${what}`} />

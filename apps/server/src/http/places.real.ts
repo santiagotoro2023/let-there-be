@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createServer, get } from 'node:http'
+import { connect as plainly } from 'node:net'
 import { join } from 'node:path'
 import { connect } from 'node:tls'
 import { gzipSync } from 'node:zlib'
@@ -310,11 +311,29 @@ PEBBLE_VA_NOSLEEP=1 exec pebble -config /tmp/pebble.json -dnsserver 127.0.0.1:80
   }
 }
 
+/** What somebody says who speaks first. Nothing: nobody is there, or we are not welcome. */
+const greeting = (host: string, port: number) =>
+  new Promise<string>((resolve) => {
+    const link = plainly({ host, port, timeout: 5000 })
+    const end = (said: string) => {
+      link.destroy()
+      resolve(said)
+    }
+    link.once('data', (said: Buffer) => {
+      end(said.toString())
+    })
+    for (const over of ['error', 'timeout', 'close']) {
+      link.once(over, () => {
+        end('')
+      })
+    }
+  })
+
 it('makes a machine with NGINX, and an app gets a name', { timeout: 900_000 }, async () => {
   expect(await machine('gateway')).toBeUndefined()
   const now = async () => (await read('nginx', 'server')) as WebServer
-  const change = async (form: object, file: string | null) => {
-    const seen = await owner.post('/api/apps/nginx/reads/preview', { form, file })
+  const change = async (wish: object) => {
+    const seen = await owner.post('/api/apps/nginx/reads/preview', wish)
     expect(seen).toMatchObject({ status: 200, body: { works: true } })
     const files = (seen.body as WebPreview).files.map(({ path, digest, text, link }) => ({
       ...{ path, digest, text, link },
@@ -347,12 +366,31 @@ it('makes a machine with NGINX, and an app gets a name', { timeout: 900_000 }, a
       ...{ target: { scheme: 'https', host: '172.30.77.10', port: 8006 }, certificate: null },
       forced: true,
     }
-    await change(form, null)
+    await change({ form, file: null })
     expect(await visit(address, 'host.example.com')).toBe(200)
     expect(await visit(address, 'other.example.com')).toEqual(expect.any(String))
     expect(await read('nginx', 'replies')).toMatchObject({
       targets: [{ target: 'https://172.30.77.10:8006', works: true }],
     })
+    // What is no website goes on as it is: the host's own SSH greets first.
+    const port = {
+      ...{ name: 'SSH of the host', protocol: 'tcp', port: 2222, allowed: [], isOn: true },
+      target: { host: '172.30.77.10', port: 22 },
+    }
+    await change({ ports: [port] })
+    expect(await greeting(address, 2222)).toMatch(/^SSH-2\.0-/)
+    expect((await now()).ports).toMatchObject({ missing: null, ours: [port], others: [] })
+    expect(await read('nginx', 'replies')).toMatchObject({
+      targets: [
+        ...[{ target: 'https://172.30.77.10:8006' }],
+        ...[{ target: 'tcp://172.30.77.10:22', works: true }],
+      ],
+    })
+    await change({ ports: [{ ...port, allowed: ['10.9.9.9'] }] })
+    expect(await greeting(address, 2222)).toBe('')
+    await change({ ports: [] })
+    expect(await greeting(address, 2222)).toBe('')
+    expect(await visit(address, 'host.example.com')).toBe(200)
     // It is the maker's own, and nobody else gets in the way we came.
     const id = (await machine('gateway'))?.id ?? ''
     expect(shell(`qm guest exec ${id} -- apt-cache policy nginx`)).toContain('nginx.org')
@@ -375,7 +413,8 @@ it('makes a machine with NGINX, and an app gets a name', { timeout: 900_000 }, a
     const file = (await now()).sites[0]?.file ?? null
     const use = async (name: string) => {
       const one = (await certificates()).find((other) => other.name === name)
-      await change({ ...form, certificate: { chain: one?.chain, key: one?.key } }, file)
+      const certificate = { chain: one?.chain, key: one?.key }
+      await change({ form: { ...form, certificate }, file })
     }
     await use('host.example.com')
     expect(await visit(address, 'host.example.com')).toBe(301)

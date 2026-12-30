@@ -1,6 +1,7 @@
-import { siteForm, type SiteForm } from '@let-there-be/shared'
+import { portForms, siteForm, type PortForm, type SiteForm } from '@let-there-be/shared'
 import { createHash } from 'node:crypto'
 import { isIPv6 } from 'node:net'
+import type { z } from 'zod'
 
 /**
  * A site as a file of NGINX and back (docs/services/nginx.md). What somebody has filled in stands in the
@@ -126,14 +127,20 @@ function serverOf(form: SiteForm, { folder, version, ipv6 }: Abilities): string[
 
 const quoted = (path: string) => (path.includes(' ') ? `"${path}"` : path)
 
-export function fileOf(form: SiteForm, abilities: Abilities): string {
+function signed(form: unknown, lines: readonly string[]): string {
   // JSON has no line breaks of its own, so nothing in it can end the comment.
-  const rest = `${formLine}${JSON.stringify(form)}\n\n${serverOf(form, abilities).join('\n')}`
+  const rest = `${formLine}${JSON.stringify(form)}\n\n${lines.join('\n')}`
   return `${first}\n${sumLine}${sumOf(rest)}\n${rest}`
 }
 
+export const fileOf = (form: SiteForm, abilities: Abilities): string =>
+  signed(form, serverOf(form, abilities))
+
 /** What a file of ours was made from, and whether it still is as we wrote it. */
-export function formOf(text: string): { form: SiteForm; isChanged: boolean } | undefined {
+function readAs<Form>(
+  schema: z.ZodType<Form>,
+  text: string,
+): { form: Form; isChanged: boolean } | undefined {
   const [top, sum, ...others] = text.split('\n')
   const line = others.find((one) => one.startsWith(formLine)) ?? ''
   if (top !== first || !sum?.startsWith(sumLine) || !line) return undefined
@@ -143,12 +150,47 @@ export function formOf(text: string): { form: SiteForm; isChanged: boolean } | u
   } catch {
     return undefined
   }
-  const form = siteForm.safeParse(value)
+  const form = schema.safeParse(value)
   if (!form.success) return undefined
   return {
     form: form.data,
     isChanged: sum.slice(sumLine.length) !== sumOf(others.join('\n')),
   }
+}
+
+export const formOf = (text: string) => readAs(siteForm, text)
+
+/** All ports stand in one file, which is read inside of `stream` (docs/services/nginx.md). */
+export const portsName = 'let-there-be-ports.conf'
+export const portsOf = (text: string) => readAs(portForms, text)
+
+export function portsFileOf(ports: readonly PortForm[], { ipv6 }: Pick<Abilities, 'ipv6'>): string {
+  const lines = ports.flatMap(({ name, protocol, port, target, allowed, isOn }) => {
+    if (!isOn) return []
+    const host = isIPv6(target.host) ? `[${target.host}]` : target.host
+    return (['tcp', 'udp'] as const)
+      .filter((one) => protocol === one || protocol === 'both')
+      .flatMap((one) => {
+        // Without `reuseport`, what one client sends over UDP would reach several workers in turn.
+        const words = one === 'udp' ? ' udp reuseport' : ' so_keepalive=on'
+        return [
+          `# ${name}`,
+          'server {',
+          `    listen ${String(port)}${words};`,
+          ...(ipv6 ? [`    listen [::]:${String(port)}${words};`] : []),
+          ...(allowed.length > 0
+            ? [...allowed.map((from) => `    allow ${from};`), '    deny all;']
+            : []),
+          `    proxy_pass ${host}:${String(target.port)};`,
+          '    proxy_connect_timeout 5s;',
+          // A remote desktop may be quiet for long. UDP never says that somebody has gone.
+          `    proxy_timeout ${one === 'udp' ? '10m' : '12h'};`,
+          '}',
+          '',
+        ]
+      })
+  })
+  return signed(ports, lines)
 }
 
 /** The name of the file, from the first name of the site. `*` cannot stand in one. */

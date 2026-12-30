@@ -1,6 +1,7 @@
-import type { SiteForm } from '@let-there-be/shared'
+import type { PortForm, SiteForm } from '@let-there-be/shared'
 import { expect, test } from 'vitest'
-import { fileNameOf, fileOf, formOf } from './form.ts'
+import { portIn } from './draft.ts'
+import { fileNameOf, fileOf, formOf, portsFileOf, portsOf } from './form.ts'
 
 const now = { folder: '/etc/nginx', version: '1.30.9', ipv6: true }
 const plain: SiteForm = {
@@ -51,4 +52,28 @@ test('an address of version 6 gets its brackets', () => {
   const text = fileOf({ ...plain, target }, now)
   expect(text).toContain('proxy_pass https://[fd00::20]:8443;')
   expect(text).toContain('proxy_ssl_server_name on;')
+})
+
+test('ports stand in one file, each protocol on its own, and those turned off only as a note', () => {
+  const desktop: PortForm = {
+    ...{ name: 'Desktop } # {', protocol: 'both', port: 3389, allowed: ['10.0.0.0/8'], isOn: true },
+    target: { host: 'fd00::50', port: 3390 },
+  }
+  const all = [desktop, { ...desktop, port: 22_022, isOn: false }]
+  const text = portsFileOf(all, now)
+  expect(portsOf(text)).toEqual({ form: all, isChanged: false })
+  // A site is something else.
+  expect(formOf(text)).toBeUndefined()
+  expect(count(text, 'server {')).toBe(2)
+  expect(text).toContain('listen [::]:3389 udp reuseport;')
+  expect(text).toContain('proxy_pass [fd00::50]:3390;')
+  expect(count(text, 'deny all;')).toBe(2)
+  expect(text).not.toContain('listen 22022')
+  expect(portsFileOf(all, { ipv6: false })).not.toContain('listen [::]')
+  expect(portsOf(`${text}# mine\n`)?.isChanged).toBe(true)
+})
+
+test('the port is found in everything that NGINX listens to', () => {
+  const said = ['443 ssl', '[::]:8443', '10.0.0.1:81', '10.0.0.1', '[::1]', '*:82', 'unix:/run/x']
+  expect(said.map(portIn)).toEqual([443, 8443, 81, 80, 80, 82, 0])
 })

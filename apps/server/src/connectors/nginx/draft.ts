@@ -1,8 +1,8 @@
-import type { SiteForm, WebDraft, WebWish } from '@let-there-be/shared'
+import type { PortForm, SiteForm, WebDraft, WebWish } from '@let-there-be/shared'
 import { posix } from 'node:path'
 import { Problem } from '../../problem.ts'
-import { off, type Overview } from './answers.ts'
-import { common, fileNameOf, fileOf } from './form.ts'
+import { off, portsPath, type Overview } from './answers.ts'
+import { common, fileNameOf, fileOf, portsFileOf } from './form.ts'
 
 type File = WebDraft['files'][number]
 /** What a file was before a change. Neither text nor link: there was none. */
@@ -33,6 +33,14 @@ function placeFor({ places }: Overview): { files: string; links: string | null }
   return { files: dirname(files), links: null }
 }
 
+/** `443 ssl`, `[::]:80`, `10.0.0.1:81`, `10.0.0.1`: which port that is. */
+export function portIn(listen: string): number {
+  const [address = ''] = listen.split(' ')
+  if (address.startsWith('unix:')) return 0
+  const [, port = '80'] = /(?:^|:)(\d+)$/.exec(address) ?? []
+  return Number(port)
+}
+
 /** What a wish means in files. Nothing is written here. */
 export function draftOf(now: Overview, wish: WebWish, past: readonly Before[] = []): WebDraft {
   const at = (path: string) => now.files.find((one) => one.path === path)
@@ -58,8 +66,38 @@ export function draftOf(now: Overview, wish: WebWish, past: readonly Before[] = 
     // The links first: one that leads nowhere keeps NGINX from starting.
     return { files: [...linksTo(path), known(path)].map((one) => file(one.path, null)) }
   }
+  if ('ports' in wish) return { files: forwarded(wish.ports) }
   if ('turn' in wish) return { files: turned(wish.turn, wish.on) }
   return { files: written(wish.form, wish.file) }
+
+  function forwarded(ports: readonly PortForm[]): File[] {
+    if (!now.canStream) throw new Problem('unsupported_version', { detail: 'no_streams' })
+    const path = portsPath(now)
+    // Both would be told that the port is taken, and only once it is too late to say it nicely.
+    const taken = new Set(now.sites.flatMap(({ listen }) => listen.map(portIn)))
+    const twice = ports.find(
+      ({ isOn, protocol, port }) => isOn && protocol !== 'udp' && taken.has(port),
+    )
+    if (twice) throw new Problem('conflict', { detail: 'port_of_sites' })
+    const main = known(now.conf)
+    const isRead = now.places.some(({ block, pattern }) => block === 'stream' && pattern === path)
+    const line = `    include ${path};`
+    const start = /^[ \t]*stream\s*\{[ \t]*$/m
+    const text = main.text ?? ''
+    return [
+      ...(isRead
+        ? []
+        : [
+            file(
+              now.conf,
+              start.test(text)
+                ? text.replace(start, (found) => `${found}\n${line}`)
+                : `${text.trimEnd()}\n\n# Ports that Let There Be forwards.\nstream {\n${line}\n}\n`,
+            ),
+          ]),
+      file(path, portsFileOf(ports, now)),
+    ]
+  }
 
   function turned(path: string, on: boolean): File[] {
     const { text, active } = known(path)

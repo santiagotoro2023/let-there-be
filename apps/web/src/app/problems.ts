@@ -63,6 +63,8 @@ const known = [
   'no_network',
   'no_site_folder',
   'site_there',
+  'no_streams',
+  'port_of_sites',
   'no_endpoint',
   'no_agent',
   'no_way',

@@ -3,6 +3,7 @@
 ## 0.3.0
 
 - **Your own names:** the installer and the guides for Ollama, WireGuard and NGINX ask what the machine should be called. That is also its hostname.
+- **Ports in NGINX:** what comes in at a port can go on to another machine at home, over TCP or UDP, for example to a remote desktop. For everybody or only for certain networks. An NGINX from the packages of Debian or Ubuntu needs `libnginx-mod-stream` for that; one that Let There Be has set up needs nothing.
 - **The installer** asks on which storage the disk should be, if there are several, and is easier to read: questions, a summary, and each step with the time it took.
 - **Half the memory:** the machine of Let There Be gets 1 GB instead of 2. It uses about 450 MB. An installation that you have already can be made smaller in Proxmox: its machine, "Hardware", "Memory", 1024, then restart it.
 - **More models for Ollama:** sixteen that we have chosen, by what they need, with what speaks for and against each. Among them bonsai-2:4b: in our test without a graphics card it wrote 1.7 times as fast as qwen3.5:4b, which it is built like.

@@ -1,6 +1,6 @@
 import type { WebChanges, WebReplies, WebServer, WebSite } from '@let-there-be/shared'
 import { z } from 'zod'
-import { formOf } from './form.ts'
+import { formOf, portsName, portsOf } from './form.ts'
 
 /** As the agent answers (agent/nginx.go). What is empty over there may be missing. */
 const list = <One extends z.ZodType>(one: One) =>
@@ -31,6 +31,16 @@ export const overview = z.object({
       ...{ file: z.string(), line: z.number(), accessLog: z.string(), errorLog: z.string() },
     }),
   ),
+  // Agents before 0.3.0 say nothing about them.
+  streams: z
+    .array(
+      z.object({
+        ...{ listen: list(z.string()), targets: list(z.string()) },
+        ...{ file: z.string(), line: z.number() },
+      }),
+    )
+    .optional(),
+  canStream: z.boolean().optional(),
   files: list(
     z.object({
       ...{ path: z.string(), digest: z.string(), size: z.number(), link: z.string() },
@@ -135,11 +145,25 @@ function sitesOf({ sites, files }: Overview): WebSite[] {
   )
 }
 
+export const portsPath = ({ folder }: Pick<Overview, 'folder'>) => `${folder}/${portsName}`
+
+function portsIn(found: Overview): WebServer['ports'] {
+  const { streams, canStream, files } = found
+  const file = portsPath(found)
+  const own = portsOf(files.find(({ path }) => path === file)?.text ?? '')
+  return {
+    missing: streams === undefined ? 'agent' : canStream ? null : 'module',
+    ...{ file, ours: own?.form ?? [], isChanged: own?.isChanged ?? false },
+    others: (streams ?? []).filter((one) => one.file !== file),
+  }
+}
+
 export function serverOf(found: Overview, now = Date.now()): WebServer {
   const { version, container, folder, unread, sayings, machine, networks, waiting } = found
   return {
     ...{ version, container, folder, unread, sayings, machine, networks },
     ...{ isRunning: found.running, isBroken: found.broken, sites: sitesOf(found) },
+    ports: portsIn(found),
     files: found.files.map(({ path, digest, size, link, active, secret, text }) => ({
       ...{ path, digest, size, link, isActive: active, isSecret: secret },
       isReadable: text !== null,

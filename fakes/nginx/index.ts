@@ -63,6 +63,8 @@ export interface FakeNginx {
   way: Way | null
   /** What the authority has against the next certificate. */
   refuses: string
+  /** False: as Debian builds it, without the module for ports. */
+  canStream: boolean
   /** Addresses behind it that do not answer, for example `http://10.0.0.20:8000`. */
   silent: Set<string>
   close: () => Promise<void>
@@ -108,7 +110,7 @@ class Fault extends Error {
   }
 }
 const known =
-  /^(user|events|http|server|include|listen|server_name|http2|return|location|map|default|''|proxy_\w+|ssl_\w+|client_max_body_size|access_log|error_log|allow|deny|add_header|root|index)$/
+  /^(user|events|http|stream|server|include|listen|server_name|http2|return|location|map|default|''|proxy_\w+|ssl_\w+|client_max_body_size|access_log|error_log|allow|deny|add_header|root|index)$/
 
 function parse(text: string): Line[] {
   const tokens = [...text.matchAll(/#[^\n]*|"(?:[^"\\]|\\.)*"|'[^']*'|[{};]|[^\s{};"']+/g)]
@@ -163,11 +165,15 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
   const changes: Change[] = []
 
   const read = () => {
+    /** What `stream` in the main file brings in. */
+    const ports: string[] = []
+    const streams: { listen: string[]; targets: string[]; file: string; line: number }[] = []
     const active = [...fake.files.keys()].filter((path) =>
       asDebian
         ? path.startsWith('/etc/nginx/sites-enabled/')
         : /\/conf\.d\/[^/]+\.conf$/.test(path),
     )
+    const places = [{ block: 'http', pattern: `/etc/nginx/${pattern}` }]
     const sites = []
     const sayings = []
     for (const path of [conf, ...active.sort()]) {
@@ -178,6 +184,31 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
         if (text == null)
           throw new Fault(`open() "${path}" failed (2: No such file or directory)`, 0)
         for (const { words, block = [], at } of parse(text)) {
+          if (words[0] === 'stream') {
+            if (!fake.canStream) throw new Fault('unknown directive "stream"', at)
+            for (const { words: line } of block) {
+              if (line[0] !== 'include' || !line[1]) continue
+              places.push({ block: 'stream', pattern: line[1] })
+              const included = fake.files.get(line[1])?.text
+              if (included == null) {
+                throw new Fault(`open() "${line[1]}" failed (2: No such file or directory)`, at)
+              }
+              ports.push(line[1])
+              for (const { words: name, block: inside = [], at: from } of parse(included)) {
+                if (name[0] !== 'server') continue
+                const all = (wanted: string) =>
+                  inside
+                    .filter(({ words }) => words[0] === wanted)
+                    .map(({ words }) => words.slice(1))
+                const listen = all('listen').map((one) => one.join(' '))
+                const scheme = listen.some((one) => one.includes(' udp')) ? 'udp' : 'tcp'
+                streams.push({
+                  ...{ listen, file: line[1], line: from },
+                  targets: all('proxy_pass').map(([target = '']) => `${scheme}://${target}`),
+                })
+              }
+            }
+          }
           if (words[0] !== 'server') continue
           const all = (name: string, from = block): string[][] =>
             from.flatMap((one) => [
@@ -200,7 +231,7 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
         sayings.push({ level: 'emerg', text: error.message, file: path, line: error.line })
       }
     }
-    return { active: [conf, ...active], sites, sayings }
+    return { active: [conf, ...active, ...ports], sites, sayings, streams, places }
   }
 
   /** Writes a draft and says how to take it back. */
@@ -347,8 +378,9 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
       case 'GET status':
         return { version: app.version, modules: ['nginx'], machine: 'gateway' }
       case 'GET nginx': {
-        const { active, sites, sayings } = read()
+        const { active, sites, sayings, streams, places } = read()
         return {
+          ...{ streams, canStream: fake.canStream },
           ...{
             version: '1.30.9',
             running: fake.running,
@@ -356,7 +388,7 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
             folder: '/etc/nginx',
             conf,
           },
-          ...{ ipv6: true, places: [{ block: 'http', pattern: `/etc/nginx/${pattern}` }], sites },
+          ...{ ipv6: true, places, sites },
           files: [...fake.files].map(([at, file]) => ({
             ...{ path: at, digest: digestOf(file), size: file.text?.length ?? 0, link: file.link },
             active: active.includes(at),
@@ -416,8 +448,10 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
         }
       }
       case 'GET nginx/replies': {
-        const { sites } = read()
-        const targets = [...new Set(sites.flatMap((one) => one.targets))]
+        const { sites, streams } = read()
+        const targets = [...new Set([...sites, ...streams].flatMap((one) => one.targets))].filter(
+          (one) => !one.startsWith('udp:'),
+        )
         return {
           replies: [
             ...sites.flatMap(({ names, listen, targets: behind }) =>
@@ -488,7 +522,7 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
   const fake: FakeNginx = {
     address: new URL(`http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`),
     ...{ secret, files, running: true, countdownMs: 60_000, silent: new Set<string>() },
-    ...{ certificates: [], way: null, refuses: '' },
+    ...{ certificates: [], way: null, refuses: '', canStream: true },
     close: () =>
       new Promise((resolve) => {
         if (waiting) clearTimeout(waiting.timer)
