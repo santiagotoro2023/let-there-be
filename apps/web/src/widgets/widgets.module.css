@@ -39,10 +39,24 @@
 
 .line {
   display: flex;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
   align-items: baseline;
   justify-content: space-between;
   padding-block: 3px;
+}
+
+.headline {
+  width: 100%;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headline:empty {
+  display: none;
 }
 
 /* As many columns as have room: the states of all apps at a glance. */
@@ -53,6 +67,7 @@
 }
 
 .plain {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   color: var(--ink);

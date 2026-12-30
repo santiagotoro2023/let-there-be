@@ -83,6 +83,7 @@ const table: Record<string, readonly Who[]> = {
   'GET /api/apps/:id/settings': admins,
   // Who may do what in an app is decided behind it, for each app (actions.test.ts).
   'GET /api/apps/:id/reads/:read': people,
+  'POST /api/apps/:id/reads/:read': people,
   'POST /api/apps/:id/actions/:action': people,
   // Whose chat it is decides behind it (chats.test.ts).
   'GET /api/apps/:id/chats': people,

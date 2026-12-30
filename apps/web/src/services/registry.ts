@@ -13,6 +13,11 @@ export const services: Readonly<Partial<Record<string, ComponentType<ServiceProp
   ollama: laterOn(async () => (await import('./ollama/OllamaPages')).OllamaPages),
 }
 
+/** The one thing about an app that is worth a line on Home. */
+export const headlines: Readonly<Partial<Record<string, ComponentType<{ app: App }>>>> = {
+  ollama: laterOn(async () => (await import('./ollama/Headline')).Headline),
+}
+
 /** What the settings of such an app have besides those that every app has. Each is a tab. */
 export const settingsTabs: Readonly<
   Partial<Record<string, readonly { id: 'server' | 'cloud'; Tab: ComponentType<{ app: App }> }[]>>

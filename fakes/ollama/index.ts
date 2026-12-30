@@ -69,6 +69,7 @@ interface Question {
   think?: boolean | string
 }
 
+const letters = Array.from({ length: 26 }, (_, at) => String.fromCodePoint(97 + at))
 /** Signed out as a real one answered, with another key. The rest is as the documentation has it. */
 const stranger = {
   error: 'unauthorized',
@@ -129,18 +130,26 @@ const answers: Readonly<Record<string, string>> = {
 
 /**
  * @param options.stepMs How long each step of something slow takes.
+ * @param options.embeds Whether it also has a model that compares texts.
  * @param options.sees Whether its model can see pictures. The real small one cannot.
  */
 export async function startOllama({
   port = 0,
   stepMs = 5,
   sees = false,
+  embeds = false,
 } = {}): Promise<FakeOllama> {
   const withEyes = (model: Json): Json =>
     sees ? { ...model, capabilities: [...(model.capabilities as string[]), 'vision'] } : model
   const models = new Map<string, Model>([
     ['qwen3:0.6b', { listed: withEyes(first), shown: withEyes(show) }],
   ])
+  if (embeds) {
+    const name = 'all-minilm:22m'
+    const capabilities = ['embedding']
+    const listed = { ...first, name, model: name, size: 45960996, capabilities }
+    models.set(name, { listed, shown: { ...show, capabilities } })
+  }
   const loaded = new Map<string, Loaded>()
   /** What it says to the next question instead of an answer. With `path`, only to one of those. */
   let failure: { status: number; error: string; path?: string } | undefined
@@ -218,6 +227,30 @@ export async function startOllama({
           wrong(404, `model '${String(body.model)}' not found`)
           return
         }
+        if (typeof body.prompt === 'string' && body.prompt) {
+          const { prompt, raw, suffix, options, _debug_render_only: shows } = body
+          const { num_predict: most = 128 } = (options ?? {}) as { num_predict?: number }
+          const as = (token: string, logprob: number) => ({ token, logprob })
+          if (suffix) wrong(400, `registry.ollama.ai/library/${name} does not support insert`)
+          else if (shows) {
+            const template = raw
+              ? prompt
+              : `<|im_start|>user\n${prompt}<|im_end|>\n<|im_start|>assistant\n`
+            json({ response: '', done: false, _debug_info: { rendered_template: template } })
+          } else {
+            const all = [' Paris', '.', ' The', ' city', ' lies', ' on', ' the', ' Seine', '.']
+            const words = all.slice(0, most)
+            const rare = (at: number) => (at === 4 ? -1.6 : -0.1)
+            json({
+              ...{ model: body.model, response: words.join(''), done: true },
+              logprobs: words.map((token, at) => ({
+                ...as(token, rare(at)),
+                top_logprobs: [as(token, rare(at)), as(' is', -1.2), as(' was', -4)],
+              })),
+            })
+          }
+          return
+        }
         const { keep_alive: keep = '5m' } = body
         const leaves = keep === 0
         if (leaves) loaded.delete(name)
@@ -232,6 +265,17 @@ export async function startOllama({
           ...{ model: body.model, created_at: new Date().toISOString(), response: '', done: true },
           done_reason: leaves ? 'unload' : 'load',
         })
+        return
+      }
+      case 'POST /api/embed': {
+        if (!(model?.listed.capabilities as string[] | undefined)?.includes('embedding')) {
+          wrong(501, 'This server does not support embeddings. Start it with `--embeddings`')
+          return
+        }
+        // Each letter counts, so that texts with the same words are alike.
+        const numbers = (words: string) =>
+          letters.map((letter) => words.toLowerCase().split(letter).length - 1)
+        json({ model: body.model, embeddings: (body.input as string[]).map(numbers) })
         return
       }
       case 'POST /api/chat': {

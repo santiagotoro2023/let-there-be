@@ -7,7 +7,7 @@
     "de": "Lässt Sprachmodelle auf deiner eigenen Maschine laufen"
   },
   "website": "https://ollama.com",
-  "level": "tile",
+  "level": "full",
   "install": false,
   "defaultPort": 11434
 }

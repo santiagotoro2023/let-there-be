@@ -6,7 +6,7 @@ Version 0.40.26. The names come from Ollama's own source (`node scripts/coverage
 
 | Name | What it does | Place here | State |
 |---|---|---|---|
-| `GET /` | Says that it runs | Connection test, health | next |
+| `GET /` | Says that it runs | `GET /api/version`, which also says which one | same |
 | `GET /api/version` | Its version | Connection test, app settings | done |
 | `GET /api/status` | Whether its cloud functions are off, and by what | Settings, Cloud | done |
 | `GET /api/tags` | Installed models | Models | done |
@@ -20,8 +20,8 @@ Version 0.40.26. The names come from Ollama's own source (`node scripts/coverage
 | `POST /api/copy` | Copy or rename a model | Model page | done |
 | `DELETE /api/delete` | Delete a model | Models, model page | done |
 | `POST /api/chat` | A conversation, with tools, pictures and thinking | Chat, helper | done |
-| `POST /api/generate` | Text without a conversation; loads and unloads a model | Model page, "Try it", "Load", "Unload" | next |
-| `POST /api/embed` | Turns text into numbers for searching | Model page, "Try it" of such models | next |
+| `POST /api/generate` | Text without a conversation; loads and unloads a model | Model page, "Try it", "Load", "Unload" | done |
+| `POST /api/embed` | Turns text into numbers for searching | Model page, "Try it" of such models | done |
 | `POST /api/embeddings` | The older form of `/api/embed` | `POST /api/embed` | same |
 | `GET /api/experimental/model-recommendations` | Models that Ollama suggests | "Download model" | done |
 | `POST /api/experimental/web_search` | Searches the web through ollama.com | Chat, "Search the web" (built, waits for an account to be tried with) | next |
@@ -85,10 +85,10 @@ Each can be set for one chat, and saved in a model of one's own. Common ones fir
 | `truncate` | Cuts old messages when it gets too long | Chat, Advanced | done |
 | `shift` | Moves on when the memory is full | Chat, Advanced | done |
 | `runner` | Which build of a model is used | Model page, when there are several | next |
-| `logprobs` | How sure it was of each word | Chat, Advanced | next |
-| `top_logprobs` | Which words it nearly took | Chat, Advanced | next |
+| `logprobs` | How sure it was of each word | Model page, "Try it" | done |
+| `top_logprobs` | Which words it nearly took | Model page, "Try it" | done |
 | `stream` | Word by word or all at once | Always word by word; `messages` | same |
-| `_debug_render_only` | Shows the text the model really gets | Model page, template, "Preview" | next |
+| `_debug_render_only` | Shows the text the model really gets | Model page, "Try it" | done |
 
 ## What a new model can be told
 

@@ -4,7 +4,11 @@ import {
   cloudUse,
   languageModel,
   languageModelDetails,
+  modelCompare,
+  modelCompared,
   modelName,
+  modelTried,
+  modelTry,
   newLanguageModel,
   suggestedModel,
   type LanguageModel,
@@ -13,14 +17,18 @@ import { z } from 'zod'
 import { Problem } from '../../problem.ts'
 import { action, connector, read, type ConnectionContext } from '../contract.ts'
 import {
+  alike,
   ask,
   askAccount,
   balance,
+  embedded,
   follow,
+  generated,
   pieces,
   ps,
   readParameters,
   recommendations,
+  rendered,
   report,
   show,
   status,
@@ -226,6 +234,46 @@ export const ollama = connector<Config>({
             memory: vram_bytes ?? null,
           })),
         }
+      },
+    }),
+    read({
+      ...{ id: 'try', area: models, need: 'use', slow: true },
+      query: modelTry,
+      reply: modelTried,
+      object: ({ name }) => full(name),
+      run: async (context: Context, { name, text, after, raw, length }) => {
+        const post = { method: 'POST', path: '/api/generate' }
+        const body = { model: name, prompt: text, suffix: after, raw, stream: false }
+        const options = { num_predict: length }
+        const trial = { ...body, options, logprobs: true, top_logprobs: 4 }
+        const found = await ask(context, { ...post, body: trial }, generated)
+        // Only shown, not asked again.
+        const shown = { ...body, _debug_render_only: true }
+        const prompt = raw
+          ? text
+          : (await ask(context, { ...post, body: shown }, rendered))._debug_info.rendered_template
+        const as = ({ token, logprob }: { token: string; logprob: number }) => ({
+          ...{ text: token, sure: Math.exp(logprob) },
+        })
+        return {
+          ...{ prompt, thinking: found.thinking, text: found.response },
+          words: found.logprobs.map(({ top_logprobs: top, ...one }) => ({
+            ...as(one),
+            others: top.filter(({ token }) => token !== one.token).map(as),
+          })),
+        }
+      },
+    }),
+    read({
+      ...{ id: 'compare', area: models, need: 'use', slow: true },
+      query: modelCompare,
+      reply: modelCompared,
+      object: ({ name }) => full(name),
+      run: async (context: Context, { name, texts }) => {
+        const body = { model: name, input: texts }
+        const answer = { method: 'POST', path: '/api/embed', body }
+        const [one, two] = (await ask(context, answer, embedded)).embeddings
+        return { alike: alike(one, two), numbers: one.length }
       },
     }),
     read({

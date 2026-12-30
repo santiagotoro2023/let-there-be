@@ -43,6 +43,8 @@ test('a model is downloaded, also while nobody looks, and deleted after a questi
   const bar = page.getByRole('main').getByRole('progressbar', { name: 'gemma4:12b' })
   await expect(bar).toHaveAttribute('aria-valuetext', /MB of 523 MB/)
   await accessible(page)
+  await page.goto('/')
+  await expect(page.getByText('No model in memory')).toBeVisible()
   // Nobody looks.
   await page.goto('about:blank')
   await page.goto('/a/ollama/models')
@@ -206,4 +208,36 @@ test('the account at ollama.com: signed in elsewhere, seen here, and signed out'
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByText('Not signed in')).toBeVisible()
+})
+
+test('a model is tried: its words, how sure it was, and what it really got', async ({
+  as,
+  empty,
+}) => {
+  await ollama.close()
+  ollama = await startOllama({ embeds: true })
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/ollama/models/qwen3:0.6b')
+  await page.getByRole('button', { name: 'Try it' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Try qwen3:0.6b' })
+  await expect(sheet.getByRole('textbox', { name: 'Text', exact: true })).toBeFocused()
+  await page.keyboard.type('The capital of France is')
+  await sheet.getByRole('button', { name: 'Ask' }).click()
+  await expect(sheet.getByRole('status')).toHaveText('Paris. The city lies on the Seine.')
+  await sheet.getByRole('button', { name: 'How sure it was of each token' }).click()
+  await expect(sheet.getByText('Or ␣is 30%, ␣was 2%').first()).toBeVisible()
+  await sheet.getByRole('button', { name: 'What the model got' }).click()
+  await expect(sheet.getByText('<|im_start|>assistant')).toBeVisible()
+  await accessible(page)
+
+  await page.goto('/a/ollama/models/all-minilm:22m')
+  await page.getByRole('button', { name: 'Try it' }).click()
+  const other = page.getByRole('dialog', { name: 'Try all-minilm:22m' })
+  await other.getByLabel('First text').fill('a cat')
+  await other.getByLabel('Second text').fill('a cat')
+  await other.getByRole('button', { name: 'Ask' }).click()
+  await expect(other.getByRole('status')).toContainText('100%')
+  await accessible(page)
 })

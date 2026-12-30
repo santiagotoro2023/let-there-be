@@ -26,6 +26,7 @@ import { ModelQuestions, NameDialog } from './ModelDialogs'
 import { useModelActions, useModels, useModelWords } from './models'
 import styles from './ollama.module.css'
 import { ParameterRows } from './ParameterRows'
+import { canTry, TrySheet } from './TrySheet'
 
 const roles = ['user', 'assistant', 'system'] as const
 
@@ -119,6 +120,7 @@ function Form({
   const actions = useModelActions(app)
   const [draft, setDraft] = useState(() => draftOf(details))
   const [naming, setNaming] = useState(false)
+  const [trying, setTrying] = useState(false)
   const [saving, setSaving] = useState(false)
   const change = (next: Partial<Draft>) => {
     setDraft({ ...draft, ...next })
@@ -197,6 +199,15 @@ function Form({
           {mayChange && dirty && isOwn && (
             <Button look="primary" busy={saving} disabled={cannotSave} onClick={() => void save()}>
               {t('models.save')}
+            </Button>
+          )}
+          {!dirty && canTry(app, model) && (
+            <Button
+              onClick={() => {
+                setTrying(true)
+              }}
+            >
+              {t('models.try.open')}
             </Button>
           )}
           {!dirty && actions.can('load') && !remote && !loaded && (
@@ -339,6 +350,15 @@ function Form({
           onOpen()
         }}
       />
+      {trying && (
+        <TrySheet
+          app={app}
+          model={model}
+          onClose={() => {
+            setTrying(false)
+          }}
+        />
+      )}
       {naming && (
         <NameDialog
           title={t('models.saveAsTitle')}

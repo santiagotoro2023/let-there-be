@@ -4,6 +4,7 @@ import {
   type ChatMessage,
   type LanguageModel,
   type LanguageModelDetails,
+  type ModelTried,
   type Task,
   type TaskDetails,
 } from '@let-there-be/shared'
@@ -189,6 +190,28 @@ export function speaksWithOllama(
       })
       expect(problem).toEqual({ code: 'conflict', detail: 'no_vision' })
     })
+
+    it('tries a model: what it writes, how sure it was, and what it really gets', async () => {
+      const wish = { name: 'qwen3:0.6b', text: 'The capital of France is', length: 3 }
+      const { body } = await owner.post('/api/apps/ollama/reads/try', { ...wish, raw: true })
+      const tried = body as ModelTried
+      expect(tried.prompt).toBe(wish.text)
+      expect(tried.words).toHaveLength(3)
+      expect(tried.words.map(({ text }) => text).join('')).toBe(tried.text)
+      for (const { sure, others } of tried.words) {
+        expect(sure).toBeGreaterThan(0)
+        expect(sure).toBeLessThanOrEqual(1)
+        expect(others.length).toBeGreaterThan(0)
+      }
+      const asked = await owner.post('/api/apps/ollama/reads/try', { ...wish, raw: false })
+      expect((asked.body as ModelTried).prompt).toMatch(/^<\|im_start\|>user\nThe capital/)
+      const gap = await owner.post('/api/apps/ollama/reads/try', {
+        ...wish,
+        raw: false,
+        after: 'x',
+      })
+      expect(gap.body).toMatchObject({ code: 'refused' })
+    }, 60_000)
 
     it('says that nobody is signed in at ollama.com, and where to do it', async () => {
       const { status, body } = await get('account')

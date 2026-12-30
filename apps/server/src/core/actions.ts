@@ -11,6 +11,7 @@ import type { TaskKind, Tasks } from './tasks.ts'
 
 /** Longer than any service should need for something that somebody waits for. */
 const patienceMs = 30_000
+const slowMs = 5 * 60_000
 
 const nobody: Listener = { say: () => undefined, measure: () => undefined }
 
@@ -94,14 +95,14 @@ export class Actions {
     const { connector, context } = this.#reach(rights, app)
     const found = connector.reads?.find((one) => one.id === id)
     if (!found) throw new Problem('not_found')
-    const { area, need = 'see' } = found
+    const { area, need = 'see', slow } = found
     // Whoever may see one single thing in it gets the list, and in it only that one.
     if (!mayWithSome(rights, { app, area, need })) throw new Problem('forbidden')
     const sees = (object: string) => may(rights, { app, area, need, objects: [object] })
     const wanted = checked(found, query)
     const object = found.object?.(wanted)
     if (object !== undefined && !sees(object)) throw new Problem('not_found')
-    const answer = await found.run(context(AbortSignal.timeout(patienceMs)), wanted)
+    const answer = await found.run(context(AbortSignal.timeout(slow ? slowMs : patienceMs)), wanted)
     return found.reply.parse(found.only ? found.only(answer, sees) : answer)
   }
 

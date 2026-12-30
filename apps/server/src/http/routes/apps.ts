@@ -106,6 +106,17 @@ export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
     reply: z.unknown(),
     handle: ({ viewer, params: { id, read }, query }) => actions.read(viewer, id, read, query),
   })
+  // The same for a question that is too long for an address, or that nobody should find in a log.
+  addRoute(routes, {
+    method: 'POST',
+    path: '/api/apps/:id/reads/:read',
+    log: false,
+    access: 'person',
+    params: z.strictObject({ ...params.shape, read: name }),
+    body: z.record(z.string(), z.unknown()),
+    reply: z.unknown(),
+    handle: ({ viewer, params: { id, read }, body }) => actions.read(viewer, id, read, body),
+  })
   addRoute(routes, {
     method: 'POST',
     path: '/api/apps/:id/actions/:action',

@@ -49,13 +49,15 @@ All apps of the catalogue have their pixel logo (D65). The ecosystem is planned 
 | Every call and setting of Ollama 0.40.26 listed | done: `docs/coverage/ollama.md`, guarded by `scripts/check-coverage.mjs`. That file says what is still `next` |
 | Gate for reads and actions of connectors | done: `core/actions.ts`, right, level, confirmation, log, long ones as tasks |
 | Models: list, download, load, page with all parameters, save as new, copy, delete | done, also against a real Ollama |
-| Chats: ask, stop, ask again, edit, search, settings per chat | done, with pictures, also against a real Ollama (pictures with `moondream:1.8b`). Missing: web search, reading aloud |
+| Chats: ask, stop, ask again, edit, search, settings per chat | done, with pictures, also against a real Ollama (pictures with `moondream:1.8b`). Searching the web is built (`core/web.ts`), but untried with a real account. Missing: reading aloud, dictating |
 | Helper | done: Settings → Helper, the panel (`Ctrl J`), five tools of our own and those of Ollama, proposals with a card. `core/helper.ts`, `core/toolbox.ts`, `core/chats.ts`, `app/helper/`, `services/chat/Steps.tsx` |
-| Server settings of Ollama, account and cloud, trying a model, models from files | next |
+| Server settings, account and cloud | done. The settings are shown with the reason why they cannot be changed yet; the account is untried with a real one |
+| Trying a model, comparing two texts, the reading on Home, level `full` in the catalogue | done |
+| Models from files, publishing, sound, decision models, several builds under one name | next, after the first Proxmox pages: most owners never need them |
 
 A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory 8g --memory-swap 8g --cpus 3.5 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26`, model `qwen3:0.6b`, then `pnpm test:real ollama`.
 
-**Next step:** the rows marked `next` in `docs/coverage/ollama.md`: "Try it" on the model page, account and cloud, the page with the server settings and why they cannot be changed yet, the reading on Home, `detect`. Then `packages/catalogue/apps/ollama.json` from `tile` to `full`. Then Proxmox VE with its guide (D72), WireGuard and NGINX, then the rest of `docs/PHASES.md`.
+**Next step:** Proxmox VE with its guide (phase 3, D72, branch `phase-3-proxmox`), then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.
 
 New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
@@ -91,9 +93,9 @@ The walks of the prototype (installing, a machine, a log, a film, a document) co
 | Page change, data known | 45 ms | 100 ms |
 | Reaction to a shortcut | 28 ms | 100 ms |
 | Search, pages and actions | 14 ms | 150 ms |
-| JavaScript of the first page | 245 KB | 250 KB |
+| JavaScript of the first page | 226 KB | 250 KB |
 
-The size is tight. Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand; search and tour can follow into files of their own. A lint rule keeps zod out of the browser: values that both sides need are in `packages/shared/src/wire.ts`.
+Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand; search and tour can follow into files of their own. A lint rule keeps zod out of the browser: values that both sides need are in `packages/shared/src/wire.ts`.
 
 Not measured: scrolling 5,000 rows and pages with new data. Both need a real service.
 

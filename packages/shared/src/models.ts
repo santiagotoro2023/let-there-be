@@ -142,3 +142,44 @@ export const suggestedModel = z.strictObject({
   memory: z.number().nullable(),
 })
 export type SuggestedModel = z.infer<typeof suggestedModel>
+
+/** Asks a model once, to see what it is like. Nothing of it is kept. */
+export const modelTry = z.strictObject({
+  name: modelName,
+  text: z.string().min(1).max(20_000),
+  /** What comes after the gap, for models that can fill one. */
+  after: z.string().max(20_000).optional(),
+  /** It gets exactly this text and goes on writing, instead of being asked. */
+  raw: z.boolean(),
+  /** The most words, or parts of words, that it writes. */
+  length: z.int().min(1).max(512),
+})
+export type ModelTry = z.infer<typeof modelTry>
+
+const triedWord = z.strictObject({
+  text: z.string(),
+  /** How likely it found this one, from 0 to 1. */
+  sure: z.number(),
+})
+export const modelTried = z.strictObject({
+  /** The text as the model really gets it, with everything around it. */
+  prompt: z.string(),
+  /** What it thought first, if it does that. */
+  thinking: z.string(),
+  text: z.string(),
+  /** One after the other, with what it nearly said instead. Also those it only thought. */
+  words: z.array(z.strictObject({ ...triedWord.shape, others: z.array(triedWord) })),
+})
+export type ModelTried = z.infer<typeof modelTried>
+
+/** How alike two texts are to a model that turns text into numbers. */
+export const modelCompare = z.strictObject({
+  name: modelName,
+  texts: z.tuple([z.string().min(1).max(20_000), z.string().min(1).max(20_000)]),
+})
+export const modelCompared = z.strictObject({
+  /** 1 is the same meaning, 0 nothing in common. */
+  alike: z.number(),
+  numbers: z.int(),
+})
+export type ModelCompared = z.infer<typeof modelCompared>

@@ -142,6 +142,27 @@ const progress = z.object({
   completed: z.number().default(0),
 })
 
+export const rendered = z.object({
+  _debug_info: z.object({ rendered_template: z.string() }),
+})
+const word = z.object({ token: z.string(), logprob: z.number() })
+export const generated = z.object({
+  response: z.string().default(''),
+  thinking: z.string().default(''),
+  logprobs: z.array(word.extend({ top_logprobs: z.array(word).default([]) })).default([]),
+})
+export const embedded = z.object({
+  embeddings: z.tuple([z.array(z.number()), z.array(z.number())]),
+})
+
+/** The angle between two rows of numbers says how much two texts have in common. */
+export function alike(one: readonly number[], two: readonly number[]): number {
+  const times = (a: readonly number[], b: readonly number[]) =>
+    a.reduce((sum, value, at) => sum + value * (b[at] ?? 0), 0)
+  const size = Math.sqrt(times(one, one) * times(two, two))
+  return size === 0 ? 0 : Math.min(1, Math.max(0, times(one, two) / size))
+}
+
 /** One line of a conversation. The last one says how it went. Times are in nanoseconds. */
 const chatLine = z.object({
   message: z

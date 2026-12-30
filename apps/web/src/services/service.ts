@@ -13,6 +13,10 @@ export const useRead = <Reply>(
   return useServer<Reply>(`/apps/${app.id}/reads/${read}${asked && `?${asked}`}`, options)
 }
 
+/** The same once, when somebody asks for it, and with a question of any length. */
+export const ask = <Reply>(app: App, read: string, question: object): Promise<Reply> =>
+  call('POST', `/apps/${app.id}/reads/${read}`, question)
+
 /** Does one of the actions of the app. Gives back the task, if it is a long one. */
 export async function act(app: App, action: string, input: object): Promise<string | undefined> {
   const path = `/apps/${app.id}/actions/${action}`

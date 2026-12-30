@@ -55,6 +55,7 @@ const all = [
   '/a/ollama/chat/one',
   '/a/ollama/models',
   '/a/ollama/models/qwen3:0.6b',
+  '/a/ollama/models/qwen3:0.6b?try',
   // The tab with this number, counted from one.
   '/a/ollama/settings?tab=6',
   '/a/ollama/settings?tab=7',
@@ -139,6 +140,7 @@ const browser = await chromium.launch(existsSync(system) ? { executablePath: sys
 const nameOf = (path) =>
   path
     .replace(/\?(helper|tab)=/, '-$1-')
+    .replace('?try', '-try')
     .replace(/\?.*/, '')
     .replace(/^\//, '')
     .replaceAll('/', '-') || 'home'
@@ -195,6 +197,17 @@ async function look({ name, width, height, look: chosen }) {
         await page.getByRole('menuitem').first().click()
         await page.locator('aside:has(textarea) ol').waitFor()
       }
+    }
+    if (path.endsWith('?try')) {
+      // After "Try it", because both are at the end of the page's head.
+      await page.locator('header button:not([aria-label])').first().click()
+      await page.getByRole('dialog').getByRole('textbox').first().fill('The capital of France is')
+      await page.keyboard.press('Tab')
+      await page.locator('[role=dialog] button[type=submit]').click()
+      await page.locator('[role=dialog] [role=status]').waitFor()
+      // Each one leaves the list when it is open.
+      const closed = page.locator('[role=dialog] button[aria-expanded=false]')
+      while ((await closed.count()) > 0) await closed.first().click()
     }
     const tab = /\?tab=(\d+)/.exec(path)?.[1]
     if (tab) {

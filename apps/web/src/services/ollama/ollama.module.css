@@ -32,6 +32,13 @@
   overflow-wrap: anywhere;
 }
 
+.answer {
+  margin: 0;
+  padding-block: var(--row-pad);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .search {
   padding-bottom: var(--space-4);
 }
