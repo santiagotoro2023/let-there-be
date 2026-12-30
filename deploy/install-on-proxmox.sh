@@ -136,7 +136,9 @@ TEXT
 
   work=$(mktemp -d)
   if [ -n "$from" ]; then
-    [ -f "$from/install.sh" ] && [ -f "$from/image.tar" ] || fail "$from needs install.sh and image.tar."
+    if [ ! -f "$from/install.sh" ] || [ ! -f "$from/image.tar" ]; then
+      fail "$from needs install.sh and image.tar."
+    fi
     cp "$from/install.sh" "$work/install.sh"
   else
     curl -fsSL --max-time 60 -o "$work/install.sh" "$releases/install.sh" || fail 'There is no release to install yet.'

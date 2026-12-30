@@ -12,7 +12,6 @@ interface Entry {
   type: 'done' | 'error'
   /** Milliseconds. 0: stays. */
   timeout: number
-  priority?: 'high'
   actionProps?: { onClick: () => void }
 }
 type Add = (entry: Entry) => unknown
@@ -41,9 +40,12 @@ export const toast = {
       ...(undo && { actionProps: { onClick: undo } }),
     })
   },
-  /** What happened and what to do now. Stays until it is closed. */
+  /**
+   * What happened and what to do now. Stays until it is closed. Without a higher priority, because the
+   * list would then hide it from screen readers after reading it out once.
+   */
   failed: (title: string, description: string): void => {
-    tell({ title, description, type: 'error', timeout: 0, priority: 'high' })
+    tell({ title, description, type: 'error', timeout: 0 })
   },
 }
 

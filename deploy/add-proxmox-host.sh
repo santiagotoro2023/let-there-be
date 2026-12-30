@@ -126,9 +126,10 @@ fi
 
 # The image of a new machine's system needs a storage that takes it. Older hosts have none.
 if ! [[ $(pvesh get /storage --output-format json) =~ [\",]import[\",] ]]; then
-  content=$(pvesh get /storage/local --output-format json |
-    perl -MJSON -0777 -ne 'print decode_json($_)->{content}') &&
+  if content=$(pvesh get /storage/local --output-format json |
+    perl -MJSON -0777 -ne 'print decode_json($_)->{content}'); then
     pvesm set local --content "$content,import" || true
+  fi
 fi
 
 # Only root can give a device away, everybody else only what root has named. A card that the host cannot

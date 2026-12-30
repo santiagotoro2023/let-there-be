@@ -210,10 +210,7 @@ test('NGINX gets a machine of its own, and an app its first name', async ({ as, 
   await host.close()
 })
 
-test('a certificate is got over the DNS, proposed for a site, renewed and deleted', async ({
-  as,
-  empty,
-}) => {
+test('a certificate is got over the DNS and proposed for a site', async ({ as, empty }) => {
   const marco = await empty.setUp()
   await connected(marco)
   const page = await as(marco)
@@ -284,8 +281,33 @@ test('a certificate is got over the DNS, proposed for a site, renewed and delete
   expect(web.files.get(file)?.text).toContain(
     'let-there-be/certificates/example.com/fullchain.pem;',
   )
+})
 
+test('a certificate that nobody could renew is said, renewed from here and deleted', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  const chain = '/etc/nginx/let-there-be/certificates/example.com/fullchain.pem'
+  const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+  web.way = {
+    ...{ authority: '', root: '', email: '', provider: 'cloudflare', resolvers: [], wait: 0 },
+    values: { CF_DNS_API_TOKEN: 'opens-the-dns' },
+  }
+  const one = {
+    ...{ name: 'example.com', names: ['example.com', '*.example.com'], how: 'dns' },
+    ...{ chain, key: chain.replace('fullchain', 'privkey'), issuer: "Let's Encrypt E7" },
+    ...{ from: at(-30), until: at(60), sites: [], problem: '', tried: at(-30) },
+  }
+  web.certificates = [one]
+  web.files.set(file, {
+    text: `server { listen 443 ssl; server_name photos.example.com; ssl_certificate ${chain}; }`,
+    link: '',
+  })
   await page.goto('/a/nginx/certificates')
+  const row = page.getByRole('table', { name: 'Certificates' }).getByRole('row').nth(1)
   await expect(row).toContainText('photos.example.com')
   const menu = row.getByRole('button', { name: /^Actions for/ })
   await menu.click()
@@ -293,9 +315,7 @@ test('a certificate is got over the DNS, proposed for a site, renewed and delete
   await page.keyboard.press('Escape')
 
   // It ends soon, because nobody could renew it.
-  const [one] = web.certificates
-  if (!one) throw new Error('there is none')
-  one.until = new Date(Date.now() + 5.5 * 86_400_000).toISOString()
+  one.until = at(5.5)
   one.problem = 'acme: too many requests'
   await page.reload()
   await expect(page.getByText(/could not be renewed$/)).toBeVisible()

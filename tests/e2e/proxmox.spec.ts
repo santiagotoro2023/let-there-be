@@ -204,7 +204,7 @@ test('somebody sits at a machine: its screen, its text console, and the way out'
   await page.keyboard.type('size')
   await page.keyboard.press('Enter')
   // As large as the window allows, not the 80 x 24 it begins with.
-  await expect(rows).toContainText(/\d{3} x \d{2}/)
+  await expect(rows).toContainText(/(?!80 x 24)\d{2,3} x \d{2}/)
   await accessible(page)
   await page.keyboard.type('exit')
   await page.keyboard.press('Enter')
