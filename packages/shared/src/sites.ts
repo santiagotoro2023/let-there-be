@@ -16,15 +16,18 @@ const certificatePath = z
   .max(300)
   .regex(/^\/[\w ./@+-]+$/)
 
+const host = z.union([
+  address,
+  z.string().regex(/^(?=.{1,253}$)[a-zA-Z\d]([a-zA-Z\d._-]*[a-zA-Z\d])?$/),
+])
+const port = z.int().min(1).max(65_535)
+
 export const siteForm = z.strictObject({
   names: z.array(siteName).min(1).max(30),
   target: z.strictObject({
     scheme: z.enum(['http', 'https']),
-    host: z.union([
-      address,
-      z.string().regex(/^(?=.{1,253}$)[a-zA-Z\d]([a-zA-Z\d._-]*[a-zA-Z\d])?$/),
-    ]),
-    port: z.int().min(1).max(65_535),
+    host,
+    port,
   }),
   /** For chats, consoles and everything else that keeps a line open. */
   websocket: z.boolean(),
@@ -40,6 +43,41 @@ export const siteForm = z.strictObject({
   more: z.string().max(20_000),
 })
 export type SiteForm = z.infer<typeof siteForm>
+
+export const portProtocols = ['tcp', 'udp', 'both'] as const
+export type PortProtocol = (typeof portProtocols)[number]
+
+/** A port of this machine that goes on to another one: for everything that is no website. */
+export const portForm = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(60)
+    .regex(/^\P{Cc}+$/u),
+  protocol: z.enum(portProtocols),
+  port,
+  target: z.strictObject({ host, port }),
+  /** Who may come here. Empty: everybody. */
+  allowed: z.array(z.union([address, network])).max(50),
+  isOn: z.boolean(),
+})
+export type PortForm = z.infer<typeof portForm>
+
+/** Whether two of them want the same port in the same protocol. */
+export const isSamePort = (
+  one: Pick<PortForm, 'port' | 'protocol'>,
+  two: Pick<PortForm, 'port' | 'protocol'>,
+): boolean =>
+  one.port === two.port &&
+  (one.protocol === two.protocol || one.protocol === 'both' || two.protocol === 'both')
+
+export const portForms = z
+  .array(portForm)
+  .max(200)
+  .refine((all) =>
+    all.every((one, at) => !all.slice(at + 1).some((other) => isSamePort(one, other))),
+  )
 
 /** Made here and still as we wrote it, changed by somebody since, or never ours. */
 export const siteKinds = ['ours', 'changed', 'foreign'] as const
@@ -92,6 +130,23 @@ export const webServer = z.strictObject({
   /** The files on the disk would not start. */
   isBroken: z.boolean(),
   sites: z.array(webSite),
+  ports: z.strictObject({
+    /** Why this NGINX cannot forward any: it lacks the part for it, or its agent is too old to say. */
+    missing: z.enum(['module', 'agent']).nullable(),
+    file: z.string(),
+    ours: portForms,
+    /** Somebody has changed our file by hand. */
+    isChanged: z.boolean(),
+    /** Those that somebody has written elsewhere. */
+    others: z.array(
+      z.strictObject({
+        listen: z.array(z.string()),
+        targets: z.array(z.string()),
+        file: z.string(),
+        line: z.number(),
+      }),
+    ),
+  }),
   files: z.array(webFile),
   /** Files that we could not make sense of. */
   unread: z.array(z.string()),
@@ -134,6 +189,8 @@ export type WebPreview = z.infer<typeof webPreview>
 export const webWish = z.union([
   /** A site from the form: a new one, or another version of the one in that file. */
   z.strictObject({ form: siteForm, file: path.nullable() }),
+  /** Every port that goes on to another machine, as they should be from now on. */
+  z.strictObject({ ports: portForms }),
   /** Files as somebody has written them. */
   webDraft,
   z.strictObject({ remove: path }),

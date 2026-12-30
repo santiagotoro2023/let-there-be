@@ -328,7 +328,7 @@ export const deLater: Later = {
     instructions: 'Was er immer wissen soll',
     instructionsText: 'Zum Beispiel «Der Drucker steht im Keller. Zum Netzwerk weiss Marco mehr.»',
     thinkText:
-      'Ohne kommt die Antwort schneller. Mit machen kleine Modelle weniger Fehler. Manche können nicht darauf verzichten und denken dann laut in der Antwort.',
+      'Ohne kommt die Antwort viel schneller: auf einer Maschine ohne Grafikkarte nach Sekunden statt Minuten. Mit machen kleine Modelle weniger Fehler. Manche können nicht darauf verzichten und denken dann laut in der Antwort.',
     context: 'Gedächtnis für ein Gespräch, in Tokens',
     contextText:
       'Was seine Werkzeuge finden, braucht Platz. Mehr belegt mehr Speicher auf der Grafikkarte und macht ihn langsamer.',
@@ -852,7 +852,105 @@ export const deLater: Later = {
     which: 'Name des Modells',
     whichHelp: 'Mit der Grösse nach dem Doppelpunkt.',
     library: 'Alle Modelle auf ollama.com',
-    suggested: 'Von Ollama vorgeschlagen',
+    known: {
+      about: 'Was für und gegen {{name}} spricht',
+      download: '{{name}} herunterladen',
+      good: 'Gut:',
+      bad: 'Weniger gut:',
+      groups: {
+        small: 'Ohne Grafikkarte',
+        middle: 'Mit 8 bis 12 GB auf einer Grafikkarte',
+        large: 'Mit 16 bis 24 GB auf einer Grafikkarte',
+      },
+      groupTexts: {
+        small: 'Sie antworten auch auf einem Prozessor. Auf einer Grafikkarte sind sie schneller.',
+        middle: 'Bessere Antworten. Nur mit einem Prozessor wartest du darauf.',
+        large: 'Für eine einzelne grosse Karte.',
+      },
+      all: {
+        lfm3: {
+          for: 'Kleine Aufgaben auf einer schwachen Maschine',
+          good: 'Sehr schnell und braucht nur rund 1 GB Speicher. Es wurde für Werkzeuge trainiert und kann Deutsch.',
+          bad: 'Weiss von sich aus wenig und kann keine Bilder anschauen. Nichts für schwierige Fragen.',
+        },
+        bonsai4: {
+          for: 'Der Helfer, ohne Grafikkarte',
+          good: 'Gebaut wie qwen3.5:4b, aber auf halbem Platz gespeichert. In unserem Test ohne Grafikkarte schrieb es 1,7-mal so schnell. Schaut Bilder an.',
+          bad: 'Etwas weniger genau als das volle Modell.',
+        },
+        granite3: {
+          for: 'Zusammenfassungen und geordnete Antworten',
+          good: 'Von IBM, für die Arbeit mit Werkzeugen und geordneten Daten. Antwortet sofort, weil es nicht zuerst nachdenkt.',
+          bad: 'Kann keine Bilder anschauen.',
+        },
+        bonsai9: {
+          for: 'Bessere Antworten mit wenig Speicher',
+          good: 'Gebaut wie qwen3.5:9b, aber nicht grösser als qwen3.5:4b. In unserem Test so schnell wie dieses. Schaut Bilder an.',
+          bad: 'Ohne Grafikkarte schreibt es etwa halb so schnell wie bonsai-2:4b.',
+        },
+        qwenSmall: {
+          for: 'Von allem etwas',
+          good: 'Gut mit Werkzeugen, schaut Bilder an und kennt 201 Sprachen.',
+          bad: 'Denkt lange nach, bevor es antwortet. Ohne Grafikkarte schaltest du das besser aus.',
+        },
+        bolt: {
+          for: 'Kurze Gespräche und Werkzeuge',
+          good: 'Von NVIDIA aus gemma4:e2b gemacht, für schnelle Antworten und mehrere Schritte mit Werkzeugen.',
+          bad: 'Nur Text, und merkt sich von einem langen Gespräch weniger als die anderen.',
+        },
+        qwenMiddle: {
+          for: 'Der Helfer, mit Grafikkarte',
+          good: 'Doppelt so gross wie das mit 4b, das hilft bei mehreren Schritten. Schaut Bilder an und kennt 201 Sprachen.',
+          bad: 'Langsam ohne Grafikkarte.',
+        },
+        mimo: {
+          for: 'Code, Logs und lange Aufgaben',
+          good: 'Aus qwen3.5:9b gemacht. In den Tests seines Herstellers viel besser bei Aufgaben mit vielen Schritten.',
+          bad: 'Für technische Arbeit gedacht. Langsam ohne Grafikkarte.',
+        },
+        gemma4: {
+          for: 'Alltagsfragen, auch mit Bild und Ton',
+          good: 'Von Google. Versteht Text, Bilder und Ton.',
+          bad: 'Merkt sich von einem langen Gespräch weniger als die grösseren.',
+        },
+        gemma12: {
+          for: 'Gute Texte und sorgfältige Antworten',
+          good: 'Von Google. Passt auf eine Karte mit 12 GB. Schaut Bilder an.',
+          bad: 'Sehr langsam ohne Grafikkarte.',
+        },
+        bonsai27: {
+          for: 'Ein grosses Modell auf einer mittleren Karte',
+          good: 'Gebaut wie ein Modell mit 27 Milliarden Werten, das sonst 17 GB braucht, gespeichert in 8 GB. Schaut Bilder an.',
+          bad: 'Es hat so viel zu rechnen wie ein grosses und schreibt deshalb langsamer als andere seiner Grösse.',
+        },
+        gptoss: {
+          for: 'Gründlich nachdenken',
+          good: 'Von OpenAI. Schnell für seine Grösse, weil es für jedes Wort nur einen Teil von sich braucht.',
+          bad: 'Nur Text. Es denkt immer zuerst nach, wählen kannst du nur, wie viel.',
+        },
+        qwenLarge: {
+          for: 'Schwierige Aufgaben und Code',
+          good: 'Für Code, Recherche und Aufgaben mit vielen Schritten gemacht. Schaut Bilder an.',
+          bad: 'Denkt von sich aus lange nach und braucht fast die ganze Karte.',
+        },
+        gemma26: {
+          for: 'Gute Antworten in gutem Tempo',
+          good: 'Braucht für jedes Wort nur 4 von seinen 25 Milliarden Werten und ist darum schnell für seine Grösse. Schaut Bilder an.',
+          bad: 'Braucht trotzdem viel Speicher.',
+        },
+        muse: {
+          for: 'Code und Arbeit mit vielen Schritten',
+          good: 'Von Meta, für eine einzelne Karte mit 24 GB. Merkt sich sehr lange Gespräche. Schaut Bilder an.',
+          bad: 'Denkt von sich aus lange nach.',
+        },
+        qwenMixture: {
+          for: 'Das schnelle unter den grossen',
+          good: 'Braucht für jedes Wort nur einen Teil von sich und ist darum schnell für seine Grösse. Schaut Bilder an.',
+          bad: 'Der grösste Download hier, und passt nur knapp auf eine Karte mit 24 GB.',
+        },
+      },
+    },
+    suggested: 'Auch von Ollama vorgeschlagen',
     suggestedText:
       'Sie laufen gut, wenn deine Grafikkarte so viel Speicher hat. Ohne Grafikkarte nimmst du ein kleines Modell.',
     needs: 'Braucht {{size}}',
@@ -1136,6 +1234,51 @@ export const deLater: Later = {
     visits: 'Besuche',
     errors: 'Fehler',
     logEmpty: 'Noch nichts.',
+    ports: {
+      title: 'Ports',
+      text: 'Für alles, was keine Website ist: NGINX schickt weiter, was an einem seiner Ports ankommt, an eine Maschine bei dir.',
+      new: 'Port weiterleiten',
+      none: 'Kein Port weitergeleitet',
+      noneText:
+        'So erreichst du zum Beispiel einen Remotedesktop oder einen Spielserver. Websites brauchen keinen eigenen Port, für sie gibt es die Seite «Websites».',
+      edit: 'Bearbeiten',
+      change: '{{name}} bearbeiten',
+      delete: 'Löschen',
+      sheetText: 'Du siehst, was sich ändert, bevor etwas geschieht.',
+      what: 'Wofür',
+      other: 'Etwas anderes',
+      name: 'Name',
+      host: 'Maschine',
+      hostHelp: 'So, wie NGINX sie erreicht, zum Beispiel 192.168.1.50.',
+      badHost: 'Eine Adresse oder ein Name, ohne Port.',
+      targetPort: 'Port auf dieser Maschine',
+      port: 'Port bei NGINX',
+      portHelp: 'Mit diesem verbinden sich die Leute.',
+      taken: 'Diesen Port leitest du schon weiter.',
+      sites: 'Dort antworten deine Websites.',
+      protocol: 'Protokoll',
+      tcp: 'TCP',
+      tcpText: 'Die meisten Programme.',
+      udp: 'UDP',
+      udpText: 'Viele Spiele, Sprache und Video.',
+      both: 'TCP und UDP',
+      access: 'Wer sich verbinden darf',
+      door: 'Fremde werden hier hineinwollen',
+      doorText:
+        'Wenn dein Router das Internet bis zu diesem Port durchlässt, finden ihn andere innert Stunden und probieren Passwörter aus. Sicherer: Lass nur bestimmte Netze herein und verbinde dich von unterwegs mit WireGuard.',
+      state: 'Maschine dahinter',
+      router:
+        'Damit diese Ports aus dem Internet erreichbar sind, leite sie auch in deinem Router an {{address}} weiter.',
+      container: 'Auch der Container {{name}} muss sie veröffentlichen.',
+      byHand: 'Jemand hat die Datei dieser Ports von Hand geändert',
+      missing: 'Dieses NGINX kann noch keine Ports weiterleiten',
+      missingText: {
+        module:
+          'Ihm fehlt der Teil dafür. Unter Debian und Ubuntu bringt ihn das Paket libnginx-mod-stream.',
+        agent:
+          'Das kleine Programm daneben ist zu alt. Hat Let There Be diese Maschine gemacht, wird es nach einem Update von selbst erneuert. Sonst zeigt «Erneuern» in den Einstellungen dieser App, wie das geht.',
+      },
+    },
     files: 'Dateien',
     newFile: 'Neue Datei',
     fileName: 'Name',
@@ -1335,7 +1478,11 @@ export const deLater: Later = {
     },
   },
   place: {
-    title: 'Welche Adresse soll sie haben?',
+    title: 'Wie heisst sie, und wo ist sie?',
+    name: 'Name der Maschine',
+    nameHelp:
+      'So zeigt sie Proxmox, und so lautet ihr Hostname. Benenne sie, wie du es gewohnt bist.',
+    badName: 'Buchstaben, Ziffern und Bindestriche, höchstens 63, am Rand kein Bindestrich.',
     address: 'Adresse in deinem Heimnetz',
     addressHelp:
       'Unter dieser antwortet niemand. Am besten ist eine, die dein Router nicht selbst vergibt.',
@@ -1382,8 +1529,9 @@ export const deLater: Later = {
     making: 'Ollama wird eingerichtet',
     model: {
       title: 'Welches Modell kommt zuerst?',
-      why: 'Ein grösseres antwortet besser und braucht mehr Speicher. Andere kannst du jederzeit holen.',
+      why: 'Ein grösseres antwortet besser und braucht mehr Speicher. Nachher findest du unter Modelle noch mehr davon.',
       tooLarge: 'Mehr, als diese Maschine hat',
+      which: 'Modelle',
       other: 'Ein anderes',
       failed: 'Der Download hat nicht begonnen',
       again: 'Neu wählen',

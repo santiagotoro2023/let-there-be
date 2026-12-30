@@ -62,6 +62,10 @@ test('an admin chooses a model, tries it, and from then on it helps', async ({ a
   await expect(page.getByText('It did not manage to look it up')).toBeVisible()
   await accessible(page)
 
+  // Beside the model, because it decides how long somebody waits. Without it is quickest.
+  const thinking = page.getByRole('combobox', { name: 'Think first' })
+  await expect(thinking).toHaveText('Off')
+
   await page.getByRole('radio', { name: 'Only some' }).click()
   await page.getByRole('checkbox', { name: 'Admin' }).click()
   await page.getByRole('button', { name: 'Advanced' }).click()
@@ -207,4 +211,43 @@ test('an answer can be stopped in the middle', async ({ as, empty }) => {
   await expect(said(page).last()).toContainText('You said: one')
   await panel(page).getByRole('button', { name: 'Stop answer' }).click()
   await expect(said(page).last()).toContainText('Stopped.')
+})
+
+test('trying it can be stopped, and a question of mine changed in the room there is', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await prepare(marco)
+  const page = await as(marco)
+  await page.goto('/settings/helper')
+  let stopped = false
+  await page.route('**/api/chats/*/stop', async (route) => {
+    stopped = true
+    await route.continue()
+  })
+  // The model of the test is quick. This one is still writing when somebody looks.
+  await page.route('**/api/chats/*', async (route) => {
+    const answer = await route.fetch()
+    const chat = (await answer.json()) as object
+    await route.fulfill({ response: answer, json: { ...chat, isWriting: !stopped } })
+  })
+  await page.getByRole('button', { name: 'Try it' }).click()
+  await page.getByRole('button', { name: 'Stop answer' }).click()
+  await expect(page.getByRole('button', { name: 'Try it' })).toBeVisible()
+  expect(stopped).toBe(true)
+  await page.unrouteAll({ behavior: 'wait' })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Helper' }).click()
+  await ask(page, 'Which apps are here?')
+  await finished(page)
+  await said(page).first().hover()
+  await said(page).first().getByRole('button', { name: 'Edit message' }).click()
+  const [inside, box] = await Promise.all([
+    panel(page).boundingBox(),
+    panel(page).getByRole('textbox', { name: 'Edit message' }).boundingBox(),
+  ])
+  expect(box?.x).toBeGreaterThanOrEqual(inside?.x ?? Infinity)
+  expect(box?.width).toBeGreaterThan(200)
 })

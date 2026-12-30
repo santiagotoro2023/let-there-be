@@ -1,4 +1,5 @@
 import type {
+  PortForm,
   SiteForm,
   WebCertificates,
   WebChanges,
@@ -112,6 +113,46 @@ export function speaksWithNginx(
       expect(await see({ form: next, file: null })).toMatchObject({
         ...{ status: 409, body: { detail: 'site_there' } },
       })
+    })
+
+    it('forwards ports to other machines, and changes nothing else', async () => {
+      const desktop: PortForm = {
+        ...{ name: 'Desktop', protocol: 'both', port: 3390, allowed: ['127.0.0.0/8'], isOn: true },
+        target: { host: '127.0.0.1', port: 8000 },
+      }
+      const sites = (await now()).sites.length
+      const { ports } = await now()
+      expect(ports).toMatchObject({ missing: null, ours: [], others: [], isChanged: false })
+      const { body } = await see({ ports: [desktop] })
+      const preview = body as WebPreview
+      expect(preview).toMatchObject({ works: true })
+      // The first time, NGINX has to be told where to look.
+      expect(preview.files.map(({ path }) => path)).toEqual([
+        expect.stringMatching(/\/nginx\.conf$/),
+        ports.file,
+      ])
+      await change({ ports: [desktop] })
+      expect((await now()).ports).toMatchObject({ ours: [desktop], others: [], isChanged: false })
+      expect((await now()).sites).toHaveLength(sites)
+
+      const second: PortForm = {
+        ...{ name: 'Game', protocol: 'udp', port: 27_015, allowed: [], isOn: true },
+        target: { host: '10.0.0.40', port: 27_015 },
+      }
+      const both = [{ ...desktop, isOn: false }, second]
+      const next = (await see({ ports: both })).body as WebPreview
+      expect(next.files.map(({ path }) => path)).toEqual([ports.file])
+      expect(next.files[0]?.text).not.toContain('3390;')
+      await change({ ports: both })
+      expect((await now()).ports.ours).toEqual(both)
+
+      // Where the sites are, and two for one port, is not taken at all.
+      expect(await see({ ports: [{ ...desktop, port: 80 }] })).toMatchObject({
+        ...{ status: 409, body: { detail: 'port_of_sites' } },
+      })
+      expect((await see({ ports: [desktop, { ...second, port: 3390 }] })).status).toBe(400)
+      await change({ ports: [] })
+      expect((await now()).ports.ours).toEqual([])
     })
 
     it('says where a mistake is, and leaves everything as it was', async () => {

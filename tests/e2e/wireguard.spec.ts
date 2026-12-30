@@ -111,12 +111,22 @@ test('the guide makes a small machine on the host, and says why if it cannot', a
   await expect(page.getByRole('radio', { name: /machine of its own on Proxmox/ })).toBeChecked()
   await accessible(page)
   await page.getByRole('button', { name: 'Next' }).click()
-  await expect(title(page)).toHaveText('Which address should it have?')
+  await expect(title(page)).toHaveText('What is it called, and where is it?')
   await expect(page.getByLabel('Address in your home network')).toHaveValue(/^192\.168\.1\.250\//)
+  // Everybody names machines in their own way.
+  const name = page.getByLabel('Name of the machine')
+  await expect(name).toHaveValue('vpn')
+  await name.fill('my_vpn')
+  await expect(page.getByText(/^Letters, digits and hyphens/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Set it up' })).toBeDisabled()
+  await name.fill('ch-zrh-vpn-01')
   await accessible(page)
   await page.getByRole('button', { name: 'Set it up' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Make the machine, ' })).toBeVisible()
-  expect(asked).toMatchObject({ host: 'proxmox', module: 'wireguard', node: 'let-there-be-test' })
+  expect(asked).toMatchObject({
+    ...{ host: 'proxmox', module: 'wireguard', node: 'let-there-be-test' },
+    name: 'ch-zrh-vpn-01',
+  })
   await accessible(page)
   // It goes on without anybody, so a reload loses nothing.
   await page.reload()
@@ -126,7 +136,7 @@ test('the guide makes a small machine on the host, and says why if it cannot', a
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
   await accessible(page)
   state = 'undone'
-  await expect(title(page)).toHaveText('Which address should it have?')
+  await expect(title(page)).toHaveText('What is it called, and where is it?')
 })
 
 test('a device is added, limited, given a new key and deleted', async ({ as, empty }) => {

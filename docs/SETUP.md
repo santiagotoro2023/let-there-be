@@ -10,12 +10,14 @@ bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/
 
 What it makes:
 
-- a virtual machine "let-there-be" with Debian 13: 2 cores, 2 GB of memory, a disk of up to 40 GB that only takes what is used,
+- a virtual machine with Debian 13, called as you like: 2 cores, 1 GB of memory, a disk of up to 40 GB that only takes what is used,
 - a user `let-there-be@pve` with a key, roles for it and a resource pool "let-there-be",
 - the image of Debian in `/var/lib/vz/import`, so that the next machines need no download. If no storage takes such images yet, the storage "local" is allowed to,
 - a name for each graphics card, so that it can be given to Ollama later.
 
 Your other machines are not touched. If anything fails on the way, the half finished machine is removed again.
+
+**What it asks.** The name of the machine, which is also its hostname. The storage for its disk and the bridge, if there are several. The address. Enter takes what stands in the brackets. Then it shows what it will make, and begins after your yes.
 
 **The address.** Let There Be is opened at a fixed address. Take one outside the range that your router gives out, for example `192.168.1.20/24`. If you leave it empty, tell your router afterwards to always give this machine the same one.
 
@@ -24,17 +26,19 @@ Your other machines are not touched. If anything fails on the way, the half fini
 **Options.** They go behind the line above, after a `--`:
 
 ```sh
-bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/latest/download/install-on-proxmox.sh)" -- --address 192.168.1.20/24 --memory 4096
+bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/latest/download/install-on-proxmox.sh)" -- --address 192.168.1.20/24 --memory 2048
 ```
 
 | Option | Without it |
 |---|---|
 | `--address 192.168.1.20/24` | It asks |
 | `--scope own` or `whole` | `own` |
-| `--storage`, `--bridge`, `--id`, `--name` | The storage with the most space, the bridge that leads out, the next free number, `let-there-be` |
-| `--cores`, `--memory`, `--disk` | 2, 2048 (MiB), 40 (GiB) |
+| `--name` | It asks, and proposes `let-there-be` |
+| `--storage`, `--bridge` | It asks if there are several, and proposes the storage with the most space and the bridge that leads out |
+| `--id` | The next free number |
+| `--cores`, `--memory`, `--disk` | 2, 1024 (MiB), 40 (GiB) |
 | `--origin https://home.example.com` | The address of the machine on port 8443 |
-| `--yes` | It asks before it begins |
+| `--yes` | It asks. With it, it takes what it would have proposed |
 
 ## On any other machine with Debian 13
 
@@ -67,7 +71,7 @@ Let There Be looks for a new version once a day and tells you. "Look now" under 
 3. starts the new version, which brings the database up to date by itself,
 4. goes back to the old version, with all its data, if the new one does not start.
 
-It takes about a minute. Your apps keep running. After that, the small programs (agents) on the machines of WireGuard, NGINX and Ollama are renewed by themselves, if Let There Be has made these machines. If you installed one by hand, an alert tells you, and "Renew" in the settings of the app shows the line to run. The same by hand, on the machine: `sudo let-there-be update 0.2.2`.
+It takes about a minute. Your apps keep running. After that, the small programs (agents) on the machines of WireGuard, NGINX and Ollama are renewed by themselves, if Let There Be has made these machines. If you installed one by hand, an alert tells you, and "Renew" in the settings of the app shows the line to run. The same by hand, on the machine: `sudo let-there-be update 0.3.0`.
 
 ## On the machine itself
 

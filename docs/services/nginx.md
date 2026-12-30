@@ -62,19 +62,38 @@ server {
 }
 ```
 
+**Ports (D84).** What is no website goes on as it comes, over TCP or UDP: a remote desktop, SSH, a game. All of them stand in one file, `let-there-be-ports.conf`, with the same first lines as a site. The first time, `nginx.conf` gets a block `stream` at its end that includes it, or one line in the block that is there already.
+
+```nginx
+# Remote Desktop
+server {
+    listen 3389 so_keepalive=on;         # a second block with "listen 3389 udp reuseport;" for UDP
+    listen [::]:3389 so_keepalive=on;    # only if the host has IPv6
+    allow 192.168.1.0/24;                # only if not everybody may connect
+    deny all;
+    proxy_pass 192.168.1.50:3389;
+    proxy_connect_timeout 5s;
+    proxy_timeout 12h;                   # 10m for UDP, which never says that somebody has gone
+}
+```
+
+`reuseport` is needed: without it, the packets of one client reach several workers in turn. The packages of nginx.org have `stream` built in. Those of Debian and Ubuntu need `libnginx-mod-stream`; the agent says whether it is there. A port that something else on the machine uses is only noticed when NGINX takes over the files: the change then goes back at once and says "Address already in use". The machine behind sees NGINX as the one who connects, not the person.
+
 Both conditions are real: NGINX 1.24 rejects `http2 on;`, and `nginx -t` fails on `[::]` on a host without IPv6. Detect both, never assume.
 
 `X-Forwarded-For` is replaced, not appended, because this NGINX is the first proxy. If the owner has another proxy in front, ask before changing it.
 
 ## Pages
 
-**List panel:** Sites, Files, History, then every site with its target, and "No answer" if the app behind it is silent.
+**List panel:** Sites, Certificates, Ports, Files, History, then every site with its target, and "No answer" if the app behind it is silent.
 
 **Sites:** table of names, targets, whether the app behind answers, encrypted or not, made here or by hand. "New site" opens the form in a sheet.
 
 **A site** made here has the same form on its page: names (several), app or address, who may open it (everybody, or listed networks), the certificate (one that holds for all its names is proposed), and under "All options" always encrypted, connections that stay open, largest upload and more lines for NGINX. Above it stands what is so now, below it the log with visits and errors. Menu: turn off, delete. A site that somebody changed by hand shows no form, and offers the file or the last form. A handwritten one leads to its file.
 
 **Every change** goes through one dialog: what it does to each file, what NGINX says to it, then "Apply". Then the countdown stands on top of every page of NGINX until somebody answers.
+
+**Ports:** table of forwarded ports with the port at NGINX, where it leads, whether somebody answers there (only for TCP), made here or by hand. "Forward port" offers Remote Desktop, SSH and Minecraft filled in. If the port leads to remote access, a shared folder or a database and everybody may connect, the form says what that means and points to WireGuard. Below stands that the router has to forward the port as well.
 
 **Files:** the whole folder, with the raw editor. Private keys and password files are listed and never opened. Saving leads to the same dialog.
 

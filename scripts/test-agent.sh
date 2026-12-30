@@ -25,7 +25,7 @@ tests() {
 }
 phone='^TestAPhone'
 wireguard='^Test(Another|TheServer|TheAddress|ABroken|APowerCutLeaves|Nobody|AKey|Traffic|Resolvers)'
-nginx='^Test(Ollama|Reads|Doors|ASite|ALink|What|Without|Dies|APowerCutAt|Logs)'
+nginx='^Test(Ollama|APort|Reads|Doors|ASite|ALink|What|Without|Dies|APowerCutAt|Logs)'
 certificates='^Test(Certificate|Ways)'
 running=()
 if [ -z "${1:-}" ]; then

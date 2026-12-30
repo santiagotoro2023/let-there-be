@@ -33,6 +33,8 @@ type nginx struct {
 	conf, folder, pid string
 	// The same folder, as this machine sees it.
 	root string
+	// It can forward ports without a module of its own.
+	streams bool
 	// Who answered before the change that is being made.
 	answered map[string]bool
 }
@@ -48,6 +50,8 @@ func newNginx(container string, changes *changes) (*nginx, error) {
 	g.version = found(`nginx/(\S+)`, said, "")
 	g.conf = found(`--conf-path=(\S+)`, said, "/etc/nginx/nginx.conf")
 	g.pid = found(`--pid-path=(\S+)`, said, "/run/nginx.pid")
+	// Debian leaves it to a module, and says "=dynamic" for that.
+	g.streams = regexp.MustCompile(`--with-stream(\s|$)`).MatchString(said)
 	g.folder = filepath.Dir(g.conf)
 	g.root = g.folder
 	if container != "" {
@@ -264,12 +268,7 @@ func logOf(blocks ...[]*directive) func(name string) string {
 func (t *tree) sites() []site {
 	found := []site{}
 	for _, http := range all(t.block, "http") {
-		upstreams := map[string][]string{}
-		for _, one := range all(http.Block, "upstream") {
-			for _, server := range all(one.Block, "server") {
-				upstreams[one.arg(0)] = append(upstreams[one.arg(0)], server.arg(0))
-			}
-		}
+		upstreams := upstreamsOf(http.Block)
 		for _, server := range all(http.Block, "server") {
 			one := site{Names: []string{}, Listen: []string{}, Targets: []string{}, File: server.File, Line: server.Line}
 			for _, names := range all(server.Block, "server_name") {
@@ -340,6 +339,58 @@ func (t *tree) sites() []site {
 		}
 	}
 	return found
+}
+
+// A port that goes on to another machine, as it came.
+type stream struct {
+	Listen  []string `json:"listen"`
+	Targets []string `json:"targets"`
+	File    string   `json:"file"`
+	Line    int      `json:"line"`
+}
+
+func upstreamsOf(block []*directive) map[string][]string {
+	found := map[string][]string{}
+	for _, one := range all(block, "upstream") {
+		for _, server := range all(one.Block, "server") {
+			found[one.arg(0)] = append(found[one.arg(0)], server.arg(0))
+		}
+	}
+	return found
+}
+
+func (t *tree) streams() []stream {
+	found := []stream{}
+	for _, block := range all(t.block, "stream") {
+		upstreams := upstreamsOf(block.Block)
+		for _, server := range all(block.Block, "server") {
+			one := stream{Listen: []string{}, Targets: []string{}, File: server.File, Line: server.Line}
+			scheme := "tcp://"
+			for _, listen := range all(server.Block, "listen") {
+				one.Listen = append(one.Listen, strings.Join(listen.Args, " "))
+				if slices.Contains(listen.Args, "udp") {
+					scheme = "udp://"
+				}
+			}
+			for _, line := range all(server.Block, "proxy_pass") {
+				targets := []string{line.arg(0)}
+				if several, known := upstreams[line.arg(0)]; known {
+					targets = several
+				}
+				for _, target := range targets {
+					one.Targets = append(one.Targets, scheme+target)
+				}
+			}
+			found = append(found, one)
+		}
+	}
+	return found
+}
+
+func (g *nginx) canStream(t *tree) bool {
+	return g.streams || slices.ContainsFunc(all(t.block, "load_module"), func(one *directive) bool {
+		return strings.HasSuffix(one.arg(0), "/ngx_stream_module.so")
+	})
 }
 
 // `443`, `*:443`, `10.0.0.1`, `[::]:443`, `unix:/run/x`: where to knock from here.
@@ -715,16 +766,19 @@ type shownNginx struct {
 	Folder    string `json:"folder"`
 	Conf      string `json:"conf"`
 	// This machine has addresses of version 6. Without them, NGINX refuses to listen there.
-	IPv6     bool         `json:"ipv6"`
-	Places   []place      `json:"places"`
-	Sites    []site       `json:"sites"`
-	Files    []shownFile  `json:"files"`
-	Unread   []string     `json:"unread"`
-	Sayings  []saying     `json:"sayings"`
-	Broken   bool         `json:"broken"`
-	Waiting  *shownChange `json:"waiting"`
-	Machine  string       `json:"machine"`
-	Networks []string     `json:"networks"`
+	IPv6    bool     `json:"ipv6"`
+	Places  []place  `json:"places"`
+	Sites   []site   `json:"sites"`
+	Streams []stream `json:"streams"`
+	// It is able to forward ports.
+	CanStream bool         `json:"canStream"`
+	Files     []shownFile  `json:"files"`
+	Unread    []string     `json:"unread"`
+	Sayings   []saying     `json:"sayings"`
+	Broken    bool         `json:"broken"`
+	Waiting   *shownChange `json:"waiting"`
+	Machine   string       `json:"machine"`
+	Networks  []string     `json:"networks"`
 }
 
 func (g *nginx) overview() (*shownNginx, error) {
@@ -747,6 +801,7 @@ func (g *nginx) overview() (*shownNginx, error) {
 	return &shownNginx{
 		Version: g.version, Running: g.master() != 0, Container: g.container, Folder: g.folder, Conf: g.conf,
 		IPv6: len(six) > 0, Places: append([]place{}, t.places...), Sites: t.sites(), Files: files,
+		Streams: t.streams(), CanStream: g.canStream(t),
 		Unread: append([]string{}, t.faults...), Sayings: said, Broken: broken, Waiting: g.changes.shown(g),
 		Machine: name, Networks: networks,
 	}, nil
@@ -1050,19 +1105,27 @@ type reply struct {
 
 // Asks every site here, and knocks at everything that they lead to.
 func (g *nginx) replies() []reply {
-	sites := g.tree().sites()
+	t := g.tree()
+	sites := t.sites()
 	found := []reply{}
 	for key, works := range g.ask(sites) {
 		name, at, _ := strings.Cut(key, " ")
 		found = append(found, reply{Site: name, Door: at, Works: works})
 	}
 	targets := []string{}
-	for _, one := range sites {
-		for _, target := range one.Targets {
-			if !slices.Contains(targets, target) && !strings.Contains(target, "$") {
+	add := func(some []string) {
+		for _, target := range some {
+			// Whoever listens for UDP says nothing when somebody knocks.
+			if !slices.Contains(targets, target) && !strings.Contains(target, "$") && !strings.HasPrefix(target, "udp://") {
 				targets = append(targets, target)
 			}
 		}
+	}
+	for _, one := range sites {
+		add(one.Targets)
+	}
+	for _, one := range t.streams() {
+		add(one.Targets)
 	}
 	knocked := make([]reply, len(targets))
 	var group sync.WaitGroup

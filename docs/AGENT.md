@@ -47,8 +47,8 @@ JSON over HTTPS, prefix `/v1`.
 | Call | Does |
 |---|---|
 | `GET /status` | Agent version, modules, state of each |
-| `GET /nginx` | Everything at once: version, running or not, whether the files would start again and what is wrong in them, folder, the change that waits for an answer, files with SHA-256, sites with names, addresses, targets, certificate, file and line |
-| `GET /nginx/replies` | Asks every app behind a site whether it answers |
+| `GET /nginx` | Everything at once: version, running or not, whether the files would start again and what is wrong in them, folder, the change that waits for an answer, files with SHA-256, sites with names, addresses, targets, forwarded ports and whether this NGINX can do that, certificate, file and line |
+| `GET /nginx/replies` | Asks every app behind a site, and every machine behind a TCP port, whether it answers |
 | `GET /nginx/log?path=` | The end of a log, only inside the log folder |
 | `GET /nginx/changes`, `/{id}` | The last 100, and the files before one of them |
 | `POST /nginx/test` | Whole new files, each with the SHA-256 it is based on. Tests them and changes nothing |

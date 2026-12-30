@@ -661,6 +661,8 @@ export const en = {
       no_network: 'The server has no address of its own in the VPN yet.',
       no_site_folder:
         'NGINX here reads no folder with a file for each site. Such a line has to go into its main file first: include /etc/nginx/conf.d/*.conf;',
+      no_streams: 'This NGINX cannot forward ports.',
+      port_of_sites: 'Your sites answer at this port. Choose another one.',
       site_there: 'There is a file for a site with this name already.',
       no_endpoint:
         'Devices do not know yet where to find your home. Set that on the page of the server.',

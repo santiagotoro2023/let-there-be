@@ -6,13 +6,13 @@ One place to install, run and use everything you host yourself. It makes the mac
 
 ## Install
 
-You need a host with Proxmox VE 8 or newer on an Intel or AMD processor, with 2 GB of memory and about 10 GB of disk to spare. Open its shell (in Proxmox: your host, then "Shell") and run this as root:
+You need a host with Proxmox VE 8 or newer on an Intel or AMD processor, with 1 GB of memory and about 10 GB of disk to spare. Open its shell (in Proxmox: your host, then "Shell") and run this as root:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/latest/download/install-on-proxmox.sh)"
 ```
 
-It asks for a fixed address, says what it will do, and starts after your yes. A few minutes later it prints the address to open and a setup code. The browser takes you through the rest.
+It asks for a name, a storage and a fixed address, says what it will do, and starts after your yes. A few minutes later it prints the address to open and a setup code. The browser takes you through the rest.
 
 No Proxmox, other options, updating, backups, removing it: [docs/SETUP.md](docs/SETUP.md).
 
@@ -21,7 +21,7 @@ No Proxmox, other options, updating, backups, removing it: [docs/SETUP.md](docs/
 - **Proxmox VE:** machines, consoles, storage, networks, firewall, backups, users and the rest of its administration.
 - **Ollama:** a machine of its own with one click, also with a graphics card. Models, chats and every setting of the server.
 - **WireGuard:** a VPN for your home. Devices connect with a QR code.
-- **NGINX:** names for your apps, certificates that renew themselves, and every configuration file. A change that breaks something goes back by itself.
+- **NGINX:** names for your apps, certificates that renew themselves, ports that lead on to another machine (a remote desktop, a game), and every configuration file. A change that breaks something goes back by itself.
 - **A helper** that uses your own Ollama. It answers questions about your apps and proposes what could be done. Nothing happens without your click.
 - Accounts, roles and rights for other people, activity, alerts, English and German.
 

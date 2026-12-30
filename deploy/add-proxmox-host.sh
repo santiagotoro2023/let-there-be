@@ -84,7 +84,16 @@ has "$(pveum user list --output-format json)" "\"userid\":\"$user\"" ||
 # Proxmox wants a letter in front. Most names are checksums, and those often begin with a digit.
 token=$name
 [[ $token == [a-zA-Z]* ]] || token=k$token
-pveum user token delete "$user" "$token" >/dev/null 2>&1 || true
+# Its rights go first. Proxmox keeps those of a deleted key, and complains about them at every step.
+forget_key() {
+  local place role
+  while read -r place role; do
+    [ -z "$place" ] || pveum acl delete "$place" --roles "$role" --tokens "$user!$token" >/dev/null 2>&1 || true
+  done < <(pveum acl list --output-format json | KEY="$user!$token" perl -MJSON -0777 -ne '
+    for (@{ decode_json($_) }) { print "$_->{path} $_->{roleid}\n" if $_->{ugid} eq $ENV{KEY} }')
+  pveum user token delete "$user" "$token" >/dev/null 2>&1 || true
+}
+forget_key
 secret=$(pveum user token add "$user" "$token" --privsep 1 --comment "Let There Be" --output-format json |
   perl -MJSON -0777 -ne 'print decode_json($_)->{value}')
 
@@ -188,7 +197,7 @@ secure=()
 if ! reply=$(curl --silent --show-error --fail-with-body --max-time 60 "${secure[@]}" \
   -H 'content-type: application/json' -H 'x-requested-with: let-there-be' -H "origin: $origin" \
   --data-binary @- "$report_to" <<<"$report"); then
-  pveum user token delete "$user" "$token" >/dev/null 2>&1 || true
+  forget_key
   fail "Let There Be did not take it: ${reply:-no answer}. The key was deleted again. Make a new line there and try once more."
 fi
 echo

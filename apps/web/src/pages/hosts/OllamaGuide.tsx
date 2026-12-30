@@ -6,7 +6,6 @@ import type {
   NewPlace,
   OllamaServer,
   Pairing,
-  SuggestedModel,
   TaskDetails,
 } from '@let-there-be/shared'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
@@ -19,6 +18,8 @@ import { TaskSteps } from '../../app/tasks/TasksSheet'
 import { sizeIn, useLocale } from '../../i18n/format'
 import { call } from '../../server/api'
 import { askAgain, useServer } from '../../server/queries'
+import { firstModels } from '../../services/ollama/catalogue'
+import { ProsAndCons } from '../../services/ollama/ModelChoices'
 import { isName } from '../../services/ollama/ModelDialogs'
 import { placeOf, useCardName, useCardWords } from '../../services/proxmox/Cards'
 import { act, useRead } from '../../services/service'
@@ -184,7 +185,7 @@ function PlaceForm({ host, from }: { host: App; from: HostWays }) {
   const { attempt } = useProblems()
   const words = useCardWords()
   const nameOf = useCardName()
-  const place = usePlace(from)
+  const place = usePlace(from, 'ollama')
   const cards = useRead<{ cards: HostCard[] }>(host, 'cards')
   const [typed, setTyped] = useState<{ cores?: number | null; memory?: number | null }>({})
   const [disk, setDisk] = useState<number | null>(64)
@@ -201,7 +202,7 @@ function PlaceForm({ host, from }: { host: App; from: HostWays }) {
       </GuideFrame>
     )
   }
-  const { node, where, address, more } = place
+  const { node, where, name, address, more } = place
   const all = (cards.data?.cards ?? []).filter((one) => one.node === node.name)
   const able = byUse(
     all.filter(
@@ -230,7 +231,7 @@ function PlaceForm({ host, from }: { host: App; from: HostWays }) {
       onNext={async () => {
         if (!where || !memory || !cores || !disk) return
         const wish: NewPlace = {
-          ...{ host: host.id, module: 'ollama', name: 'ollama', ...where },
+          ...{ host: host.id, module: 'ollama', ...where },
           size: { cores, memory: memory * 1024, disk },
           card: card?.mapping ?? null,
         }
@@ -278,6 +279,7 @@ function PlaceForm({ host, from }: { host: App; from: HostWays }) {
           setTyped({ ...typed, memory: next })
         }}
       />
+      {name}
       {address}
       <Disclosure label={t('vpn.more')}>
         <div className={styles.fields}>
@@ -345,22 +347,21 @@ function ModelStep({ app }: { app: App }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { attempt } = useProblems()
-  const suggestions = useRead<{ models: SuggestedModel[] }>(app, 'suggestions')
-  const machine = useRead<OllamaServer>(app, 'server').data?.ours
-  // How much a card has, nobody says before it has loaded something.
-  const room = machine?.cards.length === 0 ? machine.memory : undefined
+  const server = useRead<OllamaServer>(app, 'server')
   const [clicked, setClicked] = useState<string>()
   const [typed, setTyped] = useState('')
   return (
-    <Loaded from={suggestions}>
-      {({ models }) => {
-        // From the smallest on. Those that run at ollama.com are not fetched.
-        const own = models
-          .flatMap(({ memory, ...one }) => (memory === null ? [] : [{ ...one, memory }]))
-          .sort((one, two) => one.memory - two.memory)
+    <Loaded from={server}>
+      {({ ours: machine }) => {
+        const hasCard = (machine?.cards.length ?? 0) > 0
+        // How much a card has, nobody says before it has loaded something.
+        const room = machine && !hasCard ? machine.memory : undefined
+        const own = firstModels(app, hasCard)
+        const first = own.find(({ isBest }) => isBest) ?? own[0]
         const other = typed.trim()
-        const wanted = other || (clicked ?? own[0]?.name ?? '')
+        const wanted = other || (clicked ?? first?.name ?? '')
         const bad = other !== '' && !isName(other)
+        const chosen = own.find(({ name }) => name === wanted)
         return (
           <GuideFrame
             step="model"
@@ -379,23 +380,25 @@ function ModelStep({ app }: { app: App }) {
           >
             {own.length > 0 && (
               <RadioGroup
-                label={t('models.suggested')}
+                label={t('ollamaGuide.model.which')}
                 value={other ? none : wanted}
                 onChange={(next) => {
                   setClicked(next)
                   setTyped('')
                 }}
-                options={own.map(({ name, memory }) => ({
+                options={own.map(({ id, name, size }) => ({
                   ...{ value: name, label: name },
                   hint: [
-                    t('models.needs', { size: sizeIn(locale, memory) }),
-                    room !== undefined && memory > room && t('ollamaGuide.model.tooLarge'),
+                    t(`models.known.all.${id}.for`),
+                    sizeIn(locale, size),
+                    room !== undefined && size > room && t('ollamaGuide.model.tooLarge'),
                   ]
                     .filter(Boolean)
                     .join('. '),
                 }))}
               />
             )}
+            {chosen && <ProsAndCons id={chosen.id} />}
             <TextField
               label={t('ollamaGuide.model.other')}
               help={

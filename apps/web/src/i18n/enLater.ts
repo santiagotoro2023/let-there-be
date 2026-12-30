@@ -319,7 +319,7 @@ export const enLater = {
     instructions: 'What it should always know',
     instructionsText: 'For example "The printer is in the cellar. Ask Marco about the network."',
     thinkText:
-      'Without it the answer comes sooner. With it, small models make fewer mistakes. Some cannot do without and then think aloud in the answer.',
+      'Without it the answer comes much sooner: on a machine without a graphics card after seconds instead of minutes. With it, small models make fewer mistakes. Some cannot do without and then think aloud in the answer.',
     context: 'Memory for one conversation, in tokens',
     contextText:
       'What its tools find needs room. More takes more memory on the graphics card and makes it slower.',
@@ -840,7 +840,105 @@ export const enLater = {
     which: 'Name of the model',
     whichHelp: 'With its size after the colon.',
     library: 'All models on ollama.com',
-    suggested: 'Suggested by Ollama',
+    known: {
+      about: 'What speaks for and against {{name}}',
+      download: 'Download {{name}}',
+      good: 'Good:',
+      bad: 'Less good:',
+      groups: {
+        small: 'Without a graphics card',
+        middle: 'With 8 to 12 GB on a graphics card',
+        large: 'With 16 to 24 GB on a graphics card',
+      },
+      groupTexts: {
+        small: 'They answer on a processor too. On a graphics card they are quicker.',
+        middle: 'Better answers. On a processor alone you wait for them.',
+        large: 'For one large card.',
+      },
+      all: {
+        lfm3: {
+          for: 'Small tasks on a weak machine',
+          good: 'Very quick, and needs only about 1 GB of memory. It was trained to use tools, and speaks German.',
+          bad: 'Knows little by itself and cannot look at pictures. Not for difficult questions.',
+        },
+        bonsai4: {
+          for: 'The helper, without a graphics card',
+          good: 'Built like qwen3.5:4b, but stored in half the space. In our test without a graphics card it wrote 1.7 times as fast. Looks at pictures.',
+          bad: 'A little less exact than the full model.',
+        },
+        granite3: {
+          for: 'Summaries and orderly answers',
+          good: 'Made by IBM for work with tools and structured data. Answers at once, because it does not think first.',
+          bad: 'Cannot look at pictures.',
+        },
+        bonsai9: {
+          for: 'Better answers in little memory',
+          good: 'Built like qwen3.5:9b, but no larger than qwen3.5:4b. In our test as fast as that one. Looks at pictures.',
+          bad: 'Without a graphics card it writes about half as fast as bonsai-2:4b.',
+        },
+        qwenSmall: {
+          for: 'A bit of everything',
+          good: 'Good with tools, looks at pictures, and knows 201 languages.',
+          bad: 'Thinks for a long time before it answers. Without a graphics card, better switch that off.',
+        },
+        bolt: {
+          for: 'Short conversations and tools',
+          good: 'Made by NVIDIA out of gemma4:e2b, for quick answers and several steps with tools.',
+          bad: 'Text only, and remembers less of a long conversation than the others.',
+        },
+        qwenMiddle: {
+          for: 'The helper, with a graphics card',
+          good: 'Twice the size of the 4b, which helps with several steps. Looks at pictures and knows 201 languages.',
+          bad: 'Slow without a graphics card.',
+        },
+        mimo: {
+          for: 'Code, logs and long tasks',
+          good: 'Made out of qwen3.5:9b. In the tests of its maker it is much better at tasks with many steps.',
+          bad: 'Meant for technical work. Slow without a graphics card.',
+        },
+        gemma4: {
+          for: 'Everyday questions, also with pictures and sound',
+          good: 'Made by Google. Understands text, pictures and sound.',
+          bad: 'Remembers less of a long conversation than the larger ones.',
+        },
+        gemma12: {
+          for: 'Good texts and careful answers',
+          good: 'Made by Google. Fits on a card with 12 GB. Looks at pictures.',
+          bad: 'Very slow without a graphics card.',
+        },
+        bonsai27: {
+          for: 'A large model on a middling card',
+          good: 'Built like a model with 27 billion values that otherwise takes 17 GB, stored in 8 GB. Looks at pictures.',
+          bad: 'It has as much to compute as a large one, so it writes more slowly than others of its size.',
+        },
+        gptoss: {
+          for: 'Thinking things through',
+          good: 'Made by OpenAI. Quick for its size, because it uses only a part of itself for each word.',
+          bad: 'Text only. It always thinks first, and only how much can be chosen.',
+        },
+        qwenLarge: {
+          for: 'Difficult tasks and code',
+          good: 'Made for code, research and tasks with many steps. Looks at pictures.',
+          bad: 'Thinks for a long time by itself, and needs almost the whole card.',
+        },
+        gemma26: {
+          for: 'Good answers at a good speed',
+          good: 'Uses only 4 of its 25 billion values for each word, so it is quick for its size. Looks at pictures.',
+          bad: 'Needs a lot of memory all the same.',
+        },
+        muse: {
+          for: 'Code and work with many steps',
+          good: 'Made by Meta for a single card with 24 GB. Remembers very long conversations. Looks at pictures.',
+          bad: 'Thinks for a long time by itself.',
+        },
+        qwenMixture: {
+          for: 'The quick one among the large',
+          good: 'Uses only a part of itself for each word, so it is quick for its size. Looks at pictures.',
+          bad: 'The largest download here, and only just fits on a card with 24 GB.',
+        },
+      },
+    },
+    suggested: 'Also suggested by Ollama',
     suggestedText:
       'They run well when your graphics card has this much memory. Without one, take a small model.',
     needs: 'Needs {{size}}',
@@ -1111,6 +1209,51 @@ export const enLater = {
     visits: 'Visits',
     errors: 'Errors',
     logEmpty: 'Nothing yet.',
+    ports: {
+      title: 'Ports',
+      text: 'For everything that is not a website: NGINX sends what comes in at one of its ports on to a machine at home.',
+      new: 'Forward port',
+      none: 'No port forwarded',
+      noneText:
+        'This is how a remote desktop or a game server can be reached, for example. Websites need no port of their own: make a site for them.',
+      edit: 'Edit',
+      change: 'Edit {{name}}',
+      delete: 'Delete',
+      sheetText: 'You see what changes before anything happens.',
+      what: 'What for',
+      other: 'Something else',
+      name: 'Name',
+      host: 'Machine',
+      hostHelp: 'As NGINX reaches it, for example 192.168.1.50.',
+      badHost: 'An address or a name, without a port.',
+      targetPort: 'Port on that machine',
+      port: 'Port at NGINX',
+      portHelp: 'The one that people connect to.',
+      taken: 'You forward this port already.',
+      sites: 'Your sites answer there.',
+      protocol: 'Protocol',
+      tcp: 'TCP',
+      tcpText: 'Most programs.',
+      udp: 'UDP',
+      udpText: 'Many games, voice and video.',
+      both: 'TCP and UDP',
+      access: 'Who may connect',
+      door: 'Strangers will try to get in here',
+      doorText:
+        'If your router lets the internet through to this port, others will find it within hours and try passwords. Safer: only let certain networks in, and connect with WireGuard when you are away.',
+      state: 'Machine behind it',
+      router:
+        'To reach these ports from the internet, forward them in your router to {{address}} as well.',
+      container: 'The container {{name}} has to publish them too.',
+      byHand: 'Somebody has changed the file of these ports by hand',
+      missing: 'This NGINX cannot forward ports yet',
+      missingText: {
+        module:
+          'It lacks the part for it. On Debian and Ubuntu, the package libnginx-mod-stream brings it.',
+        agent:
+          'The small program beside it is too old. If Let There Be has made this machine, it is renewed by itself after an update. Otherwise "Renew" in the settings of this app shows how.',
+      },
+    },
     files: 'Files',
     newFile: 'New file',
     fileName: 'Name',
@@ -1306,7 +1449,10 @@ export const enLater = {
     },
   },
   place: {
-    title: 'Which address should it have?',
+    title: 'What is it called, and where is it?',
+    name: 'Name of the machine',
+    nameHelp: 'Proxmox shows it, and it is its hostname. Follow your own way of naming.',
+    badName: 'Letters, digits and hyphens, at most 63, and no hyphen at the ends.',
     address: 'Address in your home network',
     addressHelp:
       'Nobody answers at this one. Best is one that your router does not hand out itself.',
@@ -1351,8 +1497,9 @@ export const enLater = {
     making: 'Setting up Ollama',
     model: {
       title: 'Which model comes first?',
-      why: 'A larger one answers better and needs more memory. You can add others at any time.',
+      why: 'A larger one answers better and needs more memory. Afterwards you find more of them under Models.',
       tooLarge: 'More than this machine has',
+      which: 'Models',
       other: 'Another one',
       failed: 'The download did not begin',
       again: 'Choose again',

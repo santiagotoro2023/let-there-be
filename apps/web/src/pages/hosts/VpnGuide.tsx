@@ -155,7 +155,7 @@ function LineStep({ pairing, go }: { pairing: string; go: Go }) {
 function PlaceForm({ host, from }: { host: App; from: HostWays }) {
   const { t } = useTranslation()
   const { attempt } = useProblems()
-  const place = usePlace(from)
+  const place = usePlace(from, 'vpn')
   if (!place.isPossible) {
     return (
       <GuideFrame
@@ -168,7 +168,7 @@ function PlaceForm({ host, from }: { host: App; from: HostWays }) {
       </GuideFrame>
     )
   }
-  const { where, address, more } = place
+  const { where, name, address, more } = place
   return (
     <GuideFrame
       step="new"
@@ -180,13 +180,14 @@ function PlaceForm({ host, from }: { host: App; from: HostWays }) {
       disabled={!where}
       onNext={async () => {
         if (!where) return
-        const wish: NewPlace = { host: host.id, module: 'wireguard', name: 'vpn', ...where }
+        const wish: NewPlace = { host: host.id, module: 'wireguard', ...where }
         await attempt(t('place.failed'), async () => {
           const { task } = await call<{ task: string }>('POST', '/hosts/places', wish)
           changeVpnGuide({ task, address: where.address.split('/')[0] })
         })
       }}
     >
+      {name}
       {address}
       <Disclosure label={t('vpn.more')}>
         <div className={styles.fields}>{more}</div>
