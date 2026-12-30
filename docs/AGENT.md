@@ -23,6 +23,8 @@ Go 1.27.5, standard library only, one static binary for amd64 and arm64, folder 
 
 **On a machine that we made** (`core/placing.ts`): a key for SSH is made for this one machine, sealed in the task, used once, taken off the machine, and then thrown away here too. The same installer runs, with the program and the report as files (`own=yes` also switches on security updates by themselves).
 
+**Renewing it** (next, `docs/STATUS.md`): on a machine that we made, through Proxmox: `agent/exec` of the guest agent runs there the same line that somebody would run by hand. On any other machine, a new line. The agent itself never takes a program from anybody, because its key would then open more than its module.
+
 **Network.** Port 9443, TLS, only with the token, and only from one address: the first that comes with a new token (for IPv6 its /64). If this app moves, the agent answers `agent_address`, and a new line on that machine connects it again.
 
 **Rights.** Controlling Docker is root on that machine, and writing NGINX configuration is practically root, because the master process runs as root and follows the files. Say this plainly in the app and in the README.

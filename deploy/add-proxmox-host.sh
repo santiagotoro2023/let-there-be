@@ -100,10 +100,12 @@ if [ "$scope" = whole ]; then
 else
   role let-there-be-view VM.Audit VM.GuestAgent.Audit Sys.Audit Sys.Syslog Datastore.Audit SDN.Audit \
     Mapping.Audit Pool.Audit
+  # The last one runs something inside of its own machines, to renew the agent there (docs/AGENT.md).
   role let-there-be-manage VM.Allocate VM.Audit VM.Clone VM.Config.Disk VM.Config.CDROM VM.Config.CPU \
     VM.Config.Memory VM.Config.Network VM.Config.HWType VM.Config.Options VM.Config.Cloudinit \
     VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Backup VM.Migrate VM.Replicate VM.Console \
-    VM.GuestAgent.Audit VM.GuestAgent.FileSystemMgmt VM.Monitor Pool.Audit Pool.Allocate
+    VM.GuestAgent.Audit VM.GuestAgent.FileSystemMgmt VM.Monitor Pool.Audit Pool.Allocate \
+    VM.GuestAgent.Unrestricted
   role let-there-be-store Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate
   role let-there-be-use SDN.Audit SDN.Use Mapping.Audit Mapping.Use Sys.Audit Sys.Syslog Sys.AccessNetwork
   allow / let-there-be-view

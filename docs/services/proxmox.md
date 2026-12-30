@@ -26,7 +26,7 @@ Running a new line again replaces the key and its rights, so this can be changed
 | Role | On | Privileges |
 |---|---|---|
 | `let-there-be-view` | `/` | Everything that only looks: `VM.Audit VM.GuestAgent.Audit Sys.Audit Sys.Syslog Datastore.Audit SDN.Audit Mapping.Audit Pool.Audit` |
-| `let-there-be-manage` | `/pool/let-there-be` | All `VM.*` rights except running commands inside a machine, and `Pool.Allocate` |
+| `let-there-be-manage` | `/pool/let-there-be` | All `VM.*` rights, and `Pool.Allocate`. Running something inside is part of it, but only in machines that we have made: it renews the agent there with an update (`docs/AGENT.md`). Whoever holds the key could change the disks of these machines anyway |
 | `let-there-be-store` | `/storage` | `Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate` |
 | `let-there-be-use` | `/nodes`, `/sdn`, `/mapping` | `SDN.Use Mapping.Use Sys.AccessNetwork`, and what looks at them |
 
