@@ -1,0 +1,594 @@
+import {
+  historyRanges,
+  hostsOverview,
+  hostTask,
+  machine,
+  machineBackup,
+  machineChange,
+  machineDetails,
+  machineHistory,
+  machineId,
+  machineName,
+  machineKinds,
+  machineSnapshot,
+  hostField,
+  hostImage,
+  hostNetwork,
+  hostStorageName as storageName,
+  hostTemplate,
+  newImage,
+  newMachine,
+  snapshotName,
+} from '@let-there-be/shared'
+import { z } from 'zod'
+import { Problem } from '../../problem.ts'
+import { action, connector, read } from '../contract.ts'
+import * as answers from './answers.ts'
+import { ask, begin, followTask, nodeOf, nothing, path, upid } from './api.ts'
+import { machineFields } from './schema.ts'
+import {
+  fetchImage,
+  makeMachine,
+  nextId,
+  poolForNew,
+  readImages,
+  readNetworks,
+  readTemplates,
+  unmakeMachine,
+} from './create.ts'
+import {
+  config,
+  find,
+  findBackup,
+  isProtected,
+  listMachines,
+  nameOf,
+  readAllTasks,
+  readBackups,
+  readHistory,
+  readHosts,
+  readMachine,
+  readSnapshots,
+  readTasks,
+  type Context,
+} from './machines.ts'
+
+type Config = z.infer<typeof config>
+
+const machines = 'machine'
+const hosts = 'host'
+const none = z.strictObject({})
+const one = z.strictObject({ id: machineId })
+const nodeName = z.string().regex(/^[a-zA-Z\d][a-zA-Z\d-]{0,62}$/)
+/** `scsi0`, `mp3`, `rootfs`, `unused1`. */
+const diskName = z.string().regex(/^[a-z]+\d{0,3}$/)
+const flag = z.boolean().default(false)
+
+/** What every action on a machine has in common. */
+const about = {
+  area: machines,
+  object: ({ id }: { id: string }) => id,
+  name: nameOf,
+}
+/** Proxmox does it by itself, and we only watch. */
+const followed = {
+  long: true,
+  follow: followTask,
+  cancel: async (context: Context, task: string) => {
+    const call = { method: 'DELETE', path: path`/nodes/${nodeOf(task)}/tasks/${task}` } as const
+    await ask(context, call, nothing)
+  },
+}
+/** Whatever stops or deletes one that others need is as serious as it gets. */
+const serious = (level: 1 | 2 | 3) => (context: Context, id: string) =>
+  Promise.resolve(isProtected(context, id) ? 3 : level)
+
+const power = (word: string, values: Record<string, string | number | boolean> = {}) => {
+  return async (context: Context, { id }: { id: string }) => {
+    const { base } = await find(context, id)
+    return begin(context, { path: `${base}/status/${word}`, values })
+  }
+}
+
+async function mustRest(context: Context, id: string): Promise<void> {
+  const { base } = await find(context, id)
+  const { status } = await ask(context, { path: `${base}/status/current` }, answers.machineStatus)
+  if (status !== 'stopped') throw new Problem('conflict', { detail: 'running' })
+}
+
+async function placeForNew(context: Context) {
+  const [newid, pool] = await Promise.all([nextId(context), poolForNew(context)])
+  return { newid, pool }
+}
+
+const changeOf = (set: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(set).map(([key, value]) => [
+      key,
+      key === 'sshkeys' ? encodeURIComponent(value.trim()) : value,
+    ]),
+  )
+
+/** A hypervisor (docs/services/proxmox.md). What is not here yet stands in docs/coverage/proxmox.md. */
+export const proxmox = connector<Config>({
+  id: 'proxmox',
+  accounts: ['shared'],
+  areas: [
+    {
+      id: machines,
+      objects: true,
+      actions: [
+        'machine.make',
+        ...['machine.start', 'machine.shutdown', 'machine.restart', 'machine.stop'],
+        ...['machine.reset', 'machine.pause', 'machine.suspend', 'machine.resume'],
+        ...['machine.change', 'machine.clone', 'machine.template', 'machine.move'],
+        ...['machine.delete', 'snapshot.make', 'snapshot.delete', 'snapshot.restore'],
+        ...['disk.grow', 'disk.move', 'disk.delete', 'backup.make', 'backup.change'],
+        ...['backup.restore', 'backup.replace', 'backup.delete'],
+      ],
+    },
+    { id: hosts, objects: false, actions: ['image.fetch', 'template.fetch', 'image.delete'] },
+  ],
+  config,
+  credentials: [
+    { id: 'token', secret: false },
+    { id: 'secret', secret: true },
+  ],
+  every: () => ({ watched: 10, otherwise: 60 }),
+  health: (context) => ask(context, { path: '/version' }, answers.version),
+  reads: [
+    read({
+      ...{ id: 'machines', area: machines, query: none },
+      forModel:
+        'Lists all virtual machines and containers with their state, load, memory and disk (bytes; processor from 0 to 1).',
+      reply: z.strictObject({ machines: z.array(machine) }),
+      run: async (context: Context) => ({ machines: await listMachines(context) }),
+      only: (reply, sees) => ({ machines: reply.machines.filter(({ id }) => sees(id)) }),
+    }),
+    read({
+      ...{ id: 'machine', area: machines, query: one, object: about.object },
+      forModel: 'Tells everything about one virtual machine or container, also its configuration.',
+      reply: machineDetails,
+      run: (context: Context, { id }) => readMachine(context, id),
+    }),
+    read({
+      ...{ id: 'fields', area: machines, query: z.strictObject({ kind: z.enum(machineKinds) }) },
+      reply: z.strictObject({ fields: z.array(hostField) }),
+      run: async (context: Context, { kind }) => ({ fields: await machineFields(context, kind) }),
+      // The same for everybody, and about no machine.
+      only: (reply) => reply,
+    }),
+    read({
+      ...{ id: 'history', area: machines, object: about.object },
+      query: z.strictObject({ ...one.shape, range: z.enum(historyRanges) }),
+      reply: machineHistory,
+      run: async (context: Context, { id, range }) =>
+        readHistory(context, (await find(context, id)).base, range),
+    }),
+    read({
+      ...{ id: 'snapshots', area: machines, query: one, object: about.object },
+      forModel: 'Lists the snapshots of one machine.',
+      reply: z.strictObject({ snapshots: z.array(machineSnapshot) }),
+      run: async (context: Context, { id }) => ({ snapshots: await readSnapshots(context, id) }),
+    }),
+    read({
+      ...{ id: 'backups', area: machines, query: one, object: about.object },
+      forModel: 'Lists the backups of one machine.',
+      reply: z.strictObject({ backups: z.array(machineBackup) }),
+      run: async (context: Context, { id }) => ({ backups: await readBackups(context, id) }),
+    }),
+    read({
+      ...{ id: 'tasks', area: machines, query: one, object: about.object },
+      forModel: 'Lists what was done with one machine lately, and whether it worked.',
+      reply: z.strictObject({ tasks: z.array(hostTask) }),
+      run: async (context: Context, { id }) => ({ tasks: await readTasks(context, id) }),
+    }),
+    read({
+      ...{ id: 'log', area: machines, object: about.object },
+      query: z.strictObject({ ...one.shape, task: upid }),
+      reply: z.strictObject({ lines: z.array(z.string()) }),
+      run: async (context: Context, { id, task }) => {
+        // UPID:node:process:start:time:kind:machine:user. Rights are given for the machine.
+        if (task.split(':')[6] !== id) throw new Problem('not_found')
+        const call = {
+          path: path`/nodes/${nodeOf(task)}/tasks/${task}/log`,
+          values: { limit: 5000 },
+        }
+        return { lines: (await ask(context, call, answers.taskLines)).map(({ t }) => t) }
+      },
+    }),
+    read({
+      ...{ id: 'hosts', area: hosts, query: none },
+      forModel: 'Lists the hosts and their storages: load, memory, free space in bytes.',
+      reply: hostsOverview,
+      run: (context: Context) => readHosts(context),
+    }),
+    read({
+      ...{ id: 'images', area: hosts, query: none },
+      reply: z.strictObject({ images: z.array(hostImage), networks: z.array(hostNetwork) }),
+      run: async (context: Context) => {
+        const [images, networks] = await Promise.all([readImages(context), readNetworks(context)])
+        return { images, networks }
+      },
+    }),
+    read({
+      ...{ id: 'templates', area: hosts, query: z.strictObject({ node: nodeName }) },
+      reply: z.strictObject({ templates: z.array(hostTemplate) }),
+      run: async (context: Context, { node }) => ({
+        templates: await readTemplates(context, node),
+      }),
+    }),
+    read({
+      ...{ id: 'host.history', area: hosts },
+      query: z.strictObject({ node: nodeName, range: z.enum(historyRanges) }),
+      reply: machineHistory,
+      run: (context: Context, { node, range }) => readHistory(context, path`/nodes/${node}`, range),
+    }),
+    read({
+      ...{ id: 'host.tasks', area: hosts, query: none },
+      reply: z.strictObject({ tasks: z.array(hostTask) }),
+      run: async (context: Context) => ({ tasks: await readAllTasks(context) }),
+    }),
+  ],
+  actions: [
+    action({
+      ...{ id: 'machine.make', area: machines, need: 'manage', level: 1, long: true },
+      input: newMachine,
+      // A number would be one that somebody may have a right for.
+      object: ({ name }) => `new/${name}`,
+      name: (_context: Context, object) => Promise.resolve(object.replace(/^new\//, '')),
+      hidden: ['password'],
+      prepare: async (context: Context, wish) => ({ ...wish, id: await nextId(context) }),
+      run: makeMachine,
+      undo: unmakeMachine,
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.start', need: 'use', level: 1, input: one },
+      forModel: 'Starts a virtual machine or container.',
+      run: power('start'),
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.shutdown', need: 'use', level: 2, input: one },
+      levelFor: serious(2),
+      forModel: 'Shuts a virtual machine or container down in an orderly way.',
+      // Without an end it would hang for ever on one that does not listen.
+      run: power('shutdown', { timeout: 300 }),
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.restart', need: 'use', level: 2, input: one },
+      levelFor: serious(2),
+      forModel: 'Shuts a virtual machine or container down and starts it again.',
+      run: power('reboot', { timeout: 300 }),
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.stop', need: 'use', level: 2, input: one },
+      levelFor: serious(2),
+      run: async (context: Context, { id }) => {
+        const { base } = await find(context, id)
+        const call = { path: `${base}/status/stop` }
+        try {
+          // Otherwise it would wait for the end of a shutdown that nobody listens to.
+          return await begin(context, { ...call, values: { 'overrule-shutdown': true } })
+        } catch (error) {
+          // Older versions do not know that word.
+          if (!(error instanceof Problem) || !error.body.detail?.includes('overrule-shutdown')) {
+            throw error
+          }
+          return begin(context, call)
+        }
+      },
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.reset', need: 'use', level: 2, input: one },
+      levelFor: serious(2),
+      run: power('reset'),
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.pause', need: 'use', level: 2, input: one },
+      levelFor: serious(2),
+      run: power('suspend'),
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.suspend', need: 'use', level: 2, input: one },
+      levelFor: serious(2),
+      run: power('suspend', { todisk: true }),
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.resume', need: 'use', level: 1, input: one },
+      run: power('resume'),
+    }),
+    action({
+      ...{ ...about, id: 'machine.change', need: 'manage', level: 2, input: machineChange },
+      run: async (context: Context, { id, set, unset, forget = [], digest }) => {
+        // Taking an unused disk out of the configuration deletes it, and that is another question.
+        if ([...unset, ...forget].some((key) => key.startsWith('unused'))) {
+          throw new Problem('invalid', { detail: 'unused' })
+        }
+        const { base, type } = await find(context, id)
+        const list = (keys: readonly string[]) => (keys.length > 0 ? keys.join(',') : undefined)
+        const call = { path: `${base}/config` }
+        if (forget.length > 0) {
+          await ask(
+            context,
+            { ...call, method: 'PUT', values: { revert: list(forget), digest } },
+            nothing,
+          )
+        }
+        if (Object.keys(set).length + unset.length === 0) return
+        const values = {
+          ...changeOf(set),
+          delete: list(unset),
+          ...(forget.length === 0 && { digest }),
+        }
+        if (type === 'lxc') await ask(context, { ...call, method: 'PUT', values }, nothing)
+        else {
+          // Only this way it takes the time that a new disk needs.
+          const task = await ask(context, { ...call, method: 'POST', values }, upid.nullable())
+          const quiet = { say: () => undefined, measure: () => undefined }
+          if (task) await followTask(context, task, quiet)
+        }
+      },
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.clone', need: 'manage', level: 2 },
+      input: z.strictObject({
+        ...{ ...one.shape, name: machineName, full: z.boolean(), node: nodeName.optional() },
+        ...{ storage: storageName.optional(), snapshot: snapshotName.optional() },
+      }),
+      run: async (context: Context, { id, name, full, storage, snapshot, node }) => {
+        const { base, type } = await find(context, id)
+        const values = {
+          ...(await placeForNew(context)),
+          ...{ [type === 'qemu' ? 'name' : 'hostname']: name, target: node, snapname: snapshot },
+          // A linked one stays on the storage of the original.
+          ...{ full, ...(full && { storage }) },
+        }
+        return begin(context, { path: `${base}/clone`, values })
+      },
+    }),
+    action({
+      ...{ ...about, id: 'machine.template', need: 'manage', level: 3, input: one },
+      check: (context: Context, { id }) => mustRest(context, id),
+      run: async (context: Context, { id }) => {
+        const { base, type } = await find(context, id)
+        const call = { method: 'POST', path: `${base}/template` } as const
+        const task = await ask(context, call, upid.nullable())
+        const quiet = { say: () => undefined, measure: () => undefined }
+        if (type === 'qemu' && task) await followTask(context, task, quiet)
+      },
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.move', need: 'manage', level: 2 },
+      levelFor: serious(2),
+      input: z.strictObject({ ...one.shape, node: nodeName, storage: storageName.optional() }),
+      run: async (context: Context, { id, node, storage }) => {
+        const { base, type } = await find(context, id)
+        const { status } = await ask(
+          context,
+          { path: `${base}/status/current` },
+          answers.machineStatus,
+        )
+        const isOn = status !== 'stopped'
+        const values =
+          type === 'qemu'
+            ? { online: isOn, 'with-local-disks': true, targetstorage: storage }
+            : // A container cannot move while it runs. It is stopped here and started there.
+              { restart: isOn, 'target-storage': storage }
+        return begin(context, { path: `${base}/migrate`, values: { target: node, ...values } })
+      },
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'machine.delete', need: 'manage', level: 3, input: one },
+      check: async (context: Context, { id }) => {
+        if (context.config.own === id) throw new Problem('conflict', { detail: 'own_machine' })
+        await mustRest(context, id)
+      },
+      run: async (context: Context, { id }) => {
+        const { base } = await find(context, id)
+        // Also out of the plans for backups and copies. The backups themselves stay.
+        return begin(context, { method: 'DELETE', path: base, values: { purge: true } })
+      },
+    }),
+
+    action({
+      ...{ ...about, ...followed, id: 'snapshot.make', need: 'use', level: 1 },
+      forModel: 'Takes a snapshot of a machine, to go back to after an experiment.',
+      input: z.strictObject({
+        ...{ ...one.shape, name: snapshotName, text: z.string().max(4000).default('') },
+        memory: flag,
+      }),
+      run: async (context: Context, { id, name, text, memory }) => {
+        const { base, type } = await find(context, id)
+        const values = {
+          ...{ snapname: name, description: text || undefined },
+          ...(type === 'qemu' && { vmstate: memory }),
+        }
+        return begin(context, { path: `${base}/snapshot`, values })
+      },
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'snapshot.delete', need: 'manage', level: 2 },
+      input: z.strictObject({ ...one.shape, name: snapshotName }),
+      run: async (context: Context, { id, name }) => {
+        const { base } = await find(context, id)
+        return begin(context, { method: 'DELETE', path: `${base}/snapshot/${name}` })
+      },
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'snapshot.restore', need: 'manage', level: 3 },
+      input: z.strictObject({ ...one.shape, name: snapshotName, start: flag }),
+      run: async (context: Context, { id, name, start }) => {
+        const { base } = await find(context, id)
+        return begin(context, { path: `${base}/snapshot/${name}/rollback`, values: { start } })
+      },
+    }),
+
+    action({
+      ...{ ...about, ...followed, id: 'disk.grow', need: 'manage', level: 2 },
+      input: z.strictObject({
+        ...{ ...one.shape, disk: diskName },
+        /** How much it gets in addition, in GiB. */
+        by: z.int().min(1).max(100_000),
+      }),
+      run: async (context: Context, { id, disk, by }) => {
+        const { base } = await find(context, id)
+        const values = { disk, size: `+${String(by)}G` }
+        return begin(context, { method: 'PUT', path: `${base}/resize`, values })
+      },
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'disk.move', need: 'manage', level: 2 },
+      input: z.strictObject({ ...one.shape, disk: diskName, storage: storageName, keep: flag }),
+      run: async (context: Context, { id, disk, storage, keep }) => {
+        const { base, type } = await find(context, id)
+        const [word, name] = type === 'qemu' ? ['move_disk', 'disk'] : ['move_volume', 'volume']
+        const values = { [name]: disk, storage, delete: !keep }
+        return begin(context, { path: `${base}/${word}`, values })
+      },
+    }),
+    action({
+      ...{ ...about, id: 'disk.delete', need: 'manage', level: 3 },
+      // Only one that is detached already.
+      input: z.strictObject({ ...one.shape, disk: z.string().regex(/^unused\d{1,3}$/) }),
+      run: async (context: Context, { id, disk }) => {
+        const { base } = await find(context, id)
+        await ask(
+          context,
+          { method: 'PUT', path: `${base}/config`, values: { delete: disk } },
+          nothing,
+        )
+      },
+    }),
+
+    action({
+      ...{ ...about, ...followed, id: 'backup.make', need: 'use', level: 1 },
+      forModel: 'Backs a machine up now.',
+      input: z.strictObject({
+        ...{ ...one.shape, storage: storageName.optional(), protected: flag },
+        /** `snapshot` goes on meanwhile, `suspend` pauses it for a moment, `stop` shuts it down. */
+        mode: z.enum(['snapshot', 'suspend', 'stop']).default('snapshot'),
+        notes: z.string().max(1000).default(''),
+      }),
+      run: async (context: Context, { id, storage, mode, notes, protected: keep }) => {
+        const { node, name } = await find(context, id)
+        const { storages } = await readHosts(context)
+        const place =
+          storage ??
+          storages.find(
+            (each) => each.available && each.node === node && each.content.includes('backup'),
+          )?.name
+        if (!place) throw new Problem('conflict', { detail: 'no_backup_storage' })
+        const values = {
+          ...{ vmid: id, storage: place, mode, compress: 'zstd' },
+          ...{ 'notes-template': notes || name, ...(keep && { protected: true }) },
+          // Mails about it are for those that run by plan.
+          'notification-mode': 'notification-system',
+        }
+        return begin(context, { path: path`/nodes/${node}/vzdump`, values })
+      },
+    }),
+    action({
+      ...{ ...about, id: 'backup.change', need: 'manage', level: 1 },
+      input: z.strictObject({
+        ...{ ...one.shape, backup: z.string().max(500) },
+        ...{ protected: z.boolean().optional(), notes: z.string().max(1000).optional() },
+      }),
+      run: async (context: Context, { id, backup, ...values }) => {
+        const { node, storage } = await findBackup(context, { id, backup })
+        const to = path`/nodes/${node}/storage/${storage}/content/${backup}`
+        await ask(context, { method: 'PUT', path: to, values }, nothing)
+      },
+    }),
+    action({
+      ...{ ...about, name: nameOrId, ...followed, id: 'backup.restore', need: 'manage', level: 2 },
+      input: z.strictObject({
+        ...{ ...one.shape, backup: z.string().max(500), storage: storageName.optional() },
+        name: machineName.optional(),
+        start: flag,
+      }),
+      run: async (context: Context, { id, backup, storage, name, start }) => {
+        const found = await findBackup(context, { id, backup })
+        const { newid, pool } = await placeForNew(context)
+        const isVm = found.kind === 'vm'
+        const values = {
+          ...{ vmid: newid, pool, storage, start, unique: true },
+          ...(isVm ? { archive: backup, name } : { ostemplate: backup, restore: true }),
+          ...(!isVm && { hostname: name }),
+        }
+        return begin(context, {
+          path: path`/nodes/${found.node}/${isVm ? 'qemu' : 'lxc'}`,
+          values,
+        })
+      },
+    }),
+    action({
+      ...{ ...about, ...followed, id: 'backup.replace', need: 'manage', level: 3 },
+      input: z.strictObject({ ...one.shape, backup: z.string().max(500), start: flag }),
+      check: (context: Context, { id }) => mustRest(context, id),
+      run: async (context: Context, { id, backup, start }) => {
+        const [found, { type, node }] = await Promise.all([
+          findBackup(context, { id, backup }),
+          find(context, id),
+        ])
+        if (found.kind !== (type === 'qemu' ? 'vm' : 'container')) {
+          throw new Problem('conflict', { detail: 'other_kind' })
+        }
+        const values = {
+          ...{ vmid: id, force: true, start },
+          ...(type === 'qemu' ? { archive: backup } : { ostemplate: backup, restore: true }),
+        }
+        return begin(context, { path: path`/nodes/${node}/${type}`, values })
+      },
+    }),
+    action({
+      ...{ ...about, name: nameOrId, ...followed, id: 'backup.delete', need: 'manage', level: 3 },
+      input: z.strictObject({ ...one.shape, backup: z.string().max(500) }),
+      run: async (context: Context, { id, backup }) => {
+        const found = await findBackup(context, { id, backup })
+        if (found.protected) throw new Problem('conflict', { detail: 'protected' })
+        const to = path`/nodes/${found.node}/storage/${found.storage}/content/${backup}`
+        return begin(context, { method: 'DELETE', path: to })
+      },
+    }),
+
+    action({
+      ...{ ...followed, id: 'image.fetch', area: hosts, need: 'manage', level: 1 },
+      input: newImage,
+      object: ({ name }) => name,
+      run: fetchImage,
+    }),
+    action({
+      ...{ ...followed, id: 'template.fetch', area: hosts, need: 'manage', level: 1 },
+      input: z.strictObject({
+        ...{ node: nodeName, storage: storageName },
+        template: z.string().regex(/^[\w.+-]{1,300}$/),
+      }),
+      object: ({ template }) => template,
+      run: (context: Context, { node, storage, template }) =>
+        begin(context, { path: path`/nodes/${node}/aplinfo`, values: { storage, template } }),
+    }),
+    action({
+      ...{ ...followed, id: 'image.delete', area: hosts, need: 'manage', level: 2 },
+      input: z.strictObject({
+        node: nodeName,
+        // Backups have their own way, with a harder question.
+        image: z.string().regex(/^[\w.-]+:(?:import|iso|vztmpl)\/[^,\s]{1,300}$/),
+      }),
+      object: ({ image }) => image,
+      run: (context: Context, { node, image }) => {
+        const storage = image.slice(0, image.indexOf(':'))
+        const to = path`/nodes/${node}/storage/${storage}/content/${image}`
+        return begin(context, { method: 'DELETE', path: to })
+      },
+    }),
+  ],
+})
+
+/** Its machine may be gone. Then what is left of it is known by its number. */
+async function nameOrId(context: Context, id: string): Promise<string> {
+  try {
+    return await nameOf(context, id)
+  } catch {
+    return id
+  }
+}

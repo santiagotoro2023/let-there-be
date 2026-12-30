@@ -20,7 +20,7 @@ The first start from a bare Proxmox is the most important thing to test, and it 
 
 ## Proxmox inside a VM
 
-Useful for automatic tests and before the test machine is connected. If `/dev/kvm` exists: `scripts/testlab/up.sh`, which phase 3 writes, installs Proxmox VE from its official ISO with an answer file (Proxmox's automated installation), 4 cores, 8 GB, 100 GB, in its own network. `down.sh` removes it, `reset.sh` returns to a clean snapshot. VMs inside VMs are slow but real. If the build machine is itself a VM on Proxmox, its CPU type must be `host` and nested virtualisation switched on in the host; say this to the owner with the two commands.
+Useful for automatic tests and before the test machine is connected. If `/dev/kvm` exists: `scripts/testlab/up.sh`, installs Proxmox VE from its official ISO with an answer file (Proxmox's automated installation), 4 cores, 8 GB, 100 GB, inside a Docker container with a network of its own (`172.30.77.0/24`, the host at `.10`). Then `pnpm test:real proxmox` runs our side against it. Nothing heavy may run beside it: on 4 cores, waits get too long and tests fail that are right. `down.sh` removes it, `reset.sh` returns to a clean snapshot. VMs inside VMs are slow but real. If the build machine is itself a VM on Proxmox, its CPU type must be `host` and nested virtualisation switched on in the host; say this to the owner with the two commands.
 
 If it does not exist and the test machine is not connected: go on with fakes and Docker hosts, build everything that can be built, and write on top of `docs/STATUS.md` which checks are still open because of it. **Do not call anything "working on Proxmox" that only ran against a fake.**
 

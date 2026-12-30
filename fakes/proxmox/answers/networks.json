@@ -1,0 +1,19 @@
+[
+  {
+    "active": 1,
+    "address": "172.30.77.10",
+    "netmask": "24",
+    "autostart": 1,
+    "type": "bridge",
+    "bridge_stp": "off",
+    "bridge_fd": "0",
+    "gateway": "172.30.77.1",
+    "bridge_ports": "enp0s2",
+    "cidr": "172.30.77.10/24",
+    "priority": 4,
+    "method": "static",
+    "iface": "vmbr0",
+    "families": ["inet"],
+    "method6": "manual"
+  }
+]
