@@ -192,6 +192,13 @@ TEXT
   # Through this one the host reads its address, freezes it for backups, and lets you in without a key.
   inside 'sudo sh -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -qq -y qemu-guest-agent unattended-upgrades >/dev/null"' ||
     fail 'The machine cannot download anything from Debian.'
+  # Debian starts it only with the next start of the machine, and the lines at the end need it now.
+  inside sudo systemctl start qemu-guest-agent || true
+  for _ in $(seq 20); do
+    qm agent "$id" ping >/dev/null 2>&1 && break
+    sleep 1
+  done
+  qm agent "$id" ping >/dev/null 2>&1 || fail 'This host cannot talk to the machine from inside (QEMU guest agent).'
   inside 'cat >install.sh' <"$work/install.sh"
   local options=(--origin "${origin:-https://$at:8443}")
   if [ -n "$from" ]; then
