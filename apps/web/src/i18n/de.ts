@@ -616,6 +616,7 @@ export const de: First = {
       other_kind: 'Dieses Backup gehört zu einer anderen Art von Maschine.',
       unused: 'Eine abgehängte Festplatte löschst du in der Liste der Festplatten.',
       ours: 'Damit arbeitet Let There Be selbst. Eine neue Zeile für die Kommandozeile von Proxmox ändert es.',
+      nobody_there: 'Dort antwortet niemand. Prüfe die Adresse und ob die andere Maschine läuft.',
       file_exists:
         'Der Host hat schon eine Datei mit diesem Namen. Lösche zuerst jene, oder benenne deine um.',
       busy: 'Der Host ist mit dieser Maschine noch beschäftigt. Versuche es gleich nochmals.',

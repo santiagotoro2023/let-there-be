@@ -25,11 +25,11 @@ export function NotFoundPage() {
   )
 }
 
-/** Nothing can be shown without the server. Looks again by itself every five seconds. */
+/** Nothing can be shown without the server. Looks again by itself every two seconds. */
 export function NoServerPage() {
   const { t } = useTranslation()
   useEffect(() => {
-    const timer = window.setInterval(() => void loadSession().catch(() => undefined), 5000)
+    const timer = window.setInterval(() => void loadSession().catch(() => undefined), 2000)
     return () => {
       window.clearInterval(timer)
     }

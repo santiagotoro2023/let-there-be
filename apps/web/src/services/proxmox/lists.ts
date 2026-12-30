@@ -177,8 +177,10 @@ export function sortFields(
         : needed
           ? -2
           : wanted.indexOf(name)
+  // Proxmox decides by itself where it hangs in what comes over the network.
+  const isMounted = ['nfs', 'cifs', 'cephfs'].includes(values.type ?? '')
   const isFirst = ({ name, needed }: HostField) =>
-    needed || wanted.includes(name) || Boolean(values[name])
+    needed || (wanted.includes(name) && !(isMounted && name === 'path')) || Boolean(values[name])
   return {
     first: known.filter(isFirst).sort((one, two) => {
       const [a, b] = [place(one), place(two)]

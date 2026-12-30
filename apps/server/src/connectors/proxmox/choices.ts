@@ -1,5 +1,6 @@
-import type { HostChoice, HostChoiceKind } from '@let-there-be/shared'
+import type { HostChoice, HostChoiceKind, HostFindKind } from '@let-there-be/shared'
 import { z } from 'zod'
+import { Problem } from '../../problem.ts'
 import { ask, path } from './api.ts'
 import { readHosts, type Context } from './machines.ts'
 
@@ -90,4 +91,74 @@ export async function readChoices(context: Context, of: HostChoiceKind): Promise
   return Object.keys(all)
     .sort()
     .map((name) => ({ value: name, name, text: '' }))
+}
+
+const portal = z.string().transform((text) => text.replaceAll(',', ', '))
+const shares = {
+  nfs: z.array(z.object({ path: z.string(), options: z.string().default('') })),
+  cifs: z.array(z.object({ share: z.string() })),
+  iscsi: z.array(z.object({ target: z.string(), portal })),
+  nvmeof: z.array(z.object({ subsysnqn: z.string(), portals: portal })),
+  lvm: z.array(z.object({ vg: z.string(), free: z.number() })),
+  lvmthin: z.array(z.object({ lv: z.string(), lv_size: z.number(), used: z.number() })),
+  zfs: z.array(z.object({ pool: z.string(), free: z.number() })),
+}
+
+/** In what words the host says that nobody answered it, or that there is no such name. */
+const quiet = /showmount|no portal of the target|no answer from portal|unable to resolve/
+
+/**
+ * Looks for what a storage can be made of. Never with a password: the host takes these questions only
+ * in the address, and writes every address into its log.
+ */
+export async function findStorages(
+  context: Context,
+  { node, kind, at = '' }: { node: string; kind: HostFindKind; at?: string | undefined },
+): Promise<HostChoice[]> {
+  const look = async <Answer>(answer: z.ZodType<Answer>, values: Record<string, string> = {}) => {
+    try {
+      const where = `${path`/nodes/${node}/scan`}/${kind}`
+      return await ask(context, { path: where, values }, answer)
+    } catch (error) {
+      if (error instanceof Problem && quiet.test(error.body.detail ?? '')) {
+        throw new Problem('refused', { detail: 'nobody_there' })
+      }
+      throw error
+    }
+  }
+  const plainly = (value: string, text = '', free?: number): HostChoice => ({
+    ...{ value, name: value, text },
+    ...(free !== undefined && { free }),
+  })
+  switch (kind) {
+    case 'nfs': {
+      const all = await look(shares.nfs, { server: at })
+      return all.map((one) => plainly(one.path, one.options))
+    }
+    case 'cifs': {
+      const all = await look(shares.cifs, { server: at })
+      // Those with a dollar at the end are for Windows itself.
+      return all.filter(({ share }) => !share.endsWith('$')).map(({ share }) => plainly(share))
+    }
+    case 'iscsi': {
+      const all = await look(shares.iscsi, { portal: at })
+      return all.map((one) => plainly(one.target, one.portal))
+    }
+    case 'nvmeof': {
+      const all = await look(shares.nvmeof, { portal: at })
+      return all.map((one) => plainly(one.subsysnqn, one.portals))
+    }
+    case 'lvm': {
+      const all = await look(shares.lvm)
+      return all.map((one) => plainly(one.vg, '', one.free))
+    }
+    case 'lvmthin': {
+      const all = await look(shares.lvmthin, { vg: at })
+      return all.map((one) => plainly(one.lv, '', one.lv_size - one.used))
+    }
+    case 'zfs': {
+      const all = await look(shares.zfs)
+      return all.map((one) => plainly(one.pool, '', one.free))
+    }
+  }
 }

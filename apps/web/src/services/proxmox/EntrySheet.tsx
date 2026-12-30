@@ -29,7 +29,8 @@ import {
 } from './lists'
 import { useHosts } from './machines'
 import { PickInput, ScheduleInput, UntilInput } from './PickInput'
-import { pickFor } from './picks'
+import { FindInput } from './FindInput'
+import { findFor, pickFor } from './picks'
 import styles from './proxmox.module.css'
 import { deedOf, entryOf, queryOf, type Which } from './which'
 
@@ -102,7 +103,10 @@ export function EntrySheet({
   const { attempt } = useProblems()
   const { kindName, fieldTitle, wordOf } = useEntryWords()
   const { kind } = which
-  const hosts = (useHosts(app).data?.nodes ?? []).map((one) => one.name)
+  const nodes = useHosts(app).data?.nodes ?? []
+  const hosts = nodes.map((one) => one.name)
+  // What belongs to all of them is looked for by any one that is there.
+  const seeker = which.node ?? nodes.find((one) => one.online)?.name
   const fields = only
     ? [only]
     : ((entry ? list.change : list.make) ?? []).filter(
@@ -202,7 +206,7 @@ export function EntrySheet({
     }
     if (key === 'schedule') return <ScheduleInput key={key} {...props} />
     if (key === 'expire') return <UntilInput key={key} {...props} />
-    return (
+    const plainly = (
       <FieldInput
         key={key}
         field={{
@@ -222,6 +226,14 @@ export function EntrySheet({
         wordOf={(word) => wordOf(key, word)}
         {...props}
       />
+    )
+    const find = findFor(kind, now.type ?? '', key)
+    // The host lets nobody change what a storage is made of, only make a new one.
+    if (!find || entry || !seeker || !app.actions.includes('entry.make')) return plainly
+    return (
+      <FindInput key={key} {...{ app, find, values: now, ...props }} node={seeker}>
+        {plainly}
+      </FindInput>
     )
   }
   if (secret) return <Told secret={secret} onClose={onClose} />

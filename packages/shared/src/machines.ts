@@ -341,8 +341,14 @@ export const hostChoice = z.strictObject({
   text: z.string(),
   /** Where it is, if it is something that one can touch. */
   node: z.string().optional(),
+  /** How much room is left on it, in bytes. */
+  free: z.number().optional(),
 })
 export type HostChoice = z.infer<typeof hostChoice>
+
+/** What a host can look for when a storage is added: on another machine, or on its own disks. */
+export const hostFindKinds = ['nfs', 'cifs', 'iscsi', 'nvmeof', 'lvm', 'lvmthin', 'zfs'] as const
+export type HostFindKind = (typeof hostFindKinds)[number]
 
 export const hostSource = z.strictObject({
   /** The file it stands in, and the how manyth in it. */

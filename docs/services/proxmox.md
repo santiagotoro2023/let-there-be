@@ -60,6 +60,7 @@ Never ask for the password of `root@pam`. What Proxmox allows only to root is li
 | Whole host, with the rights for everything | `POST /nodes/{node}/status`, `/apt/update` | Sys.PowerMgmt, Sys.Modify |
 | Everything a host keeps in lists: network, users, storages, backup jobs and 53 more | the table `places` in `connectors/proxmox/lists.ts` has the path and the right of each | see there |
 | What a form can offer | `/hardware/pci`, `/hardware/usb`, `/cluster/notifications/targets`, `/cluster/firewall/macros`, `/access/roles/Administrator` (`choices.ts`) | Sys.Audit |
+| What a storage can be made of | `GET /nodes/{node}/scan/nfs`, `/cifs`, `/iscsi`, `/nvmeof`, `/lvm`, `/lvmthin`, `/zfs` | Datastore.Allocate on `/storage`, so only the key for everything |
 | Where updates come from | `GET`, `POST`, `PUT /nodes/{node}/apt/repositories` (switch one, add one of the known ones by its handle) | Sys.Audit, Sys.Modify |
 | A certificate of one's own | `POST`, `DELETE /nodes/{node}/certificates/custom` with `restart=1` | Sys.Modify |
 | One disk | `GET /nodes/{node}/disks/smart`, `POST /disks/initgpt` | Sys.Audit, Sys.Modify |
@@ -108,6 +109,7 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - A virtual machine that starts within a second of its end is locked for half a minute: the tidying up after the old one takes the new one for it. So we wait two seconds before we start one that we have just switched off.
 - For Proxmox a restart is over when the machine is off. The new start is a task of its own, about a second later, and can fail. We say "restarted" when it runs.
 - **Never stop a task that makes a machine.** Proxmox kills it after 5 seconds, and if it had not tidied up by then, a rest with `lock: create` stays that no key can delete, only `qm unlock` as root. Undoing waits for the end and then deletes.
+- **Never search for shares with a password.** `/scan/cifs` and `/scan/pbs` take it only in the address, and the host writes every address into `/var/log/pveproxy/access.log`. A GET with a body is refused. So we ask as a stranger, and of a Proxmox Backup Server the name of the datastore is typed. A silent SMB server answers with an empty list, not with an error.
 - **A backup job has no call that runs it.** Its values go to `vzdump` on each host that is online, without those that only say when. `vzdump` refuses what it does not know, so only what its description names is sent.
 - **Unlocking a second factor** answers "no such user" for somebody who has none. It is offered only when `/access/tfa` says `totp-locked` or `tfa-locked-until`.
 - Guests can move to another node. Look the node up from the last resource list before each call.

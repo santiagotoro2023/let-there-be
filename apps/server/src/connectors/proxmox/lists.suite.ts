@@ -863,6 +863,36 @@ export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
       })
     })
 
+    // In the test lab `scripts/testlab/shares.sh` has put all of this there.
+    it.each([
+      ['nfs', '172.30.77.10', ['/srv/tests-files', '/srv/tests-films']],
+      ['cifs', '172.30.77.10', ['nobody', 'tests-files', 'tests-films']],
+      ['iscsi', '172.30.77.10', ['iqn.2026-12.com.example:tests']],
+      ['nvmeof', '172.30.77.10', ['nqn.2026-12.com.example:tests']],
+      ['lvm', undefined, ['pve']],
+      ['lvmthin', 'pve', ['data']],
+      ['zfs', undefined, ['tests-pool']],
+    ])('finds what a storage can be made of: %s', async (kind, at, names) => {
+      const { status, body } = await ask('find', { node, kind, at })
+      expect(status).toBe(200)
+      const { choices } = body as { choices: HostChoice[] }
+      expect(choices.map(({ value }) => value)).toEqual(expect.arrayContaining(names))
+      expect(choices.filter(({ value }) => value.endsWith('$'))).toEqual([])
+    })
+
+    it.each(['nfs', 'iscsi', 'nvmeof'])('says that nobody answers: %s', async (kind) => {
+      const { body } = await ask('find', { node, kind, at: '172.30.77.9' })
+      expect(body).toEqual({ code: 'refused', detail: 'nobody_there' })
+    })
+
+    it('asks for no address that the host could take for something else', async () => {
+      for (const at of ['--help', 'a b', '']) {
+        expect(
+          (await owner.post('/api/apps/proxmox/reads/find', { node, kind: 'nfs', at })).status,
+        ).toBe(400)
+      }
+    })
+
     const apply = (kind: HostListKind, on?: string) =>
       owner.confirmed(
         { action: 'proxmox.changes.apply', object: `proxmox/${on ?? 'cluster'}`, typed: on ?? '' },

@@ -385,6 +385,21 @@ export function keepLists({ node, refuse, mayAll, has, begin }: Tools) {
       }
     }
     if (/^\/access\/users\/[^/]+\/unlock-tfa$/.test(raw)) return { data: 1 }
+    const [, looked] = new RegExp(`^/nodes/${node}/scan/(\\w+)$`).exec(raw) ?? []
+    if (looked) {
+      if (!mayAll()) {
+        throw refuse(403, 'Permission check failed (/storage, Datastore.Allocate)\n')
+      }
+      const { there, silent } = recorded('finds') as Record<
+        'there' | 'silent',
+        Record<string, { data: Json[] | null; message?: string }>
+      >
+      const at = values.server ?? values.portal ?? values.vg
+      const isThere = at === undefined || ['172.30.77.10', 'pve'].includes(text(at))
+      const answer = (isThere ? there : silent)[looked]
+      if (!answer?.data) throw refuse(500, answer?.message ?? '')
+      return { data: answer.data }
+    }
     const special = {
       [`/nodes/${node}/apt/repositories`]: updatesFrom,
       [`${proofs}/custom`]: proveWith,

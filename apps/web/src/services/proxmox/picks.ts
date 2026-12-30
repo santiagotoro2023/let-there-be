@@ -1,4 +1,4 @@
-import type { AnyListKind, HostChoiceKind } from '@let-there-be/shared'
+import type { AnyListKind, HostChoiceKind, HostFindKind } from '@let-there-be/shared'
 
 /**
  * Where a form asks for something that is known already: a machine, a role, an empty disk. Then it
@@ -82,6 +82,25 @@ export function pickFor(kind: AnyListKind, name: string): Pick | undefined {
   const key = `${kind} ${name}`
   return key in special ? special[key] : usual[name]
 }
+
+/** What the host can look for, and which other field says where. */
+export interface Find {
+  kind: HostFindKind
+  from?: string
+}
+const finds: Readonly<Record<string, Find>> = {
+  'nfs export': { kind: 'nfs', from: 'server' },
+  'cifs share': { kind: 'cifs', from: 'server' },
+  'iscsi target': { kind: 'iscsi', from: 'portal' },
+  'iscsidirect target': { kind: 'iscsi', from: 'portal' },
+  'nvmeof subsysnqn': { kind: 'nvmeof', from: 'portals' },
+  'lvm vgname': { kind: 'lvm' },
+  'lvmthin vgname': { kind: 'lvm' },
+  'lvmthin thinpool': { kind: 'lvmthin', from: 'vgname' },
+  'zfspool pool': { kind: 'zfs' },
+}
+export const findFor = (kind: AnyListKind, type: string, name: string): Find | undefined =>
+  kind === 'storages' ? finds[`${type} ${name}`] : undefined
 
 /** Lines are kept apart by lines only: what stands in one can have commas of its own. */
 export const readPicked = (value: string, between: Pick['between']): string[] =>

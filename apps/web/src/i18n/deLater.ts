@@ -1663,6 +1663,19 @@ export const deLater: Later = {
         reload: '{{name}} hat seine Einstellungen gelesen',
       },
     },
+    find: {
+      do: 'Suchen',
+      found: 'Gefunden: {{what}}',
+      free: '{{size}} frei',
+      everybody: 'Für alle',
+      only: 'Nur für {{who}}',
+      none: {
+        here: 'Auf diesem Host gibt es keine.',
+        there: 'An dieser Adresse gibt es keine.',
+        shares:
+          'Dieser Server zeigt Fremden nichts, oder er ist aus. Wenn du den Namen der Freigabe kennst, tippe ihn ein.',
+      },
+    },
     picks: {
       search: 'In der Liste suchen',
       nothing: 'Es gibt nichts auszuwählen',

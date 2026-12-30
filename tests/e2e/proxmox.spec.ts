@@ -788,3 +788,32 @@ test('a backup job runs and a test message goes out as soon as somebody wants it
   await page.getByRole('tab', { name: 'Backups' }).click()
   await expect(page.getByRole('table', { name: 'Backups' }).getByRole('row')).toHaveCount(2)
 })
+
+test('a storage is made of what the host finds, and still can be typed', async ({ as, empty }) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/admin/storages')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  const sheet = page.getByRole('dialog')
+  const kind = async (name: string) => {
+    await sheet.getByRole('combobox', { name: 'Type' }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  await kind('NFS')
+  const search = sheet.getByRole('button', { name: 'Search' })
+  await expect(search).toBeDisabled()
+  await sheet.getByRole('textbox', { name: 'Server', exact: true }).fill('172.30.77.9')
+  await search.click()
+  await expect(sheet.getByText(/^Nobody answers there/)).toBeVisible()
+  await accessible(page)
+  await sheet.getByRole('textbox', { name: 'Server', exact: true }).fill('172.30.77.10')
+  await expect(sheet.getByText(/^Nobody answers there/)).toBeHidden()
+  await search.click()
+  await sheet.getByRole('radio', { name: '/srv/tests-films' }).click()
+  await accessible(page)
+  await sheet.getByRole('textbox', { name: 'Name' }).fill('films')
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByRole('row', { name: /films/ })).toContainText('NFS')
+})

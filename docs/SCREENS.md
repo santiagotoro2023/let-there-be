@@ -119,5 +119,5 @@ The person at the foot of the rail opens a menu with their name and role, "Your 
 
 - Not found: "This page does not exist." with a link to Home. The same text if the person may not know that it exists.
 - App error: "This page crashed. The rest of the app still works." with "Reload page" and "Copy details" without credentials.
-- No server when the app opens: "No connection to the server. Trying again." in the frame of the sign-in page. It asks every five seconds and goes on by itself.
+- No server when the app opens: "No connection to the server. Trying again." in the frame of the sign-in page. It asks every two seconds and goes on by itself.
 - Server down while somebody works: the page stays, the status bar says "No connection to the server. Trying again." after three seconds, main buttons and switches are disabled, and whatever would still change something is refused at once. When it is back, everything on the page is asked again.

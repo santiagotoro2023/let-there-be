@@ -92,4 +92,23 @@ found['/access/acl'] = found['/access/acl'].filter(
 // Enough to see how they look.
 found['/nodes/{node}/apt/update'] = found['/nodes/{node}/apt/update'].slice(0, 6)
 writeFileSync(join(answers, 'lists.json'), JSON.stringify(found))
+
+// What a storage can be made of. `scripts/testlab/shares.sh` puts it there. Nothing is at .9.
+const scan = (what) => JSON.parse(get(`/api2/json/nodes/${node}/scan/${what}`))
+const at = (host) => ({
+  nfs: scan(`nfs?server=172.30.77.${host}`),
+  cifs: scan(`cifs?server=172.30.77.${host}`),
+  iscsi: scan(`iscsi?portal=172.30.77.${host}`),
+  nvmeof: scan(`nvmeof?portal=172.30.77.${host}`),
+})
+const own = { lvm: scan('lvm'), lvmthin: scan('lvmthin?vg=pve'), zfs: scan('zfs') }
+const finds = { there: { ...at(10), ...own }, silent: { ...at(9), lvmthin: scan('lvmthin?vg=no') } }
+writeFileSync(join(answers, 'finds.json'), JSON.stringify(finds))
+
+// The machine that Let There Be was installed in, seen from inside.
+const agent = ['get-fsinfo', 'get-osinfo', 'network-get-interfaces'].map((what) => [
+  what,
+  JSON.parse(get(`/api2/json/nodes/${node}/qemu/100/agent/${what}`)).data,
+])
+writeFileSync(join(answers, 'agent.json'), JSON.stringify(Object.fromEntries(agent)))
 console.log(`${kept.length} calls, ${Object.keys(found).length} lists`)

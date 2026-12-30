@@ -1,0 +1,62 @@
+{
+  "there": {
+    "nfs": {
+      "data": [
+        { "options": "172.30.77.0/24", "path": "/srv/tests-files" },
+        { "options": "*", "path": "/srv/tests-films" }
+      ]
+    },
+    "cifs": {
+      "data": [
+        { "share": "nobody", "description": "Home" },
+        { "description": "Printer", "share": "print$" },
+        { "description": "For", "share": "tests-files" },
+        { "description": "", "share": "tests-films" }
+      ]
+    },
+    "iscsi": {
+      "data": [{ "portal": "172.30.77.10:3260", "target": "iqn.2026-12.com.example:tests" }]
+    },
+    "nvmeof": {
+      "data": [{ "portals": "172.30.77.10:4420", "subsysnqn": "nqn.2026-12.com.example:tests" }]
+    },
+    "lvm": { "data": [{ "vg": "pve", "free": 13291749376, "lvcount": 4, "size": 106833117184 }] },
+    "lvmthin": {
+      "data": [
+        {
+          "lv": "data",
+          "metadata_used": 17931488,
+          "lv_size": 45562724352,
+          "used": 2820332637,
+          "ctime": "1798605245",
+          "lv_type": "t",
+          "metadata_size": 1073741824,
+          "vg": "pve",
+          "lv_state": "a"
+        }
+      ]
+    },
+    "zfs": {
+      "data": [
+        { "size": 100508160, "free": 100353024, "pool": "tests-pool" },
+        { "pool": "tests-pool/inner", "free": 100483584, "size": 100508160 }
+      ]
+    }
+  },
+  "silent": {
+    "nfs": {
+      "message": "command '/sbin/showmount --no-headers --exports 172.30.77.9' failed: exit code 1\n",
+      "data": null
+    },
+    "cifs": { "data": [] },
+    "iscsi": { "message": "no portal of the target answered: 172.30.77.9\n", "data": null },
+    "nvmeof": {
+      "message": "discovery at portal '172.30.77.9' failed - no answer from portal\n",
+      "data": null
+    },
+    "lvmthin": {
+      "message": "command '/sbin/lvs --separator : --noheadings --units b --unbuffered --nosuffix --config 'report/time_format=\"%s\"' --options vg_name,lv_name,lv_size,lv_attr,pool_lv,data_percent,metadata_percent,snap_percent,uuid,tags,metadata_size,time no' failed: exit code 5\n",
+      "data": null
+    }
+  }
+}

@@ -1633,6 +1633,19 @@ export const enLater = {
         reload: '{{name}} has read its settings',
       },
     },
+    find: {
+      do: 'Search',
+      found: 'Found: {{what}}',
+      free: '{{size}} free',
+      everybody: 'For everybody',
+      only: 'Only for {{who}}',
+      none: {
+        here: 'This host has none.',
+        there: 'There is none at this address.',
+        shares:
+          'This server shows nothing to strangers, or is off. If you know the name of the share, type it.',
+      },
+    },
     picks: {
       search: 'Search in the list',
       nothing: 'There is nothing to choose',

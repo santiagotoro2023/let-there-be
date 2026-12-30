@@ -603,6 +603,7 @@ export const en = {
       other_kind: 'This backup is of another kind of machine.',
       unused: 'A detached disk is deleted in the list of disks.',
       ours: 'Let There Be itself works with this. A new line for the Proxmox shell changes it.',
+      nobody_there: 'Nobody answers there. Check the address, and whether the other machine is on.',
       file_exists:
         'The host already has a file with this name. Delete that one first, or rename yours.',
       busy: 'The host is still busy with this machine. Try again in a moment.',

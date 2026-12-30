@@ -14,6 +14,7 @@ import {
   hostCard,
   hostChoice,
   hostChoiceKinds,
+  hostFindKinds,
   hostDiskHealth,
   hostDiskName,
   hostEntry,
@@ -39,7 +40,7 @@ import * as answers from './answers.ts'
 import { ask, begin, followTask, nodeOf, nothing, path, upid } from './api.ts'
 import { readGuard, readGuardLog, readHostLog, switchGuard } from './guard.ts'
 import { giveCard, holdsDevice, readCards } from './cards.ts'
-import { readChoices } from './choices.ts'
+import { findStorages, readChoices } from './choices.ts'
 import { consoles } from './consoles.ts'
 import { partitionDisk, readDiskHealth } from './disks.ts'
 import {
@@ -363,6 +364,21 @@ export const proxmox = connector<Config>({
       ...{ id: 'choices', area: hosts, query: z.strictObject({ of: z.enum(hostChoiceKinds) }) },
       reply: z.strictObject({ choices: z.array(hostChoice) }),
       run: async (context: Context, { of }) => ({ choices: await readChoices(context, of) }),
+    }),
+    read({
+      // It lets the host knock at other machines, so looking alone does not give the right to it.
+      ...{ id: 'find', area: hosts, need: 'manage' },
+      query: z.strictObject({
+        ...{ node: nodeName, kind: z.enum(hostFindKinds) },
+        // An address, or a group of volumes. Never something that the host takes for an option.
+        at: z
+          .string()
+          .max(255)
+          .regex(/^[^-\s][^\s]*$/)
+          .optional(),
+      }),
+      reply: z.strictObject({ choices: z.array(hostChoice) }),
+      run: async (context: Context, query) => ({ choices: await findStorages(context, query) }),
     }),
     read({
       ...{ id: 'sources', area: hosts, query: z.strictObject({ node: nodeName }) },
