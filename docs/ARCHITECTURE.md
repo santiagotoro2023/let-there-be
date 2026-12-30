@@ -15,6 +15,7 @@ browser --HTTPS--> server (one container) --HTTPS--> Proxmox, Paperless, ...
 - Installing and running apps is described in `docs/PROVISIONING.md`. The engine is part of the server; its steps are tasks in the database.
 - One process, one container, one SQLite file. No Redis, no queue, no microservices.
 - The only second program is `let-there-be-agent` (`docs/AGENT.md`), because Docker should not be opened to the network, and plain NGINX, WireGuard and OpenVPN have no management API.
+- Beside NGINX the agent calls `lego` (MIT, 5.10.3), which speaks with certificate authorities and about 250 DNS providers. It is fetched from its maker with a pinned checksum and is not part of what we distribute. Its tests run against Let's Encrypt's `pebble` (MPL 2.0), only in the test image.
 - Everything that can exist more than once (services, categories, widgets, alerts, rights, settings pages, search sources) is registered through one registry per kind. The core never names a service. A lint rule fails when a connector's ID appears outside its own folders, tests and the catalogue.
 
 ## Versions

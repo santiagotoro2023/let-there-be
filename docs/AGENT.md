@@ -48,7 +48,10 @@ JSON over HTTPS, prefix `/v1`.
 | `PUT /nginx` | The same files. Tests, writes, reloads, then waits for an answer |
 | `POST /changes/{id}/keep`, `/rollback` | The answer, for every module |
 | `POST /nginx/start` | Starts it |
-| `GET`, `POST`, `DELETE /certificates` | Not built yet. List with names, issuer, expiry, file, used by. Issue, renew, import, delete |
+| `GET`, `POST /nginx/certificates` | List with names, issuer, expiry, files, used by, what went wrong; the way to get them (never its values, only which are set); which one is being got. `POST` gets one and gives back the ID of the job |
+| `PUT /nginx/certificates/way` | Authority, root, email, DNS provider with its values, DNS servers to ask, wait |
+| `PUT`, `DELETE /nginx/certificates/{name}`, `POST .../{name}/renew` | Import or replace, delete one that no site uses, renew now |
+| `GET`, `DELETE /nginx/jobs/{id}` | How far getting one is, and what `lego` says. `DELETE` stops it |
 | `/wireguard...`, `/openvpn/...` | See `docs/services/vpn.md` |
 | `GET`, `PUT /ollama`, `GET /ollama/log`, `/ollama/api/...` | Settings of the server, what it wrote down, and everything that Ollama itself answers (`docs/services/ollama.md`) |
 | `/docker/...`, `/bridges/...` | See below |
@@ -101,10 +104,10 @@ The last 100 copies are kept. "Go back to this version" runs the same procedure.
 
 ## Certificates
 
-- Issued with the ACME client `lego` (MIT, v5.10.3) as a separate program with a pinned version and checksum, called with a fixed argument list. Read its documentation for this version before writing the call; the options changed between major versions.
+- Issued with the ACME client `lego` (MIT, v5.10.3) as a separate program with a pinned version and checksum, called with a fixed argument list. `deploy/add-agent.sh` puts it to `/usr/local/lib/let-there-be/lego`. The DNS providers `exec` and `manual` are refused, because one runs any program. Read its documentation for this version before writing the call; the options changed between major versions.
 - **DNS challenge** by default: it works without an open port and gives wildcard certificates, also for names that exist only in the internal DNS. Needs an API credential for the domain's DNS (O3), limited to that one zone, stored in a file only the agent can read and never returned.
-- **HTTP challenge** only if port 80 is reachable from the internet. Offer it only after testing that.
-- Always test against the certificate authority's staging server first. The real one has strict limits.
+- **HTTP challenge** only if port 80 is reachable from the internet. The page says so. Every site made here answers it, also one that sends everybody on to https.
+- With Let's Encrypt, the first certificate after a change of the way is tried on its staging server. The real one has strict limits.
 - Renewal: daily check, renew when a third of the lifetime is left, never assume 90 days. Then reload through the change procedure, without the countdown but with probe and rollback. Failure raises an alert at once and again at 7 days.
 - Certificates that another tool issues (certbot, acme.sh) are shown and watched, not touched. "Take over" is a separate, explicit step.
 - Import of own certificates: check that key, chain and names belong together.

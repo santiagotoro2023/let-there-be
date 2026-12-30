@@ -18,7 +18,9 @@ export const fontNames = {
 
 /** What an alert can be about. */
 type Kind = (typeof ownAlerts)[number]
-export const alertKinds = ['silent', 'certificate', 'task_failed'] as const satisfies Kind[]
+export const alertKinds = [
+  ...(['silent', 'certificate', 'certificate_ends', 'certificate_failed', 'task_failed'] as const),
+] as const satisfies Kind[]
 /** Only admins ever get these. */
 export const adminAlertKinds = ['job_failed', 'backup_old', 'update_new'] as const satisfies Kind[]
 

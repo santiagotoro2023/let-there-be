@@ -148,7 +148,8 @@ export function TaskSteps({ task }: { task: TaskDetails }) {
         </div>
       )}
       {log.length > 0 && (
-        <Disclosure label={t('tasks.log')} open={state === 'failed'}>
+        // Whoever watches it fail sees why at once.
+        <Disclosure key={state} label={t('tasks.log')} open={state === 'failed'}>
           <LogView
             label={t('tasks.log')}
             height={200}

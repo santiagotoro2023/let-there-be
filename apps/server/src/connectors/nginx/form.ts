@@ -13,6 +13,7 @@ const sumLine = '# sha256: '
 const sumOf = (text: string) => createHash('sha256').update(text).digest('hex')
 
 export interface Abilities {
+  folder: string
   version: string
   /** The machine has addresses of version 6. Without them NGINX refuses to listen there. */
   ipv6: boolean
@@ -41,7 +42,7 @@ const indent = (text: string, by: string) =>
     .split(/\r?\n/)
     .map((line) => (line.trim() === '' ? '' : by + line.trimEnd()))
 
-function serverOf(form: SiteForm, { version, ipv6 }: Abilities): string[] {
+function serverOf(form: SiteForm, { folder, version, ipv6 }: Abilities): string[] {
   const { names, target, certificate, forced, allowed, upload, websocket, more } = form
   const host = isIPv6(target.host) ? `[${target.host}]` : target.host
   const listen = (port: number, words = '') => [
@@ -50,13 +51,25 @@ function serverOf(form: SiteForm, { version, ipv6 }: Abilities): string[] {
   ]
   const hasOwnLine = atLeast(version, [1, 25, 1])
   const isApart = certificate !== null && forced
+  // There an authority looks whether the name is ours, also if nobody else may come here.
+  const authority = [
+    '    location ^~ /.well-known/acme-challenge/ {',
+    `        root ${folder}/let-there-be/answers;`,
+    '        allow all;',
+    '    }',
+  ]
   return [
     ...(isApart
       ? [
           'server {',
           ...listen(80),
           `    server_name ${names.join(' ')};`,
-          '    return 301 https://$host$request_uri;',
+          '',
+          ...authority,
+          '',
+          '    location / {',
+          '        return 301 https://$host$request_uri;',
+          '    }',
           '}',
           '',
         ]
@@ -83,6 +96,7 @@ function serverOf(form: SiteForm, { version, ipv6 }: Abilities): string[] {
     ...(allowed.length > 0
       ? ['', ...allowed.map((one) => `    allow ${one};`), '    deny all;']
       : []),
+    ...(isApart ? [] : ['', ...authority]),
     '',
     '    location / {',
     `        proxy_pass ${target.scheme}://${host}:${String(target.port)};`,

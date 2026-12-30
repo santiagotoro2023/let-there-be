@@ -1,4 +1,11 @@
-import type { SiteForm, WebChanges, WebPreview, WebServer, WebWish } from '@let-there-be/shared'
+import type {
+  SiteForm,
+  WebCertificates,
+  WebChanges,
+  WebPreview,
+  WebServer,
+  WebWish,
+} from '@let-there-be/shared'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { saveCredentials } from '../../core/credentials.ts'
 import {
@@ -154,6 +161,23 @@ export function speaksWithNginx(
       expect(await site()).toMatchObject({ isOn: true, form: whole })
       await change({ remove: await fileOf() })
       expect(await site()).toBeUndefined()
+    })
+
+    it('keeps the way to certificates, and never reads out what opens the DNS', async () => {
+      const way = { authority: '', root: '', email: '', resolvers: [], wait: 0 }
+      const values = { CF_DNS_API_TOKEN: 'opens-the-dns' }
+      const set = { ...way, provider: 'cloudflare', values }
+      expect(await run('certificate.way', set)).toMatchObject({ status: 200 })
+      const seen = async () => (await read('certificates')).body as WebCertificates
+      expect(await seen()).toMatchObject({
+        way: { ...way, provider: 'cloudflare', given: ['CF_DNS_API_TOKEN'] },
+      })
+      expect(JSON.stringify(await seen())).not.toContain('opens-the-dns')
+      // What is not said again stays, unless somebody else keeps the domain now.
+      await run('certificate.way', { ...set, wait: 5, values: {} })
+      expect((await seen()).way).toMatchObject({ wait: 5, given: ['CF_DNS_API_TOKEN'] })
+      await run('certificate.way', { ...set, provider: 'hetzner', values: {} })
+      expect((await seen()).way?.given).toEqual([])
     })
 
     it('refuses what would run a program of somebody else', async () => {

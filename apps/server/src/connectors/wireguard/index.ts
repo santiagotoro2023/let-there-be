@@ -88,6 +88,7 @@ async function cutsOff(
 export const wireguard = connector<Config>({
   id: 'wireguard',
   accounts: ['shared'],
+  behindAgent: true,
   areas: [
     {
       id: vpn,

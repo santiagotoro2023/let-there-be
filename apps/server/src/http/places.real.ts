@@ -1,7 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { get } from 'node:http'
+import { createServer, get } from 'node:http'
 import { join } from 'node:path'
+import { connect } from 'node:tls'
 import type {
   App,
   HostCard,
@@ -11,6 +12,7 @@ import type {
   OllamaServer,
   TaskDetails,
   VpnServer,
+  WebCertificates,
   WebPreview,
   WebServer,
 } from '@let-there-be/shared'
@@ -187,21 +189,83 @@ const visit = (address: string, name: string) =>
     })
   })
 
+/** The names in the certificate that this machine shows for a name, and who signed it. */
+const shown = (address: string, name: string) =>
+  new Promise<string>((resolve, reject) => {
+    // The authority is one for tests, which nobody trusts.
+    const to = connect({ host: address, port: 443, servername: name, rejectUnauthorized: false })
+    to.once('secureConnect', () => {
+      const { subjectaltname = '', issuer } = to.getPeerCertificate()
+      to.end()
+      resolve(`${subjectaltname} from ${String(issuer.CN)}`)
+    }).once('error', reject)
+  })
+
+const docker = (...words: string[]) => execFileSync('docker', words).toString()
+/**
+ * An authority of our own beside the lab, and a DNS that answers every name with the address of the machine
+ * with NGINX. Its way in is guarded by a password.
+ */
+async function startAuthority(address: string) {
+  const [name, place] = ['let-there-be-authority', '172.30.77.240']
+  const settings = JSON.stringify({
+    pebble: {
+      ...{ listenAddress: '0.0.0.0:14000', managementListenAddress: '0.0.0.0:15000' },
+      certificate: '/pebble/certs/localhost/cert.pem',
+      ...{ privateKey: '/pebble/certs/localhost/key.pem', httpPort: 80, tlsPort: 443 },
+      ...{ retryAfter: { authz: 1, order: 1 } },
+      profiles: { default: { description: 'as usual', validityPeriod: 7_776_000 } },
+    },
+  })
+  const programs = `echo '${settings}' >/tmp/pebble.json
+pebble-names -defaultIPv4 ${address} -defaultIPv6 '' -dnsserver :8053 -management :8055 -http01 '' -https01 '' -tlsalpn01 '' -doh '' &
+PEBBLE_VA_NOSLEEP=1 exec pebble -config /tmp/pebble.json -dnsserver 127.0.0.1:8053`
+  const { stdout } = spawnSync('docker', ['ps', '-aq', '--filter', `name=^${name}$`])
+  if (stdout.toString().trim()) docker('rm', '-f', name)
+  docker(
+    ...['run', '-d', '--rm', '--name', name, '--network', 'let-there-be-testlab', '--ip', place],
+    ...['let-there-be-agent-test', 'sh', '-c', programs],
+  )
+  const names = createServer((request, answer) => {
+    let text = ''
+    request.on('data', (part: Buffer) => (text += part.toString()))
+    request.on('end', () => {
+      const right = `Basic ${Buffer.from('me:opens-the-dns').toString('base64')}`
+      if (request.headers.authorization !== right) return answer.writeHead(401).end()
+      const { fqdn: host, value } = JSON.parse(text) as Record<string, string>
+      const call = request.url === '/present' ? 'set-txt' : 'clear-txt'
+      const body = JSON.stringify({ host, value })
+      return void fetch(`http://${place}:8055/${call}`, { method: 'POST', body }).then(() =>
+        answer.end(),
+      )
+    })
+  })
+  // The network of the lab begins at this computer.
+  await new Promise<void>((resolve) => names.listen(0, '172.30.77.1', resolve))
+  const port = String((names.address() as { port: number }).port)
+  const root = docker('exec', name, 'cat', '/pebble/certs/pebble.minica.pem')
+  return {
+    place,
+    way: (password: string) => ({
+      ...{ authority: 'https://pebble:14000/dir', root, email: '', provider: 'httpreq', wait: 1 },
+      resolvers: [`${place}:8053`],
+      values: {
+        ...{ HTTPREQ_ENDPOINT: `http://172.30.77.1:${port}`, HTTPREQ_USERNAME: 'me' },
+        ...{ HTTPREQ_PASSWORD: password, HTTPREQ_POLLING_INTERVAL: '1' },
+      },
+    }),
+    stop: () => {
+      names.close()
+      docker('rm', '-f', name)
+    },
+  }
+}
+
 it('makes a machine with NGINX, and an app gets a name', { timeout: 900_000 }, async () => {
   expect(await machine('gateway')).toBeUndefined()
   const now = async () => (await read('nginx', 'server')) as WebServer
-  try {
-    const address = await place('gateway', { module: 'nginx' })
-    expect(await now()).toMatchObject({ isRunning: true, isBroken: false, sites: [] })
-    // Whoever comes with a name that nobody knows gets no answer at all.
-    expect(await visit(address, 'host.example.com')).toEqual(expect.any(String))
-
-    const form = {
-      ...{ names: ['host.example.com'], websocket: true, upload: 100, allowed: [], more: '' },
-      ...{ target: { scheme: 'https', host: '172.30.77.10', port: 8006 }, certificate: null },
-      forced: true,
-    }
-    const seen = await owner.post('/api/apps/nginx/reads/preview', { form, file: null })
+  const change = async (form: object, file: string | null) => {
+    const seen = await owner.post('/api/apps/nginx/reads/preview', { form, file })
     expect(seen).toMatchObject({ status: 200, body: { works: true } })
     const files = (seen.body as WebPreview).files.map(({ path, digest, text, link }) => ({
       ...{ path, digest, text, link },
@@ -213,6 +277,28 @@ it('makes a machine with NGINX, and an app gets a name', { timeout: 900_000 }, a
     })
     const { waiting } = await now()
     expect(await owner.post(`${url}.keep`, { id: waiting?.id })).toMatchObject({ status: 200 })
+  }
+  const certify = async (action: string, input: object) => {
+    const answer = await owner.post(`/api/apps/nginx/actions/certificate.${action}`, input)
+    expect(answer).toMatchObject({ status: 200 })
+    const { task } = answer.body as { task?: string }
+    return task ? over(task) : undefined
+  }
+  const certificates = async () =>
+    ((await read('nginx', 'certificates')) as WebCertificates).certificates
+  let authority: Awaited<ReturnType<typeof startAuthority>> | undefined
+  try {
+    const address = await place('gateway', { module: 'nginx' })
+    expect(await now()).toMatchObject({ isRunning: true, isBroken: false, sites: [] })
+    // Whoever comes with a name that nobody knows gets no answer at all.
+    expect(await visit(address, 'host.example.com')).toEqual(expect.any(String))
+
+    const form = {
+      ...{ names: ['host.example.com'], websocket: true, upload: 100, allowed: [], more: '' },
+      ...{ target: { scheme: 'https', host: '172.30.77.10', port: 8006 }, certificate: null },
+      forced: true,
+    }
+    await change(form, null)
     expect(await visit(address, 'host.example.com')).toBe(200)
     expect(await visit(address, 'other.example.com')).toEqual(expect.any(String))
     expect(await read('nginx', 'replies')).toMatchObject({
@@ -222,7 +308,43 @@ it('makes a machine with NGINX, and an app gets a name', { timeout: 900_000 }, a
     const id = (await machine('gateway'))?.id ?? ''
     expect(shell(`qm guest exec ${id} -- apt-cache policy nginx`)).toContain('nginx.org')
     expect(shell(`qm guest exec ${id} -- ls -A /home/debian/.ssh`)).not.toContain('authorized_keys')
+
+    authority = await startAuthority(address)
+    shell(`qm guest exec ${id} -- sh -c 'echo ${authority.place} pebble >>/etc/hosts'`)
+    await certify('way', authority.way('wrong'))
+    const star = { name: 'example.com', names: ['example.com', '*.example.com'], how: 'dns' }
+    const refused = await certify('get', star)
+    expect(refused).toMatchObject({ problem: { code: 'refused', detail: 'certificate_failed' } })
+    expect(JSON.stringify(refused?.log)).toContain('401')
+    await certify('way', authority.way('opens-the-dns'))
+    const got = await certify('get', star)
+    expect(got, JSON.stringify(got?.log)).toMatchObject({ state: 'done' })
+    const named = { name: 'host.example.com', names: ['host.example.com'], how: 'http' }
+    const second = await certify('get', named)
+    expect(second, JSON.stringify(second?.log)).toMatchObject({ state: 'done' })
+
+    const file = (await now()).sites[0]?.file ?? null
+    const use = async (name: string) => {
+      const one = (await certificates()).find((other) => other.name === name)
+      await change({ ...form, certificate: { chain: one?.chain, key: one?.key } }, file)
+    }
+    await use('host.example.com')
+    expect(await visit(address, 'host.example.com')).toBe(301)
+    expect(await shown(address, 'host.example.com')).toMatch(/^DNS:host.example.com from Pebble/)
+    // Everybody is sent on now, except for the authority that looks for its answer.
+    const before = (await certificates()).find(({ name }) => name === 'host.example.com')
+    const renewed = await certify('renew', { name: 'host.example.com' })
+    expect(renewed, JSON.stringify(renewed?.log)).toMatchObject({ state: 'done' })
+    const after = (await certificates()).find(({ name }) => name === 'host.example.com')
+    expect(after?.from).not.toBe(before?.from)
+    await use('example.com')
+    expect(await shown(address, 'host.example.com')).toContain('DNS:*.example.com')
+    expect(await certificates()).toMatchObject([
+      { name: 'example.com', sites: ['host.example.com'], problem: '' },
+      { name: 'host.example.com', sites: [], problem: '' },
+    ])
   } finally {
+    authority?.stop()
     await remove('gateway')
   }
 })

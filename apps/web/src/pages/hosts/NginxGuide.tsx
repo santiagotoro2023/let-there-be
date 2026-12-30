@@ -248,6 +248,7 @@ function SiteForm({ app, server }: { app: App; server: WebServer }) {
       }}
     >
       <SiteFields
+        app={app}
         draft={draft}
         onChange={(next) => {
           setDraft({ ...draft, ...next })

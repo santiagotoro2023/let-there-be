@@ -427,11 +427,14 @@ it('moves an app up that was only a tile before there was more for it', () => {
     settings: { ...settings, embed: true },
   })
   addConnection(server, { id: 'own', ...old })
+  // Our agent answers for this one, and it is somewhere else than what was typed.
+  addConnection(server, { ...{ id: 'web', entry: 'nginx' }, ...old })
   new Apps(server.core, connectors)
   const all = server.core.db.select().from(connections).all()
   expect(all.map(({ id, connector, settings: kept }) => [id, connector, kept])).toEqual([
     ['ai', 'ollama', {}],
     ['shown', 'ollama', { embed: true }],
     ['own', 'tile', settings],
+    ['web', 'tile', settings],
   ])
 })

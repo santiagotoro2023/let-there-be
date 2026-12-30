@@ -4,6 +4,8 @@ import { z } from 'zod'
 export const ownAlerts = [
   'task_failed',
   'job_failed',
+  'certificate_ends',
+  'certificate_failed',
   'silent',
   'certificate',
   'backup_old',

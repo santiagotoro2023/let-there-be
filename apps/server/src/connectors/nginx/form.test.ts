@@ -2,7 +2,7 @@ import type { SiteForm } from '@let-there-be/shared'
 import { expect, test } from 'vitest'
 import { fileNameOf, fileOf, formOf } from './form.ts'
 
-const now = { version: '1.30.9', ipv6: true }
+const now = { folder: '/etc/nginx', version: '1.30.9', ipv6: true }
 const plain: SiteForm = {
   names: ['docs.example.ch'],
   target: { scheme: 'http', host: '10.0.0.20', port: 8000 },
@@ -39,7 +39,7 @@ test('an encrypted site sends everybody there, or stands in both places', () => 
 })
 
 test('nothing is written that this NGINX or this machine does not know', () => {
-  const old = fileOf({ ...plain, certificate }, { version: '1.24.0', ipv6: false })
+  const old = fileOf({ ...plain, certificate }, { ...now, version: '1.24.0', ipv6: false })
   expect(old).toContain('listen 443 ssl http2;')
   expect(old).not.toContain('http2 on;')
   expect(old).not.toContain('[::]')

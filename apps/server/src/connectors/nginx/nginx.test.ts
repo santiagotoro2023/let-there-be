@@ -1,5 +1,11 @@
-import type { WebReplies, WebServer } from '@let-there-be/shared'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import type {
+  AlertsView,
+  TaskDetails,
+  WebCertificates,
+  WebReplies,
+  WebServer,
+} from '@let-there-be/shared'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { startNginx, type FakeNginx } from '../../../../../fakes/nginx/index.ts'
 import { saveCredentials } from '../../core/credentials.ts'
 import {
@@ -43,4 +49,60 @@ it('never hands out a private key', async () => {
   agent.files.set(path, { text: '-----BEGIN PRIVATE KEY-----\n', link: '' })
   const { body } = await browser.get(`/api/apps/nginx/reads/file?path=${encodeURIComponent(path)}`)
   expect(body).toMatchObject({ text: null })
+})
+
+const later = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+
+it('gets a certificate, says what happens meanwhile, and warns when one runs out', async () => {
+  const { browser } = await setUpOwner(server)
+  server.tasks.start()
+  const act = (id: string, body: object) => browser.post(`/api/apps/nginx/actions/${id}`, body)
+  const over = async (answer: { body: unknown }) => {
+    const { task } = answer.body as { task: string }
+    return vi.waitFor(async () => {
+      const found = (await browser.get(`/api/tasks/${task}`)).body as TaskDetails
+      expect(found.state).not.toBe('running')
+      return found
+    }, 5000)
+  }
+  const wish = { name: 'home', names: ['home.example.ch', '*.home.example.ch'], how: 'dns' }
+  expect(await over(await act('certificate.get', wish))).toMatchObject({
+    ...{ state: 'failed', problem: { code: 'conflict', detail: 'no_way' } },
+  })
+  await act('certificate.way', {
+    ...{ authority: '', root: '', email: '', provider: 'cloudflare', resolvers: [], wait: 0 },
+    values: { CF_DNS_API_TOKEN: 'x' },
+  })
+  agent.refuses = 'cloudflare: Invalid access token'
+  const refused = await over(await act('certificate.get', wish))
+  expect(refused).toMatchObject({ problem: { code: 'refused', detail: 'certificate_failed' } })
+  expect(JSON.stringify(refused.log)).toContain('Invalid access token')
+  agent.refuses = ''
+  expect(await over(await act('certificate.get', wish))).toMatchObject({ state: 'done' })
+  const seen = async () =>
+    ((await browser.get('/api/apps/nginx/reads/certificates')).body as WebCertificates).certificates
+  expect(await seen()).toMatchObject([{ name: 'home', how: 'dns', isLate: false, problem: '' }])
+
+  const alerts = async () =>
+    ((await browser.get('/api/alerts')).body as AlertsView).open
+      .filter(({ kind }) => kind.startsWith('certificate'))
+      .map(({ kind, thing }) => [kind, thing])
+  const look = async () => {
+    server.wait({ minutes: 2 })
+    await server.apps.watch.run(server.core, new AbortController().signal)
+    await server.apps.settled()
+  }
+  await look()
+  expect(await alerts()).toEqual([])
+  const [one] = agent.certificates
+  if (!one) throw new Error('there is none')
+  one.problem = 'it did not work'
+  await look()
+  expect(await alerts()).toEqual([['certificate_failed', 'home']])
+  Object.assign(one, { from: later(-80), until: later(10) })
+  await look()
+  expect(await alerts()).toEqual([['certificate_ends', 'home']])
+  Object.assign(one, { from: later(0), until: later(90), problem: '' })
+  await look()
+  expect(await alerts()).toEqual([])
 })

@@ -1,5 +1,6 @@
 import { NotFoundPage } from '../../pages/errors/ErrorPages'
 import type { ServiceProps } from '../registry'
+import { CertificatesPage } from './CertificatesPage'
 import { FilePage, FilesPage } from './FilesPage'
 import { HistoryPage } from './HistoryPage'
 import { NginxPanel } from './NginxPanel'
@@ -15,6 +16,8 @@ export function NginxPages({ app, path }: ServiceProps) {
       <SitesPage app={app} />
     ) : place === 'site' && what ? (
       <SitePage key={what} app={app} id={what} />
+    ) : place === 'certificates' && !what ? (
+      <CertificatesPage app={app} />
     ) : place === 'files' ? (
       what ? (
         <FilePage key={what} app={app} path={`/${what}`} />

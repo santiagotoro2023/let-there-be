@@ -110,6 +110,13 @@ export const en = {
         },
       },
       nginx: {
+        certificate: {
+          way: 'Way to certificates changed',
+          get: 'Certificate requested',
+          renew: 'Certificate renewed',
+          bring: 'Certificate imported',
+          delete: 'Certificate deleted',
+        },
         config: {
           change: 'NGINX changed',
           keep: 'Change of NGINX kept',
@@ -243,6 +250,8 @@ export const en = {
       certificate: '{{name}} shows another certificate than the confirmed one.',
       task_failed: '{{name}} did not work.',
       job_failed: '{{name}} keeps failing. The reason is in the log of the server.',
+      certificate_ends: 'The certificate for {{name}} ends soon.',
+      certificate_failed: 'The certificate for {{name}} could not be renewed.',
     },
     past: {
       update_new: 'Version {{name}} of Let There Be was ready.',
@@ -251,6 +260,8 @@ export const en = {
       certificate: '{{name}} showed another certificate.',
       task_failed: '{{name}} did not work.',
       job_failed: '{{name}} kept failing.',
+      certificate_ends: 'The certificate for {{name}} was about to end.',
+      certificate_failed: 'The certificate for {{name}} could not be renewed.',
     },
     jobs: {
       apps: 'Watching the apps',
@@ -649,6 +660,16 @@ export const en = {
       site_there: 'There is a file for a site with this name already.',
       no_endpoint:
         'Devices do not know yet where to find your home. Set that on the page of the server.',
+      no_way:
+        'NGINX does not know yet how to get certificates. Set that up on the page of the certificates.',
+      certificate_running: 'Another certificate is being fetched. Wait until it is there.',
+      certificate_there: 'There is a certificate with this name already.',
+      certificate_used: 'A site uses this certificate. Give the site another one first.',
+      certificate_failed: 'The authority gave no certificate. The log of the task says why.',
+      certificate_key: 'The key does not belong to this certificate.',
+      certificate_chain:
+        'The certificates do not follow on from each other. Yours comes first, then the one that signed it.',
+      certificate_expired: 'This certificate has already ended, or does not count yet.',
       no_agent: 'This Ollama was set up by hand. Its settings are changed on its own machine.',
       by_hand: 'This device was written into the file by hand. It is changed there.',
       agent_address:

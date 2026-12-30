@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { startNginx, type FakeNginx } from '../../fakes/nginx/index.ts'
 import { startProxmox } from '../../fakes/proxmox/index.ts'
 import { connect, type Resident } from '../house.ts'
@@ -24,6 +25,20 @@ const keep = async (page: Page) => {
   await expect(page.getByText('Does everything still work?')).toBeHidden()
 }
 const file = '/etc/nginx/conf.d/let-there-be-photos.example.com.conf'
+/** Signed by itself, both on the way out only. */
+const ownCertificate = (name: string) => {
+  const made = execFileSync(
+    'openssl',
+    [
+      ...['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes'],
+      ...['-days', '365', '-subj', `/CN=${name}`, '-addext', `subjectAltName=DNS:${name}`],
+      ...['-keyout', '-', '-out', '-'],
+    ],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+  )
+  const [key = '', chain = ''] = made.split(/(?=-----BEGIN CERTIFICATE-----)/)
+  return { key, chain }
+}
 
 test('an app gets a name, and the site changes, goes off and is deleted', async ({ as, empty }) => {
   const marco = await empty.setUp()
@@ -39,7 +54,7 @@ test('an app gets a name, and the site changes, goes off and is deleted', async 
   const sheet = page.getByRole('dialog', { name: 'New site' })
   const look = sheet.getByRole('button', { name: 'Check the change' })
   await expect(look).toBeDisabled()
-  await sheet.getByLabel('Names').fill('photos.example.com')
+  await sheet.getByRole('textbox', { name: 'Names' }).fill('photos.example.com')
   await sheet.getByLabel('Address of the app').fill('192.168.1.20:2283/photos')
   await expect(sheet.getByText(/^An address with nothing behind the port/)).toBeVisible()
   await sheet.getByLabel('Address of the app').fill('192.168.1.20:2283')
@@ -193,4 +208,138 @@ test('NGINX gets a machine of its own, and an app its first name', async ({ as, 
   await keep(page)
   expect(web.files.get(file)?.text).toContain(`proxy_pass ${host.address.origin};`)
   await host.close()
+})
+
+test('a certificate is got over the DNS, proposed for a site, renewed and deleted', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/nginx/certificates')
+  await expect(page.getByText('No certificate yet')).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Set it up' }).click()
+  const way = page.getByRole('dialog', { name: 'How certificates are got' })
+  await way.getByRole('combobox', { name: 'Who keeps the DNS of your domain' }).fill('Cloudf')
+  await page.getByRole('option', { name: 'Cloudflare', exact: true }).click()
+  const token = way.getByLabel('API token with Zone:Read and DNS:Edit permission')
+  await token.fill('opens-the-dns')
+  await expect(token).toHaveAttribute('type', 'password')
+  await accessible(page)
+  await way.getByRole('button', { name: 'Agree and save' }).click()
+  await expect(way).toBeHidden()
+  expect(web.way?.values).toEqual({ CF_DNS_API_TOKEN: 'opens-the-dns' })
+
+  // What opens the DNS stays over there. Here it only says that it is set.
+  await page.getByRole('button', { name: 'How certificates are got' }).click()
+  await expect(way.getByText('CF_DNS_API_TOKEN. Is set.')).toBeVisible()
+  await expect(token).toHaveValue('')
+  // Whoever leaves with Escape has changed nothing, also not from inside the select.
+  const keeper = way.getByRole('combobox', { name: 'Who keeps the DNS of your domain' })
+  await keeper.press('Escape')
+  await expect(way).toBeHidden()
+  await page.getByRole('button', { name: 'How certificates are got' }).click()
+  await expect(keeper).toHaveValue('Cloudflare')
+  await page.keyboard.press('Escape')
+  await expect(way).toBeHidden()
+
+  web.refuses = 'cloudflare: Invalid access token'
+  await page.getByRole('button', { name: 'New certificate' }).click()
+  const sheet = page.getByRole('dialog', { name: 'New certificate' })
+  const get = sheet.getByRole('button', { name: 'Get certificate' })
+  await sheet.getByRole('textbox', { name: 'Names' }).fill('example.com, *.example.com')
+  await sheet.getByRole('radio', { name: /^Over port 80/ }).click()
+  await expect(sheet.getByText('A name with a star needs the way over the DNS.')).toBeVisible()
+  await expect(get).toBeDisabled()
+  await sheet.getByRole('radio', { name: /^Over the DNS/ }).click()
+  await accessible(page)
+  await get.click()
+  await expect(page.getByText('cloudflare: Invalid access token')).toBeVisible()
+  await expect(page.getByText(/^The authority gave no certificate/).first()).toBeVisible()
+
+  web.refuses = ''
+  await page.goto('/a/nginx/certificates')
+  await page.getByRole('button', { name: 'New certificate' }).click()
+  await sheet.getByRole('textbox', { name: 'Names' }).fill('example.com, *.example.com')
+  await get.click()
+  const table = page.getByRole('table', { name: 'Certificates' })
+  const row = table.getByRole('row').filter({ hasText: '*.example.com' })
+  await expect(page.getByText('The certificate is ready')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(row).toContainText('Fine')
+  await expect(row).toContainText(/in (89|90) days/)
+  await accessible(page)
+
+  await page.goto('/a/nginx')
+  await page.getByRole('button', { name: 'New site' }).click()
+  const site = page.getByRole('dialog', { name: 'New site' })
+  await site.getByLabel('Names').fill('photos.example.com')
+  await expect(site.getByRole('combobox', { name: 'Certificate' })).toContainText('*.example.com')
+  await site.getByLabel('Address of the app').fill('192.168.1.20:2283')
+  await site.getByRole('button', { name: 'Check the change' }).click()
+  await apply(page)
+  await keep(page)
+  expect(web.files.get(file)?.text).toContain(
+    'let-there-be/certificates/example.com/fullchain.pem;',
+  )
+
+  await page.goto('/a/nginx/certificates')
+  await expect(row).toContainText('photos.example.com')
+  const menu = row.getByRole('button', { name: /^Actions for/ })
+  await menu.click()
+  await expect(page.getByRole('menuitem', { name: 'Delete certificate' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+
+  // It ends soon, because nobody could renew it.
+  const [one] = web.certificates
+  if (!one) throw new Error('there is none')
+  one.until = new Date(Date.now() + 5.5 * 86_400_000).toISOString()
+  one.problem = 'acme: too many requests'
+  await page.reload()
+  await expect(page.getByText(/could not be renewed$/)).toBeVisible()
+  await expect(page.getByText(/acme: too many requests/)).toBeVisible()
+  await accessible(page)
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Renew now' }).click()
+  await expect(page.getByText('The certificate is ready')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(row).toContainText('Fine')
+
+  web.files.delete(file)
+  await page.goto('/a/nginx/certificates')
+  await expect(row).not.toContainText('photos.example.com')
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Delete certificate' }).click()
+  const ask = page.getByRole('dialog', { name: /^Delete the certificate for/ })
+  await accessible(page)
+  await ask.getByRole('button', { name: 'Delete certificate' }).click()
+  await expect(page.getByText('No certificate yet')).toBeVisible()
+  expect(web.certificates).toEqual([])
+})
+
+test('a certificate from elsewhere is brought, and its key is not shown again', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/nginx/certificates')
+  await page.getByRole('button', { name: 'Import' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Import' })
+  const save = sheet.getByRole('button', { name: 'Save certificate' })
+  const { chain, key } = ownCertificate('home.example.com')
+  await sheet.getByLabel('Name', { exact: true }).fill('home.example.com')
+  await sheet.getByLabel('Certificate', { exact: true }).fill(chain)
+  await expect(save).toBeDisabled()
+  await sheet.getByLabel('Private key').fill(key)
+  await accessible(page)
+  await save.click()
+  const table = page.getByRole('table', { name: 'Certificates' })
+  await expect(table.getByRole('row').filter({ hasText: 'home.example.com' })).toContainText(
+    'By you',
+  )
+  expect(web.certificates).toMatchObject([{ name: 'home.example.com', how: 'brought' }])
 })

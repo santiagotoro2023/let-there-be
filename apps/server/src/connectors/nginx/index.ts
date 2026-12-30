@@ -23,6 +23,7 @@ import {
   serverOf,
   tested,
 } from './answers.ts'
+import { certificateActions, certificateReads, certificatesOf, troublesOf } from './certificates.ts'
 import { draftOf } from './draft.ts'
 
 const config = z.strictObject({})
@@ -67,12 +68,16 @@ const bodyOf = ({ files }: z.infer<typeof webDraft>) => ({
 export const nginx = connector<Config>({
   id: 'nginx',
   accounts: ['shared'],
+  behindAgent: true,
   // One area: whoever writes one file of NGINX decides about all of them.
   areas: [
     {
       id: sites,
       objects: false,
-      actions: ['config.change', 'config.keep', 'config.back', 'server.start'],
+      actions: [
+        ...['config.change', 'config.keep', 'config.back', 'server.start'],
+        ...certificateActions.map((one) => one.id),
+      ],
     },
   ],
   config,
@@ -81,9 +86,10 @@ export const nginx = connector<Config>({
   health: async (context) => {
     const { version, modules } = await askAgent(context, { path: '/status' }, agentStatus)
     if (!modules.includes('nginx')) throw new Problem('unsupported_version')
-    return { version }
+    return { version, troubles: troublesOf(await certificatesOf(context)) }
   },
   reads: [
+    ...certificateReads,
     read({
       ...{ id: 'server', area: sites, query: none, reply: webServer },
       forModel:
@@ -121,6 +127,7 @@ export const nginx = connector<Config>({
     }),
   ],
   actions: [
+    ...certificateActions,
     action({
       ...{ id: 'config.change', area: sites, need: 'manage', level: 2 },
       input: webDraft,

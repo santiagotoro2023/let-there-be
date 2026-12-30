@@ -66,10 +66,12 @@ function Log({ app, site }: { app: App; site: WebSite }) {
 }
 
 function Settings({
+  app,
   site,
   isBusy,
   onWish,
 }: {
+  app: App
   site: WebSite
   isBusy: boolean
   onWish: (wish: WebWish) => void
@@ -85,6 +87,7 @@ function Settings({
       <Card>
         <div className={styles.padded}>
           <SiteFields
+            app={app}
             draft={draft}
             onChange={(change) => {
               setDraft({ ...draft, ...change })
@@ -219,7 +222,13 @@ function Site({ app, server, site }: { app: App; server: WebServer; site: WebSit
         {kind === 'foreign' && <p className={styles.explain}>{t('web.foreign')}</p>}
       </Section>
       {hasForm && (
-        <Settings key={JSON.stringify(form)} site={site} isBusy={isBusy} onWish={setWish} />
+        <Settings
+          key={JSON.stringify(form)}
+          app={app}
+          site={site}
+          isBusy={isBusy}
+          onWish={setWish}
+        />
       )}
       {may && isOn && <Log app={app} site={site} />}
       {wish && (

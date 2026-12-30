@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import type { ConnectionContext, Connector } from '../connectors/contract.ts'
 import { alertMutes, connections, credentials, grants } from '../db/schema.ts'
 import { Problem } from '../problem.ts'
-import { raise, resolve } from './alerts.ts'
+import { openAlerts, raise, resolve } from './alerts.ts'
 import type { Core } from './core.ts'
 import { isWatched, publish } from './events.ts'
 import { describeCredentials, openCredentials, saveCredentials } from './credentials.ts'
@@ -90,7 +90,7 @@ export class Apps {
       .where(eq(connections.connector, 'tile'))
       .all()) {
       const connector = this.#connectorFor(row)
-      if (connector === 'tile') continue
+      if (connector === 'tile' || this.#connectors.get(connector)?.behindAgent) continue
       const settings = isEmbedded(row) ? { embed: true } : {}
       db.update(connections).set({ connector, settings }).where(eq(connections.id, row.id)).run()
     }
@@ -478,7 +478,9 @@ export class Apps {
     let problem: App['problem'] = null
     let version: string | null = null
     try {
-      version = (await asking)?.version ?? null
+      const health = await asking
+      version = health?.version ?? null
+      this.#troubled(row, health?.troubles ?? [])
     } catch (error) {
       if (error instanceof Problem) problem = error.body.code
       else {
@@ -490,6 +492,14 @@ export class Apps {
     // Meanwhile stopped, changed or removed: this answer is about something that is no more.
     if (signal.aborted || this.#known.get(row.id) !== known) return
     this.#note(row, known, { problem, version }, connector)
+  }
+
+  /** Says what somebody should look at although the app works, until it is over. */
+  #troubled({ id: app }: Row, troubles: readonly { kind: string; thing: string }[]): void {
+    const own = `trouble:${app}:`
+    const now = new Map(troubles.map((one) => [`${own}${one.kind}:${one.thing}`, one]))
+    for (const key of openAlerts(this.#core, own)) if (!now.has(key)) resolve(this.#core, key)
+    for (const [key, { kind, thing }] of now) raise(this.#core, { key, kind, app, thing })
   }
 
   #note(

@@ -217,6 +217,11 @@ export interface Talk<Config> {
   answer: (context: ConnectionContext<Config>, question: Question) => AsyncIterable<Piece>
 }
 
+export interface Health {
+  version?: string
+  troubles?: readonly { kind: 'certificate_ends' | 'certificate_failed'; thing: string }[]
+}
+
 /** Everything the app knows about one kind of service (docs/CONNECTORS.md). */
 export interface Connector<Config = unknown> {
   id: string
@@ -232,10 +237,18 @@ export interface Connector<Config = unknown> {
     /** Only those have it that our agent looks after. Nobody is asked for it. */
     optional?: boolean
   }[]
+  /**
+   * It speaks with our agent beside the service and never with the service itself, so an address that
+   * somebody typed once is not the right one.
+   */
+  behindAgent?: true
   /** Seconds between two questions, while somebody has a page open and otherwise. */
   every: (config: Config) => { watched: number; otherwise: number }
-  /** One cheap call. Throws a `Problem` if the service is not well. Says its version if it has one. */
-  health: (context: ConnectionContext<Config>) => Promise<{ version?: string } | undefined>
+  /**
+   * One cheap call. Throws a `Problem` if the service is not well. Says its version if it has one, and
+   * what somebody should look at although it works.
+   */
+  health: (context: ConnectionContext<Config>) => Promise<Health | undefined>
   reads?: readonly Read<Config>[]
   actions?: readonly Action<Config>[]
   consoles?: readonly Console<Config>[]

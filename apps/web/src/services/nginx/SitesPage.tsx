@@ -73,6 +73,7 @@ function NewSite({ app, server, onClose }: { app: App; server: WebServer; onClos
         }
       >
         <SiteFields
+          app={app}
           draft={draft}
           onChange={(change) => {
             setDraft({ ...draft, ...change })

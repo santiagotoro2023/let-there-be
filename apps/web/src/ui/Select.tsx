@@ -93,8 +93,15 @@ export function Combobox<Value extends string>(props: ComboboxProps<Value>) {
       <BaseCombobox.Root
         items={options}
         value={options.find((option) => option.value === value) ?? null}
-        onValueChange={(option) => {
-          onChange(option?.value ?? null)
+        // Escape would empty it and keep the sheet open. It should leave, like everywhere else.
+        onInputValueChange={(text, details) => {
+          if (details.reason === 'escape-key' && text === '' && value !== null) details.cancel()
+        }}
+        onValueChange={(option, details) => {
+          if (details.reason === 'escape-key') {
+            details.cancel()
+            details.allowPropagation()
+          } else onChange(option?.value ?? null)
         }}
       >
         <BaseCombobox.InputGroup className={field.box}>

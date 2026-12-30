@@ -119,6 +119,13 @@ export const de: First = {
         },
       },
       nginx: {
+        certificate: {
+          way: 'Weg zu Zertifikaten geändert',
+          get: 'Zertifikat angefordert',
+          renew: 'Zertifikat erneuert',
+          bring: 'Zertifikat importiert',
+          delete: 'Zertifikat gelöscht',
+        },
         config: {
           change: 'NGINX geändert',
           keep: 'Änderung an NGINX behalten',
@@ -252,6 +259,8 @@ export const de: First = {
       certificate: '{{name}} zeigt ein anderes Zertifikat als das bestätigte.',
       task_failed: '{{name}} hat nicht geklappt.',
       job_failed: '{{name}} klappt immer wieder nicht. Der Grund steht im Log des Servers.',
+      certificate_ends: 'Das Zertifikat für {{name}} läuft bald ab.',
+      certificate_failed: 'Das Zertifikat für {{name}} liess sich nicht erneuern.',
     },
     past: {
       update_new: 'Version {{name}} von Let There Be war da.',
@@ -260,6 +269,8 @@ export const de: First = {
       certificate: '{{name}} zeigte ein anderes Zertifikat.',
       task_failed: '{{name}} hat nicht geklappt.',
       job_failed: '{{name}} hat immer wieder nicht geklappt.',
+      certificate_ends: 'Das Zertifikat für {{name}} lief bald ab.',
+      certificate_failed: 'Das Zertifikat für {{name}} liess sich nicht erneuern.',
     },
     jobs: {
       apps: 'Die Überwachung der Apps',
@@ -663,6 +674,17 @@ export const de: First = {
       site_there: 'Für eine Website mit diesem Namen gibt es schon eine Datei.',
       no_endpoint:
         'Die Geräte wissen noch nicht, wo sie dein Zuhause finden. Das stellst du auf der Seite des Servers ein.',
+      no_way:
+        'NGINX weiss noch nicht, wie es Zertifikate holt. Richte das auf der Seite der Zertifikate ein.',
+      certificate_running: 'Gerade wird ein anderes Zertifikat geholt. Warte, bis es da ist.',
+      certificate_there: 'Unter diesem Namen gibt es schon ein Zertifikat.',
+      certificate_used: 'Eine Website verwendet dieses Zertifikat. Gib ihr zuerst ein anderes.',
+      certificate_failed:
+        'Die Zertifizierungsstelle hat kein Zertifikat gegeben. Warum, steht im Log der Aufgabe.',
+      certificate_key: 'Der Schlüssel gehört nicht zu diesem Zertifikat.',
+      certificate_chain:
+        'Die Zertifikate gehören nicht zusammen. Deines kommt zuerst, dann das, das es unterschrieben hat.',
+      certificate_expired: 'Dieses Zertifikat ist schon abgelaufen oder gilt noch nicht.',
       no_agent:
         'Dieses Ollama wurde von Hand eingerichtet. Seine Einstellungen änderst du auf seiner Maschine.',
       by_hand: 'Dieses Gerät wurde von Hand in die Datei geschrieben. Geändert wird es dort.',

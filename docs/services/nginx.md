@@ -72,13 +72,13 @@ Both conditions are real: NGINX 1.24 rejects `http2 on;`, and `nginx -t` fails o
 
 **Sites:** table of names, targets, whether the app behind answers, encrypted or not, made here or by hand. "New site" opens the form in a sheet.
 
-**A site** made here has the same form on its page: names (several), app or address, who may open it (everybody, or listed networks), and under "All options" the certificate, always encrypted, connections that stay open, largest upload and more lines for NGINX. Above it stands what is so now, below it the log with visits and errors. Menu: turn off, delete. A site that somebody changed by hand shows no form, and offers the file or the last form. A handwritten one leads to its file.
+**A site** made here has the same form on its page: names (several), app or address, who may open it (everybody, or listed networks), the certificate (one that holds for all its names is proposed), and under "All options" always encrypted, connections that stay open, largest upload and more lines for NGINX. Above it stands what is so now, below it the log with visits and errors. Menu: turn off, delete. A site that somebody changed by hand shows no form, and offers the file or the last form. A handwritten one leads to its file.
 
 **Every change** goes through one dialog: what it does to each file, what NGINX says to it, then "Apply". Then the countdown stands on top of every page of NGINX until somebody answers.
 
 **Files:** the whole folder, with the raw editor. Private keys and password files are listed and never opened. Saving leads to the same dialog.
 
-**Certificates** (not built yet): table with names, issuer, expiry, used by, next renewal. "New certificate", "Renew now", "Import", "Delete". Wildcard certificates by default, so that names of internal apps do not appear in public certificate logs.
+**Certificates:** table with names, state, end, sites, how it is renewed, issuer. "How certificates are got" says who keeps the DNS of the domain and what opens it, an email, and under "All options" another authority with its root, DNS servers to ask and a fixed wait. The list of DNS providers and their fields comes from `lego` itself: `scripts/dns-providers.mjs` writes `connectors/nginx/providers.json`, to be run again with every new version. "New certificate" (over the DNS or port 80), "Renew now", "Import", "Replace", "Delete". Getting one is a task whose log shows what the authority says. The form suggests a wildcard, so that names of internal apps do not appear in public certificate logs. An alert comes when a renewal fails, and when one ends within 21 days, or within a quarter of its life if that is shorter.
 
 **History:** the last 100 changes with their outcome. "Undo this" leads to the same dialog.
 

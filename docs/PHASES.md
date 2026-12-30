@@ -7,7 +7,7 @@
 | 1 | Foundation | 2 |
 | 2 | **Ollama and the helper**: connect an Ollama that already runs, chat, models, choose which one the helper uses | 6, first half |
 | 3 | **Proxmox**, with a guide of its own | 3 |
-| 4 | **WireGuard, installing Ollama, NGINX, OpenVPN**, each on a machine of its own that we make, with the agent (D76) | 4, WireGuard and OpenVPN from 9, Ollama from 5 |
+| 4 | **WireGuard, installing Ollama, NGINX**, each on a machine of its own that we make, with the agent (D76, D77) | 4, WireGuard from 9, Ollama from 5 |
 | 5 | Installing apps with Paperless-ngx | 5 |
 | 6 | Hermes, then everything else in the order of the numbers | 6, second half, then 7 on |
 
@@ -101,7 +101,7 @@ Then wait for a yes. Expect several rounds, and treat each remark as true for al
 3. Gateway, sites, files, history, diff and countdown, logs, DNS. Wizard step 7.
 4. The installer for existing machines, tried on a VM, an LXC container and a Docker host.
 
-WireGuard comes right after point 1 and before NGINX (D72): `docs/services/vpn.md`, its WireGuard half, with everything phase 9 asks for it. OpenVPN comes after NGINX (D76). Tailscale stays in phase 9.
+WireGuard comes right after point 1 and before NGINX (D72): `docs/services/vpn.md`, its WireGuard half, with everything phase 9 asks for it. OpenVPN waits for phase 9 (D77). Tailscale stays in phase 9.
 
 ## Phase 5: Installing apps, with Paperless-ngx
 

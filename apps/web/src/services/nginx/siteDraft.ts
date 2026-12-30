@@ -13,6 +13,8 @@ export interface SiteDraft {
   key: string
   forced: boolean
   more: string
+  /** Somebody has said which certificate it is, so none is proposed any more. */
+  picked: boolean
 }
 
 const targetOf = ({ scheme, host, port }: SiteForm['target']) =>
@@ -23,13 +25,14 @@ export const draftOf = (form: SiteForm): SiteDraft => ({
   ...{ upload: form.upload, access: form.allowed.length > 0 ? 'chosen' : 'everyone' },
   allowed: form.allowed.join('\n'),
   ...{ chain: form.certificate?.chain ?? '', key: form.certificate?.key ?? '' },
-  ...{ forced: form.forced, more: form.more },
+  ...{ forced: form.forced, more: form.more, picked: true },
 })
 
 /** @param networks Where the machine with NGINX stands: proposed for sites that not everybody may see. */
 export const newDraft = (networks: readonly string[]): SiteDraft => ({
   ...{ names: '', target: '', websocket: true, upload: 100, access: 'everyone' },
   ...{ allowed: networks.join('\n'), chain: '', key: '', forced: true, more: '' },
+  picked: false,
 })
 
 /** "192.168.1.20:8000" or a whole address, as it stands in the browser. */
@@ -47,11 +50,12 @@ export function readTarget(text: string): SiteForm['target'] | undefined {
 
 const label = '[a-z\\d]([a-z\\d-]{0,61}[a-z\\d])?'
 const name = new RegExp(`^(\\*\\.)?(${label}\\.)*${label}$`)
+export const isSiteName = (text: string) => name.test(text)
 const isPath = (text: string) => /^\/[\w ./@+-]+$/.test(text)
 
 /** What cannot be right, by the field it stands in. */
 export const mistakesIn = (draft: SiteDraft) => ({
-  names: partsOf(draft.names.toLowerCase()).find((one) => !name.test(one)),
+  names: partsOf(draft.names.toLowerCase()).find((one) => !isSiteName(one)),
   target: draft.target.trim() !== '' && !readTarget(draft.target) ? draft.target : undefined,
   allowed:
     draft.access === 'chosen' ? partsOf(draft.allowed).find((one) => !isPlace(one)) : undefined,

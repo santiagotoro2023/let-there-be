@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomUUID, X509Certificate } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { posix } from 'node:path'
@@ -23,6 +23,34 @@ interface Change {
   files: { path: string; before: File | undefined; after: File | undefined }[]
 }
 
+interface Certificate {
+  name: string
+  chain: string
+  key: string
+  how: string
+  names: string[]
+  issuer: string
+  from: string
+  until: string
+  sites: string[]
+  problem: string
+  tried: string
+}
+interface Way {
+  authority: string
+  root: string
+  email: string
+  provider: string
+  values: Record<string, string>
+  resolvers: string[]
+  wait: number
+}
+interface Job {
+  name: string
+  state: string
+  lines: string[]
+}
+
 export interface FakeNginx {
   address: URL
   secret: string
@@ -30,6 +58,10 @@ export interface FakeNginx {
   running: boolean
   /** How long a change waits for an answer. */
   countdownMs: number
+  certificates: Certificate[]
+  way: Way | null
+  /** What the authority has against the next certificate. */
+  refuses: string
   /** Addresses behind it that do not answer, for example `http://10.0.0.20:8000`. */
   silent: Set<string>
   close: () => Promise<void>
@@ -156,7 +188,8 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
           sites.push({
             ...{ names: all('server_name').flat(), listen: all('listen').map((l) => l.join(' ')) },
             ...{ certificate: one('ssl_certificate'), targets: all('proxy_pass').flat() },
-            ...{ root: one('root'), redirect: sendsOn, file: path, line: at },
+            root: block.find(({ words: [name] }) => name === 'root')?.words[1] ?? '',
+            ...{ redirect: sendsOn, file: path, line: at },
             accessLog: one('access_log') || '/var/log/nginx/access.log',
             errorLog: one('error_log') || '/var/log/nginx/error.log',
           })
@@ -211,7 +244,101 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
     waiting = undefined
   }
 
+  const jobs = new Map<string, Job>()
+  const served = '/etc/nginx/let-there-be/certificates'
+  const later = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+  /** Says what the real one says, only faster. */
+  const get = ({ name, names, how }: Pick<Certificate, 'name' | 'names' | 'how'>) => {
+    if (!fake.way || (how === 'dns' && !fake.way.provider))
+      throw new Refusal(409, 'conflict', 'no_way')
+    const id = randomUUID().replaceAll('-', '').slice(0, 16)
+    const now: Job = { name, state: 'running', lines: ['Registering the account.'] }
+    jobs.set(id, now)
+    setTimeout(() => {
+      if (now.state !== 'running') return
+      const before = fake.certificates.find((one) => one.name === name)
+      if (fake.refuses) {
+        now.lines.push(fake.refuses)
+        now.state = 'failed'
+        if (before) before.problem = fake.refuses
+        return
+      }
+      now.lines.push(`Server responded with a certificate. ${names.join(', ')}`)
+      keep({ name, names, how, issuer: "Let's Encrypt E7", until: later(90) })
+      now.state = 'done'
+    }, 300)
+    return { id }
+  }
+  const keep = (one: Pick<Certificate, 'name' | 'names' | 'how' | 'issuer' | 'until'>) => {
+    const { name } = one
+    const [chain, key] = [`${served}/${name}/fullchain.pem`, `${served}/${name}/privkey.pem`]
+    fake.certificates = [
+      ...fake.certificates.filter((other) => other.name !== name),
+      { ...one, chain, key, from: later(0), sites: [], problem: '', tried: later(0) },
+    ]
+    fake.files.set(chain, { text: '-----BEGIN CERTIFICATE-----\n', link: '' })
+    fake.files.set(key, { text: '-----BEGIN PRIVATE KEY-----\n', link: '' })
+  }
+  const withSites = (one: Certificate) => ({
+    ...one,
+    sites: read()
+      .sites.filter(({ certificate }) => certificate === one.chain)
+      .map(({ names }) => names[0] ?? 'localhost'),
+  })
+  const certified = (method: string, name: string, deed: string, body: unknown): unknown => {
+    const one = fake.certificates.find((other) => other.name === name)
+    if (method === 'GET') {
+      const { values = {}, ...way } = fake.way ?? {}
+      return {
+        certificates: fake.certificates.map(withSites),
+        way: fake.way ? { ...way, given: Object.keys(values).sort() } : null,
+        running: [...jobs.values()].find(({ state }) => state === 'running')?.name ?? null,
+      }
+    }
+    if (name === 'way') {
+      const next = body as Way
+      const before = fake.way?.provider === next.provider ? fake.way.values : {}
+      const values = Object.entries({ ...before, ...next.values }).filter(([, value]) => value)
+      fake.way = { ...next, values: Object.fromEntries(values) }
+      return {}
+    }
+    if (method === 'POST' && !name) return get(body as Certificate)
+    if (method === 'PUT') {
+      const { chain, key } = body as { chain: string; key: string }
+      let found
+      try {
+        found = new X509Certificate(chain)
+      } catch {
+        throw new Refusal(400, 'invalid', 'certificate')
+      }
+      if (!key.includes('PRIVATE KEY')) throw new Refusal(400, 'invalid', 'certificate_key')
+      if (one && one.how !== 'brought') throw new Refusal(409, 'conflict', 'certificate_there')
+      const names = (found.subjectAltName ?? '').split(', ').map((all) => all.replace('DNS:', ''))
+      keep({ name, names, how: 'brought', issuer: found.issuer, until: later(365) })
+      return {}
+    }
+    if (!one) throw new Refusal(404, 'not_found')
+    if (deed === 'renew') return get(one)
+    if (withSites(one).sites.length > 0) throw new Refusal(409, 'conflict', 'certificate_used')
+    fake.certificates = fake.certificates.filter((other) => other !== one)
+    fake.files.delete(one.chain)
+    fake.files.delete(one.key)
+    return {}
+  }
+
   const answer = (method: string, url: URL, body: unknown): unknown => {
+    const [, about] = /^\/v1\/nginx\/certificates\/?(.*)$/.exec(url.pathname) ?? []
+    if (about !== undefined) {
+      const [name = '', deed = ''] = about.split('/')
+      return certified(method, name, deed, body)
+    }
+    const [, wanted = ''] = /^\/v1\/nginx\/jobs\/(\w+)$/.exec(url.pathname) ?? []
+    if (wanted) {
+      const found = jobs.get(wanted)
+      if (!found) throw new Refusal(404, 'not_found')
+      if (method === 'DELETE') found.state = 'failed'
+      return { id: wanted, ...found }
+    }
     const path = url.pathname.replace('/v1/', '')
     const [, own = '', deed = ''] = /^(?:nginx\/)?changes\/([^/]+)(?:\/(\w+))?$/.exec(path) ?? []
     const place = own ? path.replace(own, '*') : path
@@ -360,6 +487,7 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
   const fake: FakeNginx = {
     address: new URL(`http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`),
     ...{ secret, files, running: true, countdownMs: 60_000, silent: new Set<string>() },
+    ...{ certificates: [], way: null, refuses: '' },
     close: () =>
       new Promise((resolve) => {
         if (waiting) clearTimeout(waiting.timer)

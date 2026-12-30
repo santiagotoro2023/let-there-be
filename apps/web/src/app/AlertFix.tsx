@@ -28,6 +28,13 @@ export function AlertFix({ alert: { app, kind } }: { alert: Alert }) {
       </Button>
     )
   }
+  if (app !== null && (kind === 'certificate_ends' || kind === 'certificate_failed')) {
+    return (
+      <Link to="/a/$app/$" params={{ app, _splat: 'certificates' }} className={className}>
+        {t('alerts.see')}
+      </Link>
+    )
+  }
   if (app === null) {
     return (
       <Link to="/activity" className={className}>
