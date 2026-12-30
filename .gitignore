@@ -24,3 +24,5 @@ scripts/artwork/originals/
 # The database, key and certificate of `pnpm dev`.
 .dev/
 .vitest/
+# The Proxmox of the test lab, with its key.
+.testlab/
