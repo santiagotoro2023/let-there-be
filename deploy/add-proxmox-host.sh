@@ -88,6 +88,11 @@ has "$(pveum pool list --output-format json)" "\"poolid\":\"$pool\"" ||
   pveum pool add "$pool" --comment "Made by Let There Be"
 if [ "$scope" = whole ]; then
   allow / Administrator
+  # A rule for a place counts instead of the one for everything above it, and the user may still have
+  # such rules from a key with fewer rights.
+  for place in "/pool/$pool" /storage /nodes /sdn /mapping; do
+    pveum acl modify "$place" --roles Administrator --users "$user"
+  done
 else
   role let-there-be-view VM.Audit VM.GuestAgent.Audit Sys.Audit Sys.Syslog Datastore.Audit SDN.Audit \
     Mapping.Audit Pool.Audit
@@ -106,9 +111,13 @@ else
 fi
 # Rights of an earlier key went with that key. What its user may do stays, unless another key needs it.
 rights=$(pveum acl list --output-format json | perl -MJSON -0777 -ne '
-  for (@{ decode_json($_) }) { print "$_->{type} $_->{ugid}\n" if $_->{path} eq "/" && $_->{roleid} eq "Administrator" }')
-if grep -qxF "user $user" <<<"$rights" && ! grep -qF "token $user!" <<<"$rights"; then
-  pveum acl delete / --roles Administrator --users "$user"
+  for (@{ decode_json($_) }) { print "$_->{type} $_->{ugid} $_->{path}\n" if $_->{roleid} eq "Administrator" }')
+if ! grep -qF "token $user!" <<<"$rights"; then
+  while read -r kind who place; do
+    if [ "$kind $who" = "user $user" ]; then
+      pveum acl delete "$place" --roles Administrator --users "$user"
+    fi
+  done <<<"$rights"
 fi
 
 # The image of a new machine's system needs a storage that takes it. Older hosts have none.
