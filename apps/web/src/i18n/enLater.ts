@@ -998,6 +998,7 @@ export const enLater = {
         replace: '{{name}} replaced by its backup',
         delete: 'Backup of {{name}} deleted',
       },
+      card: { give: '{{name}} has the card', take: '{{name}} no longer has the card' },
       disk: {
         grow: '{{disk}} is larger now',
         move: '{{disk}} moved',
@@ -1035,6 +1036,10 @@ export const enLater = {
         restore: 'The backup of {{name}} was not restored',
         replace: '{{name}} was not replaced',
         delete: 'The backup of {{name}} was not deleted',
+      },
+      card: {
+        give: '{{name}} did not get the card',
+        take: 'The card was not taken away from {{name}}',
       },
       disk: {
         grow: '{{disk}} was not enlarged',
@@ -1090,6 +1095,7 @@ export const enLater = {
       'Start with a letter, then letters, digits, dashes or underscores. 2 to 40 in all.',
     snapshotText: 'Description, if you like',
     withMemory: 'Keep the memory too',
+    withMemoryNot: 'Not possible, because this machine has a device of the host for itself.',
     withMemoryText: 'After going back it runs on from here. Takes longer and needs more space.',
     hasMemory: 'with memory',
     latestSnapshot: 'latest',
@@ -1144,6 +1150,30 @@ export const enLater = {
     moveStops: 'A container stops for the move and starts again over there.',
     moveNowhere: 'There is no other host to move it to at the moment.',
     moveDo: 'Move machine',
+    cards: {
+      title: 'Graphics cards',
+      text: 'A card belongs to one machine at a time. While that one runs, the host cannot use it, also not for a screen of its own.',
+      unknown: 'Graphics card {{code}}',
+      open: 'Open machine',
+      slot: 'Slot {{slot}}',
+      free: 'Free',
+      here: 'This machine has it',
+      taken: '{{name}} has it',
+      notReady:
+        'Not ready yet. Switch on IOMMU in the BIOS of the host, also called VT-d or AMD-Vi, and start it again. With an Intel processor and a kernel older than 6.8 it also needs the kernel parameter intel_iommu=on.',
+      beside:
+        'The host cannot keep it apart from: {{devices}}. Another slot for the card often helps.',
+      unnamed: 'Not released yet. Connect the host once more, then it is.',
+      name: 'Connect once more',
+      give: 'Give card',
+      take: 'Take card away',
+      ask: { give: 'Give the card to {{name}}?', take: 'Take the card away from {{name}}?' },
+      askText: {
+        give: 'The system in there needs a driver for it. Snapshots with memory and putting it to sleep do not work any more.',
+        take: 'Programs in there that compute with it become slow, or stop working.',
+      },
+      restarts: 'The machine is started again for this.',
+    },
     disksTitle: 'Disks',
     onStorage: 'on {{storage}}',
     unused: 'detached',
@@ -1585,6 +1615,7 @@ export const enLater = {
           pause: 'Pause',
           suspend: 'Put to sleep',
           resume: 'Resume',
+          card: 'Change graphics card',
           clone: 'Copy machine',
           move: 'Move machine',
           delete: 'Delete machine',
@@ -1843,6 +1874,17 @@ export const enLater = {
     look: {
       title: 'How should it look?',
       why: 'You see every change at once. It is only for you.',
+    },
+    host: {
+      title: 'Where should your apps run?',
+      why: 'On a computer with Proxmox VE, Let There Be can give each app its own machine and look after it.',
+      proxmox: 'On my Proxmox host',
+      proxmoxText: 'You paste one line into its shell, and it is connected.',
+      none: 'I only want to connect apps I already have',
+      noneText: 'You can add a host at any time.',
+      found: 'Your host is connected',
+      foundText: 'Let There Be runs on it. Your apps get their machines there.',
+      good: 'Looks good',
     },
   },
   signIn: {

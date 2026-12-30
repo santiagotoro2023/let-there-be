@@ -245,6 +245,24 @@ export const hostNetwork = z.strictObject({
 })
 export type HostNetwork = z.infer<typeof hostNetwork>
 
+/** A graphics card in a host, which one of its machines can have for itself. */
+export const hostCard = z.strictObject({
+  node: z.string(),
+  /** Where it sits, for example `0000:01:00`. */
+  slot: z.string(),
+  /** Empty if the host does not know it, then only its numbers are left, for example `10de:2684`. */
+  name: z.string(),
+  code: z.string(),
+  /** The host can keep it apart from everything else. */
+  ready: z.boolean(),
+  /** Under which it can be given away. Only root can make this name. */
+  mapping: z.string().nullable(),
+  /** What would have to go with it, because the host cannot tell them apart. */
+  beside: z.array(z.string()),
+  machines: z.array(z.strictObject({ id: z.string(), name: z.string() })),
+})
+export type HostCard = z.infer<typeof hostCard>
+
 /** Containers that the host can fetch from its own list. */
 export const hostTemplate = z.strictObject({
   id: z.string(),

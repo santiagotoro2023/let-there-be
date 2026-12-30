@@ -96,6 +96,9 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - The command line of a host needs `Sys.Console`, which only the key for everything has, and then asks for a user of the host: only `root@pam` itself gets in without.
 - A text is typed into a screen as places on a keyboard, so the layout inside the machine decides (`ui/typing.ts`). Tried with every printable character in three layouts.
 - A rule for a path replaces what comes from the paths above, it does not add to it. So a user that had `/nodes` with few rights keeps few rights there, whatever `/` says. The script gives everything on each path it has ever named.
+- A restart waits up to its `timeout` for the system inside, and until then "Switch off" fails with "can't lock file". So switching off ends such a restart first. Proxmox then still remembers that it wanted one, and starts the machine again after the next stop, so a second one follows (`power.ts`). For the same reason a restart cannot be cancelled with us.
+- A virtual machine that starts within a second of its end is locked for half a minute: the tidying up after the old one takes the new one for it. So we wait two seconds before we start one that we have just switched off.
+- For Proxmox a restart is over when the machine is off. The new start is a task of its own, about a second later, and can fail. We say "restarted" when it runs.
 - **Never stop a task that makes a machine.** Proxmox kills it after 5 seconds, and if it had not tidied up by then, a rest with `lock: create` stays that no key can delete, only `qm unlock` as root. Undoing waits for the end and then deletes.
 - Guests can move to another node. Look the node up from the last resource list before each call.
 - A locked guest (backup running) refuses actions. Show the lock and the reason.

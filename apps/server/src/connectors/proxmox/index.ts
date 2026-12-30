@@ -11,6 +11,7 @@ import {
   machineName,
   machineKinds,
   machineSnapshot,
+  hostCard,
   hostField,
   hostImage,
   hostNetwork,
@@ -25,7 +26,9 @@ import { Problem } from '../../problem.ts'
 import { action, connector, read } from '../contract.ts'
 import * as answers from './answers.ts'
 import { ask, begin, followTask, nodeOf, nothing, path, upid } from './api.ts'
+import { giveCard, holdsDevice, readCards } from './cards.ts'
 import { consoles } from './consoles.ts'
+import { followEnd, followRestart, switchOff, switchOn } from './power.ts'
 import { machineFields } from './schema.ts'
 import {
   fetchImage,
@@ -80,6 +83,9 @@ const followed = {
     await ask(context, call, nothing)
   },
 }
+const ended = { ...followed, follow: followEnd }
+/** Without a way to cut it off: Proxmox would remember it, and start the machine after its next end. */
+const restarted = { long: true, follow: followRestart }
 /** Whatever stops or deletes one that others need is as serious as it gets. */
 const serious = (level: 1 | 2 | 3) => (context: Context, id: string) =>
   Promise.resolve(isProtected(context, id) ? 3 : level)
@@ -95,6 +101,14 @@ async function mustRest(context: Context, id: string): Promise<void> {
   const { base } = await find(context, id)
   const { status } = await ask(context, { path: `${base}/status/current` }, answers.machineStatus)
   if (status !== 'stopped') throw new Problem('conflict', { detail: 'running' })
+}
+
+/**
+ * What the host itself has cannot be written down with the memory of a machine. Proxmox notices that
+ * only in the middle, and then keeps refusing every snapshot until the machine is started again.
+ */
+async function mustHoldNoDevice(context: Context, id: string): Promise<void> {
+  if (await holdsDevice(context, id)) throw new Problem('conflict', { detail: 'device' })
 }
 
 async function placeForNew(context: Context) {
@@ -124,6 +138,7 @@ export const proxmox = connector<Config>({
         ...['machine.reset', 'machine.pause', 'machine.suspend', 'machine.resume'],
         ...['machine.change', 'machine.clone', 'machine.template', 'machine.move'],
         ...['machine.delete', 'snapshot.make', 'snapshot.delete', 'snapshot.restore'],
+        'machine.card',
         ...['disk.grow', 'disk.move', 'disk.delete', 'backup.make', 'backup.change'],
         ...['backup.restore', 'backup.replace', 'backup.delete'],
         ...['console.screen', 'console.text'],
@@ -211,6 +226,11 @@ export const proxmox = connector<Config>({
       run: (context: Context) => readHosts(context),
     }),
     read({
+      ...{ id: 'cards', area: hosts, query: none },
+      reply: z.strictObject({ cards: z.array(hostCard) }),
+      run: async (context: Context) => ({ cards: await readCards(context) }),
+    }),
+    read({
       ...{ id: 'images', area: hosts, query: none },
       reply: z.strictObject({ images: z.array(hostImage), networks: z.array(hostNetwork) }),
       run: async (context: Context) => {
@@ -252,38 +272,25 @@ export const proxmox = connector<Config>({
     action({
       ...{ ...about, ...followed, id: 'machine.start', need: 'use', level: 1, input: one },
       forModel: 'Starts a virtual machine or container.',
-      run: power('start'),
+      run: switchOn,
     }),
     action({
-      ...{ ...about, ...followed, id: 'machine.shutdown', need: 'use', level: 2, input: one },
+      ...{ ...about, ...ended, id: 'machine.shutdown', need: 'use', level: 2, input: one },
       levelFor: serious(2),
       forModel: 'Shuts a virtual machine or container down in an orderly way.',
       // Without an end it would hang for ever on one that does not listen.
       run: power('shutdown', { timeout: 300 }),
     }),
     action({
-      ...{ ...about, ...followed, id: 'machine.restart', need: 'use', level: 2, input: one },
+      ...{ ...about, ...restarted, id: 'machine.restart', need: 'use', level: 2, input: one },
       levelFor: serious(2),
       forModel: 'Shuts a virtual machine or container down and starts it again.',
       run: power('reboot', { timeout: 300 }),
     }),
     action({
-      ...{ ...about, ...followed, id: 'machine.stop', need: 'use', level: 2, input: one },
+      ...{ ...about, ...ended, id: 'machine.stop', need: 'use', level: 2, input: one },
       levelFor: serious(2),
-      run: async (context: Context, { id }) => {
-        const { base } = await find(context, id)
-        const call = { path: `${base}/status/stop` }
-        try {
-          // Otherwise it would wait for the end of a shutdown that nobody listens to.
-          return await begin(context, { ...call, values: { 'overrule-shutdown': true } })
-        } catch (error) {
-          // Older versions do not know that word.
-          if (!(error instanceof Problem) || !error.body.detail?.includes('overrule-shutdown')) {
-            throw error
-          }
-          return begin(context, call)
-        }
-      },
+      run: switchOff,
     }),
     action({
       ...{ ...about, ...followed, id: 'machine.reset', need: 'use', level: 2, input: one },
@@ -298,11 +305,20 @@ export const proxmox = connector<Config>({
     action({
       ...{ ...about, ...followed, id: 'machine.suspend', need: 'use', level: 2, input: one },
       levelFor: serious(2),
-      run: power('suspend', { todisk: true }),
+      run: async (context: Context, { id }) => {
+        await mustHoldNoDevice(context, id)
+        return power('suspend', { todisk: true })(context, { id })
+      },
     }),
     action({
       ...{ ...about, ...followed, id: 'machine.resume', need: 'use', level: 1, input: one },
       run: power('resume'),
+    }),
+    action({
+      ...{ ...about, ...restarted, id: 'machine.card', need: 'manage', level: 2 },
+      levelFor: serious(2),
+      input: z.strictObject({ ...one.shape, card: z.string().max(200).nullable() }),
+      run: giveCard,
     }),
     action({
       ...{ ...about, id: 'machine.change', need: 'manage', level: 2, input: machineChange },
@@ -405,6 +421,7 @@ export const proxmox = connector<Config>({
         memory: flag,
       }),
       run: async (context: Context, { id, name, text, memory }) => {
+        if (memory) await mustHoldNoDevice(context, id)
         const { base, type } = await find(context, id)
         const values = {
           ...{ snapname: name, description: text || undefined },

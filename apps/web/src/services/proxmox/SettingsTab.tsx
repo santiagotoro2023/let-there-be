@@ -19,6 +19,7 @@ import {
   toast,
 } from '../../ui'
 import { actConfirmed, useRead } from '../service'
+import { MachineCards } from './Cards'
 import { useFieldTitle } from './FieldInput'
 import {
   disksIn,
@@ -355,7 +356,18 @@ export function SettingsTab(props: Props) {
   const fields = useRead<{ fields: HostField[] }>(app, 'fields', { kind: machine.kind })
   return (
     <Loaded from={fields}>
-      {({ fields: all }) => <AllSettings {...props} fields={all} disks={<Disks {...props} />} />}
+      {({ fields: all }) => (
+        <AllSettings
+          {...props}
+          fields={all}
+          disks={
+            <>
+              <MachineCards {...props} />
+              <Disks {...props} />
+            </>
+          }
+        />
+      )}
     </Loaded>
   )
 }

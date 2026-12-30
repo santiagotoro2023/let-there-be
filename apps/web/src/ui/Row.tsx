@@ -70,7 +70,7 @@ export function Row(props: RowProps) {
         </span>
         {description && <span className={styles.description}>{description}</span>}
       </span>
-      {(value ?? end ?? changed ?? opens) && (
+      {[value, end, changed, opens].some(Boolean) && (
         <span className={styles.end}>
           {changed && (
             <IconButton icon="undo" size="small" label={changed.label} onClick={changed.onReset} />

@@ -116,6 +116,7 @@ export const en = {
           suspend: 'Machine put to sleep',
           resume: 'Machine resumed',
           change: 'Machine changed',
+          card: 'Graphics card of a machine changed',
           clone: 'Copy of a machine begun',
           template: 'Machine made a template',
           move: 'Move of a machine begun',
@@ -546,6 +547,10 @@ export const en = {
       stopped: 'The machine is off. Start it first.',
       console: 'The console was closed before it was open. Try again.',
       running: 'The machine still runs. Shut it down first.',
+      device:
+        'This machine has a device of the host for itself, for example a graphics card. So its memory cannot be kept.',
+      card: 'This card cannot be given away at the moment. The page of the host says why.',
+      card_taken: 'Another machine has this card. Take it away there first.',
       own_machine: 'Let There Be runs on this machine. It does not delete itself.',
       protected: 'This backup is protected. Take the protection off first.',
       no_backup: 'This backup no longer exists.',

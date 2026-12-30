@@ -125,6 +125,7 @@ export const de: First = {
           suspend: 'Maschine schlafen gelegt',
           resume: 'Maschine fortgesetzt',
           change: 'Maschine geändert',
+          card: 'Grafikkarte einer Maschine geändert',
           clone: 'Kopie einer Maschine begonnen',
           template: 'Maschine zur Vorlage gemacht',
           move: 'Umzug einer Maschine begonnen',
@@ -563,6 +564,10 @@ export const de: First = {
       stopped: 'Die Maschine ist aus. Starte sie zuerst.',
       console: 'Die Konsole ging zu, bevor sie offen war. Versuch es noch einmal.',
       running: 'Die Maschine läuft noch. Fahre sie zuerst herunter.',
+      device:
+        'Diese Maschine hat ein Gerät des Hosts für sich allein, zum Beispiel eine Grafikkarte. Darum lässt sich ihr Arbeitsspeicher nicht behalten.',
+      card: 'Diese Karte lässt sich im Moment nicht vergeben. Auf der Seite des Hosts steht, warum.',
+      card_taken: 'Eine andere Maschine hat diese Karte. Nimm sie zuerst dort weg.',
       own_machine: 'Let There Be läuft auf dieser Maschine. Es löscht sich nicht selbst.',
       protected: 'Dieses Backup ist geschützt. Hebe den Schutz zuerst auf.',
       no_backup: 'Dieses Backup gibt es nicht mehr.',

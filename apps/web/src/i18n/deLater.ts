@@ -1019,6 +1019,7 @@ export const deLater: Later = {
         replace: '{{name}} durch das Backup ersetzt',
         delete: 'Backup von {{name}} gelöscht',
       },
+      card: { give: '{{name}} hat die Karte', take: '{{name}} hat die Karte nicht mehr' },
       disk: {
         grow: '{{disk}} ist jetzt grösser',
         move: '{{disk}} verschoben',
@@ -1056,6 +1057,10 @@ export const deLater: Later = {
         restore: 'Das Backup von {{name}} wurde nicht wiederhergestellt',
         replace: '{{name}} wurde nicht ersetzt',
         delete: 'Das Backup von {{name}} wurde nicht gelöscht',
+      },
+      card: {
+        give: '{{name}} hat die Karte nicht bekommen',
+        take: '{{name}} hat die Karte noch',
       },
       disk: {
         grow: '{{disk}} wurde nicht vergrössert',
@@ -1112,6 +1117,7 @@ export const deLater: Later = {
       'Beginne mit einem Buchstaben, dann Buchstaben, Ziffern, Binde- oder Unterstriche. Insgesamt 2 bis 40.',
     snapshotText: 'Beschreibung, wenn du willst',
     withMemory: 'Auch den Arbeitsspeicher behalten',
+    withMemoryNot: 'Geht nicht, weil diese Maschine ein Gerät des Hosts für sich allein hat.',
     withMemoryText:
       'Nach dem Zurückgehen läuft sie von hier weiter. Dauert länger und braucht mehr Platz.',
     hasMemory: 'mit Arbeitsspeicher',
@@ -1167,6 +1173,30 @@ export const deLater: Later = {
     moveStops: 'Ein Container stoppt für den Umzug und startet drüben wieder.',
     moveNowhere: 'Im Moment gibt es keinen anderen Host dafür.',
     moveDo: 'Maschine verschieben',
+    cards: {
+      title: 'Grafikkarten',
+      text: 'Eine Karte gehört immer nur einer Maschine. Solange diese läuft, kann der Host sie nicht brauchen, auch nicht für einen eigenen Bildschirm.',
+      unknown: 'Grafikkarte {{code}}',
+      open: 'Maschine öffnen',
+      slot: 'Steckplatz {{slot}}',
+      free: 'Frei',
+      here: 'Diese Maschine hat sie',
+      taken: '{{name}} hat sie',
+      notReady:
+        'Noch nicht bereit. Schalte im BIOS des Hosts IOMMU ein, auch VT-d oder AMD-Vi genannt, und starte ihn neu. Mit einem Intel-Prozessor und einem Kernel vor 6.8 braucht es auch den Kernel-Parameter intel_iommu=on.',
+      beside:
+        'Der Host kann sie nicht trennen von: {{devices}}. Oft hilft ein anderer Steckplatz für die Karte.',
+      unnamed: 'Noch nicht freigegeben. Verbinde den Host noch einmal, dann ist sie es.',
+      name: 'Noch einmal verbinden',
+      give: 'Karte geben',
+      take: 'Karte wegnehmen',
+      ask: { give: '{{name}} die Karte geben?', take: '{{name}} die Karte wegnehmen?' },
+      askText: {
+        give: 'Das System darin braucht einen Treiber dafür. Snapshots mit Arbeitsspeicher und das Schlafenlegen gehen dann nicht mehr.',
+        take: 'Programme darin, die damit rechnen, werden langsam oder gehen nicht mehr.',
+      },
+      restarts: 'Die Maschine startet dafür neu.',
+    },
     disksTitle: 'Festplatten',
     onStorage: 'auf {{storage}}',
     unused: 'abgehängt',
@@ -1616,6 +1646,7 @@ export const deLater: Later = {
           pause: 'Anhalten',
           suspend: 'Schlafen legen',
           resume: 'Fortsetzen',
+          card: 'Grafikkarte ändern',
           clone: 'Maschine kopieren',
           move: 'Maschine verschieben',
           delete: 'Maschine löschen',
@@ -1882,6 +1913,17 @@ export const deLater: Later = {
     look: {
       title: 'Wie soll es aussehen?',
       why: 'Du siehst jede Änderung sofort. Sie gilt nur für dich.',
+    },
+    host: {
+      title: 'Wo sollen deine Apps laufen?',
+      why: 'Auf einem Computer mit Proxmox VE kann Let There Be jeder App eine eigene Maschine geben und sich darum kümmern.',
+      proxmox: 'Auf meinem Proxmox-Host',
+      proxmoxText: 'Du fügst eine Zeile in seine Shell ein, und er ist verbunden.',
+      none: 'Ich will nur Apps verbinden, die ich schon habe',
+      noneText: 'Einen Host kannst du jederzeit hinzufügen.',
+      found: 'Dein Host ist verbunden',
+      foundText: 'Let There Be läuft darauf. Deine Apps bekommen dort ihre Maschinen.',
+      good: 'Sieht gut aus',
     },
   },
   signIn: {

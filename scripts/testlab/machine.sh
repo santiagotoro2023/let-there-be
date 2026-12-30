@@ -13,12 +13,16 @@ ip link set tap0 master br0 up
 
 # shellcheck disable=SC2054 # QEMU wants the commas
 machine=(
-  qemu-system-x86_64 -enable-kvm -cpu host -smp "${CORES}" -m "${MEMORY}" -machine q35
+  qemu-system-x86_64 -enable-kvm -cpu host -smp "${CORES}" -m "${MEMORY}"
+  # What a real host needs to hand a card to one of its VMs. It has to come before the cards.
+  -machine q35,kernel-irqchip=split -device intel-iommu,intremap=on,caching-mode=on
   -nographic -serial file:/lab/console.log -monitor unix:/lab/monitor.sock,server,nowait
   -netdev tap,id=net0,ifname=tap0,script=no,downscript=no
   -device "virtio-net-pci,netdev=net0,mac=52:54:00:7e:57:01"
   -device virtio-scsi-pci -drive "file=/lab/${DISK},if=none,id=system,discard=unmap"
   -device scsi-hd,drive=system,bootindex=1
+  # A second graphics card, in a slot of its own, to give to a VM. It computes nothing.
+  -device pcie-root-port,id=slot1,chassis=1,slot=1 -device bochs-display,bus=slot1
 )
 if [ "${1:-}" = install ]; then
   exec "${machine[@]}" -cdrom /lab/installer.iso -boot once=d

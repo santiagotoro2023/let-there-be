@@ -156,6 +156,10 @@ const interfaceOf = z.object({
   'ip-addresses': z.array(z.object({ 'ip-address': z.string() })).default([]),
 })
 /** What the program inside a virtual machine says. */
+/** Networks that only exist inside of a machine, between its containers. */
+export const isInside = ({ name }: { name: string }): boolean =>
+  /^(?:docker|br-|veth|virbr|cni|podman)/.test(name)
+
 export const agentInterfaces = z.object({ result: z.array(interfaceOf) })
 export const containerInterfaces = z
   .array(

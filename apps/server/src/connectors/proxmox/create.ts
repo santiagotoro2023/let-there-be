@@ -9,12 +9,10 @@ import { z } from 'zod'
 import { Problem } from '../../problem.ts'
 import type { Listener } from '../contract.ts'
 import { content, machineStatus, pools, tasks } from './answers.ts'
-import { ask, begin, doNow, followTask, path } from './api.ts'
+import { ask, begin, doNow, followTask, path, quiet } from './api.ts'
 import { find, ownPool, readHosts, type Context } from './machines.ts'
 
 /** Making new machines, and fetching what they begin with. */
-
-const quiet: Listener = { say: () => undefined, measure: () => undefined }
 
 const kinds = { import: 'disk', iso: 'disc', vztmpl: 'template' } as const
 const contents = { disk: 'import', disc: 'iso', template: 'vztmpl' } as const
@@ -77,17 +75,23 @@ const templates = z.array(
     architecture: z.string().default(''),
   }),
 )
+/** `x86_64` or `aarch64`. */
+async function processorOf(context: Context, node: string): Promise<string> {
+  const { 'current-kernel': kernel } = await ask(
+    context,
+    { path: path`/nodes/${node}/status` },
+    z.object({ 'current-kernel': z.object({ machine: z.string() }) }),
+  )
+  return kernel.machine
+}
+
 export async function readTemplates(context: Context, node: string): Promise<HostTemplate[]> {
-  const [found, { 'current-kernel': kernel }] = await Promise.all([
+  const [found, processor] = await Promise.all([
     ask(context, { path: path`/nodes/${node}/aplinfo` }, templates),
-    ask(
-      context,
-      { path: path`/nodes/${node}/status` },
-      z.object({ 'current-kernel': z.object({ machine: z.string() }) }),
-    ),
+    processorOf(context, node),
   ])
   // Its list has those for every processor, and one for another begins and ends at once.
-  const mine = kernel.machine === 'aarch64' ? 'arm64' : 'amd64'
+  const mine = processor === 'aarch64' ? 'arm64' : 'amd64'
   return found
     .filter(({ architecture }) => ['', 'all', mine].includes(architecture))
     .map((one) => ({
@@ -161,7 +165,8 @@ function valuesOf(wish: NewMachine): Record<string, string | number | boolean | 
     ...{ net0: `virtio,${networkOf(network)}`, agent: '1' },
     boot: isReady || image === null ? 'order=scsi0' : 'order=scsi0;ide2',
     ...(isReady && {
-      ...{ ide2: `${storage}:cloudinit`, ipconfig0: addressOf(network), ciuser: user },
+      // Not `ide2`: small images have no driver for the drives of a modern machine.
+      ...{ scsi1: `${storage}:cloudinit`, ipconfig0: addressOf(network), ciuser: user },
       ...{
         cipassword: password,
         sshkeys: keys.trim() ? encodeURIComponent(keys.trim()) : undefined,
@@ -208,7 +213,11 @@ export async function makeMachine(
     },
   )
   if (there === undefined) {
-    const values = { vmid: id, pool: await poolForNew(context), ...valuesOf(wish) }
+    const [pool, processor] = await Promise.all([poolForNew(context), processorOf(context, node)])
+    // With the slots of a machine of today, which a graphics card wants. Changing it later can take the
+    // network away from the system inside.
+    const isModern = kind === 'vm' && processor === 'x86_64'
+    const values = { vmid: id, pool, ...(isModern && { machine: 'q35' }), ...valuesOf(wish) }
     await followTask(
       context,
       await begin(context, { path: path`/nodes/${node}/${type}`, values }),

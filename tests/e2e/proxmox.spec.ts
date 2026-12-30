@@ -121,6 +121,40 @@ test('every setting can be changed, and what waits for a restart is said', async
   await expect(page.getByText(/^16\sGiB$/)).toBeVisible()
 })
 
+test('a graphics card goes to one machine, and nobody else gets it', async ({ as, empty }) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/machine/100')
+  await page.getByRole('tab', { name: 'Settings' }).click()
+  await expect(page.getByText('Slot 01:00. Free')).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Give card' }).last().click()
+  const ask = page.getByRole('dialog', { name: 'Give the card to cloud?' })
+  await expect(ask.getByText(/The machine is started again for this\.$/)).toBeVisible()
+  await accessible(page)
+  await ask.getByRole('button', { name: 'Give card' }).click()
+  await expect(page.getByText('cloud has the card')).toBeVisible()
+  await expect(page.getByText('Slot 01:00. This machine has it')).toBeVisible()
+  expect(host.machines.get('100')?.config.hostpci0).toMatch(/^mapping=.+-0000-01-00$/)
+
+  // With a card of the host in it, its memory cannot be kept.
+  await page.getByRole('tab', { name: 'Snapshots' }).click()
+  await page.getByRole('button', { name: 'Take snapshot' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Keep the memory too' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+
+  await page.goto('/a/proxmox/hosts')
+  await expect(page.getByText('Slot 01:00. cloud has it')).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Open machine' }).click()
+  await page.getByRole('tab', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Take card away' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Take card away' }).click()
+  await expect(page.getByText('cloud no longer has the card')).toBeVisible()
+  expect(host.machines.get('100')?.config.hostpci0).toBeUndefined()
+})
+
 test('somebody sits at a machine: its screen, its text console, and the way out', async ({
   as,
   empty,
@@ -328,6 +362,37 @@ test('a host can be typed in, and a wrong key is said at once', async ({ as, emp
   await sheet.getByLabel('Secret').fill(host.credentials.secret)
   await sheet.getByRole('button', { name: 'Add' }).click()
   await expect(title(page)).toHaveText('Is this the one?')
+})
+
+test('the wizard leads to the guide, and shows a host that is there already', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  const page = await as(marco)
+  /** As somebody who has come to the last question. */
+  const comeToHosts = async () => {
+    await page.goto('/')
+    await page.evaluate(async () => {
+      const session = (await (await fetch('/api/session')).json()) as { me: { id: string } }
+      const state = JSON.stringify({ mode: 'first', reached: 4, who: session.me.id })
+      sessionStorage.setItem('let-there-be.setup', state)
+    })
+    await page.goto('/')
+  }
+  await comeToHosts()
+  await expect(title(page)).toHaveText('Where should your apps run?')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(title(page)).toHaveText('What may Let There Be do on your Proxmox?')
+
+  // Installed from the host itself, it is connected before anybody has an account.
+  await connected(marco)
+  await comeToHosts()
+  await expect(title(page)).toHaveText('Your host is connected')
+  await expect(page.getByRole('region', { name: 'let-there-be-test' })).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Looks good' }).click()
+  await expect(page).toHaveURL('/')
 })
 
 test('whoever has no Proxmox is not asked again', async ({ as, empty }) => {

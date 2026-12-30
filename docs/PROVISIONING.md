@@ -25,11 +25,12 @@ this app (own small VM)
 Someone starts with a machine that has only Proxmox VE on it. The goal: **from there to the first running app in under 15 minutes, with one command and no terminal after that.**
 
 1. The README gives one line for the Proxmox shell. It runs `deploy/install-on-proxmox.sh`, which explains what it will do, asks yes or no, then:
-   - makes a role, a user and an API token for this app with the rights from `docs/services/proxmox.md`,
    - downloads the Debian 13 cloud image and checks its SHA-512,
-   - makes this app's VM (2 cores, 4 GB, 40 GB; more can be given), installs Docker and the app,
-   - hands the token to the app over SSH, so nobody copies it,
-   - prints the address and the setup code.
+   - makes this app's VM (2 cores, 2 GB, 40 GB that are only taken when used; more can be given, D71), and reads its address and its SSH host key from its serial console, so that nobody in the network can pretend to be it,
+   - installs Docker and the app in it over SSH, with a key that is gone at the end,
+   - makes the user, the roles and the API token with `add-proxmox-host.sh` from that same image, and hands the token over with `let-there-be add-host`, so nobody copies it. That works before there is an account,
+   - prints the address and the setup code. From then on the way in for the owner of the host is `qm guest exec`.
+   If something goes wrong, the half-made VM is deleted again.
 2. Without Proxmox: `deploy/install.sh` on any Debian 13 machine does the same without the VM, and that machine becomes the first Docker host.
 3. The wizard (`docs/FIRST-RUN.md`). What it sets up in the lab, and what can also be done later under Settings, "Lab":
    - **Storage:** which disks hold systems, which hold data, where backups go. The app reads the storages from Proxmox and proposes. If backups would lie on the same disk as the data, it says so and keeps a notice on Home.
@@ -87,11 +88,20 @@ Apps reachable from the internet never share a VM with others. Memory is never p
 - **Every container has a limit** from its recipe, so that one app cannot starve the others.
 - **It stays visible.** The page of a host shows per app what it uses and what it was given. If an app needs far less than it has for two weeks, the app proposes the smaller size. It never shrinks anything by itself.
 
-**GPU:** read the devices from the host. Passing one through needs settings on the host (IOMMU, a restart). The app checks, explains and shows the commands. It does not change the host's boot settings.
+**GPU:** read the devices from the host. Passing one through needs IOMMU, which is a setting in the BIOS of the host and on by default in kernels since 6.8. The app checks, and says what to switch on. It does not change the host's boot settings.
+
+What the real host does (9.3.1, tried with a second card in the lab, `connectors/proxmox/cards.ts`):
+
+- Only root gives a device away by its address. Everybody else needs a **mapping**, a name for the device, and making one needs `Mapping.Modify`, with which every device of the host could be taken, also its network card. So the script that connects the host makes the names, for graphics cards only, and our key may just use them (`Mapping.Use`). A card that came later gets its name when the line runs again.
+- Two machines can have the same card in their settings, but the second one does not start. So we refuse that before.
+- A card can only be given alone if nothing else is in its IOMMU group, apart from its own parts such as sound.
+- `pcie=1` works only with the machine type `q35`. New machines get it from us. Others get the card without it, because changing the type can take the network away from the system inside.
+- With a card in it, the memory of a machine cannot be written down. A snapshot with memory fails in the middle, and then every other snapshot fails too, until the machine is started again. So we refuse both that and putting it to sleep.
+- The host does not say how much memory a card has. Ollama says it once it has the card.
 
 For Ollama this is a promise (D74), not an extra:
 
-- The install sheet shows the cards of the chosen host by name and memory, with "None" as another choice. A free one is proposed. If the host is not ready for it, the sheet says what is missing, and Ollama can be installed without the card first.
+- The install sheet shows the cards of the chosen host by name, with "None" as another choice. A free one is proposed. If the host is not ready for it, the sheet says what is missing, and Ollama can be installed without the card first.
 - The app page has the same choice later: give a card, take it away, or take another one. The VM restarts for it, so that is a question first (level 2).
 - A card passed through belongs to one running VM. If another one has it, for example Jellyfin's, the choice says which, and nothing is taken away silently.
 - After that the card is checked where it counts: `size_vram` in `/api/ps` after loading a model. If Ollama does not use the card, the page says so instead of only being slow.
@@ -100,7 +110,7 @@ For Ollama this is a promise (D74), not an extra:
 ## 5. Making a VM through the API
 
 1. Once per host: `POST /nodes/{node}/storage/{storage}/download-url` with `content=import`, the image `debian-13-genericcloud-amd64.qcow2` from `cloud.debian.org` with its checksum. The storage must allow the content type "import". The file name must end in `.qcow2`, otherwise Proxmox reads it in the wrong format and the VM does not start. For a VM with a passed-through GPU use the image `generic`, because `genericcloud` has fewer drivers.
-2. `GET /cluster/nextid`, then `POST /nodes/{node}/qemu`: `scsihw=virtio-scsi-single`, `scsi0=<storage>:0,import-from=<storage>:import/<file>,discard=on,ssd=1,iothread=1`, `ide2=<storage>:cloudinit`, `boot=order=scsi0`, `agent=1`, `serial0=socket`, `ciuser`, `sshkeys` (URL-encoded), `ipconfig0`, tags, pool. A disk with `import-from` needs the storage, not a path: paths are only for root.
+2. `GET /cluster/nextid`, then `POST /nodes/{node}/qemu`: `scsihw=virtio-scsi-single`, `scsi0=<storage>:0,import-from=<storage>:import/<file>,discard=on,ssd=1,iothread=1`, `machine=q35`, `scsi1=<storage>:cloudinit` (not `ide2`: the small image has no driver for the drives of `q35`, and then the machine has neither network nor user), `boot=order=scsi0`, `agent=1`, `serial0=socket`, `ciuser`, `sshkeys` (URL-encoded), `ipconfig0`, tags, pool. A disk with `import-from` needs the storage, not a path: paths are only for root.
 3. Resize the disk, start, wait for SSH.
 4. SSH with a key made for this VM only: install `qemu-guest-agent`, Docker and the agent, set automatic security updates, set the firewall. Then pair the agent and remove the key from the VM. From then on only the agent is used.
    Trust: the SSH host key is unknown at the first contact. Accept it once, only for a VM this app created minutes ago, on the address it assigned, and store it.

@@ -169,15 +169,19 @@ async function addressesOf(
 ): Promise<{ addresses: string[]; answers: boolean }> {
   if (type === 'lxc') {
     const found = await ask(context, { path: `${base}/interfaces` }, answers.containerInterfaces)
-    const list = (found ?? []).flatMap(({ inet, inet6, ...one }) => [
-      ...one['ip-addresses'].map((each) => each['ip-address']),
-      ...[inet, inet6].filter((each) => each !== undefined),
-    ])
+    const list = (found ?? [])
+      .filter((one) => !answers.isInside(one))
+      .flatMap(({ inet, inet6, ...one }) => [
+        ...one['ip-addresses'].map((each) => each['ip-address']),
+        ...[inet, inet6].filter((each) => each !== undefined),
+      ])
     return { addresses: answers.reachable(list), answers: true }
   }
   const call = { path: `${base}/agent/network-get-interfaces` }
   const { result } = await ask(context, call, answers.agentInterfaces)
-  const list = result.flatMap((one) => one['ip-addresses'].map((each) => each['ip-address']))
+  const list = result
+    .filter((one) => !answers.isInside(one))
+    .flatMap((one) => one['ip-addresses'].map((each) => each['ip-address']))
   return { addresses: answers.reachable(list), answers: true }
 }
 

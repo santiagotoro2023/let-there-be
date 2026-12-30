@@ -1,0 +1,72 @@
+[
+  {
+    "class": "0x030000",
+    "device": "0x1111",
+    "id": "0000:00:01.0",
+    "iommugroup": 1,
+    "subsystem_device": "0x1100",
+    "subsystem_vendor": "0x1af4",
+    "subsystem_vendor_name": "Red Hat, Inc.",
+    "vendor": "0x1234"
+  },
+  {
+    "class": "0x020000",
+    "device": "0x1000",
+    "device_name": "Virtio network device",
+    "id": "0000:00:02.0",
+    "iommugroup": 2,
+    "subsystem_device": "0x0001",
+    "subsystem_vendor": "0x1af4",
+    "subsystem_vendor_name": "Red Hat, Inc.",
+    "vendor": "0x1af4",
+    "vendor_name": "Red Hat, Inc."
+  },
+  {
+    "class": "0x010000",
+    "device": "0x1004",
+    "device_name": "Virtio SCSI",
+    "id": "0000:00:03.0",
+    "iommugroup": 3,
+    "subsystem_device": "0x0008",
+    "subsystem_vendor": "0x1af4",
+    "subsystem_vendor_name": "Red Hat, Inc.",
+    "vendor": "0x1af4",
+    "vendor_name": "Red Hat, Inc."
+  },
+  {
+    "class": "0x010601",
+    "device": "0x2922",
+    "device_name": "82801IR/IO/IH (ICH9R/DO/DH) 6 port SATA Controller [AHCI mode]",
+    "id": "0000:00:1f.2",
+    "iommugroup": 5,
+    "subsystem_device": "0x1100",
+    "subsystem_device_name": "QEMU Virtual Machine",
+    "subsystem_vendor": "0x1af4",
+    "subsystem_vendor_name": "Red Hat, Inc.",
+    "vendor": "0x8086",
+    "vendor_name": "Intel Corporation"
+  },
+  {
+    "class": "0x0c0500",
+    "device": "0x2930",
+    "device_name": "82801I (ICH9 Family) SMBus Controller",
+    "id": "0000:00:1f.3",
+    "iommugroup": 5,
+    "subsystem_device": "0x1100",
+    "subsystem_device_name": "QEMU Virtual Machine",
+    "subsystem_vendor": "0x1af4",
+    "subsystem_vendor_name": "Red Hat, Inc.",
+    "vendor": "0x8086",
+    "vendor_name": "Intel Corporation"
+  },
+  {
+    "class": "0x038000",
+    "device": "0x1111",
+    "id": "0000:01:00.0",
+    "iommugroup": 6,
+    "subsystem_device": "0x1100",
+    "subsystem_vendor": "0x1af4",
+    "subsystem_vendor_name": "Red Hat, Inc.",
+    "vendor": "0x1234"
+  }
+]

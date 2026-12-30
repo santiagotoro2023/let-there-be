@@ -127,7 +127,7 @@ export function progressIn(line: string): { done: number; total: number } | unde
   return found.done >= 0 && found.total > 0 ? found : undefined
 }
 
-const wait = (ms: number, signal: AbortSignal) =>
+export const pause = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const stop = () => {
       clearTimeout(timer)
@@ -189,13 +189,15 @@ export async function followTask(
         error instanceof Problem && ['unreachable', 'timeout'].includes(error.body.code)
       if (!isAway || context.signal.aborted || ++missed > mostMissed) throw error
     }
-    await wait(every, context.signal)
+    await pause(every, context.signal)
     every = Math.min(1000, every * 1.5)
   }
 }
 
+/** For what nobody wants to read. */
+export const quiet: Listener = { say: () => undefined, measure: () => undefined }
+
 /** Something that takes only a moment, although Proxmox makes a task of it. */
 export async function doNow(context: Context, call: Call): Promise<void> {
-  const quiet = { say: () => undefined, measure: () => undefined }
   await followTask(context, await begin(context, call), quiet)
 }

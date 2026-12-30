@@ -1,4 +1,5 @@
 import type {
+  HostCard,
   HostImage,
   HostNetwork,
   HostsOverview,
@@ -278,6 +279,19 @@ export function speaksWithProxmox(open: () => Promise<ProxmoxAt>): void {
       expect((await named(own))?.state).toBe('stopped')
     })
 
+    it('switches off one that does not react to a restart', async () => {
+      await works(post('machine.start', { id: vm }))
+      // Nobody in there listens yet.
+      const { body } = await confirmed('machine.restart', { id: vm })
+      await vi.waitFor(async () => {
+        const { tasks } = await get<{ tasks: HostTask[] }>(`tasks?id=${vm}`)
+        expect(tasks[0]).toMatchObject({ kind: 'qmreboot', state: 'running' })
+      })
+      await works(confirmed('machine.stop', { id: vm }))
+      expect((await machine(vm)).state).toBe('stopped')
+      expect(await over({ status: 200, body })).toMatchObject({ state: 'failed' })
+    })
+
     it('does not delete one that runs, and tells what the host has done', async () => {
       await works(post('machine.start', { id: vm }))
       const { body } = await confirmed('machine.delete', { id: vm }, own)
@@ -375,7 +389,42 @@ export function speaksWithProxmox(open: () => Promise<ProxmoxAt>): void {
         { timeout: 120_000, interval: 1000 },
       )
       typed.socket.terminate()
+    })
+
+    it('gives a graphics card to a machine that runs, and takes it back', async () => {
+      const cards = async () => (await get<{ cards: HostCard[] }>('cards')).cards
+      const card = (await cards()).find(({ slot }) => slot === '0000:01:00')
+      expect(card).toMatchObject({ ...{ ready: true, beside: [], machines: [] } })
+      const mapping = card?.mapping ?? ''
+      expect(mapping).not.toBe('')
+      const held = async () => (await cards()).find((one) => one.mapping === mapping)?.machines
+
+      await works(confirmed('machine.card', { id: vm, card: mapping }))
+      expect(await held()).toEqual([{ id: vm, name: own }])
+      const now = await machine(vm)
+      // Not only written down: it was started again with it.
+      expect(now.state).toBe('running')
+      expect(setting(now, 'hostpci0')).toMatchObject({
+        ...{ value: `mapping=${mapping},pcie=1`, pending: null },
+      })
+
+      // Proxmox would begin, fail in the middle, and refuse every other one from then on.
+      const kept = await over(await post('snapshot.make', { id: vm, name: 'awake', memory: true }))
+      expect(kept).toMatchObject({ state: 'failed', problem: { detail: 'device' } })
+      const asleep = await over(await confirmed('machine.suspend', { id: vm }))
+      expect(asleep).toMatchObject({ state: 'failed', problem: { detail: 'device' } })
+
+      const second = await wish({ name: `${own}-card`, image: null, start: false })
+      await works(post('machine.make', second))
+      const other = (await named(second.name))?.id ?? ''
+      const taken = await over(await confirmed('machine.card', { id: other, card: mapping }))
+      expect(taken).toMatchObject({ state: 'failed', problem: { detail: 'card_taken' } })
+
       await works(confirmed('machine.stop', { id: vm }))
+      await works(confirmed('machine.card', { id: vm, card: null }))
+      expect(await held()).toEqual([])
+      expect(setting(await machine(vm), 'hostpci0')).toBeUndefined()
+      await works(confirmed('machine.delete', { id: other }, second.name))
     })
 
     it('says which right is missing', async () => {

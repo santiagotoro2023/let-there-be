@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Checkbox, ConfirmDialog, Dialog, Segmented, Select, TextField } from '../../ui'
 import { act, actConfirmed } from '../service'
-import { useHosts, useMachines, type MachineActions } from './machines'
+import { useHosts, useMachine, useMachines, type MachineActions } from './machines'
 import styles from './proxmox.module.css'
 
 /** Letters, digits, dots and dashes, because it is also a name in the network. */
@@ -31,6 +31,9 @@ function SnapshotForm({ app, machine, actions: { follow, answered } }: FormProps
   const [label, setLabel] = useState('')
   const [text, setText] = useState('')
   const [memory, setMemory] = useState(false)
+  // A device of the host cannot be written down with it.
+  const { data } = useMachine(app, id)
+  const hasDevice = data?.settings.some(({ key }) => key.startsWith('hostpci')) ?? false
   const isBad = label !== '' && !goodSnapshot.test(label)
   const run = () => {
     answered()
@@ -87,8 +90,9 @@ function SnapshotForm({ app, machine, actions: { follow, answered } }: FormProps
         {kind === 'vm' && state === 'running' && (
           <Checkbox
             label={t('machines.withMemory')}
-            hint={t('machines.withMemoryText')}
-            checked={memory}
+            hint={t(hasDevice ? 'machines.withMemoryNot' : 'machines.withMemoryText')}
+            checked={memory && !hasDevice}
+            disabled={hasDevice}
             onChange={setMemory}
           />
         )}

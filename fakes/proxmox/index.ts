@@ -46,6 +46,10 @@ export interface FakeMachine {
   lock: string | undefined
   template: boolean
   startedAt: number
+  /** Proxmox wants to start it again once it is off. */
+  comesBack?: boolean
+  /** From when on its system listens, in milliseconds. */
+  awakeAt: number
   config: Config
   /** What waits for the next start. `null`: it will be gone. */
   waiting: Record<string, string | number | null>
@@ -138,7 +142,7 @@ export async function startProxmox(): Promise<FakeProxmox> {
     add: ({ id, name, type = 'qemu', ...more }) => {
       const machine: FakeMachine = {
         ...{ id, name, type, status: 'running', isPaused: false, pool, lock: undefined },
-        ...{ template: false, startedAt: seconds(), waiting: {}, snapshots: [] },
+        ...{ template: false, startedAt: seconds(), awakeAt: 0, waiting: {}, snapshots: [] },
         config:
           type === 'qemu'
             ? { cores: 1, memory: '1024', name, scsi0: `local-lvm:vm-${id}-disk-0,size=8G` }
@@ -208,6 +212,18 @@ export async function startProxmox(): Promise<FakeProxmox> {
     return upid
   }
 
+  /** What wanted a restart gets its start in a task of its own, also if the restart itself was cut off. */
+  const startAgain = (id: string, type: string) => {
+    const machine = machines.get(id)
+    if (!machine?.comesBack) return
+    machine.comesBack = false
+    setTimeout(() => {
+      begin(type, id, () => {
+        start(machine)
+      })
+    }, 5 * fake.slowness)
+  }
+
   const copy = async (say: (line: string) => void, step: () => Promise<void>, gib = 3) => {
     for (let part = 0; part <= 100; part += 10) {
       const done = ((gib * part) / 100).toFixed(1)
@@ -246,6 +262,17 @@ export async function startProxmox(): Promise<FakeProxmox> {
     ...['vmid', 'pool', 'ostemplate', 'restore', 'archive', 'storage', 'force', 'start', 'unique'],
     ...['ssh-public-keys', 'password', 'digest', 'delete', 'revert'],
   ])
+  /** Which machine that runs has a device of the host for itself. */
+  const holderOf = (mapping: string) =>
+    [...machines.values()].find(
+      ({ status, config }) =>
+        status === 'running' &&
+        Object.entries(config).some(
+          ([key, value]) =>
+            key.startsWith('hostpci') && String(value).includes(`mapping=${mapping}`),
+        ),
+    )
+
   const configOf = (id: string, values: Values): Config =>
     Object.fromEntries(
       Object.entries(values)
@@ -258,7 +285,15 @@ export async function startProxmox(): Promise<FakeProxmox> {
       else machine.config[key] = value
     }
     machine.waiting = {}
+    for (const [key, value] of Object.entries(machine.config)) {
+      const mapping = key.startsWith('hostpci') && /mapping=([^,]+)/.exec(String(value))?.[1]
+      const holder = mapping ? holderOf(mapping) : undefined
+      if (holder && holder !== machine) {
+        throw new Error(`PCI device '0000:01:00.0' already in use by VMID '${holder.id}'`)
+      }
+    }
     ;[machine.status, machine.isPaused, machine.startedAt] = ['running', false, seconds()]
+    machine.awakeAt = Date.now() + 100 * fake.slowness
   }
   const stop = (machine: FakeMachine) => {
     ;[machine.status, machine.isPaused] = ['stopped', false]
@@ -412,12 +447,27 @@ export async function startProxmox(): Promise<FakeProxmox> {
       case 'POST status/stop':
         may('VM.PowerMgmt')
         return begin(`${word}${rest.slice(7)}`, id, () => {
+          const isLocked = tasks.some(
+            (one) => one.id === id && one.type.endsWith('reboot') && one.endtime === undefined,
+          )
+          if (isLocked) {
+            throw new Error(`can't lock file '/var/lock/qemu-server/lock-${id}.conf' - got timeout`)
+          }
           stop(may('VM.PowerMgmt'))
+          startAgain(id, `${word}start`)
         })
       case 'POST status/reboot':
+        may('VM.PowerMgmt')
+        return begin(`${word}reboot`, id, async (_say, step) => {
+          const one = may('VM.PowerMgmt')
+          one.comesBack = true
+          while (one.awakeAt > Date.now()) await step()
+          stop(one)
+          startAgain(id, `${word}start`)
+        })
       case 'POST status/reset':
         may('VM.PowerMgmt')
-        return begin(`${word}${rest.slice(7)}`, id, () => {
+        return begin(`${word}reset`, id, () => {
           start(may('VM.PowerMgmt'))
         })
       case 'POST status/suspend':
@@ -444,7 +494,7 @@ export async function startProxmox(): Promise<FakeProxmox> {
         const isLater = (key: string) =>
           type === 'qemu' &&
           one.status === 'running' &&
-          ['cores', 'sockets', 'memory', 'cpu', 'ostype', 'scsihw'].includes(key)
+          /^(?:cores|sockets|memory|cpu|ostype|scsihw|machine|hostpci\d+)$/.test(key)
         for (const [key, value] of Object.entries(wanted)) {
           if (isLater(key)) one.waiting[key] = value
           else one.config[key] = value
@@ -544,6 +594,8 @@ export async function startProxmox(): Promise<FakeProxmox> {
   const answer = (method: string, path: string, values: Values): unknown => {
     const call = `${method} ${path}`
     switch (call) {
+      case 'GET /cluster/mapping/pci':
+        return recorded('mappings')
       case 'GET /version':
         return recorded('version')
       case 'GET /pools':
@@ -668,6 +720,8 @@ export async function startProxmox(): Promise<FakeProxmox> {
     switch (`${method} ${inside}`) {
       case 'GET status':
         return recorded('node')
+      case 'GET hardware/pci':
+        return recorded('devices')
       case 'GET network':
         return recorded('networks')
       case 'GET rrddata':

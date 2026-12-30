@@ -21,6 +21,7 @@ import {
 import { Console } from '../Console'
 import { actConfirmed, useRead } from '../service'
 import { ImageSheet, type ImageKind } from './ImageSheet'
+import { NodeCards } from './Cards'
 import { LoadHistory } from './LoadHistory'
 import { useHosts, useMachineActions, useMachineWords, type MachineActions } from './machines'
 import styles from './proxmox.module.css'
@@ -317,6 +318,7 @@ export function HostsPage({ app }: { app: App }) {
                         </Card>
                       )}
                     </Section>
+                    {node.online && <NodeCards app={app} node={node.name} />}
                     {node.online && (
                       <LoadHistory app={app} read="host.history" of={{ node: node.name }} />
                     )}
