@@ -9,7 +9,10 @@ const quick = 10
 const slow = 400
 // eslint-disable-next-line no-empty-pattern -- Playwright wants to see which fixtures it needs
 test.beforeEach(async ({}, { title }) => {
-  ollama = await startOllama({ stepMs: title.includes('middle') ? slow : quick })
+  ollama = await startOllama({
+    stepMs: title.includes('middle') ? slow : quick,
+    sees: title.includes('picture'),
+  })
 })
 test.afterEach(() => ollama.close())
 const connected = (owner: Resident, more: object = {}) =>
@@ -166,7 +169,7 @@ test('what is set for a chat reaches the model', async ({ as, empty }) => {
   await sheet.getByRole('button', { name: 'Save' }).click()
   await expect(sheet).toBeHidden()
 
-  await page.getByRole('button', { name: 'qwen3:0.6b' }).click()
+  await page.getByRole('button', { name: 'qwen3:0.6b', exact: true }).click()
   await page.getByRole('menuitemradio', { name: 'Off' }).click()
   await ask(page, 'Hello')
   await finished(page)
@@ -227,4 +230,48 @@ test('an answer that fails says why, and unfinished words are not lost', async (
   await expect(title(page)).toHaveText('Models')
   await page.goBack()
   await expect(field(page)).toHaveValue('Half a sen')
+})
+
+test('a picture goes along with a question, chosen or pasted', async ({ as, empty }) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/ollama')
+  const pictures = page.getByRole('list', { name: 'Pictures' })
+  const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"/>'
+  const file = { name: 'plan.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(drawing) }
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Attach pictures' }).click()
+  await (await choosing).setFiles([file, file])
+  await expect(pictures.getByRole('listitem')).toHaveCount(2)
+  await accessible(page)
+  await page.getByRole('button', { name: 'Leave out: Picture 2' }).click()
+  await expect(pictures.getByRole('listitem')).toHaveCount(1)
+
+  await field(page).evaluate((element, text) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(new File([text], 'pasted.svg', { type: 'image/svg+xml' }))
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }))
+  }, drawing)
+  await expect(pictures.getByRole('listitem')).toHaveCount(2)
+
+  await ask(page, 'What is this?')
+  await finished(page)
+  // Two of them, and as JPEG.
+  await expect(answers(page).last()).toContainText('I see 2 pictures of ffd8,ffd8.')
+  await expect(answers(page).first().getByRole('img')).toHaveCount(2)
+  await expect(pictures).toHaveCount(1)
+  await accessible(page)
+})
+
+test('a model without eyes says so before anything is sent', async ({ as, empty }) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/ollama')
+  const attach = page.getByRole('button', { name: 'qwen3:0.6b cannot see pictures.' })
+  await expect(attach).toBeDisabled()
+  // The reason is there for the keyboard as well.
+  await attach.focus()
+  await expect(attach).toBeFocused()
 })

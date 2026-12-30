@@ -508,6 +508,7 @@ export const en = {
       restarted: 'Let There Be was restarted in the middle of it. Ask again.',
       writing: 'The answer before is not finished yet.',
       answers: 'Four answers are being written already. Wait for one, or stop one.',
+      no_vision: 'This model cannot see pictures. Choose one that can.',
       no_tools: 'This model cannot use tools. Choose another one.',
       no_helper: 'There is no helper for you at the moment. An admin can change that.',
       last_owner: 'There must always be an owner. Make somebody else one first.',

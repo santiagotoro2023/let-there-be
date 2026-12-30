@@ -16,6 +16,10 @@ interface ComposerProps {
   disabled?: boolean
   /** While an answer is being written: the same button stops it. */
   stop?: { label: string; onStop: () => void }
+  /** Above the text, for example pictures that go along. */
+  above?: ReactNode
+  /** What somebody pastes or drops besides text. Without it, nothing happens. */
+  onFiles?: ((files: readonly File[]) => void) | undefined
   /** Left of the text, for example "Attach". */
   start?: ReactNode
   /** Between text and send button, for example the model. */
@@ -28,6 +32,7 @@ const drafts = new Map<string, string>()
 /** Chat input. Enter sends, Shift Enter makes a new line. */
 export function Composer(props: ComposerProps) {
   const { placeholder, label, sendLabel, onSend, draft, disabled, stop, start, end } = props
+  const { above, onFiles } = props
   const [text, setText] = useState(() => drafts.get(draft) ?? '')
   const field = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
@@ -53,7 +58,21 @@ export function Composer(props: ComposerProps) {
         event.preventDefault()
         send()
       }}
+      onPaste={({ clipboardData: { files } }) => {
+        if (files.length > 0) onFiles?.([...files])
+      }}
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+      }}
+      onDrop={(event) => {
+        const { files } = event.dataTransfer
+        // Otherwise the browser leaves the page and opens the file.
+        if (files.length === 0) return
+        event.preventDefault()
+        onFiles?.([...files])
+      }}
     >
+      {above && <div className={styles.above}>{above}</div>}
       {start && <div className={styles.side}>{start}</div>}
       <textarea
         ref={field}

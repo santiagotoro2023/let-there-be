@@ -430,6 +430,7 @@ export const chatMessages = sqliteTable(
     place: integer().notNull(),
     role: text({ enum: ['user', 'assistant'] }).notNull(),
     text: text().notNull(),
+    pictures: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
     thinking: text().notNull().default(''),
     steps: text({ mode: 'json' }).$type<ChatStep[]>().notNull().default([]),
     model: text(),

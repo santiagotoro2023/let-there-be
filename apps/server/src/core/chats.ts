@@ -25,6 +25,7 @@ import { helperFor, type Helper } from './helper.ts'
 import { may, seesApp } from './rights.ts'
 import { administrates, type Viewer } from './sessions.ts'
 import { foreign, type Toolbox } from './toolbox.ts'
+import { ownUploads, pictureForModel } from './uploads.ts'
 
 type Row = typeof chats.$inferSelect
 type Listener = (news: AnswerNews) => void
@@ -91,29 +92,7 @@ const fates: Record<Proposal['state'], string> = {
   cancelled: 'They said no.',
 }
 
-/** A message as the model gets it. What became of its proposals it hears as an answer to them. */
-const toldAgain = ({ role, text, steps }: Pick<ChatMessage, 'role' | 'text' | 'steps'>): Said[] => {
-  if (role === 'user') return [{ role, text }]
-  const proposals = steps.filter((step) => step.type === 'proposal')
-  return [
-    ...(proposals.length > 0
-      ? [
-          {
-            ...{ role, text: '' },
-            calls: proposals.map(({ app, action, input }) => ({
-              name: `${app}__${action.replaceAll('.', '_')}`,
-              input,
-            })),
-          },
-          ...proposals.map(({ app, action, state }) => ({
-            ...{ role: 'tool' as const, text: fates[state] },
-            name: `${app}__${action.replaceAll('.', '_')}`,
-          })),
-        ]
-      : []),
-    ...(text ? [{ role, text }] : []),
-  ]
-}
+type Told = Pick<ChatMessage, 'role' | 'text' | 'steps' | 'pictures'>
 
 /** Without capitals and accents: "Äpfel" is found with "apfel". */
 const fold = (text: string): string =>
@@ -219,7 +198,7 @@ export class Chats {
       // The database is up to two seconds behind.
       const { text, thinking, steps } = now?.message === message.id ? now : message
       return {
-        ...{ id: message.id, role, text, thinking, steps },
+        ...{ id: message.id, role, text, thinking, steps, pictures: message.pictures },
         model: by,
         at,
         state,
@@ -230,46 +209,52 @@ export class Chats {
     return { ...{ id, app, kind, title, model, changedAt, settings, messages }, isWriting: !!now }
   }
 
-  begin(viewer: Viewer, app: string, { model, text, settings = {} }: NewChat): string {
+  begin(
+    viewer: Viewer,
+    app: string,
+    { model, text, pictures = [], settings = {} }: NewChat,
+  ): string {
     this.#mayAsk(viewer, app, model)
-    return this.#begin(viewer, { kind: 'chat', app, model, settings }, text)
+    this.#mayShow(viewer, pictures)
+    return this.#begin(viewer, { kind: 'chat', app, model, settings }, { text, pictures })
   }
 
   /** With the helper. An admin has chosen which model that is, and for whom. */
   beginHelp(viewer: Viewer, { text, ...question }: NewHelperChat): string {
     const { app, model } = this.#helperOf(viewer)
     const help = this.#helpFor(viewer, question)
-    return this.#begin(viewer, { kind: 'helper', app, model, settings: {} }, text, help)
+    return this.#begin(viewer, { kind: 'helper', app, model, settings: {} }, { text }, help)
   }
 
   /** The same with a model that is not chosen yet. */
   beginTrial(viewer: Viewer, { app, model, context, think, text }: HelperTry): string {
     this.#mayWriteMore(viewer)
     const help = { ...this.#helpFor(viewer, {}), context, think }
-    return this.#begin(viewer, { kind: 'trial', app, model, settings: {} }, text, help)
+    return this.#begin(viewer, { kind: 'trial', app, model, settings: {} }, { text }, help)
   }
 
   #begin(
     viewer: Viewer,
     { kind, app, model, settings }: Pick<Row, 'kind' | 'app' | 'model' | 'settings'>,
-    text: string,
+    asked: { text: string; pictures?: readonly string[] },
     help?: Help,
   ): string {
     const { db } = this.#core
     const id = randomUUIDv7()
     const at = this.#now()
     const row = {
-      ...{ id, userId: viewer.user.id, app, kind, title: titleOf(text), model, settings },
+      ...{ id, userId: viewer.user.id, app, kind, title: titleOf(asked.text), model, settings },
       ...{ createdAt: at, changedAt: at, deletedAt: null },
     }
     db.insert(chats).values(row).run()
-    this.#say(id, text)
+    this.#say(id, asked)
     this.#answer(row, help)
     return id
   }
 
   /** Asks further, or asks an earlier question again. */
-  ask(viewer: Viewer, id: string, { text, instead, model: other, ...question }: NewMessage): void {
+  ask(viewer: Viewer, id: string, message: NewMessage): void {
+    const { text, instead, model: other, pictures = [], ...question } = message
     const row = this.#own(viewer, id)
     // The helper always is the one that is chosen now.
     const isHelp = row.kind !== 'chat'
@@ -277,6 +262,8 @@ export class Chats {
       ? this.#helperOf(viewer)
       : { app: row.app, model: other ?? row.model }
     if (!isHelp) this.#mayAsk(viewer, app, model)
+    if (isHelp && pictures.length > 0) throw new Problem('invalid')
+    this.#mayShow(viewer, pictures)
     const help = isHelp ? this.#helpFor(viewer, question) : undefined
     if (this.#writing.has(id)) throw new Problem('conflict', { detail: 'writing' })
     const { db } = this.#core
@@ -289,8 +276,8 @@ export class Chats {
       db.delete(chatMessages)
         .where(and(eq(chatMessages.chatId, id), gte(chatMessages.place, after)))
         .run()
-      if (!isSame) this.#say(id, text)
-    } else if (text !== undefined) this.#say(id, text)
+      if (!isSame) this.#say(id, { text, pictures: old.pictures })
+    } else if (text !== undefined) this.#say(id, { text, pictures })
     db.update(chats).set({ app, model, changedAt: this.#now() }).where(eq(chats.id, id)).run()
     this.#answer({ ...row, app, model }, help)
   }
@@ -470,6 +457,13 @@ export class Chats {
     this.#mayWriteMore(viewer)
   }
 
+  /** Only what is their own, and was brought for this. */
+  #mayShow(viewer: Viewer, pictures: readonly string[]): void {
+    if (pictures.length === 0) return
+    const own = new Set(ownUploads(this.#core, viewer, 'chat'))
+    if (!pictures.every((id) => own.has(id))) throw new Problem('not_found')
+  }
+
   #mayWriteMore({ user }: Viewer): void {
     const own = [...this.#writing.values()].filter(({ userId }) => userId === user.id)
     if (own.length >= mostAtOnce) throw new Problem('conflict', { detail: 'answers' })
@@ -491,8 +485,11 @@ export class Chats {
     return id
   }
 
-  #say(chatId: string, text: string): void {
-    this.#add(chatId, { role: 'user', text, state: 'done' })
+  #say(
+    chatId: string,
+    { text, pictures = [] }: { text: string; pictures?: readonly string[] },
+  ): void {
+    this.#add(chatId, { role: 'user', text, pictures: [...pictures], state: 'done' })
   }
 
   /** Begins to write. Whoever has asked does not wait for it. */
@@ -501,7 +498,6 @@ export class Chats {
     const before = this.#messagesOf(chat.id)
       // An answer that never came would only confuse it.
       .filter(({ text, steps }) => text !== '' || steps.length > 0)
-      .flatMap(toldAgain)
     const message = this.#add(chat.id, { role: 'assistant', state: 'writing', model: chat.model })
     const { promise: done, resolve: finish } = Promise.withResolvers<undefined>()
     const writing: Writing = {
@@ -523,7 +519,7 @@ export class Chats {
     })
   }
 
-  async #write(chat: Row, writing: Writing, messages: Said[], help?: Help): Promise<void> {
+  async #write(chat: Row, writing: Writing, before: readonly Told[], help?: Help): Promise<void> {
     const { signal } = writing.controller
     const { db, log } = this.#core
     const save = (end: Partial<Pick<ChatMessage, 'state' | 'problem' | 'facts'>> = {}) => {
@@ -543,6 +539,8 @@ export class Chats {
       const found = this.#talkOf(chat.app)
       if (!found) throw new Problem('not_found')
       const context = found.context(signal)
+      const messages: Said[] = []
+      for (const one of before) messages.push(...(await this.#toldAgain(one)))
       const { model } = chat
       const settings = help ? this.#settingsFor(chat, help) : chat.settings
       if (help?.page) {
@@ -626,6 +624,35 @@ export class Chats {
     this.#writing.delete(chat.id)
     say({ type: 'end' })
     this.#tell(chat)
+  }
+
+  /** A message as the model gets it. What became of its proposals it hears as an answer to them. */
+  async #toldAgain({ role, text, steps, pictures }: Told): Promise<Said[]> {
+    if (role === 'user') {
+      if (pictures.length === 0) return [{ role, text }]
+      const all = await Promise.all(pictures.map((id) => pictureForModel(this.#core, id)))
+      const shown = all.flat()
+      return [{ role, text, ...(shown.length > 0 && { pictures: shown }) }]
+    }
+    const proposals = steps.filter((step) => step.type === 'proposal')
+    return [
+      ...(proposals.length > 0
+        ? [
+            {
+              ...{ role, text: '' },
+              calls: proposals.map(({ app, action, input }) => ({
+                name: `${app}__${action.replaceAll('.', '_')}`,
+                input,
+              })),
+            },
+            ...proposals.map(({ app, action, state }) => ({
+              ...{ role: 'tool' as const, text: fates[state] },
+              name: `${app}__${action.replaceAll('.', '_')}`,
+            })),
+          ]
+        : []),
+      ...(text ? [{ role, text }] : []),
+    ]
   }
 
   /** Uses one tool. Whoever watches sees that it does, and how it went. */

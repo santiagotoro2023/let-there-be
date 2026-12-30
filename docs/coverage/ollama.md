@@ -19,7 +19,7 @@ Version 0.40.26. The names come from Ollama's own source (`node scripts/coverage
 | `POST /api/blobs/:digest` | Hand over a model file | Models, "From a file" | next |
 | `POST /api/copy` | Copy or rename a model | Model page | done |
 | `DELETE /api/delete` | Delete a model | Models, model page | done |
-| `POST /api/chat` | A conversation, with tools, pictures and thinking | Chat, helper | next |
+| `POST /api/chat` | A conversation, with tools, pictures and thinking | Chat, helper | done |
 | `POST /api/generate` | Text without a conversation; loads and unloads a model | Model page, "Try it", "Load", "Unload" | next |
 | `POST /api/embed` | Turns text into numbers for searching | Model page, "Try it" of such models | next |
 | `POST /api/embeddings` | The older form of `/api/embed` | `POST /api/embed` | same |
@@ -76,7 +76,7 @@ Each can be set for one chat, and saved in a model of one's own. Common ones fir
 | Name | What it does | Place here | State |
 |---|---|---|---|
 | `model` | Which model answers | Chat, choice at the bottom | done |
-| `messages` | The conversation, with pictures | Chat | next |
+| `messages` | The conversation, with pictures | Chat | done |
 | `options` | The parameters above | Chat, "Settings of this chat" | done |
 | `think` | Whether and how much it thinks first | Chat, "Thinking" | done |
 | `keep_alive` | How long the model stays loaded | Chat and model page | done |

@@ -33,7 +33,9 @@ export class Client {
     this.address = address
   }
 
+  /** @param body A file goes as it is, everything else as JSON. */
   async #send<Reply>(method: string, path: string, body?: object): Promise<Reply> {
+    const isFile = body instanceof Blob
     const answer = await fetch(`${this.address}/api${path}`, {
       method,
       headers: {
@@ -41,9 +43,9 @@ export class Client {
         'x-requested-with': 'let-there-be',
         'user-agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
         cookie: [...this.#cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-        ...(body && { 'content-type': 'application/json' }),
+        ...(body && { 'content-type': isFile ? 'application/octet-stream' : 'application/json' }),
       },
-      ...(body && { body: JSON.stringify(body) }),
+      ...(body && { body: isFile ? body : JSON.stringify(body) }),
     })
     for (const line of answer.headers.getSetCookie()) {
       const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(line) ?? []

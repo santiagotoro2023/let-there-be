@@ -1,0 +1,31 @@
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picture {
+  position: relative;
+}
+
+/* The height is known before the picture is there, so nothing jumps. */
+.picture img {
+  display: block;
+  height: 96px;
+  min-width: 48px;
+  max-width: 240px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-menu);
+  object-fit: cover;
+}
+
+.remove {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  border-radius: var(--corner-menu);
+  background-color: var(--floating);
+}

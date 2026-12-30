@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { uploadsIn, type UploadKind } from '@let-there-be/shared'
 import { and, eq, gt } from 'drizzle-orm'
 import sharp, { type Sharp } from 'sharp'
-import { preferences, uploads } from '../db/schema.ts'
+import { chatMessages, preferences, uploads } from '../db/schema.ts'
 import { Problem } from '../problem.ts'
 import type { Core } from './core.ts'
 import { readDefaults } from './preferences.ts'
@@ -25,7 +25,8 @@ sharp.concurrency(1)
 
 /** A small file can unpack to something enormous. This is more than any camera takes. */
 const mostPixels = 120_000_000
-const perHour = 30
+/** Of each kind. Whoever shows a model something does it more often. */
+const perHour: Readonly<Record<UploadKind, number>> = { background: 30, icon: 30, chat: 200 }
 const mostBackgrounds = 20
 
 const fileOf = (core: Core, id: string): string => join(core.uploadsDir, `${id}.webp`)
@@ -43,6 +44,9 @@ const draw = {
     picture
       .resize(128, 128, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .webp({ quality: 90 }),
+  /** Large enough to read what stands on a photographed letter. Models make it smaller anyway. */
+  chat: (picture: Sharp) =>
+    picture.resize(2048, 2048, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 88 }),
 } as const satisfies Record<UploadKind, (picture: Sharp) => Sharp>
 
 async function drawAnew(sent: Buffer, kind: UploadKind): Promise<Buffer> {
@@ -79,10 +83,10 @@ export async function keepUpload(
   const lately = db
     .select({ at: uploads.createdAt })
     .from(uploads)
-    .where(and(mine, gt(uploads.createdAt, hourAgo)))
+    .where(and(mine, eq(uploads.kind, kind), gt(uploads.createdAt, hourAgo)))
     .orderBy(uploads.createdAt)
     .all()
-  if (lately.length >= perHour) {
+  if (lately.length >= perHour[kind]) {
     const again = Date.parse(lately[0]?.at ?? hourAgo) + 60 * 60_000
     throw new Problem('too_many', { retryAfterMs: again - now().getTime() })
   }
@@ -128,6 +132,20 @@ export async function readUpload(core: Core, viewer: Viewer, id: string): Promis
   }
 }
 
+/** As a model gets it: all of them can read JPEG. One whose file is gone is left out. */
+export async function pictureForModel(core: Core, id: string): Promise<string[]> {
+  try {
+    const picture = await readFile(fileOf(core, id))
+    const drawn = await inTurn(() =>
+      sharp(picture).flatten({ background: '#ffffff' }).jpeg({ quality: 90 }).toBuffer(),
+    )
+    return [drawn.toString('base64')]
+  } catch (error) {
+    core.log.warn({ err: error }, 'a picture of a chat is missing')
+    return []
+  }
+}
+
 function remove(core: Core, id: string): void {
   core.db.delete(uploads).where(eq(uploads.id, id)).run()
   rmSync(fileOf(core, id), { force: true })
@@ -142,7 +160,7 @@ export function removeUpload(core: Core, viewer: Viewer, id: string): void {
   remove(core, id)
 }
 
-/** Icons that no app has any more, pictures of people who are gone, and files without an entry. */
+/** Icons that no app has any more, pictures from chats that are gone, pictures of people who are gone, and files without an entry. */
 export function tidyUploads(core: Core): void {
   const { db, now } = core
   const inUse = new Set(uploadsIn(readDefaults(core).preferences))
@@ -151,6 +169,8 @@ export function tidyUploads(core: Core): void {
       inUse.add(id)
     }
   }
+  const shown = db.select({ pictures: chatMessages.pictures }).from(chatMessages).all()
+  for (const id of shown.flatMap(({ pictures }) => pictures)) inUse.add(id)
   const yesterday = new Date(now().getTime() - 24 * 60 * 60_000).toISOString()
   const known = new Set<string>()
   for (const { id, userId, kind, createdAt } of db.select().from(uploads).all()) {

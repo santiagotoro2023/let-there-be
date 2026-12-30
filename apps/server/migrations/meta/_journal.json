@@ -64,6 +64,13 @@
       "when": 1798587778552,
       "tag": "0008_helper",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798590066579,
+      "tag": "0009_chat_pictures",
+      "breakpoints": true
     }
   ]
 }

@@ -70,6 +70,12 @@ async function listModels(context: Context): Promise<LanguageModel[]> {
   })
 }
 
+const canSee = async (context: Context, model: string): Promise<boolean> => {
+  const found = (await listModels(context)).find(({ name }) => name === full(model))
+  // One that is gone is told about by Ollama itself.
+  return !found || found.abilities.includes('vision')
+}
+
 /** Words and numbers. Whole vocabularies stand in there as well, and nobody reads those. */
 const isShort = (value: unknown): value is string | number | boolean =>
   ['string', 'number', 'boolean'].includes(typeof value) && String(value).length <= 200
@@ -107,9 +113,15 @@ export const ollama = connector<Config>({
       const { system, parameters, think, minutes, format, truncate, shift } = settings
       const running = await ask(context, { path: '/api/ps' }, ps)
       if (!running.models.some(({ name }) => name === full(model))) yield { loading: true }
+      // Otherwise it fails with words that nobody understands, or silently leaves them out.
+      const hasPictures = messages.some((one) => one.role === 'user' && one.pictures)
+      if (hasPictures && !(await canSee(context, model))) {
+        throw new Problem('conflict', { detail: 'no_vision' })
+      }
       const said = messages.map((message) => {
         const { role, text: content } = message
         if (role === 'tool') return { role, content, tool_name: message.name }
+        if (role === 'user' && message.pictures) return { role, content, images: message.pictures }
         const calls = role === 'assistant' ? message.calls : undefined
         if (!calls) return { role, content }
         const tool_calls = calls.map(({ name, input }) => ({

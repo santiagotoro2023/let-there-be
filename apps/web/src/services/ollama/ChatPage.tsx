@@ -15,10 +15,11 @@ import { NameDialog } from '../../app/NameDialog'
 import { useViewer } from '../../app/session'
 import { BarStage } from '../../app/shell'
 import { refusal } from '../../server/api'
-import { Button, Composer, EmptyState, IconButton, Menu, type MenuGroups } from '../../ui'
+import { Button, Composer, EmptyState, IconButton, Menu, toast, type MenuGroups } from '../../ui'
 import { chatsOf, useChat, useChatActions, useChats, useWriting } from '../chat/chats'
 import styles from '../chat/chat.module.css'
 import { Conversation } from '../chat/Conversation'
+import { AttachButton, Pictures, usePicturesToSend } from '../chat/Pictures'
 import { useRead } from '../service'
 import { ChatSettingsSheet } from './ChatSettingsSheet'
 import { useModels, useThinkWords } from './models'
@@ -110,7 +111,7 @@ interface FrameProps {
   told: Told
   models: readonly LanguageModel[]
   onChange: (next: Partial<Told>) => Promise<boolean>
-  onSend: (text: string) => Promise<boolean>
+  onSend: (text: string, pictures: readonly string[]) => Promise<boolean>
   onStop?: (() => void) | undefined
   draft: string
   /** With the helper. An admin has chosen its model, for everybody and every chat. */
@@ -125,7 +126,13 @@ function Frame(props: FrameProps) {
     props
   const { t } = useTranslation()
   const [setting, setSetting] = useState(false)
-  const isHere = models.some(({ name }) => name === told.model)
+  const now = models.find(({ name }) => name === told.model)
+  const isHere = now !== undefined
+  const pictures = usePicturesToSend(draft)
+  const cannot =
+    now?.abilities.includes('vision') === true
+      ? undefined
+      : t('chat.cannotSee', { model: told.model })
   return (
     <BarStage
       title={title}
@@ -160,9 +167,21 @@ function Frame(props: FrameProps) {
           sendLabel={t('chat.send')}
           draft={draft}
           disabled={!isHere && !isHelper}
-          onSend={onSend}
+          onSend={async (text) => {
+            const worked = await onSend(text, pictures.ids)
+            if (worked) pictures.clear()
+            return worked
+          }}
           {...(onStop && { stop: { label: t('chat.stop'), onStop } })}
           {...(!isHelper && {
+            onFiles: (files) => {
+              if (cannot) toast.failed(t('chat.notAttached'), cannot)
+              else void pictures.add(files)
+            },
+            above: pictures.ids.length > 0 && (
+              <Pictures ids={pictures.ids} onRemove={pictures.remove} />
+            ),
+            start: isHere && <AttachButton pictures={pictures} cannot={cannot} />,
             end: (
               <ModelMenu
                 app={app}
@@ -219,7 +238,9 @@ function OneChat({
       draft={id}
       isHelper={isHelper}
       onChange={(next) => change(id, next)}
-      onSend={(text) => send({ text })}
+      onSend={(text, pictures) =>
+        send({ text, ...(pictures.length > 0 && { pictures: [...pictures] }) })
+      }
       onStop={isWriting ? () => void stop(id) : undefined}
       groups={[
         {
@@ -306,7 +327,7 @@ function NewChat({
         setChosen({ ...chosen, ...next })
         return Promise.resolve(true)
       }}
-      onSend={(text) => begin({ ...told, text }, onOpen)}
+      onSend={(text, pictures) => begin({ ...told, text, pictures: [...pictures] }, onOpen)}
     >
       <div className={styles.empty}>
         <p>{isAway ? t('chat.goesAway', { where: isAway }) : t('chat.empty')}</p>

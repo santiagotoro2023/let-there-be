@@ -84,7 +84,8 @@ export interface ToolOffer {
 
 /** A part of what was said before. */
 export type Said =
-  | { role: 'user'; text: string }
+  /** Pictures are JPEG, as Base64. */
+  | { role: 'user'; text: string; pictures?: readonly string[] }
   | { role: 'assistant'; text: string; calls?: readonly ToolCall[] }
   /** What came out of a tool. */
   | { role: 'tool'; name: string; text: string }

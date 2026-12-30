@@ -32,6 +32,7 @@ const known = [
   'writing',
   'answers',
   'no_tools',
+  'no_vision',
   'no_helper',
 ] as const
 

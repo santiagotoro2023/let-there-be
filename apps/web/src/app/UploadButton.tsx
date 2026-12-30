@@ -1,14 +1,11 @@
 import type { UploadKind } from '@let-there-be/shared'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OwnPicture } from '../art/pictures'
-import { call, refusal } from '../server/api'
-import { Button, toast } from '../ui'
-import { useProblems } from './problems'
+import { Button } from '../ui'
+import { pictureTypes, useUpload } from './useUpload'
 
-const most = 10 * 1024 * 1024
-
-/** Brings a picture along. The server checks what it really is and draws it anew. */
+/** Brings a picture along, for a background or an icon. */
 export function UploadButton({
   kind,
   onUploaded,
@@ -18,28 +15,7 @@ export function UploadButton({
 }) {
   const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const { say } = useProblems()
-
-  const upload = async (file: File) => {
-    const title = t('sidebar.notUploaded')
-    if (file.size > most) {
-      toast.failed(title, t('sidebar.tooLarge'))
-      return
-    }
-    setBusy(true)
-    try {
-      const { id } = await call<{ id: string }>('POST', `/me/uploads?kind=${kind}`, file)
-      onUploaded(`upload:${id}`)
-    } catch (error) {
-      const full = refusal(error)?.detail === 'full'
-      const why = full
-        ? t('sidebar.tooManyPictures')
-        : say(error, { invalid: t('sidebar.noPicture') })
-      toast.failed(title, why)
-    }
-    setBusy(false)
-  }
+  const { busy, upload } = useUpload(kind)
 
   return (
     <div>
@@ -49,14 +25,17 @@ export function UploadButton({
       <input
         ref={input}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/avif,image/svg+xml"
+        accept={pictureTypes}
         hidden
         aria-label={t('sidebar.upload')}
         onChange={(event) => {
           const [file] = event.target.files ?? []
           // The same file a second time is a change as well.
           event.target.value = ''
-          if (file) void upload(file)
+          if (!file) return
+          void upload(file).then((id) => {
+            if (id) onUploaded(`upload:${id}`)
+          })
         }}
       />
     </div>

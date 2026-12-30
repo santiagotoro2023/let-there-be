@@ -61,7 +61,7 @@ export interface FakeOllama {
 }
 
 interface Question {
-  messages?: { role: string; content: string; tool_name?: string }[]
+  messages?: { role: string; content: string; tool_name?: string; images?: string[] }[]
   tools?: { function: { name: string } }[]
   options?: { num_predict?: number; num_ctx?: number }
   think?: boolean | string
@@ -81,9 +81,20 @@ const answers: Readonly<Record<string, string>> = {
   ].join('\n\n'),
 }
 
-/** @param options.stepMs How long each step of something slow takes. */
-export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOllama> {
-  const models = new Map<string, Model>([['qwen3:0.6b', { listed: first, shown: show }]])
+/**
+ * @param options.stepMs How long each step of something slow takes.
+ * @param options.sees Whether its model can see pictures. The real small one cannot.
+ */
+export async function startOllama({
+  port = 0,
+  stepMs = 5,
+  sees = false,
+} = {}): Promise<FakeOllama> {
+  const withEyes = (model: Json): Json =>
+    sees ? { ...model, capabilities: [...(model.capabilities as string[]), 'vision'] } : model
+  const models = new Map<string, Model>([
+    ['qwen3:0.6b', { listed: withEyes(first), shown: withEyes(show) }],
+  ])
   const loaded = new Map<string, Loaded>()
   /** What it says to the next question instead of an answer. With `path`, only to one of those. */
   let failure: { status: number; error: string; path?: string } | undefined
@@ -188,7 +199,7 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
           tools = [],
         } = body as unknown as Question
         const asked = messages.findLastIndex(({ role }) => role === 'user')
-        const last = messages[asked]?.content ?? ''
+        const { content: last = '', images = [] } = messages[asked] ?? {}
         /** What it has looked up since. The page that somebody asks from comes by itself. */
         const found = messages
           .slice(asked + 1)
@@ -202,7 +213,9 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
         loaded.set(name, { expires_at, context_length: num_ctx })
         const said = found
           ? `It says: ${found.content.slice(0, 1500)}`
-          : (answers[last] ?? `You said: ${last}`)
+          : images.length > 0
+            ? `I see ${String(images.length)} pictures of ${String(images.map((one) => Buffer.from(one, 'base64').subarray(0, 2).toString('hex')))}.`
+            : (answers[last] ?? `You said: ${last}`)
         const written = tool ? [] : said.split(/(?<= )/)
         const cut = most >= 0 && written.length > most
         const line = (message: Json, more: Json = { done: false }) => ({

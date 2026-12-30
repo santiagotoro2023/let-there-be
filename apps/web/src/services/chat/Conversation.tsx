@@ -9,6 +9,7 @@ import { Button, copyText, cx, Disclosure, IconButton, Spinner, TextArea, toast 
 import { LeadContext, Markdown } from '../../ui/Markdown'
 import type { Writing } from './chats'
 import { isPage } from './isPage'
+import { Pictures } from './Pictures'
 import { Looks, Proposals } from './Steps'
 import styles from './chat.module.css'
 
@@ -49,7 +50,7 @@ function CopyButton({ text }: { text: string }) {
 
 /** One's own words. Changing them asks again and forgets what came after. */
 function Question({
-  message: { id, text },
+  message: { id, text, pictures },
   onAgain,
 }: { message: ChatMessage } & Pick<ConversationProps, 'onAgain'>) {
   const { t } = useTranslation()
@@ -102,7 +103,10 @@ function Question({
   }
   return (
     <>
-      <p className={styles.own}>{text}</p>
+      <div className={styles.asked}>
+        <Pictures ids={pictures} />
+        <p className={styles.own}>{text}</p>
+      </div>
       <div className={styles.tools}>
         {onAgain && (
           <IconButton

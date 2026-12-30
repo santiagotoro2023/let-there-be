@@ -3,6 +3,7 @@
 .composer {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: flex-end;
   min-height: 53px;
@@ -29,6 +30,14 @@
 
 .composer:focus-within::after {
   opacity: 1;
+}
+
+.above {
+  flex-basis: 100%;
+}
+
+.above:empty {
+  display: none;
 }
 
 .input {

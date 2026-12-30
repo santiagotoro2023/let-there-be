@@ -70,6 +70,18 @@
   align-self: flex-end;
 }
 
+.asked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.asked > ul {
+  justify-content: flex-end;
+}
+
 .own {
   min-width: 0;
   padding: var(--space-1) 10px;

@@ -175,6 +175,21 @@ export function speaksWithOllama(
       })
     }, 60_000)
 
+    it('says of a model that it cannot see, instead of answering without looking', async () => {
+      const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'
+      const upload = await owner.send('/api/me/uploads?kind=chat', Buffer.from(drawing))
+      const pictures = [(upload.body as { id: string }).id]
+      const asked = { model: 'qwen3:0.6b', text: 'What is this?', pictures }
+      const { body } = await owner.post('/api/apps/ollama/chats', asked)
+      const { id } = body as { id: string }
+      const problem = await vi.waitFor(async () => {
+        const found = (await owner.get(`/api/chats/${id}`)).body as Chat
+        if (found.isWriting) throw new Error('still writing')
+        return found.messages[1]?.problem
+      })
+      expect(problem).toEqual({ code: 'conflict', detail: 'no_vision' })
+    })
+
     it('suggests models', async () => {
       const { body } = await get('suggestions')
       const { models: found } = body as { models: { name: string; memory: number | null }[] }

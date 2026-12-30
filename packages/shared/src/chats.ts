@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { errorCodes } from './errors.ts'
 import { helperQuestion } from './helper.ts'
 import { modelName, modelParameters } from './models.ts'
+import { uploadId } from './uploads.ts'
 
 /** Conversations with a model. They are kept here, not where the model runs. */
 
@@ -80,6 +81,8 @@ export const chatMessage = z.strictObject({
   id: z.string(),
   role: z.enum(['user', 'assistant']),
   text: z.string(),
+  /** What somebody has shown it. */
+  pictures: z.array(uploadId),
   /** What it thought before it answered. */
   thinking: z.string(),
   /** Only the helper has some. */
@@ -116,10 +119,13 @@ export const chat = chatSummary.omit({ found: true }).extend({
 export type Chat = z.infer<typeof chat>
 
 const text = z.string().trim().min(1).max(mostChatText)
+/** Pictures that were uploaded before, by the same person. */
+const pictures = z.array(uploadId).max(8).optional()
 
 export const newChat = z.strictObject({
   model: modelName,
   text,
+  pictures,
   settings: chatSettings.optional(),
 })
 export type NewChat = z.infer<typeof newChat>
@@ -131,6 +137,8 @@ export type NewHelperChat = z.infer<typeof newHelperChat>
 export const newMessage = z
   .strictObject({
     text: text.optional(),
+    /** Not for the helper. Asked again, a question keeps the ones it had. */
+    pictures,
     /** One of their own messages. It and everything after it is replaced. */
     instead: z.uuid().optional(),
     model: modelName.optional(),

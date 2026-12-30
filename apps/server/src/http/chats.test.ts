@@ -1,5 +1,6 @@
 import { randomUUIDv7 } from 'node:crypto'
 import type { AnswerNews, Chat, ChatMessage, ChatSummary } from '@let-there-be/shared'
+import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { connector, type Piece, type Question } from '../connectors/contract.ts'
@@ -61,6 +62,9 @@ let owner: Browser
 let anna: Browser
 let annaId: string
 
+const drawing = Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>',
+)
 const model = 'small:latest'
 beforeEach(async () => {
   talker = new Talker()
@@ -125,6 +129,53 @@ const facts = {
 }
 
 describe('chats', () => {
+  it('shows a model pictures, also when it is asked again, and nobody else’s', async () => {
+    const show = async (who: Browser) => {
+      const { body } = await who.send('/api/me/uploads?kind=chat', drawing)
+      return (body as { id: string }).id
+    }
+    const [hers, his] = [await show(anna), await show(owner)]
+    const told = (pictures: string[]) => ({ model, text: 'What is this?', pictures })
+    expect((await anna.post('/api/apps/ai/chats', told([his]))).status).toBe(404)
+
+    const id = await begin('What is this?', anna, { pictures: [hers] })
+    await vi.waitFor(() => {
+      expect(talker.asked).toHaveLength(1)
+    })
+    const [first] = talker.asked[0]?.messages ?? []
+    if (first?.role !== 'user') throw new Error('nothing was asked')
+    const [seen = ''] = first.pictures ?? []
+    expect((await sharp(Buffer.from(seen, 'base64')).metadata()).format).toBe('jpeg')
+    talker.say({ text: 'Red.' })
+    talker.finish()
+    const [question] = (await over(id)).messages
+    expect(question?.pictures).toEqual([hers])
+
+    const more = `/api/chats/${id}/messages`
+    expect((await anna.post(more, { text: 'And this?', pictures: [his] })).status).toBe(404)
+    await anna.post(more, { instead: question?.id, text: 'Which colour?' })
+    await vi.waitFor(() => {
+      expect(talker.asked).toHaveLength(2)
+    })
+    talker.say({ text: 'Red.' })
+    talker.finish()
+    expect((await over(id)).messages[0]).toMatchObject({ text: 'Which colour?', pictures: [hers] })
+
+    server.wait({ days: 2 })
+    tidyUp(server.core)
+    await signIn(anna)
+    expect((await anna.get(`/api/uploads/${hers}`)).status).toBe(200)
+    expect((await owner.get(`/api/uploads/${his}`)).status).toBe(404)
+
+    // A picture that is gone does not make the chat useless.
+    await anna.delete(`/api/me/uploads/${hers}`)
+    await anna.post(more, { text: 'Still there?' })
+    await vi.waitFor(() => {
+      expect(talker.asked).toHaveLength(3)
+    })
+    expect(talker.asked[2]?.messages[0]).toEqual({ role: 'user', text: 'Which colour?' })
+  })
+
   it('puts thoughts where they belong, also those of a model that thinks aloud', async () => {
     const id = await begin('How many?')
     talker.say(
