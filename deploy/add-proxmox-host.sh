@@ -3,9 +3,10 @@
 # password: the script makes a user of its own with a key, and hands that key over.
 #
 # The line for the shell comes from Let There Be, which puts these before the script:
-#   report_to   where to hand it over, with a code that works once
+#   report_to   where to hand it over, with a code that works once. Or a file, for install-on-proxmox.sh
 #   name        of the key: one for each Let There Be that uses this host
 #   pin         the public key of the certificate there, if no known authority vouches for it
+#   asked       yes: somebody has said yes already
 #   scope       own: change only what Let There Be has made. whole: everything on this host
 set -euo pipefail
 
@@ -38,13 +39,14 @@ Let There Be wants to connect to this Proxmox VE $version ("$(hostname)").
 
   - A user "$user" and a key for it are made here.
 $may
+  - Graphics cards get a name in the list of devices, so that a machine can have one.
   - Your machines, their data and your password are not touched.
 
 To take it back later: pveum user delete $user
 
 EOF
-answer=
-read -r -p "Go on? [y/N] " answer </dev/tty || true
+answer=${asked:-}
+[ -n "$answer" ] || read -r -p "Go on? [y/N] " answer </dev/tty || true
 case $answer in
   [yYjJ]*) ;;
   *) fail "Nothing was changed." ;;
@@ -79,7 +81,9 @@ echo
 echo "Making the user and its key"
 has "$(pveum user list --output-format json)" "\"userid\":\"$user\"" ||
   pveum user add "$user" --comment "Let There Be"
+# Proxmox wants a letter in front. Most names are checksums, and those often begin with a digit.
 token=$name
+[[ $token == [a-zA-Z]* ]] || token=k$token
 pveum user token delete "$user" "$token" >/dev/null 2>&1 || true
 secret=$(pveum user token add "$user" "$token" --privsep 1 --comment "Let There Be" --output-format json |
   perl -MJSON -0777 -ne 'print decode_json($_)->{value}')
@@ -127,6 +131,37 @@ if ! [[ $(pvesh get /storage --output-format json) =~ [\",]import[\",] ]]; then
     pvesm set local --content "$content,import" || true
 fi
 
+# Only root can give a device away, everybody else only what root has named. A card that the host cannot
+# keep apart yet (IOMMU is off) gets its name when this runs again.
+cards() {
+  perl -MJSON -e '
+    my ($node, $devices, $known) = ($ARGV[0], map { decode_json($_) } @ARGV[1, 2]);
+    my (%seen, %there);
+    $there{$_->{id}} = 1 for @$known;
+    for (sort { $a->{id} cmp $b->{id} } @$devices) {
+      next if $_->{class} !~ /^0x03/ || $_->{iommugroup} < 0;
+      my ($slot) = $_->{id} =~ /^([0-9a-f:]+)\.\d+$/ or next;
+      next if $seen{$slot}++;
+      my $id = join ":", map { s/^0x//r } @$_{qw(vendor device)};
+      my $map = "node=$node,path=$slot,id=$id,iommugroup=$_->{iommugroup}";
+      $map .= ",subsystem-id=" . join ":", map { s/^0x//r } @$_{qw(subsystem_vendor subsystem_device)}
+        if $_->{subsystem_vendor} && $_->{subsystem_device};
+      my $name = "let-there-be-$node-" . $slot =~ s/:/-/gr;
+      print $there{$name} ? "set" : "create", " $name $map\n";
+    }' "$@"
+}
+if devices=$(pvesh get "/nodes/$(hostname)/hardware/pci" --output-format json 2>/dev/null) &&
+  known_cards=$(pvesh get /cluster/mapping/pci --output-format json 2>/dev/null); then
+  while read -r word name map; do
+    [ -n "$word" ] || continue
+    if [ "$word" = create ]; then
+      pvesh create /cluster/mapping/pci --id "$name" --map "$map" --description "Graphics card" >/dev/null
+    else
+      pvesh set "/cluster/mapping/pci/$name" --map "$map" >/dev/null
+    fi || echo "A graphics card could not be named. Everything else goes on."
+  done <<<"$(cards "$(hostname)" "$devices" "$known_cards")"
+fi
+
 echo "Handing the key to Let There Be"
 certificate=/etc/pve/local/pveproxy-ssl.pem
 [ -f "$certificate" ] || certificate=/etc/pve/local/pve-ssl.pem
@@ -139,6 +174,10 @@ report=$(
       addresses => [split / /, $ENV{ADDRESSES}],
     })'
 )
+if [[ $report_to == /* ]]; then
+  (umask 077 && echo "$report" >"$report_to")
+  exit 0
+fi
 origin=$(sed -E 's|^(https?://[^/]+).*|\1|' <<<"$report_to")
 secure=()
 [ -z "$pin" ] || secure=(--insecure --pinnedpubkey "$pin")

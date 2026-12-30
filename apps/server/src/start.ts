@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { BackupReason } from '@let-there-be/shared'
+import { hostReport, machineId, type BackupReason } from '@let-there-be/shared'
 import Database from 'better-sqlite3'
 import type { Logger } from 'pino'
+import { z } from 'zod'
 import { addMasterKey, ConfigError, keepMasterKey, type Config } from './config.ts'
 import { signInName } from './core/accounts.ts'
 import { record } from './core/activity.ts'
@@ -174,6 +175,41 @@ async function openCore(config: Config, log: Logger, allowLocal: boolean): Promi
   } catch (error) {
     db.$client.close()
     throw error
+  }
+}
+
+const hostAtConsole = z.strictObject({ ...hostReport.shape, own: machineId.nullable() })
+
+/**
+ * `add-host` in the container: connects the Proxmox host that this app was just installed on.
+ *
+ * @param given What `deploy/add-proxmox-host.sh` has written, and which machine is this one.
+ */
+export async function addHost(
+  config: Config,
+  log: Logger,
+  given: string,
+  { port = 8006, allowLocal = false } = {},
+): Promise<string> {
+  let parsed
+  try {
+    parsed = hostAtConsole.safeParse(JSON.parse(given))
+  } catch {
+    // Not what is wrong with it: a key could stand there.
+    throw new ConfigError('This is not what a host says. Use the line that the app shows.')
+  }
+  if (!parsed.success) throw new ConfigError('Something is missing in what the host says.')
+  const { own, ...report } = parsed.data
+  const core = await openCore(config, log, allowLocal)
+  try {
+    await new Hosts(core, new Apps(core, connectors), port).joinAtConsole(report, own)
+    return `${report.node} is connected.`
+  } catch (error) {
+    if (!(error instanceof Problem)) throw error
+    const { code, detail } = error.body
+    throw new ConfigError(`The host does not answer as it should: ${[code, detail].join(' ')}`)
+  } finally {
+    core.db.$client.close()
   }
 }
 

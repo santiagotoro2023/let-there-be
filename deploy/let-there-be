@@ -66,6 +66,11 @@ case $command in
     [ $# -eq 1 ] || fail 'Which backup? "let-there-be backups" lists them.'
     run_alone restore "$1"
     ;;
+  add-host)
+    # Used by install-on-proxmox.sh, which hands over the key of the host this way.
+    is_running || fail 'Let There Be is not running.'
+    exec docker exec --interactive "$name" node apps/server/src/main.ts add-host
+    ;;
   new-key)
     export KEY_MODE=rw
     run_alone new-key

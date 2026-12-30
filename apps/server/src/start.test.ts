@@ -1,16 +1,18 @@
 import { execFile } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, X509Certificate } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { request } from 'node:https'
-import { connect } from 'node:net'
+import { createServer, request } from 'node:https'
+import { connect, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import Database from 'better-sqlite3'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { openDatabase } from './db/open.ts'
 import { users } from './db/schema.ts'
+import { certificateFor } from './http/certificate.ts'
 import { createLog } from './log.ts'
-import { resetAccess, start } from './start.ts'
+import { addHost, resetAccess, start } from './start.ts'
 
 let dir: string
 beforeEach(() => {
@@ -149,6 +151,57 @@ it('gives somebody a new way in from the console, while the server runs', async 
   await expect(resetAccess(config, log, 'Berta')).rejects.toThrow('There are: marco, anna')
   await expect(resetAccess(config, log, 'anna')).rejects.toThrow('anna is blocked')
   await running.stop()
+})
+
+it('connects the host it was installed on, before there is an account', async () => {
+  const lines: string[] = []
+  const log = createLog({ write: (line) => void lines.push(line) }, 'debug')
+  const config = {
+    origin: new URL('https://home.example.com'),
+    trustedProxies: [],
+    masterKeys: [randomBytes(32)],
+    masterKeyFile: join(dir, 'master.key'),
+    backupDir: join(dir, 'backup'),
+    dataDir: dir,
+  }
+  const own = await certificateFor('127.0.0.1', dir)
+  const host = createServer(own, (_request, answer) => {
+    answer.end(JSON.stringify({ data: { version: '9.3.1', release: '9.3' } }))
+  })
+  await new Promise<void>((resolve) => host.listen(0, '127.0.0.1', resolve))
+  const { port } = host.address() as AddressInfo
+  const says = {
+    ...{ token: 'let-there-be@pve!ab12cd34', secret: 'the-secret-of-the-host', own: '100' },
+    ...{ fingerprint: new X509Certificate(own.cert).fingerprint256, version: '9.3.1' },
+    ...{ node: 'pve1', scope: 'own', addresses: ['127.0.0.1'] },
+  }
+  const add = (given: string) => addHost(config, log, given, { port, allowLocal: true })
+  const running = await start(config, log, { port: 0 })
+  try {
+    await expect(add('the-secret-of-the-host')).rejects.toThrow('This is not what a host says')
+    await expect(add('{}')).rejects.toThrow('Something is missing')
+    const other = says.fingerprint.replace(/^../, says.fingerprint.startsWith('00') ? '11' : '00')
+    await expect(add(JSON.stringify({ ...says, fingerprint: other }))).rejects.toThrow(
+      'does not answer as it should: unreachable host',
+    )
+    // Installing again is safe: it is the same host with a new key.
+    for (const secret of ['another-secret', says.secret]) {
+      expect(await add(JSON.stringify({ ...says, secret }))).toBe('pve1 is connected.')
+    }
+    const db = new Database(join(dir, 'let-there-be.db'), { readonly: true })
+    const rows = db.prepare('SELECT connector, address, settings FROM connections').all()
+    db.close()
+    expect(rows).toEqual([
+      {
+        ...{ connector: 'proxmox', address: `https://127.0.0.1:${String(port)}/` },
+        settings: expect.stringContaining('"own":"100"') as string,
+      },
+    ])
+    expect(lines.join('')).not.toContain('secret-of-the-host')
+  } finally {
+    await running.stop()
+    host.close()
+  }
 })
 
 it('does not start without configuration, and says in one line what is missing', async () => {

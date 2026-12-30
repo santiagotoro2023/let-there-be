@@ -1,7 +1,13 @@
 import { createHash, randomBytes, randomUUIDv7 } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { brand, type HostReport, type HostScope, type Pairing } from '@let-there-be/shared'
+import {
+  brand,
+  type HostReport,
+  type HostScope,
+  type NewApp,
+  type Pairing,
+} from '@let-there-be/shared'
 import { Problem } from '../problem.ts'
 import { record } from './activity.ts'
 import type { Apps } from './apps.ts'
@@ -99,11 +105,7 @@ export class Hosts {
     open.codeHash = ''
     try {
       const { address, fingerprint } = await this.#reach(report, from)
-      open.app = await this.#apps.adopt(viewer, {
-        ...{ name: 'Proxmox', entry: 'proxmox', category: 'machines', embed: false },
-        ...{ address, fingerprint, roleIds: [], groupIds: [] },
-        credentials: { token: report.token, secret: report.secret },
-      })
+      open.app = await this.#apps.adopt(viewer, appOf(report, { address, fingerprint }))
     } catch (error) {
       open.codeHash = hashOf(code)
       throw error
@@ -115,9 +117,25 @@ export class Hosts {
     publish(this.#core, ['/hosts'], (other) => administrates(this.#core, other))
   }
 
+  /**
+   * For whoever stands at the console of this machine, who could give themselves any account anyway
+   * (docs/SECURITY.md section 12). So the host is there before the first account is.
+   *
+   * @param own The machine on that host that this app runs on.
+   */
+  async joinAtConsole(report: HostReport, own: string | null): Promise<string> {
+    const app = await this.#apps.adopt('console', appOf(report, await this.#reach(report)))
+    if (own !== null) this.#apps.change('console', app, { settings: { own } })
+    record(this.#core, {
+      ...{ userId: null, kind: 'host.connected', app, thing: report.node },
+      ...{ details: { scope: report.scope }, from: 'console' },
+    })
+    return app
+  }
+
   /** The address it called from is the one that surely works. Behind it may stand a router. */
-  async #reach({ addresses, fingerprint }: HostReport, from: string) {
-    const caller = plainAddress(from)
+  async #reach({ addresses, fingerprint }: HostReport, from?: string) {
+    const caller = from === undefined ? undefined : plainAddress(from)
     const all = [...new Set([...addresses.filter((one) => one === caller), ...addresses])]
     for (const one of all) {
       if (!this.#core.allowLocal && isForbiddenAddress(one)) continue
@@ -152,6 +170,14 @@ export class Hosts {
     return open
   }
 }
+
+const appOf = (
+  { token, secret }: HostReport,
+  found: { address: string; fingerprint: string },
+): NewApp => ({
+  ...{ name: 'Proxmox', entry: 'proxmox', category: 'machines', embed: false },
+  ...{ ...found, roleIds: [], groupIds: [], credentials: { token, secret } },
+})
 
 const describe = ({ id, line, until, app }: Open): Pairing => ({
   ...{ id, line, app },

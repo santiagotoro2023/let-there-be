@@ -245,7 +245,7 @@ export class Apps {
    * Adds something that has introduced itself. If it is known at this address, it gets its new
    * credentials and stays what it is. It has to answer with them first.
    */
-  async adopt(viewer: Viewer, entry: NewApp): Promise<string> {
+  async adopt(viewer: Viewer | 'console', entry: NewApp): Promise<string> {
     const { address, fingerprint, credentials: given = {} } = entry
     const connector = this.#connectors.get(this.#connectorFor(entry))
     await this.tryOut(entry)
@@ -277,12 +277,12 @@ export class Apps {
     }
   }
 
-  add(viewer: Viewer, entry: NewApp): string {
+  add(viewer: Viewer | 'console', entry: NewApp): string {
     const { db, now } = this.#core
     this.#mayStandAt(entry.address, entry.embed)
     const id = this.idFor(entry)
     const right = { app: id, area: null, action: 'use', object: null, effect: 'allow' } as const
-    if (!mayGive(viewer.rights, right)) throw new Problem('forbidden')
+    if (viewer !== 'console' && !mayGive(viewer.rights, right)) throw new Problem('forbidden')
     db.transaction((tx) => {
       tx.insert(connections)
         .values({
@@ -307,8 +307,9 @@ export class Apps {
     return id
   }
 
-  change(viewer: Viewer, id: string, change: AppChange): void {
-    const row = this.#manageable(viewer, id)
+  change(viewer: Viewer | 'console', id: string, change: AppChange): void {
+    const row = viewer === 'console' ? this.#find(id) : this.#manageable(viewer, id)
+    if (!row) throw new Problem('not_found')
     const { address = row.address, embed = isEmbedded(row), name, category } = change
     this.#mayStandAt(address, embed, id)
     // Another address is another certificate. The old one must not vouch for it.

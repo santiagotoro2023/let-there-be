@@ -1,8 +1,18 @@
 import { join } from 'node:path'
+import { text } from 'node:stream/consumers'
 import { ConfigError, readConfig } from './config.ts'
 import { MigrationError } from './db/open.ts'
 import { createLog } from './log.ts'
-import { backUp, newKey, resetAccess, restore, serve, showBackups, stopOnSignal } from './start.ts'
+import {
+  addHost,
+  backUp,
+  newKey,
+  resetAccess,
+  restore,
+  serve,
+  showBackups,
+  stopOnSignal,
+} from './start.ts'
 
 const log = createLog()
 const releases = new URL(
@@ -25,13 +35,16 @@ try {
   } else if (command === 'backup' && words.length <= 1) {
     const reason = words[0] === 'update' ? 'update' : 'manual'
     process.stdout.write(`${await backUp(config, log, reason)}\n`)
+  } else if (command === 'add-host' && words.length === 0) {
+    // From the standard input, so that no list of programs shows the key.
+    process.stdout.write(`${await addHost(config, log, await text(process.stdin))}\n`)
   } else if (command === 'backups' && words.length === 0) {
     process.stdout.write(`${await showBackups(config)}\n`)
   } else if (command === 'restore' && words[0] !== undefined && words.length === 1) {
     process.stdout.write(`${await restore(config, log, words[0])}\n`)
   } else {
     throw new ConfigError(
-      'Unknown command. There are: reset-access <name>, new-key, backup, backups and restore <ID or "latest">',
+      'Unknown command. There are: reset-access <name>, new-key, add-host, backup, backups and restore <ID or "latest">',
     )
   }
 } catch (error) {

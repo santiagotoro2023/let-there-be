@@ -102,6 +102,6 @@ jobs:
           digest=$(docker buildx imagetools inspect "$IMAGE:$version" --format '{{.Manifest.Digest}}')
           cosign sign --yes --recursive "$IMAGE@$digest"
           docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$digest"
-      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes deploy/install.sh deploy/install-on-proxmox.sh
         env:
           GH_TOKEN: ${{ github.token }}

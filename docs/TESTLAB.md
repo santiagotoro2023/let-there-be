@@ -16,7 +16,7 @@ The owner has no homelab yet, but a test machine with a completely fresh Proxmox
 
 ## Starting over
 
-The first start from a bare Proxmox is the most important thing to test, and it can only be tried on a host without traces. `scripts/testlab/wipe-host.sh`, written in phase 3, removes everything Let There Be made on the test host: pool, VMs, images, user, role, token. It lists what it will delete, checks the host's name against `.testlab.env`, and refuses on any other host. If the host itself has to be reinstalled, ask the owner.
+The first start from a bare Proxmox is the most important thing to test, and it can only be tried on a host without traces. `scripts/testlab/wipe-host.sh`, removes everything Let There Be made on the test host: its machines with their backups, the image, the names of graphics cards, pool, roles, user and keys. It lists what it will delete, and refuses on any host that is not called `let-there-be-test`. If the host itself has to be reinstalled, ask the owner.
 
 ## Proxmox inside a VM
 
