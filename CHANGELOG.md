@@ -1,9 +1,12 @@
 # What is new
 
-## 0.2.0
+## 0.2.1
 
 - **Agents follow by themselves:** after an update of Let There Be, the small programs on the machines of WireGuard, NGINX and Ollama are renewed too, one after the other. If a new one does not start, the one from before comes back. For an agent that you installed by hand, an alert says so and shows the line to run.
 - The settings of these apps show the version of their agent.
+- **WireGuard, corrected:** adding, changing or removing a device could, now and then, cut off another one that was just in use.
+
+There was no version 0.2.0: its last test found that mistake.
 
 ## 0.1.0
 

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -227,11 +228,73 @@ func TestAnotherDeviceCutsNobodyOff(t *testing.T) {
 	}()
 	for range 8 {
 		id := w.ask("POST", "/wireguard/devices", device, 200)["id"].(string)
+		w.ask("PUT", "/wireguard/devices/"+id, map[string]any{"name": "Tablet", "on": true, "reach": map[string]any{"kind": "internet"}, "keepalive": 20}, 200)
 		w.ask("DELETE", "/wireguard/devices/"+id, nil, 200)
 	}
 	if out := <-done; !strings.Contains(out, " 0% packet loss") {
 		t.Error(out)
 	}
+}
+
+func TestNobodyIsTouchedWithoutNeed(t *testing.T) {
+	w := newWorld(t)
+	w.set(func(s *settings) { s.Advice.Endpoint = "192.0.2.1" })
+	// One that somebody has written by hand, in their own way.
+	secret, _ := newSecret()
+	foreign, _ := publicOf(secret)
+	file, _ := os.ReadFile(w.vpn.file())
+	own := "\n[Peer]\nPublicKey=" + foreign + " # a laptop\nAllowedIPs = 10.50.0.9, 10.51.0.7/24\nEndpoint = 192.0.2.9:4000\n"
+	if err := os.WriteFile(w.vpn.file(), append(file, own...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	same := func(count int) {
+		t.Helper()
+		wanted, err := peersIn(must(t, "wg-quick", "strip", w.vpn.file()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		running, err := peersIn(must(t, "wg", "showconf", "wg0"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(running) != count || !maps.Equal(wanted, running) {
+			t.Errorf("%d devices wanted, file:\n%v\nrunning:\n%v", count, wanted, running)
+		}
+	}
+	device := map[string]any{"name": "Router", "on": true, "reach": map[string]any{"kind": "everything"}}
+	path := "/wireguard/devices/" + w.ask("POST", "/wireguard/devices", device, 200)["id"].(string)
+	same(2)
+	for _, change := range []map[string]any{
+		{"networks": []string{"10.60.0.0/24"}, "keepalive": 20},
+		{"networks": []string{}, "keepalive": 0},
+		{"on": false},
+		{"on": true},
+	} {
+		maps.Copy(device, change)
+		w.ask("PUT", path, device, 200)
+		if device["on"] == true {
+			same(2)
+		} else {
+			same(1)
+		}
+	}
+	w.ask("POST", path+"/key", nil, 200)
+	same(2)
+	// The address goes from one to the other.
+	now, err := w.vpn.overview()
+	if err != nil {
+		t.Fatal(err)
+	}
+	device["on"] = true
+	w.ask("DELETE", path, nil, 200)
+	same(1)
+	for _, one := range now.Devices {
+		if !one.Foreign {
+			device["addresses"] = one.Addresses
+		}
+	}
+	w.ask("POST", "/wireguard/devices", device, 200)
+	same(2)
 }
 
 func TestTheServerGoesBackWithoutAnAnswer(t *testing.T) {
