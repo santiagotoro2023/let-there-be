@@ -30,6 +30,7 @@ function EntryPage({ entry }: { entry: CatalogueEntry }) {
   const { apps } = useApps()
   const [connecting, setConnecting] = useState(false)
   const { name, summary, level, website, category } = entry
+  const isHost = entry.id === 'proxmox'
   const here = apps.find((app) => app.entry === entry.id)
   return (
     <Stage
@@ -37,14 +38,25 @@ function EntryPage({ entry }: { entry: CatalogueEntry }) {
       description={summary[i18n.language as Language]}
       actions={
         <>
-          <Button
-            look={here ? 'secondary' : 'primary'}
-            onClick={() => {
-              setConnecting(true)
-            }}
-          >
-            {t(here ? 'apps.another' : 'apps.haveIt')}
-          </Button>
+          {/* It introduces itself. Typing an address and a key is the longer way, and part of it. */}
+          {isHost ? (
+            <Link
+              to="/guide/proxmox/$step"
+              params={{ step: 'rights' }}
+              className={buttonClass({ look: here ? 'secondary' : 'primary' })}
+            >
+              {t(here ? 'apps.another' : 'hostGuide.begin')}
+            </Link>
+          ) : (
+            <Button
+              look={here ? 'secondary' : 'primary'}
+              onClick={() => {
+                setConnecting(true)
+              }}
+            >
+              {t(here ? 'apps.another' : 'apps.haveIt')}
+            </Button>
+          )}
           {here && (
             <Link
               to="/a/$app"
@@ -57,7 +69,7 @@ function EntryPage({ entry }: { entry: CatalogueEntry }) {
         </>
       }
     >
-      {!here && (
+      {!here && !isHost && (
         <Notice title={t('apps.notInstallable')} text={t('apps.notInstallableText', { name })} />
       )}
       <Section title={t('apps.can')}>

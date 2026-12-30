@@ -36,6 +36,15 @@ const known = [
   'no_account',
   'no_cloud',
   'no_helper',
+  'no_machine',
+  'running',
+  'own_machine',
+  'protected',
+  'no_backup',
+  'no_backup_storage',
+  'other_kind',
+  'unused',
+  'busy',
 ] as const
 
 /** Turns what went wrong into a sentence, and says it. */
@@ -45,11 +54,15 @@ export function useProblems() {
   const say = (error: unknown, own: { wrong?: string; invalid?: string } = {}): string => {
     const problem = refusal(error)
     if (!problem) return t('problems.internal')
-    const { code, detail, retryAfterMs } = problem
+    const { code, detail, permission, retryAfterMs } = problem
     const special = known.find((one) => one === detail)
     if (special) return t(`problems.detail.${special}`)
     if (code === 'too_many') {
       return t('problems.too_many', { count: Math.ceil((retryAfterMs ?? 60_000) / 60_000) })
+    }
+    // Not the person lacks it but the key that this app has over there.
+    if (code === 'forbidden' && permission) {
+      return t('problems.forbiddenThere', { right: permission })
     }
     if (code === 'refused' && detail) return t('problems.refusedWith', { words: detail })
     if ((code === 'wrong' || code === 'invalid') && own[code]) return own[code]

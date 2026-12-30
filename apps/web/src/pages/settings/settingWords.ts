@@ -49,6 +49,7 @@ export const settingKeys = [
   'widgets',
   'homes',
   'favourites',
+  'closedHints',
   'lists',
   'start',
   'keys',
@@ -141,6 +142,8 @@ export function useSettingWords() {
         })
         return names.length > 0 ? list(names) : t('appearance.nothing')
       }
+      case 'closedHints':
+        return all.closedHints.length > 0 ? String(all.closedHints.length) : t('appearance.nothing')
       case 'railGroups':
         return list(all.railGroups.map(({ id }) => groupName(id, all)))
       case 'ownApps':

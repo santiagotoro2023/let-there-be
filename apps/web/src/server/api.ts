@@ -12,7 +12,9 @@ import { isIdle } from './idle'
 /** The server said no, or said nothing at all: `offline`. */
 export class Refused extends Error {
   override name = 'Refused'
-  readonly problem: ApiError | { code: 'offline'; detail?: undefined; retryAfterMs?: undefined }
+  readonly problem:
+    | ApiError
+    | { code: 'offline'; detail?: undefined; permission?: undefined; retryAfterMs?: undefined }
 
   constructor(problem: Refused['problem']) {
     super(problem.code)

@@ -133,6 +133,13 @@ const setup = createRoute({
   component: lazily(() => import('../pages/setup/SetupPage'), 'SetupPage'),
 })
 
+// The frame of the wizard, for whoever is in already.
+const hostGuide = createRoute({
+  getParentRoute: () => root,
+  path: '/guide/proxmox/$step',
+  component: forAdmins(lazily(() => import('../pages/hosts/HostGuide'), 'HostGuide')),
+})
+
 // Only for building the app. A production build does not contain them.
 const gallery = createRoute({
   getParentRoute: () => root,
@@ -167,6 +174,7 @@ export const router = createRouter({
     back,
     invitation,
     setup,
+    hostGuide,
     ...(import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? [gallery, firstTwin, twins] : []),
   ]),
   scrollRestoration: true,

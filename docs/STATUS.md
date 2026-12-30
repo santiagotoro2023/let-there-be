@@ -1,6 +1,6 @@
 # Status
 
-**Active phase:** 6, first half (Ollama and the helper), brought forward by D72. Phase 2 is finished.
+**Active phase:** 3 (Proxmox VE with its guide, branch `phase-3-proxmox`). Before it came the first half of phase 6 (Ollama and the helper, D72). Phase 2 is finished.
 
 **Done:** phase 0. Machine check passed, all six reference images present and seen, all documents read, contradictions between them fixed (see Surprises).
 
@@ -57,7 +57,20 @@ All apps of the catalogue have their pixel logo (D65). The ecosystem is planned 
 
 A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory 8g --memory-swap 8g --cpus 3.5 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26`, model `qwen3:0.6b`, then `pnpm test:real ollama`.
 
-**Next step:** Proxmox VE with its guide (phase 3, D72, branch `phase-3-proxmox`), then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.
+**Phase 3: Proxmox VE** (branch `phase-3-proxmox`, D72 to D74):
+
+| Part | State |
+|---|---|
+| A real Proxmox VE 9.3.1 to test against, in a VM on this machine | done: `scripts/testlab/up.sh`, `docs/TESTLAB.md` |
+| Connecting with one line, `deploy/add-proxmox-host.sh`, `core/hosts.ts` | done, also against the real one (`pnpm test:real hosts`): both kinds of rights, and from one to the other |
+| The guide "Set up Proxmox", "Proxmox first" in Add app, the way by address and key | done: `pages/hosts/HostGuide.tsx`, at `/guide/proxmox/rights` |
+| Machines: list, page, power, snapshots, backups, clone, move, delete, new from a ready system or template | done: `connectors/proxmox/`, `services/proxmox/`, the same tests against the fake and the real one (`suite.ts`) |
+| Every setting of a machine | done: the fields come from the host's own description of its API (`schema.ts`), so nothing is left out |
+| Hosts: load, storages, images with ready systems to download, tasks | done, reading and images |
+| Protected machines and the one we run on | done: settings of the app |
+| Consoles, `install-on-proxmox.sh`, `wipe-host.sh`, graphics card for Ollama, uploading an image, the host's own settings (network, updates, users, backup jobs), firewall, HA, cluster, wizard steps 5 and 6, coverage list | next |
+
+**Next step:** the rest of that table, then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.
 
 New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
@@ -114,6 +127,7 @@ Run single browser tests with `pnpm exec playwright test <name>`.
 | 0 | 29.12.2026 | 29.12.2026 | Pushed on 29.12.2026 |
 | 1 | 29.12.2026 | 29.12.2026 | Approved by the owner (D63) |
 | 2 | 29.12.2026 | 29.12.2026 | Browser tests green in Chromium, Firefox and WebKit. Not published: a first release needs the owner's yes |
+| 3 | 30.12.2026 | | Under way |
 
 ## Waiting for the owner
 

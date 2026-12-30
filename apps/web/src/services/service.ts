@@ -28,15 +28,18 @@ export async function act(app: App, action: string, input: object): Promise<stri
 /** The same after a dialog. `object` is the ID of what it is done to. */
 export async function actConfirmed(
   app: App,
-  { action, object }: { action: string; object: string },
+  { action, object, typed }: { action: string; object: string; typed?: string },
   input: object,
-): Promise<void> {
+): Promise<string | undefined> {
   const deed = {
     action: `${app.connector}.${action}` as AppActivity,
     object: `${app.id}/${object}`,
+    ...(typed !== undefined && { typed }),
   }
-  await callConfirmed(deed, 'POST', `/apps/${app.id}/actions/${action}`, input)
-  await askAgain(`/apps/${app.id}`)
+  const path = `/apps/${app.id}/actions/${action}`
+  const { task } = await callConfirmed<{ task?: string }>(deed, 'POST', path, input)
+  await askAgain(`/apps/${app.id}`, ...(task ? ['/tasks'] : []))
+  return task
 }
 
 /** Waits for a task that somebody watches. It goes on without them too. */
