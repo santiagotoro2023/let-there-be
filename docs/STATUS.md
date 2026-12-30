@@ -78,9 +78,9 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | The firewall of each machine: switch, rules, address sets, names, settings, log; and the log of each host | done, against the real one: pings were dropped and written down. `connectors/proxmox/guard.ts`, `FirewallTab.tsx`, `HostLog.tsx` |
 | Things done at once: a backup job, a test message, a replication, a directory, a locked second factor; several machines started, shut down or backed up together; how full the disks of a machine are, from inside | done, against the real one: `runEntry` in `connectors/proxmox/lists.ts`, `Together.tsx`, `insideOf` in `machines.ts`. The second factor was unlocked by hand with the same call; a replication needs two hosts and was not tried |
 | Searching for what a storage can be made of: NFS, SMB, iSCSI, NVMe over the network, LVM, LVM-Thin, ZFS | done, each against a real server in the lab (`scripts/testlab/shares.sh`): `findStorages` in `choices.ts`, `FindInput.tsx`. Not for Proxmox Backup Server: the host would write the password into its log |
-| Ordering a certificate (ACME), two nodes, coverage list | next |
+| Ordering a certificate (ACME), two nodes, coverage list | open, after WireGuard and NGINX (D75) |
 
-**Next step:** the rest of that table, then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.
+**Next step:** WireGuard, then NGINX (D75), then installing apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
 
 New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
