@@ -6,7 +6,7 @@ import {
   type TileSettings,
 } from '@let-there-be/shared'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppTile, shortAddress, useApps } from '../../app/apps'
 import { categoryIds, type Category } from '../../app/categories'
@@ -23,12 +23,14 @@ import {
   Section,
   Select,
   Sheet,
+  SkeletonRows,
   Switch,
   TabPanel,
   Tabs,
   TextField,
   toast,
 } from '../../ui'
+import { settingsTabs } from '../../services/registry'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { Abilities } from './Abilities'
 import { StateRow } from './AppPage'
@@ -176,7 +178,8 @@ function Settings({ app, fingerprint, settings }: { app: App } & AppSettings) {
   const navigate = useNavigate()
   const { attempt } = useProblems()
   const catalogue = useCatalogue().data?.apps ?? []
-  const [tab, setTab] = useState<(typeof tabs)[number]>('connection')
+  const own = settingsTabs[app.connector] ?? []
+  const [tab, setTab] = useState<(typeof tabs)[number] | (typeof own)[number]['id']>('connection')
   const [asking, setAsking] = useState<'address' | 'disconnect'>()
   const [looking, setLooking] = useState(false)
   const { id, name, address, category, embed } = app
@@ -221,7 +224,10 @@ function Settings({ app, fingerprint, settings }: { app: App } & AppSettings) {
         label={t('appSettings.of', { name })}
         value={tab}
         onChange={setTab}
-        tabs={tabs.map((value) => ({ value, label: t(`appSettings.tabs.${value}`) }))}
+        tabs={[...tabs, ...own.map(({ id: one }) => one)].map((value) => ({
+          value,
+          label: t(`appSettings.tabs.${value}`),
+        }))}
       >
         <TabPanel value="connection">
           <Card>
@@ -315,33 +321,35 @@ function Settings({ app, fingerprint, settings }: { app: App } & AppSettings) {
               />
             </Card>
           </Section>
-          <Section title={t('appSettings.watching')} description={t('appSettings.watchingText')}>
-            <div className={styles.fields}>
-              <Select
-                label={t('appSettings.every')}
-                value={String(minutes)}
-                onChange={(next) =>
-                  void configure({ minutes: Number(next) as (typeof tileMinutes)[number] })
-                }
-                options={tileMinutes.map((value) => ({
-                  value: String(value),
-                  label: t('appSettings.minutes', { count: value }),
-                }))}
-              />
-              <SavedField
-                key={expected.join()}
-                label={t('appSettings.expected')}
-                help={t('appSettings.expectedHelp')}
-                value={expected.join(', ')}
-                problem={(text) =>
-                  codes(text).every((code) => Number.isInteger(code) && code >= 100 && code < 600)
-                    ? undefined
-                    : t('appSettings.expectedWrong')
-                }
-                onSave={(text) => configure({ expected: [...new Set(codes(text))] })}
-              />
-            </div>
-          </Section>
+          {app.connector === 'tile' && (
+            <Section title={t('appSettings.watching')} description={t('appSettings.watchingText')}>
+              <div className={styles.fields}>
+                <Select
+                  label={t('appSettings.every')}
+                  value={String(minutes)}
+                  onChange={(next) =>
+                    void configure({ minutes: Number(next) as (typeof tileMinutes)[number] })
+                  }
+                  options={tileMinutes.map((value) => ({
+                    value: String(value),
+                    label: t('appSettings.minutes', { count: value }),
+                  }))}
+                />
+                <SavedField
+                  key={expected.join()}
+                  label={t('appSettings.expected')}
+                  help={t('appSettings.expectedHelp')}
+                  value={expected.join(', ')}
+                  problem={(text) =>
+                    codes(text).every((code) => Number.isInteger(code) && code >= 100 && code < 600)
+                      ? undefined
+                      : t('appSettings.expectedWrong')
+                  }
+                  onSave={(text) => configure({ expected: [...new Set(codes(text))] })}
+                />
+              </div>
+            </Section>
+          )}
         </TabPanel>
         <TabPanel value="abilities">
           <Section title={t('apps.can')}>
@@ -353,6 +361,13 @@ function Settings({ app, fingerprint, settings }: { app: App } & AppSettings) {
             </Card>
           </Section>
         </TabPanel>
+        {own.map(({ id: one, Tab }) => (
+          <TabPanel key={one} value={one}>
+            <Suspense fallback={<SkeletonRows />}>
+              <Tab app={app} />
+            </Suspense>
+          </TabPanel>
+        ))}
       </Tabs>
       {asking === 'address' && <AddressSheet app={app} onClose={close} />}
       <ConfirmDialog

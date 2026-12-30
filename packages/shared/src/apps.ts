@@ -19,6 +19,12 @@ export const app = z.strictObject({
   address: z.string(),
   /** Shown inside this app instead of only linked. */
   embed: z.boolean(),
+  /** What speaks with it. Decides which pages it has here: `tile` has none of its own. */
+  connector: id,
+  /** As it says itself, once it has answered. */
+  version: z.string().nullable(),
+  /** What this person may do with it, or with something in it, for example `model.delete`. */
+  actions: z.array(z.string()),
   state: z.enum(appStates),
   /** Since when it is in that state. */
   since: z.string().nullable(),
@@ -63,6 +69,8 @@ export const newApp = z.strictObject({
   /** Of the certificate the admin has confirmed, if no known authority vouches for it. */
   fingerprint: fingerprint.nullable(),
   embed: z.boolean(),
+  /** What its connector needs to get in. Nobody ever gets to see it again. */
+  credentials: z.record(z.string().max(40), z.string().min(1).max(4000)).optional(),
   /** Who may see it besides admins. */
   roleIds: z.array(id).max(100),
   groupIds: z.array(id).max(100),
@@ -76,6 +84,8 @@ export const appChange = z
     address: newApp.shape.address,
     fingerprint: newApp.shape.fingerprint,
     embed: z.boolean(),
+    /** Those that are named. The others stay. */
+    credentials: newApp.shape.credentials.unwrap(),
     /** Whatever its connector wants to know. That one checks it. */
     settings: z.record(z.string(), z.unknown()),
   })
@@ -87,6 +97,10 @@ export const appSettings = z.strictObject({
   connector: id,
   fingerprint: newApp.shape.fingerprint,
   settings: z.record(z.string(), z.unknown()),
+  /** What it needs to get in, and since when it has it. Never the value. */
+  credentials: z.array(
+    z.strictObject({ field: z.string(), secret: z.boolean(), changedAt: z.string().nullable() }),
+  ),
 })
 export type AppSettings = z.infer<typeof appSettings>
 

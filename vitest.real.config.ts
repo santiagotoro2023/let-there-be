@@ -4,7 +4,8 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     include: ['{apps,packages}/**/src/**/*.real.ts'],
-    testTimeout: 30_000,
+    // A backup of a whole machine and its return take minutes on a slow disk.
+    testTimeout: 180_000,
     hookTimeout: 180_000,
   },
 })

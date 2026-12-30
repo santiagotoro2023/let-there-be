@@ -302,6 +302,7 @@ function OnePage(props: PageProps) {
 
   return (
     <Stage
+      name={name ?? t('home.title')}
       title={
         name ??
         (loud.length > 0

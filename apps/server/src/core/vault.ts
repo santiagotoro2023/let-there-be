@@ -7,6 +7,8 @@ const tagLength = 16
 
 /** What a sealed value belongs to. Here, so that reading, writing and a new key agree. */
 export const places = {
+  /** What waits in a task until it is needed. */
+  task: (app: string, action: string, field: string) => ['task', app, action, field] as const,
   codeApp: (userId: string) => ['totp', userId],
   provider: (id: string) => ['identity-provider', id, 'client-secret'],
   credential: (row: { connectionId: string; field: string; userId: string | null }) => [

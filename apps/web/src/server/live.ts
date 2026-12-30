@@ -1,10 +1,11 @@
-import { brand, heartbeatMs, type LiveMessage } from '@let-there-be/shared'
+import { brand, type LiveMessage } from '@let-there-be/shared'
 import { useEffect } from 'react'
 import { createStore } from '../app/store'
 import { version } from '../app/version'
 import { loadSession, useViewer } from '../app/session'
-import { onApi, ownHeaders, refusal, Refused, sayGone } from './api'
+import { onApi, refusal, sayGone } from './api'
 import { askAgain, askEverythingAgain } from './queries'
+import { streamOf } from './stream'
 
 /** Whether the server has gone away while somebody works. */
 const lost = createStore(false)
@@ -29,41 +30,6 @@ const seconds = (count: number) => count * 1000
 /** A hidden page lets go: browsers allow only six connections to one server at a time. */
 const hiddenFor = seconds(60)
 
-/** The messages of the stream, until it ends. Throws if it falls silent. */
-async function* messages(signal: AbortSignal): AsyncGenerator<LiveMessage, void> {
-  const silence = new AbortController()
-  let timer = setTimeout(() => {
-    silence.abort()
-  }, seconds(10))
-  try {
-    const answer = await fetch('/api/events', {
-      headers: { ...ownHeaders(), accept: 'text/event-stream' },
-      signal: AbortSignal.any([signal, silence.signal]),
-    })
-    if (answer.status === 401) throw new Refused({ code: 'signed_out' })
-    if (!answer.ok || !answer.body) throw new Error(`No stream: ${String(answer.status)}`)
-    let rest = ''
-    const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader()
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) return
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        silence.abort()
-      }, heartbeatMs * 2)
-      const parts = (rest + value).split('\n\n')
-      rest = parts.pop() ?? ''
-      for (const part of parts) {
-        if (part.startsWith('data: ')) yield JSON.parse(part.slice(6)) as LiveMessage
-      }
-    }
-  } finally {
-    clearTimeout(timer)
-    // Also when whoever listens has had enough: otherwise the connection would stay open.
-    silence.abort()
-  }
-}
-
 /** Listens, and comes back whenever the stream ends. */
 async function follow(signal: AbortSignal): Promise<void> {
   /** A function, because it changes while this waits. */
@@ -72,7 +38,7 @@ async function follow(signal: AbortSignal): Promise<void> {
   let goneSince: number | undefined
   while (!over()) {
     try {
-      for await (const message of messages(signal)) {
+      for await (const message of streamOf<LiveMessage>('/events', signal)) {
         if (message.type === 'changed') {
           void askAgain(...message.paths)
           // Lost connections are noticed here anyway.

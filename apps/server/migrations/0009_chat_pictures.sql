@@ -1,0 +1,1 @@
+ALTER TABLE `chat_messages` ADD `pictures` text DEFAULT '[]' NOT NULL;

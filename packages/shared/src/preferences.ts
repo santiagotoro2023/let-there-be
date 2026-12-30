@@ -111,6 +111,8 @@ export const preferences = z
         )
         .refine((words) => Object.keys(words).length <= 500),
     ),
+    /** Suggestions that somebody does not want to see again. */
+    closedHints: z.array(word).max(50),
     /** What the search offers first: pages, actions, and apps as `app:<id>`. */
     favourites: z.array(z.string().min(1).max(120)).max(50),
     /** Other names and icons for groups, and groups of one's own. */

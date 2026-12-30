@@ -2,9 +2,12 @@ import type { ReactNode } from 'react'
 import { brand } from '@let-there-be/shared'
 import { cx } from '../../ui'
 import styles from './Shell.module.css'
+import { useNamedStage } from './stageName'
 
 interface StageProps {
   title: string
+  /** What the page is called, if its title says something else. */
+  name?: string
   description?: string
   /** Buttons on the title's line. At most one of them is primary. */
   actions?: ReactNode
@@ -17,7 +20,8 @@ interface StageProps {
 }
 
 /** Right part of the frame: the page with its title. */
-export function Stage({ title, description, actions, width = 'page', children }: StageProps) {
+export function Stage({ title, name, description, actions, width = 'page', children }: StageProps) {
+  useNamedStage(name ?? title)
   return (
     <main id="stage" className={styles.stage} tabIndex={-1}>
       <title>{`${title} - ${brand.name}`}</title>
@@ -45,6 +49,7 @@ export function BarStage({
   bar: ReactNode
   children: ReactNode
 }) {
+  useNamedStage(title)
   return (
     <main id="stage" className={styles.barStage} tabIndex={-1}>
       <title>{`${title} - ${brand.name}`}</title>

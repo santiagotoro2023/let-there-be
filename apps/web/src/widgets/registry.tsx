@@ -12,6 +12,7 @@ import { AppStatus, AppTile, useApps } from '../app/apps'
 import { pinId } from '../app/sidebar/arrange'
 import { cx, Icon, Row, type WidgetSize } from '../ui'
 import { linksIn, standardActions, useActions, type WidgetProps } from './contents'
+import { headlines } from '../services/registry'
 import styles from './widgets.module.css'
 
 /** One row per problem, with the action that fixes it. */
@@ -55,14 +56,22 @@ function Running() {
   const { apps } = useApps()
   return (
     <ul className={cx(styles.list, styles.states)}>
-      {apps.map(({ id, name, state }) => (
-        <li key={id} className={styles.line}>
-          <Link to="/a/$app" params={{ app: id }} className={styles.plain}>
-            {name}
-          </Link>
-          <AppStatus state={state} />
-        </li>
-      ))}
+      {apps.map((app) => {
+        const Headline = app.state === 'online' && headlines[app.connector]
+        return (
+          <li key={app.id} className={styles.line}>
+            <Link to="/a/$app" params={{ app: app.id }} className={styles.plain}>
+              {app.name}
+            </Link>
+            <AppStatus state={app.state} />
+            {Headline && (
+              <span className={styles.headline}>
+                <Headline app={app} />
+              </span>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

@@ -131,7 +131,7 @@ Fonts come bundled from Fontsource (SIL Open Font License). Never from a font se
 | Code | JetBrains Mono | 13 / 20 | 400 | 0 |
 
 - Oswald only for the first four roles.
-- JetBrains Mono only for what a machine reads: configuration, logs, paths, IDs, addresses, key hints.
+- JetBrains Mono only for what a machine reads: configuration, logs, paths, IDs, addresses, key hints. Without its ligatures: every sign looks like the one somebody has to type.
 - Sentence case. No uppercase except acronyms and key hints (`ALT`).
 - Numbers in tables: tabular figures, right-aligned, unit in the header or in `--ink-3` after the number.
 - Lines of long text are at most 72 characters wide.
@@ -194,7 +194,7 @@ This is the detail that makes Hermes look considered. A card is 24px wider than 
 
 Desktop only for now. Fully supported from 1024px. The owner wants no phone version **yet**, so:
 
-- 1024 to 1279px: the list panel opens over the stage.
+- 1024 to 1279px: the list panel opens over the stage, and closes when a page is chosen in it.
 - Below 1024px the layout may scroll sideways as a whole. No phone layout, no phone tests.
 - Do nothing that makes a phone version hard later: relative units for text, no actions that only exist on hover, no fixed heights around text, layout only in the shell components.
 
@@ -299,7 +299,7 @@ Easing `cubic-bezier(0.2, 0.8, 0.2, 1)`. Pages change at once. Numbers, status a
 
 WCAG 2.2 AA, with the one exception noted for `--line-field`. Everything works by keyboard. Focus ring: 2px `--accent-ink`, 1px away, never removed. Focus moves into dialogs and back, and to the nearest thing if what had it is gone (`app/keepFocus.ts`). Important live changes go to a polite live region, at most one every five seconds. `lang` follows the chosen language.
 
-Shortcuts: `Ctrl K` search, `/` search on the page, `Ctrl B` list panel, `g` then a letter for a section, `?` list of shortcuts, `Esc` closes. Single-letter shortcuts are off while typing and can be switched off. Every one can be given other keys, also a place in the sidebar that has none (`app/keys.ts`); keys given to something new no longer do the old thing.
+Shortcuts: `Ctrl K` search, `Ctrl J` helper, `/` search on the page, `Ctrl B` list panel, `g` then a letter for a section, `?` list of shortcuts, `Esc` closes. Single-letter shortcuts are off while typing and can be switched off. Every one can be given other keys, also a place in the sidebar that has none (`app/keys.ts`); keys given to something new no longer do the old thing.
 
 ## 13. Check before a page counts as done
 
@@ -313,6 +313,7 @@ Record here what was built without a Hermes model, in one line each: what, built
 - **Chart.** Neutral, because the accent means action and the status colours mean a state: first line `--ink`, second line `--ink-3` and dashed. The values stand above the plot and serve as legend. Arrow keys move along the line.
 - **CodeEditor.** Looks like a text field. Syntax is shown by weight and lightness, for the same reason as in the chart. An error is a `--bad` dot at the line number and a wavy line.
 - **LogView.** On `--ground` with a hairline, code font.
+- **Console.** A screen or a terminal on `--ground` with a hairline, as high as the window allows, with the ring of a field while keys go there. The eight colours that programs expect are `--terminal-*` in `tokens.css`, the only place where colours mean nothing of ours. A line below says how to leave it by keyboard.
 - **WidgetGrid.** Widgets are cards. While editing, a dashed border in `--line-field`. Everything that dragging does is also in the widget's menu.
 - **Diff.** Code font on `--ground` with a hairline, like LogView. Lines in `--added` and `--removed`, which are 14% of `--ok` and `--bad`. A plus or minus stands at each changed line, so colour is never alone.
 - **Countdown.** A 56px bar in `--floating` over every page, with a line in `--warn` that gets shorter. Nothing covers it, and it pushes the page down instead of lying on it.

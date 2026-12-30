@@ -1,0 +1,13 @@
+[
+  {
+    "id": "node/let-there-be-test",
+    "nodeid": 0,
+    "cluster-id": "f4gfcykbzicbwwpoiqo3",
+    "type": "node",
+    "online": 1,
+    "ip": "172.30.77.10",
+    "local": 1,
+    "level": "",
+    "name": "let-there-be-test"
+  }
+]

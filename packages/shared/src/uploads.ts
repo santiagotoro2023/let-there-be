@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const uploadKinds = ['background', 'icon'] as const
+export const uploadKinds = ['background', 'icon', 'chat'] as const
 export const uploadKind = z.enum(uploadKinds)
 export type UploadKind = z.infer<typeof uploadKind>
 

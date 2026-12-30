@@ -58,6 +58,16 @@ export function resolve(core: Core, key: string): void {
   for (const row of ended) publish(core, ['/alerts'], concerns(core, row))
 }
 
+/** The keys that begin like this and are not over yet. */
+export const openAlerts = (core: Core, start: string): string[] =>
+  core.db
+    .select({ key: alerts.key })
+    .from(alerts)
+    .where(isNull(alerts.endedAt))
+    .all()
+    .map(({ key }) => key)
+    .filter((key) => key.startsWith(start))
+
 /** What this person may know about, newest first. */
 export function readAlerts(core: Core, viewer: Viewer): AlertsView {
   const { db } = core

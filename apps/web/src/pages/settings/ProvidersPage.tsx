@@ -138,7 +138,7 @@ function ProviderSheet({
                   toast.done(t('users.linkCopied'))
                 },
                 () => {
-                  toast.failed(t('errors.notCopied'), t('errors.notCopiedText'))
+                  toast.failed(t('ui.notCopied'), t('ui.notCopiedText'))
                 },
               )
             }}

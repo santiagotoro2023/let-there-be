@@ -19,11 +19,12 @@ export const tile = connector({
       ;({ status } = await http.send(address, { signal }))
     } catch (error) {
       // It sends visitors to a sign-in somewhere else. So it is there.
-      if (error instanceof Problem && error.body.detail === 'other_host') return
+      if (error instanceof Problem && error.body.detail === 'other_host') return undefined
       throw error
     }
     if (!(expected?.includes(status) ?? isAlive(status))) {
       throw new Problem('unreachable', { detail: `status ${String(status)}` })
     }
+    return undefined
   },
 })

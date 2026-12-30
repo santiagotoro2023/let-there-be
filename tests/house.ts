@@ -4,6 +4,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { startNginx } from '../fakes/nginx/index.ts'
+import { startProxmox } from '../fakes/proxmox/index.ts'
 import type { NewApp } from '../packages/shared/src/index.ts'
 import { openNeighbour } from './neighbour.ts'
 
@@ -33,7 +35,9 @@ export class Client {
     this.address = address
   }
 
+  /** @param body A file goes as it is, everything else as JSON. */
   async #send<Reply>(method: string, path: string, body?: object): Promise<Reply> {
+    const isFile = body instanceof Blob
     const answer = await fetch(`${this.address}/api${path}`, {
       method,
       headers: {
@@ -41,9 +45,9 @@ export class Client {
         'x-requested-with': 'let-there-be',
         'user-agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
         cookie: [...this.#cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-        ...(body && { 'content-type': 'application/json' }),
+        ...(body && { 'content-type': isFile ? 'application/octet-stream' : 'application/json' }),
       },
-      ...(body && { body: JSON.stringify(body) }),
+      ...(body && { body: isFile ? body : JSON.stringify(body) }),
     })
     for (const line of answer.headers.getSetCookie()) {
       const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(line) ?? []
@@ -244,19 +248,30 @@ export async function openFamily(web?: string) {
   const luca = await house.add(marco, 'Luca', { roleId: 'admin', app: true })
   const anna = await house.add(marco, 'Anna', { groupIds: [family] })
   const nina = await house.add(marco, 'Nina', { roleId: 'guest' })
-  const neighbour = await openNeighbour()
+  const [neighbour, proxmox, nginx] = await Promise.all([
+    openNeighbour(),
+    startProxmox(),
+    startNginx(),
+  ])
+  const { address, credentials } = proxmox
   const apps: [string, string, NewApp['category'], Partial<NewApp>][] = [
-    ['proxmox', 'Proxmox', 'machines', {}],
-    ['nginx', 'NGINX', 'sites', {}],
+    ['proxmox', 'Proxmox', 'machines', { address: address.href, credentials }],
+    [
+      'nginx',
+      'NGINX',
+      'sites',
+      { address: nginx.address.href, credentials: { secret: nginx.secret } },
+    ],
     ['paperless', 'Paperless-ngx', 'documents', { groupIds: [family] }],
     ['jellyfin', 'Jellyfin', 'media', { roleIds: ['member', 'guest'] }],
   ]
-  for (const [entry, name, category, holders] of apps) {
-    await connect(marco, { entry, name, category, address: neighbour.at(entry), ...holders })
+  for (const [entry, name, category, own] of apps) {
+    await connect(marco, { entry, name, category, address: neighbour.at(entry), ...own })
   }
   const close = async () => {
     await house.close()
     neighbour.close()
+    await Promise.all([proxmox.close(), nginx.close()])
   }
   return { ...house, close, family, marco, luca, anna, nina, neighbour }
 }

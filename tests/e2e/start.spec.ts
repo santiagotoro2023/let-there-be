@@ -68,6 +68,11 @@ test('the wizard leads by keyboard to Home, and a reload loses nothing', async (
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('button', { name: 'Next' }).click()
 
+  await expect(title(page)).toHaveText('Where should your apps run?')
+  await accessible(page)
+  await page.getByRole('radio', { name: /^I only want to connect/ }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+
   // Then the tour begins, on a Home that says what to do first.
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('dialog', { name: 'Tour' })).toContainText('1 of 6')
@@ -139,6 +144,12 @@ test('a browser that is closed at any step of the wizard goes on where it was', 
 
   await closeAndComeBack()
   await expect(title(page)).toHaveText('How should it look?')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(title(page)).toHaveText('Where should your apps run?')
+
+  await closeAndComeBack()
+  await expect(title(page)).toHaveText('Where should your apps run?')
+  await page.getByRole('radio', { name: /^I only want to connect/ }).click()
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByRole('dialog', { name: 'Tour' })).toContainText('1 of 6')
 

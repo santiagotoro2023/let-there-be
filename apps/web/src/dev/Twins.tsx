@@ -119,7 +119,8 @@ function Chats() {
             label="Message"
             placeholder="And how much for the ones on the balcony?"
             sendLabel="Send"
-            onSend={nothing}
+            draft="twins"
+            onSend={() => Promise.resolve(true)}
             start={<IconButton icon="plus" label="Attach" />}
             end={
               <Button look="quiet" size="small">

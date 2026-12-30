@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { brand } from '@let-there-be/shared'
 import staticFiles from '@fastify/static'
+import websocket from '@fastify/websocket'
 import { sql } from 'drizzle-orm'
 import {
   fastify,
@@ -13,9 +14,15 @@ import {
   type FastifyRequest,
 } from 'fastify'
 import { SetupCode, hasPeople, seedRoles } from '../core/accounts.ts'
+import type { Actions } from '../core/actions.ts'
 import type { Apps } from '../core/apps.ts'
+import type { Chats } from '../core/chats.ts'
+import type { Consoles } from '../core/consoles.ts'
+import type { Helper } from '../core/helper.ts'
+import type { Hosts } from '../core/hosts.ts'
+import type { PlaceInput } from '../core/placing.ts'
 import type { Core } from '../core/core.ts'
-import type { Tasks } from '../core/tasks.ts'
+import type { TaskKind, Tasks } from '../core/tasks.ts'
 import type { Updates } from '../core/updates.ts'
 import type { Certificate } from './certificate.ts'
 import { activityRoutes } from './routes/activity.ts'
@@ -23,7 +30,11 @@ import { alertRoutes } from './routes/alerts.ts'
 import { appRoutes } from './routes/apps.ts'
 import { backupRoutes, type Restorer } from './routes/backups.ts'
 import { catalogueRoutes } from './routes/catalogue.ts'
+import { chatRoutes } from './routes/chats.ts'
+import { helperRoutes } from './routes/helper.ts'
+import { hostRoutes } from './routes/hosts.ts'
 import { confirmationRoutes } from './routes/confirmations.ts'
+import { consoleRoutes } from './routes/consoles.ts'
 import { liveRoute } from './routes/live.ts'
 import { ownAccountRoutes } from './routes/me.ts'
 import { networkRoutes } from './routes/networks.ts'
@@ -43,6 +54,12 @@ export interface AppOptions {
   core: Core
   tasks: Tasks
   apps: Apps
+  actions: Actions
+  chats: Chats
+  consoles: Consoles
+  helper: Helper
+  hosts: Hosts
+  placing: TaskKind<PlaceInput>
   restorer: Restorer
   updates: Updates
   trustedProxies: readonly string[]
@@ -68,6 +85,12 @@ export async function createApp({
   core,
   tasks,
   apps,
+  actions,
+  chats,
+  consoles,
+  helper,
+  hosts,
+  placing,
   restorer,
   updates,
   trustedProxies,
@@ -90,6 +113,9 @@ export async function createApp({
       throw new Error(`${url} does not say who may call it`)
     }
   })
+
+  // Nobody types more at once. Pasted texts come in parts.
+  await app.register(websocket, { options: { maxPayload: 256 * 1024 } })
 
   const cookies = cookieNames(ownOrigin.protocol === 'https:')
   const identify = recognise(core, trustedProxies, cookies)
@@ -153,14 +179,18 @@ export async function createApp({
   ssoRoutes(routes, { cookies })
   networkRoutes(routes, trustedProxies)
   activityRoutes(routes)
-  confirmationRoutes(routes)
+  confirmationRoutes(routes, actions)
   liveRoute(routes)
   taskRoutes(routes, tasks)
   backupRoutes(routes, tasks, restorer)
   updateRoutes(routes, updates)
   alertRoutes(routes)
   catalogueRoutes(routes)
-  appRoutes(routes, apps)
+  appRoutes(routes, apps, actions)
+  chatRoutes(routes, chats)
+  helperRoutes(routes, { helper, chats, actions })
+  hostRoutes(routes, { core, hosts, placing, tasks })
+  consoleRoutes(routes, consoles)
 
   if (web) {
     await app.register(staticFiles, {

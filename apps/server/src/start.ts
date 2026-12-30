@@ -1,15 +1,22 @@
 import { randomBytes } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { BackupReason } from '@let-there-be/shared'
+import { hostReport, machineId, type BackupReason } from '@let-there-be/shared'
 import Database from 'better-sqlite3'
 import type { Logger } from 'pino'
+import { z } from 'zod'
 import { addMasterKey, ConfigError, keepMasterKey, type Config } from './config.ts'
 import { signInName } from './core/accounts.ts'
 import { record } from './core/activity.ts'
 import type { Core } from './core/core.ts'
 import { connectors } from './connectors/index.ts'
+import { Actions, longAction } from './core/actions.ts'
 import { Apps } from './core/apps.ts'
+import { Helper } from './core/helper.ts'
+import { Hosts } from './core/hosts.ts'
+import { placeAgent } from './core/placing.ts'
+import { Chats } from './core/chats.ts'
+import { Consoles } from './core/consoles.ts'
 import { changeKey, openKeys } from './core/keys.ts'
 import {
   backupTask,
@@ -172,6 +179,41 @@ async function openCore(config: Config, log: Logger, allowLocal: boolean): Promi
   }
 }
 
+const hostAtConsole = z.strictObject({ ...hostReport.shape, own: machineId.nullable() })
+
+/**
+ * `add-host` in the container: connects the Proxmox host that this app was just installed on.
+ *
+ * @param given What `deploy/add-proxmox-host.sh` has written, and which machine is this one.
+ */
+export async function addHost(
+  config: Config,
+  log: Logger,
+  given: string,
+  { port = 8006, allowLocal = false } = {},
+): Promise<string> {
+  let parsed
+  try {
+    parsed = hostAtConsole.safeParse(JSON.parse(given))
+  } catch {
+    // Not what is wrong with it: a key could stand there.
+    throw new ConfigError('This is not what a host says. Use the line that the app shows.')
+  }
+  if (!parsed.success) throw new ConfigError('Something is missing in what the host says.')
+  const { own, ...report } = parsed.data
+  const core = await openCore(config, log, allowLocal)
+  try {
+    await new Hosts(core, new Apps(core, connectors), port).joinAtConsole(report, own)
+    return `${report.node} is connected.`
+  } catch (error) {
+    if (!(error instanceof Problem)) throw error
+    const { code, detail } = error.body
+    throw new ConfigError(`The host does not answer as it should: ${[code, detail].join(' ')}`)
+  } finally {
+    core.db.$client.close()
+  }
+}
+
 /**
  * `new-key` in the container: a new master key, for whoever fears that somebody has seen the old
  * one. Gives back what to print. Only while the server is stopped, because a running one would go on
@@ -285,15 +327,22 @@ export async function start(
   if (await finishRestore(config)) log.info('a backup was restored')
   const core = await openCore(config, log, !secure)
   const { db } = core
-  const tasks = new Tasks(core, taskKinds)
   const apps = new Apps(core, connectors)
+  const long = longAction(apps)
+  const hosts = new Hosts(core, apps)
+  const placing = placeAgent(apps, hosts)
+  const tasks = new Tasks(core, [...taskKinds, long, placing])
+  const actions = new Actions(core, apps, tasks, long)
+  const helper = new Helper(core, apps, actions)
+  const chats = new Chats(core, apps, helper)
+  const consoles = new Consoles(core, apps)
   const updates = new Updates(core, update)
   const schedule = new Schedule(core, [...jobs, nightlyBackup(tasks), updates.watch, apps.watch])
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
       core,
-      ...{ tasks, apps, updates },
+      ...{ tasks, apps, actions, chats, consoles, helper, hosts, placing, updates },
       restorer: { prepare: (wish) => prepareRestore(config, log, wish), restart },
       trustedProxies: config.trustedProxies,
       strict: !secure,
@@ -319,7 +368,8 @@ export async function start(
           loseIt(undefined)
         }, graceMs)
         // Work that does not listen to its signal is cut off. It begins again at the next start.
-        const work = Promise.all([schedule.stop(), tasks.stop(), apps.stop()])
+        consoles.close()
+        const work = Promise.all([schedule.stop(), tasks.stop(), apps.stop(), chats.close()])
         await Promise.all([app.close(), Promise.race([work, patience])])
         clearInterval(tidy)
         clearTimeout(enough)

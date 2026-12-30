@@ -68,6 +68,8 @@ export interface Preferences {
   railOpen: readonly string[]
   /** Texts of the app in this person's own words, per language. */
   words: Readonly<Record<string, OwnWords>>
+  /** Suggestions that this person does not want to see again. */
+  closedHints: readonly string[]
   /** What the search offers first. */
   favourites: readonly string[]
   /** Other names and icons for groups, and groups of one's own. */
@@ -120,6 +122,7 @@ export const defaults: Preferences = {
   railPins: [],
   railOpen: [],
   favourites: [],
+  closedHints: [],
   words: {},
   railGroups: [],
   ownApps: {},
@@ -175,6 +178,7 @@ const checks: { [K in keyof Preferences]: (value: unknown) => value is Preferenc
   railPins: isWords,
   railOpen: isWords,
   favourites: isWords,
+  closedHints: isWords,
   words: (value): value is Preferences['words'] =>
     isThing(value) && Object.values(value).every(isThing),
   railGroups: (value): value is Preferences['railGroups'] =>

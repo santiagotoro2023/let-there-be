@@ -1,6 +1,6 @@
 {
   "name": "let-there-be",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @let-there-be/web --filter @let-there-be/server dev",
     "build": "pnpm --filter @let-there-be/web build",
-    "check": "pnpm run --workspace-concurrency=4 \"/^(check:(format|lint|style|types|name|licences|repository)|test)$/\"",
+    "check": "pnpm run --workspace-concurrency=4 \"/^(check:(format|lint|style|types|name|licences|repository|coverage)|test)$/\"",
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
     "check:style": "stylelint \"apps/web/src/**/*.css\" --max-warnings 0",
@@ -22,6 +22,7 @@
     "types:tests": "tsc --noEmit -p tsconfig.json",
     "check:name": "bash scripts/check-name.sh",
     "check:licences": "node scripts/check-licences.mjs",
+    "check:coverage": "node scripts/check-coverage.mjs",
     "check:repository": "bash scripts/check-repository.sh",
     "check:secrets": "bash scripts/check-secrets.sh",
     "format": "prettier --write .",
@@ -34,6 +35,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@types/node": "26.2.0",
+    "@types/ws": "8.18.2",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.1",
@@ -44,6 +46,7 @@
     "stylelint-declaration-strict-value": "1.13.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "ws": "8.23.4"
   }
 }

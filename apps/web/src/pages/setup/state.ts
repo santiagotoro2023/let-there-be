@@ -4,8 +4,11 @@ import { createStore } from '../../app/store'
 import { call } from '../../server/api'
 
 /** The steps of docs/FIRST-RUN.md section 1, as they stand in the address. The next ones follow with their phase. */
-export const setupSteps = ['language', 'account', 'factor', 'look'] as const
+export const setupSteps = ['language', 'account', 'factor', 'look', 'host'] as const
 export type SetupStep = (typeof setupSteps)[number]
+/** Whoever is invited finds everything set up. */
+export const stepsFor = (mode: Setup['mode']): readonly SetupStep[] =>
+  mode === 'first' ? setupSteps : setupSteps.slice(0, 4)
 
 export interface Invitation {
   token: string

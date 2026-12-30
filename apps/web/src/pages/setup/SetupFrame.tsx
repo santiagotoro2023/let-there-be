@@ -1,9 +1,9 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, buttonClass, cx, Icon } from '../../ui'
-import { BareWindow } from './BareWindow'
-import { changeSetup, getSetup, setupSteps, useSetup, type SetupStep } from './state'
+import { GuideFrame } from './GuideFrame'
+import { changeSetup, getSetup, stepsFor, useSetup, type SetupStep } from './state'
 import styles from './setup.module.css'
 
 /** Goes on from a step: to the next one, or into the app. */
@@ -13,8 +13,9 @@ export function useOnward(step: SetupStep): () => void {
     const { mode, reached } = getSetup()
     // The link is used up.
     if (step === 'account') changeSetup({ invitation: undefined })
-    const place = setupSteps.indexOf(step) + 1
-    const next = setupSteps[place]
+    const steps = stepsFor(mode)
+    const place = steps.indexOf(step) + 1
+    const next = steps[place]
     if (mode === 'later' || !next) {
       changeSetup({ mode: 'later' })
       void navigate({ to: '/' })
@@ -29,11 +30,12 @@ function StepLine({ step }: { step: SetupStep }) {
   const { t } = useTranslation()
   const { mode, reached } = useSetup()
   if (mode === 'later') return null
-  const now = setupSteps.indexOf(step)
+  const steps = stepsFor(mode)
+  const now = steps.indexOf(step)
   return (
     <nav aria-label={t('setup.steps')}>
       <ol className={styles.steps}>
-        {setupSteps.map((one, index) => (
+        {steps.map((one, index) => (
           <li key={one}>
             {index <= reached && index !== now ? (
               <Link to="/setup/$step" params={{ step: one }} className={styles.step}>
@@ -73,80 +75,50 @@ interface SetupFrameProps {
 export function SetupFrame(props: SetupFrameProps) {
   const { step, title, why, next, disabled, busy, skip, onNext } = props
   const { leave, children } = props
-  const [waits, setWaits] = useState(false)
   const { t } = useTranslation()
   const { mode } = useSetup()
   const onward = useOnward(step)
-  const form = useRef<HTMLFormElement>(null)
-  const previous = setupSteps[setupSteps.indexOf(step) - 1]
-  useEffect(() => {
-    // Enter goes on, also on a page without a field.
-    const first = form.current?.querySelector<HTMLElement>(
-      'input:not([readonly], [type="radio"], [type="checkbox"], [aria-hidden="true"]), button[type="submit"]:not([disabled])',
-    )
-    ;(first ?? form.current)?.focus()
-  }, [step])
+  const steps = stepsFor(mode)
+  const previous = steps[steps.indexOf(step) - 1]
 
   return (
-    <BareWindow title={title} head={<StepLine step={step} />}>
-      <form
-        ref={form}
-        className={styles.form}
-        aria-labelledby="title"
-        aria-describedby={why && 'why'}
-        tabIndex={-1}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (disabled || busy || waits) return
-          setWaits(true)
-          void Promise.resolve(onNext?.()).then((ready) => {
-            setWaits(false)
-            if (ready !== false) onward()
-          })
-        }}
-      >
-        <div>
-          <h1 id="title" className={styles.title}>
-            {title}
-          </h1>
-          {why && (
-            <p id="why" className={styles.why}>
-              {why}
-            </p>
-          )}
-        </div>
-        {children}
-        <div className={styles.buttons}>
-          {leave ? (
-            <Button onClick={() => void leave.go()}>{leave.label}</Button>
-          ) : (
-            previous && (
-              <Link
-                to="/setup/$step"
-                params={{ step: previous }}
-                className={buttonClass({ icon: true })}
-              >
-                <Icon name="arrow-left" size={16} />
-                {t('setup.back')}
-              </Link>
-            )
-          )}
-          {skip && mode !== 'later' && (
-            <Button
-              look="quiet"
-              onClick={() => {
-                onward()
-              }}
+    <GuideFrame
+      {...{ title, why, next, disabled, busy, step }}
+      head={<StepLine step={step} />}
+      back={
+        leave ? (
+          <Button onClick={() => void leave.go()}>{leave.label}</Button>
+        ) : (
+          previous && (
+            <Link
+              to="/setup/$step"
+              params={{ step: previous }}
+              className={buttonClass({ icon: true })}
             >
-              {t('setup.skip')}
-            </Button>
-          )}
-          <Button look="primary" type="submit" disabled={disabled} busy={busy ?? waits}>
-            {next ?? t('setup.next')}
+              <Icon name="arrow-left" size={16} />
+              {t('setup.back')}
+            </Link>
+          )
+        )
+      }
+      aside={
+        skip &&
+        mode !== 'later' && (
+          <Button
+            look="quiet"
+            onClick={() => {
+              onward()
+            }}
+          >
+            {t('setup.skip')}
           </Button>
-        </div>
-      </form>
-    </BareWindow>
+        )
+      }
+      onNext={async () => {
+        if ((await onNext?.()) !== false) onward()
+      }}
+    >
+      {children}
+    </GuideFrame>
   )
 }

@@ -1,0 +1,18 @@
+{
+  "version": "1.0.20210914",
+  "interface": [
+    "Address",
+    "DNS",
+    "FwMark",
+    "ListenPort",
+    "MTU",
+    "PostDown",
+    "PostUp",
+    "PreDown",
+    "PreUp",
+    "PrivateKey",
+    "SaveConfig",
+    "Table"
+  ],
+  "peer": ["AllowedIPs", "Endpoint", "PersistentKeepalive", "PresharedKey", "PublicKey"]
+}

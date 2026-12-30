@@ -41,9 +41,22 @@ type TextFieldProps = Around &
   Omit<ComponentProps<typeof Base.Control>, 'className'> & {
     /** For what a machine reads: addresses, paths, keys. */
     code?: boolean
+    /** The label is read out but not shown, for a row that already has a title. */
+    hideLabel?: boolean
   }
 
-export function TextField({ label, help, error, disabled, code, ...input }: TextFieldProps) {
+export function TextField(props: TextFieldProps) {
+  const { label, help, error, disabled, code, hideLabel, ...input } = props
+  if (hideLabel) {
+    return (
+      <Base.Control
+        className={cx(styles.box, styles.alone, code && styles.code)}
+        aria-label={label}
+        disabled={disabled ?? false}
+        {...input}
+      />
+    )
+  }
   return (
     <Field label={label} help={help} error={error} disabled={disabled ?? false}>
       <Base.Control className={cx(styles.box, code && styles.code)} {...input} />

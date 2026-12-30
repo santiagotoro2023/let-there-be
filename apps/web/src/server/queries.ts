@@ -28,11 +28,31 @@ const client = new QueryClient({
   },
 })
 
-/** Reads from the server and keeps it. Whoever looks through other eyes gets their own answers. */
-export function useServer<Reply>(path: string): UseQueryResult<Reply> {
+export interface Asking {
+  every?: number
+  keep?: boolean
+  off?: boolean
+}
+
+/**
+ * Reads from the server and keeps it. Whoever looks through other eyes gets their own answers.
+ * @param options.every In seconds, for what changes without anybody here doing something.
+ * @param options.off There is nothing to ask yet.
+ * @param options.keep While another path loads, the last answer stays: for a list that is searched.
+ */
+export function useServer<Reply>(
+  path: string,
+  { every, keep, off }: Asking = {},
+): UseQueryResult<Reply> {
   const { me } = useViewer()
   return useQuery(
-    { queryKey: [path, me.id, me.role.id, me.viewingAs], queryFn: () => call<Reply>('GET', path) },
+    {
+      queryKey: [path, me.id, me.role.id, me.viewingAs],
+      queryFn: () => call<Reply>('GET', path),
+      enabled: !off,
+      ...(every && { refetchInterval: every * 1000 }),
+      ...(keep && { placeholderData: keepPreviousData }),
+    },
     client,
   )
 }

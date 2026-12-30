@@ -7,9 +7,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AlertsView, App, CheckedAddress, NewApp } from '@let-there-be/shared'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { isEmbeddable } from '../core/apps.ts'
+import { connectors } from '../connectors/index.ts'
+import { Apps, isEmbeddable } from '../core/apps.ts'
 import { listen } from '../core/events.ts'
-import { alertMutes, credentials, grants } from '../db/schema.ts'
+import { alertMutes, connections, credentials, grants } from '../db/schema.ts'
 import {
   addAdmin,
   addConnection,
@@ -327,7 +328,9 @@ describe('SECURITY 4: an app somebody may not see', () => {
         const [method, path = ''] = route.split(' ')
         // The stream never ends. What it says to whom is in live.test.ts.
         if (method !== 'GET' || path === '/api/events') continue
-        const { status: code, body } = await guest.get(path.replace(':id', id))
+        const { status: code, body } = await guest.get(
+          path.replace(':id', id).replace(':read', 'things'),
+        )
         answers[path] = [code, body]
       }
       const deed = { action: 'app.remove', object: id, typed: 'Zebra' }
@@ -412,4 +415,26 @@ describe('SECURITY 8 and 9: an embedded app', () => {
     expect(await frames(marco)).toBe('https://10.0.0.5:8443')
     expect(await frames(marco, '10.0.0.5:8443')).toBe("'none'")
   })
+})
+
+it('moves an app up that was only a tile before there was more for it', () => {
+  const settings = { minutes: 5, expected: [418] }
+  const old = { connector: 'tile', settings }
+  addConnection(server, { ...{ id: 'ai', entry: 'ollama' }, ...old })
+  addConnection(server, {
+    ...{ id: 'shown', entry: 'ollama' },
+    connector: 'tile',
+    settings: { ...settings, embed: true },
+  })
+  addConnection(server, { id: 'own', ...old })
+  // Our agent answers for this one, and it is somewhere else than what was typed.
+  addConnection(server, { ...{ id: 'web', entry: 'nginx' }, ...old })
+  new Apps(server.core, connectors)
+  const all = server.core.db.select().from(connections).all()
+  expect(all.map(({ id, connector, settings: kept }) => [id, connector, kept])).toEqual([
+    ['ai', 'ollama', {}],
+    ['shown', 'ollama', { embed: true }],
+    ['own', 'tile', settings],
+    ['web', 'tile', settings],
+  ])
 })

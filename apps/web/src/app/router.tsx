@@ -64,6 +64,11 @@ const pages = [
     '/a/$app',
     lazily(() => import('../pages/apps/AppPage'), 'AppPage'),
   ),
+  // The pages of an app itself. Which there are is its own business (services/registry.ts).
+  page(
+    '/a/$app/$',
+    lazily(() => import('../pages/apps/AppPage'), 'AppPage'),
+  ),
   page(
     '/a/$app/settings',
     forAdmins(lazily(() => import('../pages/apps/AppSettingsPage'), 'AppSettingsPage')),
@@ -128,6 +133,32 @@ const setup = createRoute({
   component: lazily(() => import('../pages/setup/SetupPage'), 'SetupPage'),
 })
 
+// The frame of the wizard, for whoever is in already.
+const hostGuide = createRoute({
+  getParentRoute: () => root,
+  path: '/guide/proxmox/$step',
+  component: forAdmins(lazily(() => import('../pages/hosts/HostGuide'), 'HostGuide')),
+})
+const vpnGuide = createRoute({
+  getParentRoute: () => root,
+  path: '/guide/wireguard/$step',
+  component: forAdmins(lazily(() => import('../pages/hosts/VpnGuide'), 'VpnGuide')),
+  // Whoever comes from an app that is there already.
+  validateSearch: ({ app }: Record<string, unknown>): { app?: string } =>
+    typeof app === 'string' ? { app } : {},
+})
+const ollamaGuide = createRoute({
+  getParentRoute: () => root,
+  path: '/guide/ollama/$step',
+  component: forAdmins(lazily(() => import('../pages/hosts/OllamaGuide'), 'OllamaGuide')),
+})
+
+const nginxGuide = createRoute({
+  getParentRoute: () => root,
+  path: '/guide/nginx/$step',
+  component: forAdmins(lazily(() => import('../pages/hosts/NginxGuide'), 'NginxGuide')),
+})
+
 // Only for building the app. A production build does not contain them.
 const gallery = createRoute({
   getParentRoute: () => root,
@@ -162,6 +193,10 @@ export const router = createRouter({
     back,
     invitation,
     setup,
+    hostGuide,
+    vpnGuide,
+    ollamaGuide,
+    nginxGuide,
     ...(import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? [gallery, firstTwin, twins] : []),
   ]),
   scrollRestoration: true,

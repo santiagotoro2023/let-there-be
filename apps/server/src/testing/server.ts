@@ -1,6 +1,7 @@
 import { randomBytes, randomUUIDv7 } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import type { Socket } from 'node:net'
 import { join } from 'node:path'
 import { brand, confirmationHeader, type Confirmation } from '@let-there-be/shared'
 import type { FastifyInstance, InjectOptions } from 'fastify'
@@ -8,7 +9,13 @@ import { Secret, TOTP } from 'otpauth'
 import { z } from 'zod'
 import { connector, type Connector } from '../connectors/contract.ts'
 import { connectors as own } from '../connectors/index.ts'
+import { Actions, longAction } from '../core/actions.ts'
 import { Apps } from '../core/apps.ts'
+import { Helper } from '../core/helper.ts'
+import { Hosts } from '../core/hosts.ts'
+import { placeAgent } from '../core/placing.ts'
+import { Chats } from '../core/chats.ts'
+import { Consoles } from '../core/consoles.ts'
 import { backupTask } from '../core/backup.ts'
 import type { Core } from '../core/core.ts'
 import { openKeys } from '../core/keys.ts'
@@ -36,12 +43,15 @@ export class Browser {
   readonly cookies = new Map<string, string>()
   readonly #app: FastifyInstance
   address: string
+  /** Where it has opened the page. */
+  readonly origin: string
   /** Comes through this one, which says for whom: the only way in from the internet. */
   proxy: string | undefined
   /** Extra headers. */
   headers: Record<string, string> = {}
 
-  constructor(app: FastifyInstance, address = '10.0.0.20') {
+  constructor(app: FastifyInstance, address = '10.0.0.20', at = origin) {
+    this.origin = at
     this.#app = app
     this.address = address
   }
@@ -57,8 +67,8 @@ export class Browser {
       url,
       remoteAddress: this.proxy ?? this.address,
       headers: {
-        host: new URL(origin).host,
-        origin,
+        host: new URL(this.origin).host,
+        origin: this.origin,
         'x-requested-with': brand.id,
         'user-agent': 'Test browser',
         ...(this.proxy && { 'x-forwarded-for': this.address }),
@@ -86,6 +96,9 @@ export class Browser {
   /** A file as it is. */
   send = (url: string, file: Buffer) =>
     this.#send('POST', url, file, { 'content-type': 'application/octet-stream' })
+  /** One of any size, which passes through. */
+  pass = (url: string, file: Buffer) =>
+    this.#send('POST', url, file, { 'content-type': 'application/x-passing-through' })
   patch = (url: string, body: object) => this.#send('PATCH', url, body)
   delete = (url: string) => this.#send('DELETE', url)
 
@@ -108,6 +121,8 @@ export interface TestServer {
   core: Core
   tasks: Tasks
   apps: Apps
+  chats: Chats
+  helper: Helper
   /** What somebody wanted to restore. Here it is only written down. */
   restored: readonly Wish[]
   logged: () => string
@@ -123,11 +138,20 @@ export async function startTestServer({
   real = false,
   taskKinds = [],
   connectors = own,
+  hostPort,
+  place,
+  at = origin,
   ...options
 }: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> & {
   real?: boolean
   taskKinds?: readonly TaskKind<unknown>[]
   connectors?: readonly Connector[]
+  /** Where a host answers that connects itself. */
+  hostPort?: number
+  /** How it gets into a machine that it has made. */
+  place?: Parameters<typeof placeAgent>[2]
+  /** Where it can be reached. */
+  at?: string
 } = {}): Promise<TestServer> {
   const dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
   const start = Date.parse('2026-12-29T10:00:00.000Z')
@@ -142,14 +166,21 @@ export async function startTestServer({
     db,
     vault: openKeys(db, [randomBytes(32)]).vault,
     log: createLog({ write: (line) => void lines.push(line) }, 'debug'),
-    origin: new URL(origin),
+    origin: new URL(at),
     uploadsDir: join(dir, 'uploads'),
     backupDir: join(dir, 'backup'),
     now: () => new Date((real ? Date.now() : start) + waited),
     allowLocal: !real,
   }
-  const tasks = new Tasks(core, [backupTask, ...taskKinds])
   const apps = new Apps(core, connectors)
+  const long = longAction(apps)
+  const hosts = new Hosts(core, apps, hostPort)
+  const placing = placeAgent(apps, hosts, place)
+  const tasks = new Tasks(core, [backupTask, long, placing, ...taskKinds])
+  const actions = new Actions(core, apps, tasks, long)
+  const helper = new Helper(core, apps, actions)
+  const chats = new Chats(core, apps, helper)
+  const consoles = new Consoles(core, apps)
   const restored: Wish[] = []
   const restorer: Restorer = {
     prepare: (wish) => {
@@ -163,6 +194,12 @@ export async function startTestServer({
       core,
       tasks,
       apps,
+      actions,
+      chats,
+      consoles,
+      helper,
+      hosts,
+      placing,
       restorer,
       updates: new Updates(core),
       trustedProxies: [],
@@ -174,15 +211,16 @@ export async function startTestServer({
   return {
     app,
     core,
-    ...{ tasks, apps, restored },
+    ...{ tasks, apps, chats, helper, restored },
     logged,
     setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {
       waited += (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000
     },
-    browser: (address) => new Browser(app, address),
+    browser: (address) => new Browser(app, address, at),
     close: async () => {
-      await Promise.all([app.close(), tasks.stop(), apps.stop()])
+      consoles.close()
+      await Promise.all([app.close(), tasks.stop(), apps.stop(), chats.close()])
       db.$client.close()
       rmSync(dir, { recursive: true })
     },
@@ -196,7 +234,7 @@ export const machines: Connector = connector({
   areas: [{ id: 'guest', objects: true, actions: ['delete'] }],
   config: z.strictObject({}),
   every: () => ({ watched: 10, otherwise: 60 }),
-  health: () => Promise.resolve(),
+  health: () => Promise.resolve(undefined),
 })
 
 /** An app that is already connected. */
@@ -212,6 +250,83 @@ export function addConnection(
       ...more,
     })
     .run()
+}
+
+/** Something that goes on for as long as the page is open, and what it has said so far. */
+// The test says what it expects to hear.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+export async function openStream<Message>(
+  { app }: Pick<TestServer, 'app'>,
+  browser: Browser,
+  url: string,
+  headers: Record<string, string> = {},
+) {
+  const heard: Message[] = []
+  const answer = await app.inject({
+    url,
+    remoteAddress: browser.address,
+    payloadAsStream: true,
+    headers: {
+      accept: 'text/event-stream',
+      cookie: [...browser.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+      ...headers,
+    },
+  })
+  let raw = ''
+  const page = {
+    heard,
+    status: answer.statusCode,
+    headers: answer.headers,
+    ended: false,
+    raw: () => raw,
+    close: () => answer.stream().destroy(),
+  }
+  answer.stream().on('data', (part: Buffer) => {
+    raw += part.toString()
+    for (const [, line = ''] of part.toString().matchAll(/^data: (.*)$/gm)) {
+      heard.push(JSON.parse(line) as Message)
+    }
+  })
+  answer.stream().on('close', () => {
+    page.ended = true
+  })
+  return page
+}
+
+/** Looks into a console that was opened, as the page does. */
+export async function sitAt(
+  { app }: Pick<TestServer, 'app'>,
+  browser: Browser,
+  token: string,
+  /** The page that asks. */
+  from = browser.origin,
+) {
+  let said = ''
+  let closed: number | undefined
+  const socket = await app.injectWS(
+    `/api/consoles/${token}`,
+    {
+      // It says from where they come, as in every other request here. Nothing else is asked of it.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+      socket: { remoteAddress: browser.address } as Socket,
+      headers: {
+        host: new URL(browser.origin).host,
+        origin: from,
+        cookie: [...browser.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+      },
+    },
+    {
+      onInit: (own) => {
+        own.on('message', (data: Buffer) => {
+          said += data.toString('latin1')
+        })
+        own.on('close', (code) => {
+          closed = code
+        })
+      },
+    },
+  )
+  return { socket, said: () => said, closed: () => closed }
 }
 
 /** Deletes somebody, with their name typed as the dialog demands. */

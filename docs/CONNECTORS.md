@@ -4,7 +4,7 @@ A connector is everything the app knows about one kind of service. Adding a serv
 
 ## Contract
 
-`apps/server/src/connectors/<id>/index.ts` exports one object. What exists so far is in `apps/server/src/connectors/contract.ts`: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise) and `health`. The rest of this list follows with the first connector that needs it, from phase 3 on:
+`apps/server/src/connectors/<id>/index.ts` exports one object. What exists is in `apps/server/src/connectors/contract.ts`, and that file counts: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise), `health` (also gives the version), `reads`, `actions` and `talk` (a model that somebody can talk to; the core keeps the chats, see below). The rest of this first sketch follows with the first connector that needs it:
 
 ```ts
 export interface Connector<Config, Client> {
@@ -48,13 +48,32 @@ export interface Action<Client, Input> {
 Rules:
 
 - On the web side `apps/web/src/services/<id>/index.ts` exports routes, widgets and search icons in the same way.
+- Two addresses serve every app: `GET /api/apps/:id/reads/:read` and `POST /api/apps/:id/actions/:action` (`core/actions.ts`). A connector adds no routes of its own.
+- A read says what it answers, and nothing else gets out. In an area where rights are given for single things it says which one it is about (`object`) or what is left of the answer for somebody who may see only some (`only`). Without either the server does not start.
+- An action with `long` becomes a task: it goes on without a browser, and its lines are the log of the task.
+- Some services work by themselves once told to, and give back a name for it. Such an action also has `follow`, which waits for that name, and `cancel`. After a restart of ours the task goes on waiting and does not begin again. `prepare` decides once what may not be decided twice (the number of a new machine), `undo` takes back what was begun, and `hidden` names the fields that nobody may read again, such as a password.
+- `cutsOff` says whether an action would take away the way on which the person came, for example their own VPN device. It is asked before the confirmation counts, and the answer is `own_way`. `tells` marks an action that answers with something that is shown once: it is never logged and never kept.
+- `levelFor` sets the level for one single thing: higher for a protected machine, lower for a test message among entries that otherwise need a question. `name` says what people call a thing, for the log and for typing it at level 3.
+- `credentials` names what has to be typed in or handed over. What is typed in is tried out before it is kept.
 - Every write goes through an `Action`. The core checks session, zone, right, level, confirmation token and protection, runs it, and writes the activity entry, also when it fails. A connector cannot skip this because it never sees the raw request.
+- `takes` on a long action: it comes with a file. The file passes through to the service and never lies with us, neither in memory nor on the disk, so its size does not matter. It is level 1, because nobody can be asked in the middle of it; `check` runs before the first byte. The page sends it with `services/sending.ts` to `/api/apps/<app>/files/<action>`. If the service fails with it, nobody can try again from the task, because the file is not there any more.
+- `tells: true` on a short action: its answer is a text that whoever asked sees once, for example a new key. It is neither kept nor logged, and `activity` only says that it happened.
+- A read or an action with the sentence `forModel` is also a tool of the helper (`docs/HELPER.md`). It says in English and in one sentence what it does. The words that people see for it stand in `helper.did` and `helper.deeds` of the texts.
 - `Http` is the core's client with pinned certificates, timeouts, size limits and credential removal. Connectors never create their own, and never use `fetch`.
 - `health` is one cheap call. It ends without an error if the app is alive, and throws a `Problem` if not. The core (`core/apps.ts`) makes the state of it: `waiting`, `online`, `unreachable`, with the time and the reason. It asks again sooner after a failure. Three missed answers in a row make it `unreachable` and raise the alert `silent`, both at the same moment; another certificate does so at once, as `certificate`. One missed answer shows nowhere.
 - An app that moves to another origin loses its confirmed certificate and its credentials: they were typed in for the old address.
 - Connectors translate the service's data into the shared types in `packages/shared` (`Machine`, `Site`, `Document`, `Task`, `Reading` and so on). A service's field names never reach the browser.
 - Lists return the object ID the rights are checked against. The core filters; a connector never decides who sees what.
 - Unsupported version: connect anyway, show a notice that names the tested versions, and turn off only what fails.
+
+
+## Consoles
+
+A connector with `consoles` gives people something they can sit at: `screen` speaks VNC, `text` is a terminal. Its `open` connects to the service and translates whatever that one wraps around the bytes, so `core/consoles.ts` only passes them on. `POST /api/apps/<id>/consoles/<console>` checks the right like an action, writes the line for the activity log and gives a token. With it `GET /api/consoles/<token>` becomes a WebSocket, once, within 30 seconds and only for the same session (`docs/SECURITY.md` section 5). What is typed is never logged.
+
+## Chats
+
+A connector with `talk` only turns a question into the pieces of an answer. Everything else is in `core/chats.ts`, the same for every service: chats are kept in our database, belong to one person alone, and are never in the activity log. Admins do not see them either, not even while they look through somebody's eyes. The server writes the answer, not the page, so it goes on without a browser. `GET /api/chats/<id>/live` says what is written, beginning with everything so far. Talking to a model needs `use` for that model. Its `look` says whether a model can use tools and whether it runs somewhere else. Chats stay when their app is removed, and are there again when it comes back under the same ID.
 
 ## Tile
 
@@ -113,6 +132,7 @@ Before the first page of a service, write `docs/coverage/<id>.md`: open the orig
 | done | Works here, tested against the real service |
 | next | Planned in this phase |
 | missing | Planned later. Counts as open work |
+| same | Another way into a function that has its own line, which is named |
 | impossible | No API, or the API refuses it for our kind of credential. With proof |
 | original only | Deliberately not here, with the owner's yes |
 
@@ -123,7 +143,7 @@ Before the first page of a service, write `docs/coverage/<id>.md`: open the orig
 - Where a setting lives decides how it is changed: through the app's API; or in its configuration file or environment through the agent, with diff, test and a way back; or not at all, if the app only runs somewhere else and gives us no way in. Then the setting is still shown, with the reason and how to change that ("Let There Be needs its agent there"). Never a dead switch.
 - A setting that needs a restart says so before it is saved.
 
-A phase is done when nothing is left on `next`, and "missing" holds only what the phase in `docs/PHASES.md` allows. A script turns the files into data, and the app shows them under App settings, "Coverage", in both languages. A lint rule fails if a coverage file has a line without a state.
+A phase is done when nothing is left on `next`, and "missing" holds only what the phase in `docs/PHASES.md` allows. A script turns the files into data, and the app shows them under App settings, "Coverage", in both languages. `scripts/check-coverage.mjs` fails if a coverage file has a line without a state.
 
 ## Adding a full connector
 

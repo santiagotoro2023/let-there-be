@@ -1,14 +1,15 @@
 import { randomUUIDv7 } from 'node:crypto'
 import type { App, AppChange, AppSettings, CheckedAddress, NewApp } from '@let-there-be/shared'
 import { eq } from 'drizzle-orm'
-import type { Connector } from '../connectors/contract.ts'
+import type { ConnectionContext, Connector } from '../connectors/contract.ts'
 import { alertMutes, connections, credentials, grants } from '../db/schema.ts'
 import { Problem } from '../problem.ts'
-import { raise, resolve } from './alerts.ts'
+import { openAlerts, raise, resolve } from './alerts.ts'
 import type { Core } from './core.ts'
 import { isWatched, publish } from './events.ts'
+import { describeCredentials, openCredentials, saveCredentials } from './credentials.ts'
 import { Http, lookAtCertificate, type HttpAnswer } from './http.ts'
-import { may, mayGive, seesApp, type Grant } from './rights.ts'
+import { may, mayGive, mayWithSome, seesApp, type Grant, type Rights } from './rights.ts'
 import { pause, type Job } from './schedule.ts'
 import type { Viewer } from './sessions.ts'
 
@@ -19,6 +20,8 @@ interface Known {
   state: App['state']
   since: string | null
   problem: App['problem']
+  /** What it says about itself. */
+  version: string | null
   failures: number
   /** In milliseconds. */
   nextAt: number
@@ -60,15 +63,37 @@ export function isEmbeddable({ headers }: Pick<HttpAnswer, 'headers'>, own: URL)
   return headers['x-frame-options'] === undefined
 }
 
+/** A service that got another certificate shows the old one a little longer. Proxmox: 6 seconds. */
+const changeoverMs = 20_000
+
+type Reached = (signal: AbortSignal) => ConnectionContext<unknown>
+
 /** The connected apps: what there is, who may see it, and whether it answers. */
 export class Apps {
   readonly #core: Core
   readonly #connectors: ReadonlyMap<string, Connector>
   readonly #known = new Map<string, Known>()
+  readonly #former = new Map<string, { fingerprint: string; until: number }>()
 
   constructor(core: Core, connectors: readonly Connector[]) {
     this.#core = core
     this.#connectors = new Map(connectors.map((connector) => [connector.id, connector]))
+    this.#moveUp()
+  }
+
+  /** Connected when there was nothing but the tile for them, and since then we have learned more. */
+  #moveUp(): void {
+    const { db } = this.#core
+    for (const row of db
+      .select()
+      .from(connections)
+      .where(eq(connections.connector, 'tile'))
+      .all()) {
+      const connector = this.#connectorFor(row)
+      if (connector === 'tile' || this.#connectors.get(connector)?.behindAgent) continue
+      const settings = isEmbedded(row) ? { embed: true } : {}
+      db.update(connections).set({ connector, settings }).where(eq(connections.id, row.id)).run()
+    }
   }
 
   /** Asks every app whose turn it is. None waits for another. */
@@ -104,7 +129,7 @@ export class Apps {
       .orderBy(connections.createdAt)
       .all()
       .filter(({ id }) => seesApp(rights, id))
-      .map((row) => this.#describe(row))
+      .map((row) => this.#describe(row, rights))
   }
 
   /**
@@ -126,7 +151,40 @@ export class Apps {
 
   settingsOf(viewer: Viewer, id: string): AppSettings {
     const { connector, fingerprint, settings } = this.#manageable(viewer, id)
-    return { connector, fingerprint, settings: withoutEmbed(settings) }
+    const kept = describeCredentials(this.#core, { connectionId: id, userId: null })
+    const credentials = (this.#connectors.get(connector)?.credentials ?? [])
+      .map((one) => ({ ...one, at: kept.find(({ field }) => field === one.id)?.changedAt ?? null }))
+      // One that nobody can type in is not missing either.
+      .filter(({ optional = false, at }) => !optional || at !== null)
+      .map(({ id: field, secret, at: changedAt }) => ({ field, secret, changedAt }))
+    return { connector, fingerprint, settings: withoutEmbed(settings), credentials }
+  }
+
+  /** What speaks with an app, if there is one with this ID. For whoever has checked who asks. */
+  reach(id: string): { connector: Connector; name: string; context: Reached } | undefined {
+    const row = this.#find(id)
+    const connector = row && this.#connectors.get(row.connector)
+    if (!connector) return undefined
+    const context = (signal: AbortSignal) => this.#contextOf(row, this.#knownOf(row).http, signal)
+    return { connector, name: row.name, context }
+  }
+
+  #contextOf(row: Row, http: Http, signal: AbortSignal): ConnectionContext<unknown> {
+    return {
+      ...{ http, address: new URL(row.address), config: withoutEmbed(row.settings), signal },
+      credentials: openCredentials(this.#core, { connectionId: row.id, userId: null }),
+      reissued: (old, fresh) => {
+        const now = this.#find(row.id)
+        if (!now?.fingerprint || now.fingerprint !== old) return
+        this.#core.db
+          .update(connections)
+          .set({ fingerprint: fresh })
+          .where(eq(connections.id, row.id))
+          .run()
+        this.#forget(row.id)
+        this.#former.set(row.id, { fingerprint: old, until: Date.now() + changeoverMs })
+      },
+    }
   }
 
   /** Whether a right is about something that exists. */
@@ -162,7 +220,11 @@ export class Apps {
   async #look(url: URL, fingerprint?: string): Promise<CheckedAddress> {
     const { allowLocal, origin } = this.#core
     const secure = url.protocol === 'https:'
-    const certificate = secure ? await lookAtCertificate(url, allowLocal) : null
+    const seen = secure ? await lookAtCertificate(url, allowLocal) : null
+    const certificate = seen && {
+      ...{ fingerprint: seen.fingerprint, subject: seen.subject },
+      ...{ validTo: seen.validTo, trusted: seen.trusted },
+    }
     const address = url.href
     const pinned = certificate && !certificate.trusted
     if (pinned && certificate.fingerprint !== fingerprint) {
@@ -195,16 +257,54 @@ export class Apps {
     return id
   }
 
-  add(viewer: Viewer, entry: NewApp): string {
+  /**
+   * Adds something that has introduced itself. If it is known at this address, it gets its new
+   * credentials and stays what it is. It has to answer with them first.
+   */
+  async adopt(viewer: Viewer | 'console', entry: NewApp): Promise<string> {
+    const { address, fingerprint, credentials: given = {} } = entry
+    const connector = this.#connectors.get(this.#connectorFor(entry))
+    await this.tryOut(entry)
+    const { db } = this.#core
+    const known = db.select().from(connections).where(eq(connections.address, address)).get()
+    if (!known) return this.add(viewer, entry)
+    if (known.connector !== connector?.id) {
+      throw new Problem('conflict', { detail: 'address_taken' })
+    }
+    this.change(viewer, known.id, { fingerprint, credentials: given })
+    return known.id
+  }
+
+  /** Asks it something with the key that was given, before anything is kept. */
+  async tryOut(entry: NewApp): Promise<void> {
+    const { address, fingerprint, credentials: given = {} } = entry
+    const connector = this.#connectors.get(this.#connectorFor(entry))
+    const http = new Http({
+      ...{ base: new URL(address), allowLocal: this.#core.allowLocal },
+      ...(fingerprint && { fingerprint }),
+    })
+    try {
+      await connector?.health({
+        ...{ http, address: new URL(address), config: {}, credentials: given },
+        signal: AbortSignal.timeout(20_000),
+        // Nothing is kept yet that could change.
+        reissued: () => undefined,
+      })
+    } finally {
+      await http.close()
+    }
+  }
+
+  add(viewer: Viewer | 'console', entry: NewApp): string {
     const { db, now } = this.#core
     this.#mayStandAt(entry.address, entry.embed)
     const id = this.idFor(entry)
     const right = { app: id, area: null, action: 'use', object: null, effect: 'allow' } as const
-    if (!mayGive(viewer.rights, right)) throw new Problem('forbidden')
+    if (viewer !== 'console' && !mayGive(viewer.rights, right)) throw new Problem('forbidden')
     db.transaction((tx) => {
       tx.insert(connections)
         .values({
-          ...{ id, connector: 'tile', name: entry.name, entry: entry.entry },
+          ...{ id, connector: this.#connectorFor(entry), name: entry.name, entry: entry.entry },
           ...{ category: entry.category, address: entry.address, fingerprint: entry.fingerprint },
           ...{ accounts: 'shared', settings: { embed: entry.embed } },
           createdAt: now().toISOString(),
@@ -220,12 +320,14 @@ export class Apps {
           .run()
       }
     })
+    this.#keep(id, entry.credentials)
     this.#tell()
     return id
   }
 
-  change(viewer: Viewer, id: string, change: AppChange): void {
-    const row = this.#manageable(viewer, id)
+  change(viewer: Viewer | 'console', id: string, change: AppChange): void {
+    const row = viewer === 'console' ? this.#find(id) : this.#manageable(viewer, id)
+    if (!row) throw new Problem('not_found')
     const { address = row.address, embed = isEmbedded(row), name, category } = change
     this.#mayStandAt(address, embed, id)
     // Another address is another certificate. The old one must not vouch for it.
@@ -245,10 +347,21 @@ export class Apps {
       // They were typed in for the old address. Sent to another one they would be given away.
       this.#core.db.delete(credentials).where(eq(credentials.connectionId, id)).run()
     }
-    if (address !== row.address || fingerprint !== row.fingerprint || change.settings) {
+    this.#keep(id, change.credentials)
+    const isAnother = address !== row.address || fingerprint !== row.fingerprint
+    if (isAnother || change.settings || change.credentials) {
       this.#forget(id)
     }
     this.#tell()
+  }
+
+  #keep(id: string, values: NewApp['credentials']): void {
+    if (!values) return
+    const fields = this.#connectors.get(this.#find(id)?.connector ?? '')?.credentials ?? []
+    if (Object.keys(values).some((name) => !fields.some((field) => field.id === name))) {
+      throw new Problem('invalid', { detail: 'credentials' })
+    }
+    saveCredentials(this.#core, { connectionId: id, userId: null }, values)
   }
 
   /** Nothing of it stays, except for what the activity log says. */
@@ -265,6 +378,11 @@ export class Apps {
       tx.delete(connections).where(eq(connections.id, id)).run()
     })
     this.#tell()
+  }
+
+  /** One that is made for it, or the one that fits every web app. */
+  #connectorFor({ entry }: Pick<NewApp, 'entry'>): string {
+    return entry !== null && this.#connectors.has(entry) ? entry : 'tile'
   }
 
   #find(id: string): Row | undefined {
@@ -296,7 +414,8 @@ export class Apps {
 
   /** To everybody: whoever may no longer see it has to hear of it too. It says nothing about which. */
   #tell(): void {
-    publish(this.#core, ['/apps'], () => true)
+    // Without the app in which its model runs, there is no helper either.
+    publish(this.#core, ['/apps', '/session'], () => true)
   }
 
   #knownOf(row: Row): Known {
@@ -305,10 +424,10 @@ export class Apps {
     if (known) return known
     const http = new Http({
       ...{ base: new URL(address), allowLocal: this.#core.allowLocal },
-      ...(fingerprint && { fingerprint }),
+      ...(fingerprint && { fingerprint, former: this.#former.get(id) }),
     })
     const fresh: Known = {
-      ...{ state: 'waiting', since: null, problem: null, failures: 0, nextAt: 0 },
+      ...{ state: 'waiting', since: null, problem: null, version: null, failures: 0, nextAt: 0 },
       ...{ asking: undefined, http },
     }
     this.#known.set(id, fresh)
@@ -319,33 +438,49 @@ export class Apps {
   #forget(id: string): void {
     const known = this.#known.get(id)
     this.#known.delete(id)
+    this.#former.delete(id)
     void known?.http.close()
   }
 
-  #describe(row: Row): App {
-    const { id, name, entry, category, address } = row
-    const { state, since, problem } = this.#knownOf(row)
+  #describe(row: Row, rights: Rights): App {
+    const { id, name, entry, category, address, connector } = row
+    const { state, since, problem, version } = this.#knownOf(row)
     const embed = isEmbedded(row)
-    return { id, name, entry, category, address, embed, state, since, problem }
+    const { actions: all = [], consoles = [] } = this.#connectors.get(connector) ?? {}
+    const actions = [...all, ...consoles].filter(({ id: action, area, need }) =>
+      mayWithSome(rights, { app: id, area, need, action }),
+    )
+    const talk = this.#connectors.get(connector)?.talk
+    const mayTalk = talk && mayWithSome(rights, { app: id, area: talk.area, need: 'use' })
+    const web = talk?.web
+    const mayWeb = web && mayTalk && mayWithSome(rights, { app: id, area: web.area, need: 'use' })
+    return {
+      ...{ id, name, entry, category, address, embed, connector, version, state, since, problem },
+      actions: [
+        ...actions.map((action) => action.id),
+        ...(mayTalk ? ['talk'] : []),
+        ...(mayWeb ? ['web'] : []),
+      ],
+    }
   }
 
   async #ask(row: Row, known: Known, signal: AbortSignal): Promise<void> {
     const connector = this.#connectors.get(row.connector)
-    const config = withoutEmbed(row.settings)
     const asking = (async () => {
       if (!connector) throw new Problem('unsupported_version')
       const limit = AbortSignal.any([signal, AbortSignal.timeout(20_000)])
-      await connector.health({
-        ...{ http: known.http, address: new URL(row.address), config, signal: limit },
-      })
+      return connector.health(this.#contextOf(row, known.http, limit))
     })()
     known.asking = asking.then(
       () => undefined,
       () => undefined,
     )
     let problem: App['problem'] = null
+    let version: string | null = null
     try {
-      await asking
+      const health = await asking
+      version = health?.version ?? null
+      this.#troubled(row, health?.troubles ?? [])
     } catch (error) {
       if (error instanceof Problem) problem = error.body.code
       else {
@@ -356,10 +491,23 @@ export class Apps {
     known.asking = undefined
     // Meanwhile stopped, changed or removed: this answer is about something that is no more.
     if (signal.aborted || this.#known.get(row.id) !== known) return
-    this.#note(row, known, problem, connector)
+    this.#note(row, known, { problem, version }, connector)
   }
 
-  #note(row: Row, known: Known, found: App['problem'], connector: Connector | undefined): void {
+  /** Says what somebody should look at although the app works, until it is over. */
+  #troubled({ id: app }: Row, troubles: readonly { kind: string; thing: string }[]): void {
+    const own = `trouble:${app}:`
+    const now = new Map(troubles.map((one) => [`${own}${one.kind}:${one.thing}`, one]))
+    for (const key of openAlerts(this.#core, own)) if (!now.has(key)) resolve(this.#core, key)
+    for (const [key, { kind, thing }] of now) raise(this.#core, { key, kind, app, thing })
+  }
+
+  #note(
+    row: Row,
+    known: Known,
+    { problem: found, version }: Pick<App, 'problem' | 'version'>,
+    connector: Connector | undefined,
+  ): void {
     const core = this.#core
     const now = core.now()
     known.failures = found ? known.failures + 1 : 0
@@ -382,7 +530,10 @@ export class Apps {
       raise(core, { key, kind, app: row.id, thing: row.name })
     }
     const state = found ? 'unreachable' : 'online'
-    if (state === known.state && found === known.problem) return
+    const isSame = found !== null || version === known.version
+    if (state === known.state && found === known.problem && isSame) return
+    // While it is silent, the last one it had still counts.
+    if (!found) known.version = version
     if (state !== known.state) known.since = now.toISOString()
     Object.assign(known, { state, problem: found })
     publish(core, ['/apps'], ({ rights }) => seesApp(rights, row.id))

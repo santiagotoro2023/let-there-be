@@ -41,6 +41,7 @@ export const ownActivities = [
   'networks.ranges',
   'networks.rules',
   'defaults.changed',
+  'helper.changed',
   'key.changed',
   'backup.made',
   'backup.restored',
@@ -49,6 +50,9 @@ export const ownActivities = [
   'update.installed',
   'updates.changed',
   'app.added',
+  'host.pairing',
+  'host.connected',
+  'host.placed',
   'app.changed',
   'app.removed',
   'task.repeated',
@@ -57,6 +61,8 @@ export const ownActivities = [
   'alert.unmuted',
 ] as const
 export type OwnActivity = (typeof ownActivities)[number]
+/** `ollama.model.delete`: the connector and its action. */
+export type AppActivity = `${string}.${string}.${string}`
 
 /** `console`: a command on the server itself. `app`: nobody asked, it happened by plan. */
 export const activityPlaces = [...zones, 'console', 'app'] as const
@@ -67,6 +73,8 @@ export const activityEntry = z.strictObject({
   at: z.string(),
   /** Empty if nobody was signed in. The name is from that day: people leave, entries stay. */
   person: z.strictObject({ id: z.string(), name: z.string() }).nullable(),
+  /** The model that had the idea. The person has said yes to it. */
+  proposedBy: z.string().nullable(),
   /** Empty for Let There Be itself. */
   app: z.string().nullable(),
   kind: z.string(),

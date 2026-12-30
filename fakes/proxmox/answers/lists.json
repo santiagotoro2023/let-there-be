@@ -1,0 +1,874 @@
+{
+  "/access": [
+    { "subdir": "users" },
+    { "subdir": "groups" },
+    { "subdir": "roles" },
+    { "subdir": "acl" },
+    { "subdir": "domains" },
+    { "subdir": "openid" },
+    { "subdir": "tfa" },
+    { "subdir": "ticket" },
+    { "subdir": "password" }
+  ],
+  "/access/users": [
+    {
+      "userid": "let-there-be@pve",
+      "enable": 1,
+      "email": "",
+      "comment": "Let There Be",
+      "realm-type": "pve",
+      "expire": 0
+    },
+    {
+      "email": "root@testlab.invalid",
+      "expire": 0,
+      "realm-type": "pam",
+      "userid": "root@pam",
+      "enable": 1
+    }
+  ],
+  "/access/roles": [
+    { "privs": "SDN.Audit,SDN.Use", "special": 1, "roleid": "PVESDNUser" },
+    {
+      "privs": "Datastore.Allocate,Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit,Group.Allocate,Mapping.Audit,Mapping.Use,Pool.Allocate,Pool.Audit,Realm.AllocateUser,SDN.Allocate,SDN.Audit,SDN.Use,Sys.Audit,Sys.Console,Sys.Syslog,User.Modify,VM.Allocate,VM.Audit,VM.Backup,VM.Clone,VM.Config.CDROM,VM.Config.CPU,VM.Config.Cloudinit,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.GuestAgent.Audit,VM.GuestAgent.FileRead,VM.GuestAgent.FileSystemMgmt,VM.GuestAgent.FileWrite,VM.GuestAgent.Unrestricted,VM.Migrate,VM.PowerMgmt,VM.Replicate,VM.Snapshot,VM.Snapshot.Rollback",
+      "special": 1,
+      "roleid": "PVEAdmin"
+    },
+    {
+      "privs": "Datastore.Audit,Mapping.Audit,Pool.Audit,SDN.Audit,Sys.Audit,VM.Audit,VM.GuestAgent.Audit",
+      "roleid": "PVEAuditor",
+      "special": 1
+    },
+    {
+      "privs": "Mapping.Audit,Mapping.Modify,Mapping.Use",
+      "roleid": "PVEMappingAdmin",
+      "special": 1
+    },
+    {
+      "special": 0,
+      "roleid": "let-there-be-use",
+      "privs": "Mapping.Audit,Mapping.Use,SDN.Audit,SDN.Use,Sys.AccessNetwork,Sys.Audit,Sys.Syslog"
+    },
+    { "special": 1, "roleid": "NoAccess", "privs": "" },
+    {
+      "privs": "VM.Audit,VM.Backup,VM.Config.CDROM,VM.Config.Cloudinit,VM.Console,VM.GuestAgent.Audit,VM.GuestAgent.FileRead,VM.GuestAgent.FileSystemMgmt,VM.GuestAgent.FileWrite,VM.PowerMgmt",
+      "special": 1,
+      "roleid": "PVEVMUser"
+    },
+    {
+      "privs": "Group.Allocate,Realm.AllocateUser,User.Modify",
+      "special": 1,
+      "roleid": "PVEUserAdmin"
+    },
+    { "privs": "Mapping.Audit,Mapping.Use", "roleid": "PVEMappingUser", "special": 1 },
+    {
+      "special": 1,
+      "roleid": "PVEVMAdmin",
+      "privs": "VM.Allocate,VM.Audit,VM.Backup,VM.Clone,VM.Config.CDROM,VM.Config.CPU,VM.Config.Cloudinit,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.GuestAgent.Audit,VM.GuestAgent.FileRead,VM.GuestAgent.FileSystemMgmt,VM.GuestAgent.FileWrite,VM.GuestAgent.Unrestricted,VM.Migrate,VM.PowerMgmt,VM.Replicate,VM.Snapshot,VM.Snapshot.Rollback"
+    },
+    {
+      "special": 1,
+      "roleid": "PVEDatastoreAdmin",
+      "privs": "Datastore.Allocate,Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit"
+    },
+    { "privs": "Pool.Allocate,Pool.Audit", "special": 1, "roleid": "PVEPoolAdmin" },
+    { "special": 1, "roleid": "PVETemplateUser", "privs": "VM.Audit,VM.Clone" },
+    {
+      "roleid": "let-there-be-view",
+      "special": 0,
+      "privs": "Datastore.Audit,Mapping.Audit,Pool.Audit,SDN.Audit,Sys.Audit,Sys.Syslog,VM.Audit,VM.GuestAgent.Audit"
+    },
+    { "privs": "Sys.Audit,Sys.Console,Sys.Syslog", "special": 1, "roleid": "PVESysAdmin" },
+    {
+      "special": 0,
+      "roleid": "let-there-be-store",
+      "privs": "Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit"
+    },
+    {
+      "special": 1,
+      "roleid": "Administrator",
+      "privs": "Datastore.Allocate,Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit,Group.Allocate,Mapping.Audit,Mapping.Modify,Mapping.Use,Permissions.Modify,Pool.Allocate,Pool.Audit,Realm.Allocate,Realm.AllocateUser,SDN.Allocate,SDN.Audit,SDN.Use,Sys.AccessNetwork,Sys.Audit,Sys.Console,Sys.Incoming,Sys.Modify,Sys.PowerMgmt,Sys.Syslog,User.Modify,VM.Allocate,VM.Audit,VM.Backup,VM.Clone,VM.Config.CDROM,VM.Config.CPU,VM.Config.Cloudinit,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.GuestAgent.Audit,VM.GuestAgent.FileRead,VM.GuestAgent.FileSystemMgmt,VM.GuestAgent.FileWrite,VM.GuestAgent.Unrestricted,VM.Migrate,VM.PowerMgmt,VM.Replicate,VM.Snapshot,VM.Snapshot.Rollback"
+    },
+    { "special": 1, "roleid": "PVESDNAdmin", "privs": "SDN.Allocate,SDN.Audit,SDN.Use" },
+    {
+      "special": 0,
+      "roleid": "let-there-be-manage",
+      "privs": "Pool.Allocate,Pool.Audit,VM.Allocate,VM.Audit,VM.Backup,VM.Clone,VM.Config.CDROM,VM.Config.CPU,VM.Config.Cloudinit,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.GuestAgent.Audit,VM.GuestAgent.FileSystemMgmt,VM.Migrate,VM.PowerMgmt,VM.Replicate,VM.Snapshot,VM.Snapshot.Rollback"
+    },
+    { "privs": "Pool.Audit", "special": 1, "roleid": "PVEPoolUser" },
+    {
+      "privs": "Datastore.AllocateSpace,Datastore.Audit",
+      "roleid": "PVEDatastoreUser",
+      "special": 1
+    }
+  ],
+  "/access/acl": [
+    {
+      "path": "/",
+      "propagate": 1,
+      "ugid": "let-there-be@pve",
+      "type": "user",
+      "roleid": "let-there-be-view"
+    },
+    {
+      "roleid": "let-there-be-view",
+      "ugid": "let-there-be@pve!k582dd980",
+      "type": "token",
+      "propagate": 1,
+      "path": "/"
+    },
+    {
+      "roleid": "let-there-be-use",
+      "propagate": 1,
+      "path": "/mapping",
+      "ugid": "let-there-be@pve",
+      "type": "user"
+    },
+    {
+      "roleid": "let-there-be-use",
+      "ugid": "let-there-be@pve!k582dd980",
+      "type": "token",
+      "propagate": 1,
+      "path": "/mapping"
+    },
+    {
+      "propagate": 1,
+      "path": "/nodes",
+      "type": "user",
+      "ugid": "let-there-be@pve",
+      "roleid": "let-there-be-use"
+    },
+    {
+      "roleid": "let-there-be-use",
+      "type": "token",
+      "ugid": "let-there-be@pve!k582dd980",
+      "path": "/nodes",
+      "propagate": 1
+    },
+    {
+      "roleid": "let-there-be-manage",
+      "type": "user",
+      "ugid": "let-there-be@pve",
+      "path": "/pool/let-there-be",
+      "propagate": 1
+    },
+    {
+      "path": "/pool/let-there-be",
+      "propagate": 1,
+      "type": "token",
+      "ugid": "let-there-be@pve!k582dd980",
+      "roleid": "let-there-be-manage"
+    },
+    {
+      "path": "/sdn",
+      "propagate": 1,
+      "type": "user",
+      "ugid": "let-there-be@pve",
+      "roleid": "let-there-be-use"
+    },
+    {
+      "ugid": "let-there-be@pve!k582dd980",
+      "type": "token",
+      "path": "/sdn",
+      "propagate": 1,
+      "roleid": "let-there-be-use"
+    },
+    {
+      "propagate": 1,
+      "path": "/storage",
+      "ugid": "let-there-be@pve",
+      "type": "user",
+      "roleid": "let-there-be-store"
+    },
+    {
+      "propagate": 1,
+      "path": "/storage",
+      "ugid": "let-there-be@pve!k582dd980",
+      "type": "token",
+      "roleid": "let-there-be-store"
+    }
+  ],
+  "/access/domains": [
+    { "realm": "pve", "type": "pve", "comment": "Proxmox VE authentication server" },
+    { "comment": "Linux PAM standard authentication", "type": "pam", "realm": "pam" }
+  ],
+  "/cluster/notifications/endpoints/sendmail": [
+    {
+      "mailto-user": ["root@pam"],
+      "comment": "Send mails to root@pam's email address",
+      "name": "mail-to-root",
+      "origin": "builtin"
+    }
+  ],
+  "/cluster/notifications/targets": [
+    {
+      "origin": "builtin",
+      "comment": "Send mails to root@pam's email address",
+      "name": "mail-to-root",
+      "type": "sendmail"
+    }
+  ],
+  "/cluster/notifications/matchers": [
+    {
+      "name": "default-matcher",
+      "comment": "Route all notifications to mail-to-root",
+      "mode": "all",
+      "origin": "builtin",
+      "target": ["mail-to-root"]
+    }
+  ],
+  "/cluster/firewall/options": { "digest": "da39a3ee5e6b4b0d3255bfef95601890afd80709" },
+  "/cluster/firewall/macros": [
+    { "descr": "AOL Instant Messenger traffic", "macro": "ICQ" },
+    { "macro": "IMAP", "descr": "Internet Message Access Protocol" },
+    { "descr": "Razor Antispam System", "macro": "Razor" },
+    { "descr": "Simple Mail Transfer Protocol", "macro": "SMTP" },
+    { "macro": "Citrix", "descr": "Citrix/ICA traffic (ICA, ICA Browser, CGP)" },
+    { "macro": "Whois", "descr": "Whois (nicname, RFC 3912) traffic" },
+    { "descr": "IPsec traffic", "macro": "IPsec" },
+    { "descr": "Distributed Checksum Clearinghouse spam filtering mechanism", "macro": "DCC" },
+    { "macro": "L2TP", "descr": "Layer 2 Tunneling Protocol traffic" },
+    { "macro": "Printer", "descr": "Line Printer protocol printing" },
+    { "macro": "NTP", "descr": "Network Time Protocol (ntpd)" },
+    { "macro": "BGP", "descr": "Border Gateway Protocol traffic" },
+    { "descr": "BitTorrent traffic for BitTorrent 3.1 and earlier", "macro": "BitTorrent" },
+    { "descr": "PostgreSQL server", "macro": "PostgreSQL" },
+    { "macro": "IRC", "descr": "Internet Relay Chat traffic" },
+    { "descr": "Encrypted Simple Mail Transfer Protocol", "macro": "SMTPS" },
+    { "macro": "Time", "descr": "RFC 868 Time protocol" },
+    { "descr": "Syslog protocol (RFC 5424) traffic", "macro": "Syslog" },
+    { "macro": "IMAPS", "descr": "Internet Message Access Protocol over SSL" },
+    { "descr": "Auth (identd) traffic", "macro": "Auth" },
+    { "descr": "Squid web proxy traffic", "macro": "Squid" },
+    { "descr": "Samba Web Administration Tool", "macro": "SMBswat" },
+    { "descr": "Mail message submission traffic", "macro": "Submission" },
+    { "descr": "OSPF multicast traffic", "macro": "OSPF" },
+    { "macro": "POP3", "descr": "POP3 traffic" },
+    { "macro": "Webmin", "descr": "Webmin traffic" },
+    { "macro": "MySQL", "descr": "MySQL server" },
+    { "descr": "Remote time retrieval (rdate)", "macro": "Rdate" },
+    { "descr": "Point-to-Point Tunneling Protocol", "macro": "PPtP" },
+    { "descr": "GNUnet secure peer-to-peer networking traffic", "macro": "GNUnet" },
+    { "macro": "Rsync", "descr": "Rsync server" },
+    { "macro": "NNTPS", "descr": "Encrypted NNTP traffic (Usenet)" },
+    { "macro": "ICPV2", "descr": "Internet Cache Protocol V2 (Squid) traffic" },
+    { "macro": "SPAMD", "descr": "Spam Assassin SPAMD traffic" },
+    {
+      "descr": "Digital Audio Access Protocol traffic (iTunes, Rythmbox daemons)",
+      "macro": "DAAP"
+    },
+    { "macro": "POP3S", "descr": "Encrypted POP3 traffic" },
+    { "macro": "PMG", "descr": "Proxmox Mail Gateway web interface" },
+    { "descr": "Mail traffic (SMTP, SMTPS, Submission)", "macro": "Mail" },
+    { "macro": "VNCL", "descr": "VNC traffic from Vncservers to Vncviewers in listen mode" },
+    { "macro": "Telnets", "descr": "Telnet over SSL" },
+    { "macro": "Trcrt", "descr": "Traceroute (for up to 30 hops) traffic" },
+    { "descr": "Distributed Compiler service", "macro": "Distcc" },
+    { "descr": "File Transfer Protocol", "macro": "FTP" },
+    { "descr": "NNTP traffic (Usenet).", "macro": "NNTP" },
+    { "descr": "Routing Information Protocol (bidirectional)", "macro": "RIP" },
+    { "descr": "VNC traffic for VNC display's 0 - 99", "macro": "VNC" },
+    { "descr": "Concurrent Versions System pserver traffic", "macro": "CVS" },
+    { "descr": "Trivial File Transfer Protocol traffic", "macro": "TFTP" },
+    { "macro": "DHCPv6", "descr": "DHCPv6 traffic" },
+    { "macro": "Web", "descr": "WWW traffic (HTTP and HTTPS)" },
+    { "macro": "Telnet", "descr": "Telnet traffic" },
+    { "descr": "ICMP echo request", "macro": "Ping" },
+    { "descr": "OpenPGP HTTP key server protocol traffic", "macro": "HKP" },
+    { "macro": "HTTP", "descr": "Hypertext Transfer Protocol (WWW)" },
+    { "descr": "Ceph Storage Cluster traffic (Ceph Monitors, OSD & MDS Daemons)", "macro": "Ceph" },
+    { "macro": "SMB", "descr": "Microsoft SMB traffic" },
+    { "descr": "Multicast DNS", "macro": "MDNS" },
+    { "macro": "IPIP", "descr": "IPIP capsulation traffic" },
+    { "descr": "Microsoft SQL Server", "macro": "MSSQL" },
+    { "macro": "SPICEproxy", "descr": "Proxmox VE SPICE display proxy traffic" },
+    { "descr": "Microsoft Remote Desktop Protocol traffic", "macro": "RDP" },
+    { "descr": "Finger protocol (RFC 742)", "macro": "Finger" },
+    { "descr": "Secure shell traffic", "macro": "SSH" },
+    { "descr": "Hypertext Transfer Protocol (WWW) over SSL", "macro": "HTTPS" },
+    { "macro": "IPsecah", "descr": "IPsec authentication (AH) traffic" },
+    { "descr": "Domain Name System traffic (upd and tcp)", "macro": "DNS" },
+    { "descr": "Lightweight Directory Access Protocol traffic", "macro": "LDAP" },
+    { "macro": "BitTorrent32", "descr": "BitTorrent traffic for BitTorrent 3.2 and later" },
+    { "macro": "SVN", "descr": "Subversion server (svnserve)" },
+    { "macro": "Git", "descr": "Git distributed revision control traffic" },
+    { "descr": "SANE network scanning", "macro": "SANE" },
+    { "macro": "SixXS", "descr": "SixXS IPv6 Deployment and Tunnel Broker" },
+    { "descr": "Secure Lightweight Directory Access Protocol traffic", "macro": "LDAPS" },
+    {
+      "descr": "IPv6 neighbor solicitation, neighbor and router advertisement",
+      "macro": "NeighborDiscovery"
+    },
+    { "macro": "OpenVPN", "descr": "OpenVPN traffic" },
+    { "descr": "Symantec PCAnywere (tm)", "macro": "PCA" },
+    { "descr": "Munin networked resource monitoring traffic", "macro": "Munin" },
+    { "macro": "SNMP", "descr": "Simple Network Management Protocol" },
+    { "descr": "IPsec traffic and Nat-Traversal", "macro": "IPsecnat" },
+    { "macro": "DHCPfwd", "descr": "Forwarded DHCP traffic" },
+    { "descr": "Generic Routing Encapsulation tunneling protocol", "macro": "GRE" },
+    { "macro": "Jetdirect", "descr": "HP Jetdirect printing" },
+    { "descr": "Amanda Backup", "macro": "Amanda" },
+    { "descr": "Web Cache/Proxy traffic (port 8080)", "macro": "Webcache" },
+    { "macro": "MSNP", "descr": "Microsoft Notification Protocol" },
+    { "descr": "BIND remote management protocol", "macro": "RNDC" }
+  ],
+  "/cluster/acme/plugins": [
+    {
+      "type": "standalone",
+      "plugin": "standalone",
+      "digest": "ddffdc6c1d97004ae1dddda32a03ad2779f83373"
+    }
+  ],
+  "/cluster/mapping/pci": [
+    {
+      "type": "pci",
+      "map": [
+        "node=let-there-be-test,path=0000:01:00,id=1234:1111,iommugroup=6,subsystem-id=1af4:1100"
+      ],
+      "digest": "adec02064fe7a678306679797b06731a2e209356",
+      "description": "Graphics card",
+      "id": "let-there-be-let-there-be-test-0000-01-00"
+    },
+    {
+      "id": "let-there-be-let-there-be-test-0000-00-01",
+      "map": [
+        "node=let-there-be-test,path=0000:00:01,id=1234:1111,iommugroup=1,subsystem-id=1af4:1100"
+      ],
+      "type": "pci",
+      "description": "Graphics card",
+      "digest": "adec02064fe7a678306679797b06731a2e209356"
+    }
+  ],
+  "/cluster/sdn/ipams": [
+    { "ipam": "pve", "digest": "da39a3ee5e6b4b0d3255bfef95601890afd80709", "type": "pve" }
+  ],
+  "/cluster/options": {
+    "description": "",
+    "allowed-tags": [],
+    "mac_prefix": "BC:24:11",
+    "keyboard": "de-ch"
+  },
+  "/nodes/{node}": [
+    { "name": "access-log" },
+    { "name": "aplinfo" },
+    { "name": "apt" },
+    { "name": "capabilities" },
+    { "name": "ceph" },
+    { "name": "certificates" },
+    { "name": "config" },
+    { "name": "disks" },
+    { "name": "dns" },
+    { "name": "firewall" },
+    { "name": "hardware" },
+    { "name": "hosts" },
+    { "name": "journal" },
+    { "name": "lxc" },
+    { "name": "maintenance" },
+    { "name": "migrateall" },
+    { "name": "netstat" },
+    { "name": "network" },
+    { "name": "qemu" },
+    { "name": "query-oci-repo-tags" },
+    { "name": "query-url-metadata" },
+    { "name": "replication" },
+    { "name": "report" },
+    { "name": "rrd" },
+    { "name": "rrddata" },
+    { "name": "san" },
+    { "name": "scan" },
+    { "name": "sdn" },
+    { "name": "services" },
+    { "name": "spiceshell" },
+    { "name": "startall" },
+    { "name": "status" },
+    { "name": "stopall" },
+    { "name": "storage" },
+    { "name": "subscription" },
+    { "name": "suspendall" },
+    { "name": "syslog" },
+    { "name": "tasks" },
+    { "name": "termproxy" },
+    { "name": "time" },
+    { "name": "version" },
+    { "name": "vncshell" },
+    { "name": "vzdump" },
+    { "name": "wakeonlan" }
+  ],
+  "/nodes/{node}/services": [
+    {
+      "unit-state": "enabled",
+      "desc": "chrony, an NTP client/server",
+      "state": "running",
+      "name": "chrony",
+      "active-state": "active",
+      "service": "chrony"
+    },
+    {
+      "active-state": "inactive",
+      "service": "corosync",
+      "unit-state": "enabled",
+      "desc": "Corosync Cluster Engine",
+      "state": "dead",
+      "name": "corosync"
+    },
+    {
+      "unit-state": "enabled",
+      "state": "running",
+      "name": "cron",
+      "service": "cron",
+      "desc": "Regular background program processing daemon",
+      "active-state": "active"
+    },
+    {
+      "service": "ksmtuned",
+      "unit-state": "enabled",
+      "state": "running",
+      "name": "ksmtuned",
+      "active-state": "active",
+      "desc": "Kernel Samepage Merging (KSM) Tuning Daemon"
+    },
+    {
+      "service": "lxcfs",
+      "active-state": "active",
+      "unit-state": "enabled",
+      "name": "lxcfs",
+      "desc": "FUSE filesystem for LXC",
+      "state": "running"
+    },
+    {
+      "service": "postfix",
+      "active-state": "active",
+      "unit-state": "enabled",
+      "name": "postfix",
+      "desc": "Postfix Mail Transport Agent (main/default instance)",
+      "state": "running"
+    },
+    {
+      "unit-state": "enabled",
+      "state": "running",
+      "desc": "Proxmox nftables firewall",
+      "name": "proxmox-firewall",
+      "active-state": "active",
+      "service": "proxmox-firewall"
+    },
+    {
+      "state": "running",
+      "name": "pve-cluster",
+      "unit-state": "enabled",
+      "service": "pve-cluster",
+      "desc": "The Proxmox VE cluster filesystem",
+      "active-state": "active"
+    },
+    {
+      "service": "pve-firewall",
+      "active-state": "active",
+      "name": "pve-firewall",
+      "desc": "Proxmox VE firewall",
+      "state": "running",
+      "unit-state": "enabled"
+    },
+    {
+      "unit-state": "enabled",
+      "desc": "PVE Cluster HA Resource Manager Daemon",
+      "state": "running",
+      "name": "pve-ha-crm",
+      "active-state": "active",
+      "service": "pve-ha-crm"
+    },
+    {
+      "desc": "PVE Local HA Resource Manager Daemon",
+      "state": "running",
+      "name": "pve-ha-lrm",
+      "unit-state": "enabled",
+      "active-state": "active",
+      "service": "pve-ha-lrm"
+    },
+    {
+      "service": "pve-lxc-syscalld",
+      "active-state": "active",
+      "unit-state": "enabled",
+      "name": "pve-lxc-syscalld",
+      "desc": "Proxmox VE LXC Syscall Daemon",
+      "state": "running"
+    },
+    {
+      "active-state": "active",
+      "desc": "Proxmox VE notification worker",
+      "service": "pve-notify-worker",
+      "unit-state": "enabled",
+      "name": "pve-notify-worker",
+      "state": "running"
+    },
+    {
+      "desc": "PVE API Daemon",
+      "active-state": "active",
+      "unit-state": "enabled",
+      "state": "running",
+      "name": "pvedaemon",
+      "service": "pvedaemon"
+    },
+    {
+      "active-state": "active",
+      "service": "pvefw-logger",
+      "desc": "Proxmox VE firewall logger",
+      "state": "running",
+      "name": "pvefw-logger",
+      "unit-state": "enabled"
+    },
+    {
+      "active-state": "active",
+      "desc": "PVE API Proxy Server",
+      "service": "pveproxy",
+      "unit-state": "enabled",
+      "state": "running",
+      "name": "pveproxy"
+    },
+    {
+      "active-state": "active",
+      "service": "pvescheduler",
+      "unit-state": "enabled",
+      "desc": "Proxmox VE scheduler",
+      "state": "running",
+      "name": "pvescheduler"
+    },
+    {
+      "service": "pvestatd",
+      "active-state": "active",
+      "unit-state": "enabled",
+      "name": "pvestatd",
+      "desc": "PVE Status Daemon",
+      "state": "running"
+    },
+    {
+      "service": "qmeventd",
+      "active-state": "active",
+      "name": "qmeventd",
+      "desc": "PVE Qemu Event Daemon",
+      "state": "running",
+      "unit-state": "enabled"
+    },
+    {
+      "service": "spiceproxy",
+      "state": "running",
+      "name": "spiceproxy",
+      "unit-state": "enabled",
+      "active-state": "active",
+      "desc": "PVE SPICE Proxy Server"
+    },
+    {
+      "service": "sshd",
+      "active-state": "active",
+      "unit-state": "enabled",
+      "name": "sshd",
+      "desc": "OpenBSD Secure Shell server",
+      "state": "running"
+    },
+    {
+      "service": "syslog",
+      "name": "syslog",
+      "state": "dead",
+      "unit-state": "not-found",
+      "active-state": "inactive",
+      "desc": "syslog.service"
+    },
+    {
+      "unit-state": "static",
+      "name": "systemd-journald",
+      "state": "running",
+      "desc": "Journal Service",
+      "service": "systemd-journald",
+      "active-state": "active"
+    },
+    {
+      "service": "systemd-timesyncd",
+      "active-state": "inactive",
+      "name": "systemd-timesyncd",
+      "desc": "systemd-timesyncd.service",
+      "state": "dead",
+      "unit-state": "not-found"
+    }
+  ],
+  "/nodes/{node}/subscription": {
+    "serverid": "DB24A636068741FD8E3859B9384F7E22",
+    "url": "https://www.proxmox.com/en/proxmox-virtual-environment/pricing",
+    "message": "There is no subscription key",
+    "status": "notfound"
+  },
+  "/nodes/{node}/network": [
+    {
+      "bridge_ports": "enp0s2",
+      "autostart": 1,
+      "method": "static",
+      "priority": 4,
+      "address": "172.30.77.10",
+      "bridge_stp": "off",
+      "gateway": "172.30.77.1",
+      "active": 1,
+      "iface": "vmbr0",
+      "cidr": "172.30.77.10/24",
+      "bridge_fd": "0",
+      "netmask": "24",
+      "method6": "manual",
+      "type": "bridge",
+      "families": ["inet"]
+    },
+    {
+      "priority": 3,
+      "method": "manual",
+      "active": 1,
+      "iface": "enp0s2",
+      "exists": 1,
+      "altnames": ["enx5254007e5701"],
+      "method6": "manual",
+      "families": ["inet"],
+      "type": "eth"
+    }
+  ],
+  "/nodes/{node}/hardware/usb": [
+    {
+      "product": "xHCI Host Controller",
+      "devnum": 1,
+      "prodid": "0002",
+      "vendid": "1d6b",
+      "manufacturer": "Linux 7.0.14-30-pve xhci-hcd",
+      "level": 0,
+      "speed": "480",
+      "class": 9,
+      "port": 0,
+      "busnum": 1
+    },
+    {
+      "level": 1,
+      "manufacturer": "QEMU",
+      "vendid": "0627",
+      "devnum": 2,
+      "port": 0,
+      "busnum": 1,
+      "class": 0,
+      "speed": "480",
+      "usbpath": "1",
+      "prodid": "0001",
+      "product": "QEMU USB Tablet"
+    },
+    {
+      "speed": "5000",
+      "manufacturer": "Linux 7.0.14-30-pve xhci-hcd",
+      "level": 0,
+      "busnum": 2,
+      "class": 9,
+      "port": 0,
+      "vendid": "1d6b",
+      "prodid": "0003",
+      "devnum": 1,
+      "product": "xHCI Host Controller"
+    }
+  ],
+  "/nodes/{node}/disks/lvm": {
+    "children": [
+      {
+        "free": 13291749376,
+        "lvcount": 4,
+        "size": 106833117184,
+        "name": "pve",
+        "children": [{ "size": 106833117184, "free": 13291749376, "leaf": 1, "name": "/dev/sda3" }],
+        "leaf": 0
+      }
+    ],
+    "leaf": 0
+  },
+  "/nodes/{node}/disks/lvmthin": [
+    {
+      "lv": "data",
+      "lv_size": 45562724352,
+      "metadata_used": 17931488,
+      "used": 2820332637,
+      "ctime": "1798605245",
+      "lv_type": "t",
+      "vg": "pve",
+      "metadata_size": 1073741824,
+      "lv_state": "a"
+    }
+  ],
+  "/nodes/{node}/disks/list": [
+    {
+      "size": 107374182400,
+      "health": "OK",
+      "by_id_link": "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_system",
+      "serial": "system",
+      "devpath": "/dev/sda",
+      "osdid-list": null,
+      "wearout": "N/A",
+      "used": "BIOS boot",
+      "model": "QEMU_HARDDISK",
+      "type": "unknown",
+      "osdid": -1,
+      "rpm": -1,
+      "vendor": "QEMU",
+      "gpt": 1,
+      "wwn": "unknown"
+    },
+    {
+      "model": "QEMU_HARDDISK",
+      "type": "unknown",
+      "osdid": -1,
+      "rpm": -1,
+      "gpt": 0,
+      "wwn": "unknown",
+      "vendor": "QEMU",
+      "size": 8589934592,
+      "by_id_link": "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_spare1",
+      "serial": "spare1",
+      "health": "OK",
+      "devpath": "/dev/sdb",
+      "wearout": "N/A",
+      "osdid-list": null
+    },
+    {
+      "osdid": -1,
+      "rpm": -1,
+      "gpt": 0,
+      "wwn": "unknown",
+      "vendor": "QEMU",
+      "model": "QEMU_HARDDISK",
+      "type": "unknown",
+      "devpath": "/dev/sdc",
+      "wearout": "N/A",
+      "osdid-list": null,
+      "size": 8589934592,
+      "by_id_link": "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_spare2",
+      "serial": "spare2",
+      "health": "OK"
+    }
+  ],
+  "/nodes/{node}/apt/update": [
+    {
+      "Version": "2:2.11.0+samba4.22.11+dfsg-0+deb13u3",
+      "Priority": "optional",
+      "Arch": "amd64",
+      "OldVersion": "2:2.11.0+samba4.22.11+dfsg-0+deb13u1",
+      "Origin": "Debian",
+      "Description": "LDAP-like embedded database - shared library",
+      "Section": "libs",
+      "Title": "LDAP-like embedded database - shared library",
+      "Package": "libldb2"
+    },
+    {
+      "Priority": "optional",
+      "Version": "1.16.6-0+deb13u1",
+      "OldVersion": "1.16.2-2",
+      "Arch": "amd64",
+      "Description": "simple interprocess messaging system (reference message bus)",
+      "Section": "admin",
+      "Package": "dbus-daemon",
+      "Title": "simple interprocess messaging system (reference message bus)",
+      "Origin": "Debian"
+    },
+    {
+      "OldVersion": "1:4.17.4-2",
+      "Arch": "amd64",
+      "Package": "libsubid5",
+      "Title": "subordinate id handling library -- shared library",
+      "Description": "subordinate id handling library -- shared library",
+      "Section": "libs",
+      "Origin": "Debian",
+      "Priority": "optional",
+      "Version": "1:4.17.5-0+deb13u1"
+    },
+    {
+      "Priority": "optional",
+      "Version": "3.5.10-1~deb13u1",
+      "OldVersion": "3.5.9-1~deb13u1",
+      "Arch": "amd64",
+      "Description": "Secure Sockets Layer toolkit - cryptographic utility",
+      "Section": "utils",
+      "Package": "openssl-provider-legacy",
+      "Title": "Secure Sockets Layer toolkit - cryptographic utility",
+      "Origin": "Debian"
+    },
+    {
+      "OldVersion": "2:4.22.11+dfsg-0+deb13u1",
+      "Arch": "amd64",
+      "Package": "libwbclient0",
+      "Title": "Samba winbind client library",
+      "Section": "libs",
+      "Description": "Samba winbind client library",
+      "Origin": "Debian",
+      "Priority": "optional",
+      "Version": "2:4.22.11+dfsg-0+deb13u3"
+    },
+    {
+      "Title": "simple interprocess messaging system (library)",
+      "Package": "libdbus-1-3",
+      "Description": "simple interprocess messaging system (library)",
+      "Section": "libs",
+      "Origin": "Debian",
+      "OldVersion": "1.16.2-2",
+      "Arch": "amd64",
+      "Priority": "optional",
+      "Version": "1.16.6-0+deb13u1"
+    }
+  ],
+  "/nodes/{node}/firewall/options": { "digest": "da39a3ee5e6b4b0d3255bfef95601890afd80709" },
+  "/nodes/{node}/certificates/info": [
+    {
+      "notbefore": 1798518986,
+      "public-key-type": "rsaEncryption",
+      "san": [],
+      "issuer": "/CN=Proxmox Virtual Environment/OU=ad78d26e-0b8f-43ac-9ddd-28dfaf3dcf20/O=PVE Cluster Manager CA",
+      "subject": "/CN=Proxmox Virtual Environment/OU=ad78d26e-0b8f-43ac-9ddd-28dfaf3dcf20/O=PVE Cluster Manager CA",
+      "public-key-bits": 4096,
+      "filename": "pve-root-ca.pem",
+      "fingerprint": "B2:CF:78:9B:D9:21:9D:A4:BB:DF:AA:F5:AB:13:92:4F:02:AD:5F:52:F7:CD:B7:C1:EF:12:2B:94:02:93:5B:AC",
+      "notafter": 2113878986,
+      "pem": "-----BEGIN CERTIFICATE-----\nMIIF3TCCA8WgAwIBAgIUGzxzT7KIoSEF1VXVD/sW/b/USrcwDQYJKoZIhvcNAQEL\nBQAwdjEkMCIGA1UEAwwbUHJveG1veCBWaXJ0dWFsIEVudmlyb25tZW50MS0wKwYD\nVQQLDCRhZDc4ZDI2ZS0wYjhmLTQzYWMtOWRkZC0yOGRmYWYzZGNmMjAxHzAdBgNV\nBAoMFlBWRSBDbHVzdGVyIE1hbmFnZXIgQ0EwHhcNMjYxMjI5MDQzNjI2WhcNMzYx\nMjI2MDQzNjI2WjB2MSQwIgYDVQQDDBtQcm94bW94IFZpcnR1YWwgRW52aXJvbm1l\nbnQxLTArBgNVBAsMJGFkNzhkMjZlLTBiOGYtNDNhYy05ZGRkLTI4ZGZhZjNkY2Yy\nMDEfMB0GA1UECgwWUFZFIENsdXN0ZXIgTWFuYWdlciBDQTCCAiIwDQYJKoZIhvcN\nAQEBBQADggIPADCCAgoCggIBAOmFFb9g6u061NbVtZNwhOoFHMUNpFz6R11sRfIY\np6+0cXtqm/BZepXvhlb1BEnZigNWFxRk86lsncagjmbaXovi/JiyBa9RwwP8mvMD\nKojScgsheVM6cw2JfxooGJNJ2wPzonGMDnV6gSCD7hMZyPnwx/4sGzGp61TQ9dek\nEqB78CU+rLFroQWMPe0QJ4Xi4eyXBMQlrco/m3qDWHld5fMQcc2Vg0ljQgYh/DW1\ns2K2CSTvQ1002eGlxWOCc9BGLwc1gr4F0nHycKSN5w9aY76JXA4+aGRg2zxJ/cEa\n6A+irjRFEjjthE9VIgHG0emD5COQRBV7a+NSf1qAEz03oJEhH+cVlsxNrPMBTLbH\n7o2kBNcMslkhvkIe6+PFW85GKZzFfTnoWpbGszT4U50bZ9lGSNhpTPvS4SnbDmMP\nD8G1eHcahhWvG3nUi2+xkgYqWfyXTluGDRRz7hj3OxTRNV+5bcgARc+gXC6/mA4e\nnYZmn4bjVjSZhHZYNu3KzIOBj8W4zJO/SRAtG2koJrFB+i2jDSrmF75vLHFjSwTY\nZIKyPtFxcnpyed+b3Qdz0cQ5Z7perN3S+UyqL2Cy/vq9xAmiTo/2Nu4uxcuK+i1u\no1j+wQCYxWKeuj3P83WIXLzHMq3wiaPRl151tBkJ6ozl1UDj/j7XE0hIarMiHR1E\n2C0zAgMBAAGjYzBhMB0GA1UdDgQWBBT40eEvdQ/abyc1euwuxyQEIWcZxjAfBgNV\nHSMEGDAWgBT40eEvdQ/abyc1euwuxyQEIWcZxjAPBgNVHRMBAf8EBTADAQH/MA4G\nA1UdDwEB/wQEAwIBBjANBgkqhkiG9w0BAQsFAAOCAgEAZf3MkvemMFzKGlP+gMd/\nfu4J1HRALSJ3O4HUT7lf3IjutQ0jkXqlD5TS0Ld0nSM5GrKstLTtnp/uAzvwiPw7\ndnqsFRJ+u06+kydoNNFZMV9hH3FxF5nzPxYB66OKTxhWWFkMuEY3cyTgwHuKspkU\nucW2STcMdatDb1VxiAmRm0Z3JGRvcZ2dE7IaO2tLhqzsRfal+Utfrm/rD0BL6TLS\nRRAJOqNs3Gfp63oyfSGkrZhI936kOfNd8bHw7lPb+DPwCLTXHJw7XttwJ/y+FE5j\nPMF/6dRI8AkZotMFyLaZyfEzkfq0Uts7l8438i4sgQLPIQKBLjczlqP3ss1uAUNx\nsdXV6VvkwPMAYFOzb9eOJaEOnSpuaRMgWvnoER+piv6U1MrKkqu8bqvHZqMIkkE5\nbe0tDogftja1Ai8mzjEbWlY4NMXkgOxoLSZB6ReWr5kyYKowFAkTMEkQykmVmlhH\nVbIPdPBsktqujggLAouQxLgNDqGu2pHoP7YwkSDGgK4PQY8tWF8pHmRgZkJ0mQbE\nbnnmgEzJPww8Aa9wqfnOvSQDtHlRoLkdThRKtZPXvZGRIEfahIA1FtC19kw/ApOX\nI3oZrTraFWWYDgAwAX+I3ezDDEwfI5Y5kJBdK56562QZHUCaySEj3Ah2FFptjfbz\nm2aD66oMNKN3e9kmWN8FiH4=\n-----END CERTIFICATE-----\n"
+    },
+    {
+      "fingerprint": "A2:B9:31:E4:6F:2A:6D:DC:BC:5A:34:F4:42:65:0C:28:07:F3:17:F6:F9:47:6C:CD:5D:CF:9D:E4:8D:88:3B:80",
+      "pem": "-----BEGIN CERTIFICATE-----\nMIIFLDCCAxSgAwIBAgIBATANBgkqhkiG9w0BAQsFADB2MSQwIgYDVQQDDBtQcm94\nbW94IFZpcnR1YWwgRW52aXJvbm1lbnQxLTArBgNVBAsMJGFkNzhkMjZlLTBiOGYt\nNDNhYy05ZGRkLTI4ZGZhZjNkY2YyMDEfMB0GA1UECgwWUFZFIENsdXN0ZXIgTWFu\nYWdlciBDQTAeFw0yNjEyMjkwNDM2MjZaFw0yODEyMjgwNDM2MjZaMG0xGTAXBgNV\nBAsMEFBWRSBDbHVzdGVyIE5vZGUxJDAiBgNVBAoMG1Byb3htb3ggVmlydHVhbCBF\nbnZpcm9ubWVudDEqMCgGA1UEAwwhbGV0LXRoZXJlLWJlLXRlc3QudGVzdGxhYi5p\nbnZhbGlkMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA133TBSzICdF+\nnbi7uZWj2grf0qmCRUQ9I9Mek45iIwqKAKAF1dhM1vg0Hzn0eUdLkD2kG/eihsuc\nxxqIj492IRt87PX0AJ/DcV3WZLxqkfAwVJW+c6FABnJlsmnx0Wafp5BXSS9M7edz\n+zTwmFgqco46CvsIbSA5A3QVkpdU92tA0xJR9YjvMtPTvAYJasKj0GX/G7RTP2pY\nH1KCVX+rrMYhn+yy8HU2n+PP56w6oeKJoAgouziQ8K4E33cu05H/XI9G/exnsQII\nuli4rEoYMdPIhKtdOINRZTZmdRaA3/FnRD4Y2oTKokcc92N8jRcNM6QtXe3715Tb\n47vl+sloKQIDAQABo4HNMIHKMAkGA1UdEwQCMAAwEwYDVR0lBAwwCgYIKwYBBQUH\nAwEwaAYDVR0RBGEwX4cEfwAAAYcQAAAAAAAAAAAAAAAAAAAAAYIJbG9jYWxob3N0\nhwSsHk0KghFsZXQtdGhlcmUtYmUtdGVzdIIhbGV0LXRoZXJlLWJlLXRlc3QudGVz\ndGxhYi5pbnZhbGlkMB0GA1UdDgQWBBSu+AoCl3yyc1jELNEBHjfF2i5t8jAfBgNV\nHSMEGDAWgBT40eEvdQ/abyc1euwuxyQEIWcZxjANBgkqhkiG9w0BAQsFAAOCAgEA\nmfFDWZALxgYI1frQKaQiS5En1lBlhSh3zBuLFjB1zC+UXpPfA4AfU960IsF5IAvX\nXinU2TanmVafEimEu1Fg5/ZrMoO0WMZGSlvWtaXZn0Q6TVntIzDgwws9eLTirVoa\nNVq+c6z98XR6Y6XtfrBwmwaWay2alkOfpQ8NJ6sEbh/UKGxVMIDWME/faB9xtRps\np3fF/IYDf9H+oWdYHEB+jT53SfIoMdvYu9eIsWIA0yaU7HQXHtKZw8kRCAAzFUuA\nLKj/IOkhclq0MPOuRIF0A7BVujg7YaVijtG19OdHX8sGpoOw7by6qjmrZLmN/F/a\nOa3xkenc8qo/mXgjWyszt/+7GQ33pxsG1eKEGggGwO21Aw55XmKCmGey93hb2twd\noWNFBLFalbmAR7Wb7J+r0kosiM8I+HBbaolBWQc/fUACiQrjU2+ZpUoWtkJHysdH\nDPr1049v8wXNNBg4fB4shTTNC4PQetcWaBFgVrcAR+aKF/FX73+FZ28F0nzqVm+Z\nVQ3nOVyA64+Cc8ZsvYzQg7L8Ti37FBTtYZbHboJSyjM/cfheStYo27rRAxvSn+af\nr9juxwvN6AENn+CGtlgx3jrmC99qYmLFHU6rurFMydO0CNXxLUJvIvR62Ws2AXHr\npHypVSLz2X5W5LOEDVmSPxKhp1YvsgmdLEpx5UqijI0=\n-----END CERTIFICATE-----\n",
+      "notafter": 1861590986,
+      "issuer": "/CN=Proxmox Virtual Environment/OU=ad78d26e-0b8f-43ac-9ddd-28dfaf3dcf20/O=PVE Cluster Manager CA",
+      "public-key-bits": 2048,
+      "filename": "pve-ssl.pem",
+      "subject": "/OU=PVE Cluster Node/O=Proxmox Virtual Environment/CN=let-there-be-test.testlab.invalid",
+      "san": [
+        "127.0.0.1",
+        "0000:0000:0000:0000:0000:0000:0000:0001",
+        "localhost",
+        "172.30.77.10",
+        "let-there-be-test",
+        "let-there-be-test.testlab.invalid"
+      ],
+      "notbefore": 1798518986,
+      "public-key-type": "rsaEncryption"
+    }
+  ],
+  "/nodes/{node}/config": {},
+  "/nodes/{node}/dns": { "dns1": "9.9.9.9", "search": "testlab.invalid" },
+  "/nodes/{node}/time": {
+    "timezone": "Europe/Zurich",
+    "localtime": 1798620383,
+    "time": 1798616783
+  },
+  "/nodes/{node}/hosts": {
+    "digest": "c6079ab23bce14868d5e46a89ebdebe60912704c",
+    "data": "127.0.0.1 localhost.localdomain localhost\n172.30.77.10 let-there-be-test.testlab.invalid let-there-be-test\n\n# The following lines are desirable for IPv6 capable hosts\n\n::1     ip6-localhost ip6-loopback\nfe00::0 ip6-localnet\nff00::0 ip6-mcastprefix\nff02::1 ip6-allnodes\nff02::2 ip6-allrouters\nff02::3 ip6-allhosts\n"
+  },
+  "/pools": [{ "comment": "Made by Let There Be", "poolid": "let-there-be" }],
+  "/storage": [
+    {
+      "type": "lvmthin",
+      "storage": "local-lvm",
+      "content": "images,rootdir",
+      "digest": "da1bb612d12d64dd7c0b16aadb1d2b1b0328bc34",
+      "vgname": "pve",
+      "thinpool": "data"
+    },
+    {
+      "storage": "local",
+      "type": "dir",
+      "path": "/var/lib/vz",
+      "content": "import,vztmpl,iso,backup",
+      "digest": "da1bb612d12d64dd7c0b16aadb1d2b1b0328bc34"
+    }
+  ]
+}

@@ -65,6 +65,10 @@ a.step:hover {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+/* It only holds the place from which Tab goes on. */
+.form:focus-visible {
   outline: none;
 }
 
@@ -99,6 +103,10 @@ a.step:hover {
   gap: var(--space-2);
   align-items: center;
   justify-content: flex-end;
+}
+
+.onlyBack {
+  justify-content: flex-start;
 }
 
 .buttons > :first-child:not(:last-child) {

@@ -4,9 +4,16 @@ The first connector (D72): phase 6, first half, right after the foundation. It b
 
 ## Installing
 
-Own VM, because models need much memory. With a GPU on the host: offer it, explain what must be set on the host (`docs/PROVISIONING.md` section 4). Without one: say honestly that answers will be slow, and suggest a small model that fits the memory. The first model is part of the installation. The size of the test machine decides what can be tested (O2).
+Own VM, because models need much memory. With a GPU on the host: propose to give it to Ollama, at the installation and at any time later (D74, `docs/PROVISIONING.md` section 4, "GPU"). Without one: say honestly that answers will be slow, and suggest a small model that fits the memory. The first model is part of the installation. The size of the test machine decides what can be tested (O2).
+
+How it works (`core/placing.ts`, `deploy/add-agent.sh`, tried on the real Proxmox of the lab): a Debian 13 machine, the installer of Ollama itself in a fixed version and with its checksum, and our agent beside it. With a card the machine gets the larger system image, because the small one drives no cards, and starts once more at the end. The first model is chosen in the guide, and can then be the one that helps here.
+
+**Not tried yet:** a real card of NVIDIA or AMD. The lab only has one that no system can compute with, so handing it over is tried and the driver is not.
 
 ## Connection
+
+One that Let There Be has installed, or that got its line pasted, answers only on its own machine. What we ask goes through the agent, with its key: `/v1/ollama/api/...` becomes `/api/...` there. So the missing login of Ollama opens nothing. For other programs that want to use it directly, `OLLAMA_HOST` can be changed on the settings page. The rest of this section is about an Ollama that somebody runs themselves.
+
 
 - Base address `http://<host>:11434`. The local API has **no login**. Whoever reaches the port can use it. Tell the owner to allow only this app's address in the firewall, and check in the connection test whether it is still open to others as far as this can be seen.
 - Check: `GET /api/version`.
@@ -28,7 +35,9 @@ Own VM, because models need much memory. With a GPU on the host: offer it, expla
 **Settings (D73):** everything Ollama can be told. Two places, and the page does not make anybody think about it:
 
 - *Per model or chat, through the API:* every parameter of a model, its system text and template, how long it stays loaded, unload now.
-- *Of the server:* its environment variables, for example where models lie, how many may be loaded at once, how many requests in parallel, the length of the context, which addresses it answers. The API does not offer them. They can be changed once Let There Be has installed Ollama or has its agent there; until then the page shows them with that reason. The complete list is read from the source of the installed version, not from this file.
+- *Of the server:* its environment variables, for example where models lie, how many may be loaded at once, how many requests in parallel, the length of the context, which addresses it answers. The API does not offer them. They can be changed where our agent is (a file beside the service of systemd, restart, and back to the old ones if Ollama does not answer within a minute); elsewhere the page shows them with that reason. The complete list is read from the source of the installed version, not from this file.
+
+**The account at ollama.com** (App settings, Cloud) belongs to the Ollama, not to a person: signed in is the key of that server. Whoever opens the link from `POST /api/me` gives it their account. That link and the account are shown only to those who may manage the app, and the link only if it leads to `https://ollama.com/`.
 
 ## Done when
 

@@ -8,7 +8,10 @@ import { Problem } from '../problem.ts'
 import { raise, resolve } from './alerts.ts'
 import type { Core } from './core.ts'
 import { publish } from './events.ts'
+import { seesApp } from './rights.ts'
 import { administrates, type Viewer } from './sessions.ts'
+
+export type Progress = NonNullable<TaskView['progress']>
 
 /** What a step has at hand. */
 export interface StepContext<Input> {
@@ -21,6 +24,8 @@ export interface StepContext<Input> {
   signal: AbortSignal
   /** For the log that curious people open. */
   say: (line: string) => void
+  /** How far it is, in bytes. */
+  measure: (progress: Progress) => void
 }
 
 /**
@@ -41,6 +46,16 @@ export interface TaskKind<Input> {
   /** The name of what it is about. */
   thing(input: Input): string
   app?(input: Input): string | null
+  /** What it is, if one kind stands for many things. */
+  called?(input: Input): string
+  /** Who may let it go on or take it back. Without this: admins. */
+  isFor?(viewer: Viewer, input: Input): boolean
+  /** Once it is done there is nothing to take back. Until then it can be stopped. */
+  lasting?: boolean
+  /** It cannot be begun again, because what it began with is gone. Taking it back can. */
+  once?(input: Input): boolean
+  /** People see one thing that is being done, not its steps. */
+  whole?: boolean
   /** Tasks with the same one wait for each other. */
   lock?(input: Input): string
   steps: readonly Step<Input>[]
@@ -56,11 +71,12 @@ const mostLines = 2000
 
 const isActive = ({ state }: Row): boolean => state === 'running' || state === 'undoing'
 
-/** Admins, and whoever started it. */
+/** Whoever started it, and admins unless the app is hidden from them. */
 const maySee =
-  (core: Core, { userId }: Pick<Row, 'userId'>) =>
+  (core: Core, { userId, app }: Pick<Row, 'userId' | 'app'>) =>
   (viewer: Viewer): boolean =>
-    userId === viewer.user.id || administrates(core, viewer)
+    userId === viewer.user.id ||
+    (administrates(core, viewer) && (app === null || seesApp(viewer.rights, app)))
 
 /** Runs long jobs step by step and writes everything down, so that a restart changes nothing. */
 export class Tasks {
@@ -69,6 +85,8 @@ export class Tasks {
   /** What is being worked on in this moment. */
   readonly #active = new Map<string, { controller: AbortController; ended: Promise<void> }>()
   readonly #halt = new AbortController()
+  /** Only in memory: after a restart it says anew how far it is. */
+  readonly #progress = new Map<string, Progress>()
 
   constructor(core: Core, kinds: readonly TaskKind<unknown>[]) {
     this.#core = core
@@ -116,15 +134,15 @@ export class Tasks {
   }
 
   /** Goes on where it failed, in the direction it was going. */
-  repeat(id: string): void {
-    const row = this.#rowOf(id)
-    if (row.state !== 'failed') throw new Problem('conflict')
+  repeat(viewer: Viewer, id: string): void {
+    const row = this.#changeable(viewer, id)
+    if (!this.#canRepeat(row)) throw new Problem('conflict')
     this.#restart(row, row.problem?.undoing ? 'undoing' : 'running')
   }
 
   /** Takes everything back, also what is being done right now. */
-  undo(id: string): void {
-    const row = this.#rowOf(id)
+  undo(viewer: Viewer, id: string): void {
+    const row = this.#changeable(viewer, id)
     if (!this.#canUndo(row)) throw new Problem('conflict')
     this.#restart(row, 'undoing')
     this.#active.get(id)?.controller.abort()
@@ -162,16 +180,36 @@ export class Tasks {
       .all()
     return {
       ...this.#describe(row),
-      steps: this.#stepsOf(id).map((step) => ({
+      steps: this.#shownOf(row).map((step) => ({
         ...{ id: step.id, state: step.state, startedAt: step.startedAt, endedAt: step.endedAt },
       })),
       log: lines.reverse(),
-      canUndo: this.#canUndo(row),
+      canUndo: this.#canUndo(row) && this.#isFor(viewer, row),
+      canRepeat: this.#canRepeat(row) && this.#isFor(viewer, row),
     }
   }
 
-  nameOf(id: string): string | undefined {
-    return this.#core.db.select().from(tasks).where(eq(tasks.id, id)).get()?.thing
+  #canRepeat({ state, problem, kind, input }: Row): boolean {
+    if (state !== 'failed') return false
+    return Boolean(problem?.undoing) || !this.#kinds.get(kind)?.once?.(input)
+  }
+
+  /** What it is about, for whoever may know. */
+  nameOf(viewer: Viewer, id: string): string | undefined {
+    const row = this.#core.db.select().from(tasks).where(eq(tasks.id, id)).get()
+    return row && maySee(this.#core, row)(viewer) ? row.thing : undefined
+  }
+
+  #isFor(viewer: Viewer, { kind, input }: Row): boolean {
+    return this.#kinds.get(kind)?.isFor?.(viewer, input) ?? administrates(this.#core, viewer)
+  }
+
+  /** The one they want to change, if they may. */
+  #changeable(viewer: Viewer, id: string): Row {
+    const row = this.#rowOf(id)
+    if (!maySee(this.#core, row)(viewer)) throw new Problem('not_found')
+    if (!this.#isFor(viewer, row)) throw new Problem('forbidden')
+    return row
   }
 
   /** A function, because it changes while somebody waits. */
@@ -194,16 +232,28 @@ export class Tasks {
     return this.#core.db.select().from(taskSteps).where(own).orderBy(asc(taskSteps.position)).all()
   }
 
+  #shownOf({ id, kind }: Row): Pick<StepRow, 'id' | 'state' | 'startedAt' | 'endedAt'>[] {
+    const steps = this.#stepsOf(id)
+    const [first] = steps
+    if (!first || !this.#kinds.get(kind)?.whole) return steps
+    const { state, endedAt } = steps.findLast((step) => step.state !== 'waiting') ?? first
+    const isOver = state !== 'done' || steps.every((step) => step.state === 'done')
+    return [{ ...first, state: isOver ? state : 'running', endedAt: isOver ? endedAt : null }]
+  }
+
   #describe(row: Row): TaskView {
-    const { id, kind, app, thing, createdAt, endedAt, problem } = row
+    const { id, app, thing, createdAt, endedAt, problem } = row
+    const kind = this.#kinds.get(row.kind)?.called?.(row.input) ?? row.kind
+    const progress = this.#progress.get(id) ?? null
     const state = isActive(row) && !this.#active.has(id) ? 'waiting' : row.state
-    return { id, kind, app, thing, state, createdAt, endedAt, problem }
+    return { id, kind, app, thing, state, createdAt, endedAt, problem, progress }
   }
 
   /** What is finished stays, unless every step can be taken back. */
   #canUndo(row: Row): boolean {
     if (row.state === 'undoing' || row.state === 'undone') return false
-    const steps = this.#kinds.get(row.kind)?.steps ?? []
+    const { steps = [], lasting = false } = this.#kinds.get(row.kind) ?? {}
+    if (lasting && row.state === 'done') return false
     return row.state === 'done'
       ? steps.every((step) => 'undo' in step)
       : steps.some((step) => 'undo' in step)
@@ -214,10 +264,15 @@ export class Tasks {
     publish(this.#core, ['/tasks', `/tasks/${id}`], maySee(this.#core, row))
   }
 
-  #restart({ id }: Row, state: 'running' | 'undoing'): void {
+  #restart({ id, kind }: Row, state: 'running' | 'undoing'): void {
     const { db } = this.#core
+    // What is one thing for people is also begun again as one.
+    const isNew = state === 'running' && this.#kinds.get(kind)?.whole
     db.update(tasks).set({ state, problem: null, endedAt: null }).where(eq(tasks.id, id)).run()
-    db.update(taskSteps).set({ begun: 0 }).where(eq(taskSteps.taskId, id)).run()
+    db.update(taskSteps)
+      .set({ begun: 0, ...(isNew && { state: 'waiting', result: null }) })
+      .where(eq(taskSteps.taskId, id))
+      .run()
     resolve(this.#core, `task:${id}`)
     this.#tell(id)
     this.#wake()
@@ -305,6 +360,14 @@ export class Tasks {
       signal,
       say: (line) => {
         this.#say(row, step.id, line)
+      },
+      measure: (progress) => {
+        const { done, total } = progress
+        const last = this.#progress.get(row.id)
+        const part = (one: Progress) => Math.floor((one.done / one.total) * 100)
+        this.#progress.set(row.id, progress)
+        // Pages hear of each percent, not of each kilobyte.
+        if (last?.total !== total || part(last) !== part({ done, total })) this.#tell(row.id)
       },
     }
     if (undoing) {

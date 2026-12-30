@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer as createWeb } from 'node:http'
 import { createServer } from 'node:net'
@@ -11,17 +11,30 @@ import { serve, stopOnSignal } from '../apps/server/src/start.ts'
 const [dir, web, given] = process.argv.slice(2)
 if (!dir || !web) throw new Error('Usage: node tests/house-server.ts <folder> <built pages>')
 
-/** The same as before, after a restart. */
-const port = given
-  ? Number(given)
-  : await new Promise<number>((done) => {
-      const probe = createServer().listen(0, '127.0.0.1', () => {
-        const address = probe.address()
-        probe.close(() => {
-          done(typeof address === 'object' && address ? address.port : 0)
+/**
+ * Below those that the system hands out by itself. Between our look and our start, one of those can go
+ * to any other program.
+ */
+async function freePort(): Promise<number> {
+  for (;;) {
+    const port = randomInt(20_000, 32_000)
+    const isFree = await new Promise<boolean>((done) => {
+      const probe = createServer()
+        .once('error', () => {
+          done(false)
         })
-      })
+        .listen(port, '127.0.0.1', () => {
+          probe.close(() => {
+            done(true)
+          })
+        })
     })
+    if (isFree) return port
+  }
+}
+
+/** The same as before, after a restart. */
+const port = given ? Number(given) : await freePort()
 const keyFile = join(dir, 'master.key')
 if (!existsSync(keyFile)) {
   writeFileSync(keyFile, randomBytes(32).toString('base64'), { mode: 0o600 })

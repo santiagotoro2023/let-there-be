@@ -81,13 +81,49 @@ const table: Record<string, readonly Who[]> = {
   'POST /api/apps/check': admins,
   'POST /api/apps': admins,
   'GET /api/apps/:id/settings': admins,
+  // Who may do what in an app is decided behind it, for each app (actions.test.ts).
+  'GET /api/apps/:id/reads/:read': people,
+  'POST /api/apps/:id/reads/:read': people,
+  'POST /api/apps/:id/actions/:action': people,
+  'POST /api/apps/:id/files/:action': people,
+  // Behind them it is decided the same way (consoles.test.ts).
+  'POST /api/apps/:id/consoles/:console': people,
+  'GET /api/consoles/:token': people,
+  // Whose chat it is decides behind it (chats.test.ts).
+  'GET /api/apps/:id/chats': people,
+  'POST /api/apps/:id/chats': people,
+  'GET /api/chats/:id': people,
+  'PATCH /api/chats/:id': people,
+  'DELETE /api/chats/:id': people,
+  'POST /api/chats/:id/restore': people,
+  'POST /api/chats/:id/messages': people,
+  'POST /api/chats/:id/stop': people,
+  'GET /api/chats/:id/live': people,
+  // For whom the helper is decides behind it (helper.test.ts).
+  'GET /api/helper/chats': people,
+  'POST /api/helper/chats': people,
+  'POST /api/chats/:id/proposals/:step/run': people,
+  'POST /api/chats/:id/proposals/:step/cancel': people,
+  'GET /api/helper': admins,
+  'PATCH /api/helper': admins,
+  'POST /api/hosts/pairings': admins,
+  'POST /api/hosts/places': admins,
+  'POST /api/hosts/free-address': admins,
+  'GET /api/hosts/pairings/:id': admins,
+  // Called by a host that has nothing but the code in the address (hosts.test.ts).
+  'GET /api/hosts/pairings/:id/script': everyone,
+  // As with the script, the code in the line is the key. The program holds no secret.
+  'GET /api/hosts/pairings/:id/agent-:arch': everyone,
+  'POST /api/hosts/pairings/:id': everyone,
+  'POST /api/helper/trials': admins,
   'PATCH /api/apps/:id': admins,
   'DELETE /api/apps/:id': admins,
   'GET /api/events': people,
   'GET /api/tasks': people,
   'GET /api/tasks/:id': people,
-  'POST /api/tasks/:id/repeat': admins,
-  'DELETE /api/tasks/:id': admins,
+  // Whose task it is and what it does decides, for each one (actions.test.ts).
+  'POST /api/tasks/:id/repeat': people,
+  'DELETE /api/tasks/:id': people,
   'GET /api/backups': admins,
   'POST /api/backups': admins,
   'DELETE /api/backups/:id': admins,
@@ -133,6 +169,8 @@ const fresh = new Set([
   'POST /api/sso/link',
   'DELETE /api/me/links/:id',
   'POST /api/identity-providers',
+  'POST /api/hosts/pairings',
+  'POST /api/hosts/places',
   'PATCH /api/identity-providers/:id',
   'DELETE /api/identity-providers/:id',
   'DELETE /api/apps/:id',
@@ -194,7 +232,7 @@ function browserOf(who: Who): Browser {
 /** Calls it with nothing in it: whoever gets through hears that something is missing. */
 function call(browser: Browser, route: string) {
   const [method = '', path = ''] = route.split(' ')
-  const url = path.replace(/:(id|zone)/, 'nothing')
+  const url = path.replace(/:(id|zone|read|action|console|token)/g, 'nothing')
   if (method === 'GET') return browser.get(url)
   if (method === 'DELETE') return browser.delete(url)
   return method === 'POST' ? browser.post(url) : browser.patch(url, {})

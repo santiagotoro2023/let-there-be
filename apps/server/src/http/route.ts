@@ -1,5 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { confirmationHeader, type OwnActivity, type OwnConfirmable } from '@let-there-be/shared'
+import {
+  confirmationHeader,
+  type AppActivity,
+  type OwnActivity,
+  type OwnConfirmable,
+} from '@let-there-be/shared'
 import type { z } from 'zod'
 import type { Visitor } from '../core/accounts.ts'
 import { record, type Details } from '../core/activity.ts'
@@ -14,11 +19,13 @@ type Input<Schema> = Schema extends z.ZodType ? z.output<Schema> : undefined
 
 /** What the activity log says. */
 export interface Logged {
-  kind: OwnActivity
+  kind: OwnActivity | AppActivity
   /** If it is about one. Only who may see that app reads the entry. */
   app?: string | undefined
   thing?: string | undefined
   details?: Details | undefined
+  /** The model whose proposal somebody carries out. */
+  proposedBy?: string | undefined
 }
 
 /** What a route demands before it does something that is not easily taken back. */
@@ -81,14 +88,23 @@ function read<Schema extends z.ZodType | undefined>(schema: Schema, value: unkno
  * nothing yet, and for sign-ins, which know only afterwards who it was. A function is asked before
  * anything happens, while what is about to be deleted still has a name.
  */
-type Writes<Params extends z.ZodType | undefined, Body extends z.ZodType | undefined> =
+type Writes<
+  Params extends z.ZodType | undefined,
+  Query extends z.ZodType | undefined,
+  Body extends z.ZodType | undefined,
+> =
   | { method: 'GET' }
   | {
       method: 'POST' | 'PATCH' | 'DELETE'
       log:
         | false
         | OwnActivity
-        | ((input: { params: Input<Params>; body: Input<Body>; viewer: Viewer }) => Logged)
+        | ((input: {
+            params: Input<Params>
+            query: Input<Query>
+            body: Input<Body>
+            viewer: Viewer
+          }) => Logged | Promise<Logged>)
       confirm?: Demand<Params, Body>
     }
 
@@ -98,7 +114,7 @@ export type Route<
   Query extends z.ZodType | undefined,
   Body extends z.ZodType | undefined,
   Reply extends z.ZodType,
-> = Common<Who, Params, Query, Body, Reply> & Writes<Params, Body>
+> = Common<Who, Params, Query, Body, Reply> & Writes<Params, Query, Body>
 
 /** What is changed under one path and shown under another. */
 const shownUnder: Readonly<Record<string, string>> = {
@@ -139,10 +155,11 @@ export function addRoute<
     handler: async (request, reply) => {
       const { visitor, viewer } = request
       const params = read(route.params, request.params) as Input<Params>
+      const query = read(route.query, request.query) as Input<Query>
       const body = read(route.body, request.body) as Input<Body>
       const log = route.method === 'GET' ? false : route.log
       const describe = typeof log === 'string' ? () => ({ kind: log }) : log
-      const said = viewer && describe ? describe({ params, body, viewer }) : undefined
+      const said = viewer && describe ? await describe({ params, query, body, viewer }) : undefined
       const write = (problem?: Problem) => {
         if (!said || !viewer) return
         record(core, {
@@ -165,7 +182,7 @@ export function addRoute<
         }
         answer = await route.handle({
           params,
-          query: read(route.query, request.query) as Input<Query>,
+          query,
           body,
           visitor,
           viewer: viewer as Who extends 'anyone' ? Viewer | undefined : Viewer,

@@ -27,12 +27,6 @@
   align-items: start;
 }
 
-/* Cameras need dark on light. */
-.qr {
-  border-radius: var(--corner-control);
-  background-color: var(--paper);
-}
-
 .codes {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

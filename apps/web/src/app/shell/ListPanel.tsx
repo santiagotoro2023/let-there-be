@@ -39,6 +39,33 @@ function Seam({
   )
 }
 
+function Reveal({
+  keys,
+  takesFocus,
+  onShow,
+}: {
+  keys: readonly string[] | undefined
+  takesFocus: boolean
+  onShow: () => void
+}) {
+  const { t } = useTranslation()
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    // Only a focus that got lost. A page may already have put it into its first field.
+    if (takesFocus && document.activeElement === document.body) button.current?.focus()
+  }, [takesFocus])
+  return (
+    <IconButton
+      ref={button}
+      className={styles.reveal}
+      icon="layout"
+      label={t('shell.showPanel')}
+      keys={keys}
+      onClick={onShow}
+    />
+  )
+}
+
 export interface ListPanelProps {
   title: string
   /** Up to two icon buttons beside the title. */
@@ -61,6 +88,15 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
   /** Whoever was in the list is on the button that opens it afterwards, others stay where they are. */
   const [returns, setReturns] = useState(false)
   const path = useRouterState({ select: ({ location }) => location.pathname })
+  /** Over the page, it would hide what somebody has just chosen in it. */
+  const [shownAt, setShownAt] = useState(path)
+  if (shownAt !== path) {
+    setShownAt(path)
+    if (openedOver) {
+      setOpenedOver(false)
+      setReturns(true)
+    }
+  }
   // Whoever comes from the search or an alert sees where they are.
   useEffect(() => {
     list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
@@ -83,13 +119,10 @@ export function ListPanel({ title, tools, action, children }: ListPanelProps) {
 
   if (!open) {
     return (
-      <IconButton
-        className={styles.reveal}
-        icon="layout"
-        label={t('shell.showPanel')}
+      <Reveal
         keys={shownKeys(key)}
-        autoFocus={returns}
-        onClick={() => {
+        takesFocus={returns}
+        onShow={() => {
           show(true)
         }}
       />

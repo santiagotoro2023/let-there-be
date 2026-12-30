@@ -1,0 +1,16 @@
+# Runs the tests of the agent with a real WireGuard, a real NGINX and a certificate authority of its own:
+# scripts/test-agent.sh
+FROM ghcr.io/letsencrypt/pebble@sha256:0c81f05db371f436c97fb894bd6d2ab8fc9c8e2ce40f8bef8a8e15941bcd75ef AS authority
+FROM ghcr.io/letsencrypt/pebble-challtestsrv@sha256:0152c8cb506e2ecba2900ed47d23932e27e3e6575a7d2c8ef93c7719ee3dea4c AS names
+
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+  wireguard-tools nftables iproute2 iputils-ping nginx-light openssl && rm -rf /var/lib/apt/lists/*
+COPY --from=authority /app /usr/local/bin/pebble
+COPY --from=authority /test/certs /pebble/certs
+COPY --from=names /app /usr/local/bin/pebble-names
+# The same as in deploy/add-agent.sh.
+ADD --checksum=sha256:7cc659e72831edb002a772269b8c23eddb258f620ab2b3406bda52ea3223aa24 \
+  https://github.com/go-acme/lego/releases/download/v5.10.3/lego_v5.10.3_linux_amd64.tar.gz /tmp/lego.tar.gz
+RUN mkdir -p /usr/local/lib/let-there-be && tar xzf /tmp/lego.tar.gz -C /usr/local/lib/let-there-be lego && rm /tmp/lego.tar.gz
+WORKDIR /agent

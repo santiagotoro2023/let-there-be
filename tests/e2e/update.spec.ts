@@ -1,3 +1,4 @@
+import about from '../../package.json' with { type: 'json' }
 import { accessible, expect, test, title } from './test.ts'
 
 test('a new version rings the bell, is asked for, and brings its own pages', async ({
@@ -8,7 +9,7 @@ test('a new version rings the bell, is asked for, and brings its own pages', asy
   const page = await as(zoe)
   await page.goto('/settings/update')
   await expect(title(page)).toHaveText('Update Let There Be')
-  await expect(page.getByText('Version 0.0.0 runs here')).toBeVisible()
+  await expect(page.getByText(`Version ${about.version} runs here`)).toBeVisible()
   await accessible(page)
   await page.screenshot({ path: info.outputPath('newest.png') })
 

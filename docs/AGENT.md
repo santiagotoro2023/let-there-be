@@ -2,7 +2,7 @@
 
 `let-there-be-agent` is one small program that runs on every machine where Let There Be has to do something: in app VMs beside Docker, on the gateway beside NGINX, on the VPN. Plain NGINX, WireGuard and OpenVPN have no management API, and Docker's must not be opened to the network. A mistake here can cut off every service, so this file is stricter than the others.
 
-One program, six modules, switched on one by one: `docker`, `bridges`, `nginx`, `certificates`, `wireguard`, `openvpn`. Agents in VMs made by Let There Be are installed and paired by themselves (`docs/PROVISIONING.md` section 5). Several agents run in one lab.
+Each module has a key of its own, which opens only that module (`enroll <module>`), so one machine can serve two apps. One program, seven modules, switched on one by one: `docker`, `bridges`, `nginx`, `certificates`, `wireguard`, `openvpn`, `ollama`. Agents in VMs made by Let There Be are installed and paired by themselves (`docs/PROVISIONING.md` section 5). Several agents run in one lab.
 
 ## Where it runs (D28)
 
@@ -13,15 +13,19 @@ One program, six modules, switched on one by one: `docker`, `bridges`, `nginx`, 
 
 In the Docker case the configuration **folder** must be mounted, not single files. The agent replaces files by renaming, and a single mounted file would keep pointing at the old one. The installer checks this and stops with an explanation.
 
-**Installing on a machine that already exists.** The app builds the command: Settings, Agents, "Add agent" shows one line to run on that machine. It downloads the binary from this app, not from the internet, checks its SHA-256, asks which modules to switch on, writes the systemd unit and prints the pairing code. `let-there-be-agent uninstall` removes everything except the configuration. The owner runs this command; you never do, except on test machines made for it.
+**Installing on a machine that already exists.** The app builds the command: Settings, Agents, "Add agent" shows one line to run on that machine. The guide of an app that needs it ("Set up WireGuard") shows the line, with a code that works once and for 15 minutes. It runs `deploy/add-agent.sh`, which says what it will do and asks, downloads the binary from this app and not from the internet, checks its SHA-256, writes the systemd unit and hands address, fingerprint and key over. `let-there-be-agent-remove` removes everything except the configuration. The owner runs this command; you never do, except on test machines made for it.
 
 ## Building it
 
 Go 1.27.5, standard library only, one static binary for amd64 and arm64, folder `agent/`. Build and test in the image `golang:1.27.5-trixie`; Go is not installed on the build machine.
 
-**Pairing.** On first start it creates its own TLS certificate and prints a one-time code (valid 15 minutes, once) and the certificate's fingerprint. An admin enters address and code and compares the fingerprint. The app gets a 256-bit token; the agent keeps only its hash.
+**Pairing.** `let-there-be-agent enroll` creates its own TLS certificate and a 256-bit token, prints both once and keeps only the hash of the token. The installer hands them to this app over a connection whose certificate stands in the pasted line, together with the code. So nobody types or compares anything.
 
-**Network.** Port 9443, TLS, only from the app's address, only with the token.
+**On a machine that we made** (`core/placing.ts`): a key for SSH is made for this one machine, sealed in the task, used once, taken off the machine, and then thrown away here too. The same installer runs, with the program and the report as files (`own=yes` also switches on security updates by themselves).
+
+**Renewing it** (next, `docs/STATUS.md`): on a machine that we made, through Proxmox: `agent/exec` of the guest agent runs there the same line that somebody would run by hand. On any other machine, a new line. The agent itself never takes a program from anybody, because its key would then open more than its module.
+
+**Network.** Port 9443, TLS, only with the token, and only from one address: the first that comes with a new token (for IPv6 its /64). If this app moves, the agent answers `agent_address`, and a new line on that machine connects it again.
 
 **Rights.** Controlling Docker is root on that machine, and writing NGINX configuration is practically root, because the master process runs as root and follows the files. Say this plainly in the app and in the README.
 
@@ -38,15 +42,20 @@ JSON over HTTPS, prefix `/v1`.
 | Call | Does |
 |---|---|
 | `GET /status` | Agent version, modules, state of each |
-| `GET /nginx/status` | Version, build options, running or not, folder, last change, whether the files match the running state |
-| `GET /nginx/files`, `/files/{id}` | Active files as listed by `nginx -T`, inactive ones in the folder, with SHA-256 |
-| `GET /nginx/sites` | Parsed `server` blocks: names, listen addresses, targets, certificate, file and line |
-| `POST /changes` | Module, full new file contents, each with the SHA-256 it is based on. Tests and restores. Returns change ID, diff and test output |
-| `POST /changes/{id}/apply`, `/keep`, `/rollback` | See below |
-| `GET /changes` | The last 100 with diffs |
-| `GET /logs/{access or error}` | Stream with filter, only inside the log folder |
-| `GET`, `POST`, `DELETE /certificates` | List with names, issuer, expiry, file, used by. Issue, renew, import, delete |
-| `/wireguard/...`, `/openvpn/...` | See `docs/services/vpn.md` |
+| `GET /nginx` | Everything at once: version, running or not, whether the files would start again and what is wrong in them, folder, the change that waits for an answer, files with SHA-256, sites with names, addresses, targets, certificate, file and line |
+| `GET /nginx/replies` | Asks every app behind a site whether it answers |
+| `GET /nginx/log?path=` | The end of a log, only inside the log folder |
+| `GET /nginx/changes`, `/{id}` | The last 100, and the files before one of them |
+| `POST /nginx/test` | Whole new files, each with the SHA-256 it is based on. Tests them and changes nothing |
+| `PUT /nginx` | The same files. Tests, writes, reloads, then waits for an answer |
+| `POST /changes/{id}/keep`, `/rollback` | The answer, for every module |
+| `POST /nginx/start` | Starts it |
+| `GET`, `POST /nginx/certificates` | List with names, issuer, expiry, files, used by, what went wrong; the way to get them (never its values, only which are set); which one is being got. `POST` gets one and gives back the ID of the job |
+| `PUT /nginx/certificates/way` | Authority, root, email, DNS provider with its values, DNS servers to ask, wait |
+| `PUT`, `DELETE /nginx/certificates/{name}`, `POST .../{name}/renew` | Import or replace, delete one that no site uses, renew now |
+| `GET`, `DELETE /nginx/jobs/{id}` | How far getting one is, and what `lego` says. `DELETE` stops it |
+| `/wireguard...`, `/openvpn/...` | See `docs/services/vpn.md` |
+| `GET`, `PUT /ollama`, `GET /ollama/log`, `/ollama/api/...` | Settings of the server, what it wrote down, and everything that Ollama itself answers (`docs/services/ollama.md`) |
 | `/docker/...`, `/bridges/...` | See below |
 
 ## Docker module
@@ -89,16 +98,18 @@ Tried on a real NGINX 1.24: while a broken file is on disk, the running NGINX ke
 13. The agent rolls back by itself, so it works even if the app is no longer reachable.
 14. **After a crash or power cut** the agent reads the journal first and rolls back an unfinished change before anything else.
 
+The settings of Ollama use the same procedure without the countdown: nobody comes in through them, and the probe says whether it works.
+
 Changes of the WireGuard and OpenVPN **server** configuration use the same procedure with their own test and probe. Adding or removing one VPN client does not need the countdown.
 
 The last 100 copies are kept. "Go back to this version" runs the same procedure.
 
 ## Certificates
 
-- Issued with the ACME client `lego` (MIT, v5.10.3) as a separate program with a pinned version and checksum, called with a fixed argument list. Read its documentation for this version before writing the call; the options changed between major versions.
+- Issued with the ACME client `lego` (MIT, v5.10.3) as a separate program with a pinned version and checksum, called with a fixed argument list. `deploy/add-agent.sh` puts it to `/usr/local/lib/let-there-be/lego`. The DNS providers `exec` and `manual` are refused, because one runs any program. Read its documentation for this version before writing the call; the options changed between major versions.
 - **DNS challenge** by default: it works without an open port and gives wildcard certificates, also for names that exist only in the internal DNS. Needs an API credential for the domain's DNS (O3), limited to that one zone, stored in a file only the agent can read and never returned.
-- **HTTP challenge** only if port 80 is reachable from the internet. Offer it only after testing that.
-- Always test against the certificate authority's staging server first. The real one has strict limits.
+- **HTTP challenge** only if port 80 is reachable from the internet. The page says so. Every site made here answers it, also one that sends everybody on to https.
+- With Let's Encrypt, the first certificate after a change of the way is tried on its staging server. The real one has strict limits.
 - Renewal: daily check, renew when a third of the lifetime is left, never assume 90 days. Then reload through the change procedure, without the countdown but with probe and rollback. Failure raises an alert at once and again at 7 days.
 - Certificates that another tool issues (certbot, acme.sh) are shown and watched, not touched. "Take over" is a separate, explicit step.
 - Import of own certificates: check that key, chain and names belong together.

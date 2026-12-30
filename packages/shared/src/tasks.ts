@@ -21,6 +21,8 @@ export const task = z.strictObject({
   problem: z
     .strictObject({ code: z.enum(errorCodes), detail: z.string(), undoing: z.boolean() })
     .nullable(),
+  /** How far it is, in bytes. Empty if it does not know. */
+  progress: z.strictObject({ done: z.number(), total: z.number() }).nullable(),
 })
 export type Task = z.infer<typeof task>
 
@@ -36,7 +38,9 @@ export const taskDetails = z.strictObject({
   ),
   /** The last lines, as the programs behind it said them. */
   log: z.array(z.strictObject({ at: z.string(), step: z.string(), text: z.string() })),
-  /** Whether it can be taken back. */
+  /** Whether this person can take it back. */
   canUndo: z.boolean(),
+  /** Whether this person can let it go on after a failure. */
+  canRepeat: z.boolean(),
 })
 export type TaskDetails = z.infer<typeof taskDetails>

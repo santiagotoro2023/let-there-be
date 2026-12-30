@@ -29,7 +29,10 @@ jobs:
           node-version: 26
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
+      # The tests hand the program to pretended machines.
+      - run: scripts/build-agent.sh
       - run: pnpm check
+      - run: scripts/test-agent.sh
       - run: pnpm check:secrets
       - run: shellcheck deploy/let-there-be deploy/*.sh scripts/test-deploy.sh
       - run: pnpm audit --prod

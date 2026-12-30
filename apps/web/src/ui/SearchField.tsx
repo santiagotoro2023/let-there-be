@@ -46,7 +46,7 @@ export function SearchField({ label, value, onSearch, keys: given }: SearchField
   }
 
   return (
-    <div className={field.box} role="search">
+    <div className={field.box} role="search" aria-label={label}>
       <span className={field.icon}>
         <Icon name="search" />
       </span>

@@ -5,8 +5,11 @@
 export function copyText(text: string): Promise<void> {
   // The types promise it everywhere.
   const clipboard = navigator.clipboard as Clipboard | undefined
-  if (clipboard) return clipboard.writeText(text)
+  // A browser may still refuse it, and then the old way often works.
+  return clipboard ? clipboard.writeText(text).catch(() => copySelected(text)) : copySelected(text)
+}
 
+function copySelected(text: string): Promise<void> {
   const before = document.activeElement
   const field = document.createElement('textarea')
   field.value = text

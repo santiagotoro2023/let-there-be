@@ -10,6 +10,8 @@ import { existsSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 import build from '../tests/build.ts'
+import { setTimeout } from 'node:timers/promises'
+import { startOllama } from '../fakes/ollama/index.ts'
 import { connect, openFamily } from '../tests/house.ts'
 
 build()
@@ -21,6 +23,26 @@ await connect(family.marco, {
   address: family.neighbour.at('wiki'),
 })
 family.neighbour.let('nginx', { down: true })
+const ollama = await startOllama()
+ollama.account = 'in'
+await connect(family.marco, {
+  ...{ name: 'Ollama', entry: 'ollama', category: 'ai', address: ollama.address.href },
+})
+const chats = family.marco.client
+const { id: chat } = await chats.post('/apps/ollama/chats', {
+  ...{ model: 'qwen3:0.6b', text: 'When do the tomatoes on the balcony need water in a hot week?' },
+})
+while ((await chats.get(`/chats/${chat}`)).isWriting) await setTimeout(100)
+await chats.post(`/chats/${chat}/messages`, { text: 'markdown' })
+await chats.patch('/helper', {
+  ...(await chats.get('/helper')).settings,
+  ...{ app: 'ollama', model: 'qwen3:0.6b', everyone: false, roleIds: ['member'] },
+})
+/** What the helper has said, so that every view shows the same. */
+const { id: helped } = await chats.post('/helper/chats', {
+  text: 'Use the tool ollama__model_delete with {"name":"qwen3:0.6b"}',
+})
+while ((await chats.get(`/chats/${helped}`)).isWriting) await setTimeout(100)
 const all = [
   '/',
   '/apps',
@@ -29,6 +51,17 @@ const all = [
   '/a/jellyfin',
   '/a/jellyfin/settings',
   '/a/wiki',
+  '/a/ollama',
+  '/a/ollama/chat/one',
+  '/a/ollama/models',
+  '/a/ollama/models/qwen3:0.6b',
+  '/a/ollama/models/qwen3:0.6b?try',
+  // The tab with this number, counted from one.
+  '/a/ollama/settings?tab=6',
+  '/a/ollama/settings?tab=7',
+  // The same page with the helper beside it.
+  '/a/ollama/models?helper=new',
+  '/a/ollama/models?helper=earlier',
   '/alerts',
   '/activity',
   '/settings/account',
@@ -41,6 +74,7 @@ const all = [
   '/settings/providers',
   '/settings/networks',
   '/settings/defaults',
+  '/settings/helper',
   '/settings/backup',
   '/settings/update',
   '/settings/about',
@@ -103,7 +137,13 @@ const wanted = process.argv.slice(2)
 const pages = wanted.length > 0 ? wanted : all
 const system = '/usr/bin/chromium'
 const browser = await chromium.launch(existsSync(system) ? { executablePath: system } : {})
-const nameOf = (path) => path.replace(/\?.*/, '').replace(/^\//, '').replaceAll('/', '-') || 'home'
+const nameOf = (path) =>
+  path
+    .replace(/\?(helper|tab)=/, '-$1-')
+    .replace('?try', '-try')
+    .replace(/\?.*/, '')
+    .replace(/^\//, '')
+    .replaceAll('/', '-') || 'home'
 const found = []
 
 async function look({ name, width, height, look: chosen }) {
@@ -141,9 +181,42 @@ async function look({ name, width, height, look: chosen }) {
   let path = ''
   for (path of pages) {
     const page = path === '/sign-in' ? pageOf.outside : pageOf.inside
-    await page.goto(base + path.replace('/users/anna', `/users/${family.anna.id}`))
+    await page.goto(
+      base +
+        path
+          .replace('/users/anna', `/users/${family.anna.id}`)
+          .replace('/chat/one', `/chat/${chat}`),
+    )
     await page.locator('h1').first().waitFor()
-    await page.waitForTimeout(350)
+    const helper = /\?helper=(\w+)/.exec(path)?.[1]
+    if (helper) {
+      await page.keyboard.press('Control+j')
+      await page.locator('aside textarea').waitFor()
+      if (helper === 'earlier') {
+        await page.locator('aside:has(textarea) [aria-haspopup=menu]').click()
+        await page.getByRole('menuitem').first().click()
+        await page.locator('aside:has(textarea) ol').waitFor()
+      }
+    }
+    if (path.endsWith('?try')) {
+      // After "Try it", because both are at the end of the page's head.
+      await page.locator('header button:not([aria-label])').first().click()
+      await page.getByRole('dialog').getByRole('textbox').first().fill('The capital of France is')
+      await page.keyboard.press('Tab')
+      await page.locator('[role=dialog] button[type=submit]').click()
+      await page.locator('[role=dialog] [role=status]').waitFor()
+      // Each one leaves the list when it is open.
+      const closed = page.locator('[role=dialog] button[aria-expanded=false]')
+      while ((await closed.count()) > 0) await closed.first().click()
+    }
+    const tab = /\?tab=(\d+)/.exec(path)?.[1]
+    if (tab) {
+      await page
+        .getByRole('tab')
+        .nth(Number(tab) - 1)
+        .click()
+    }
+    await page.waitForTimeout(tab ? 1000 : 350)
     await page.screenshot({ path: `.review/look/${nameOf(path)}/${name}.png` })
     for (const problem of await page.evaluate(measure)) found.push([path, name, problem])
   }
@@ -160,6 +233,7 @@ await Promise.all(
 )
 await browser.close()
 await family.close()
+await ollama.close()
 
 const cell = { width: 960, height: 600 }
 for (const path of pages) {

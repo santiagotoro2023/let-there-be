@@ -1,0 +1,123 @@
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.text :is(p, h2, h3, h4, ul, ol, blockquote) {
+  margin: 0;
+}
+
+.text :is(h2, h3, h4) {
+  padding-top: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-long);
+  font-weight: 600;
+}
+
+.text :is(ul, ol) {
+  padding-left: var(--space-6);
+}
+
+/* Said again, because the page has none of its own (`styles/base.css`). */
+.text ul {
+  list-style: disc;
+}
+
+.text ol {
+  list-style: decimal;
+}
+
+.text li + li {
+  margin-top: var(--space-1);
+}
+
+.text li > :is(ul, ol) {
+  margin-top: var(--space-1);
+}
+
+.text li::marker {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.text strong {
+  font-weight: 700;
+}
+
+.text blockquote {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--line-control);
+  color: var(--ink-2);
+}
+
+.text hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.text :not(pre) > code {
+  padding: 1px var(--space-1);
+  border-radius: var(--corner-tag);
+  background-color: var(--fill-control);
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+}
+
+.wide {
+  overflow-x: auto;
+}
+
+.wide table {
+  border-collapse: collapse;
+  font-size: var(--text-body);
+  line-height: 20px;
+}
+
+.wide :is(th, td) {
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.wide th {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.wide [data-align='right'] {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.wide [data-align='center'] {
+  text-align: center;
+}
+
+.code {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line-control);
+  background-color: var(--ground);
+}
+
+.code > pre {
+  margin: 0;
+  padding: var(--space-3) var(--space-12) var(--space-3) var(--space-4);
+  overflow: auto;
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+  line-height: 20px;
+}
+
+.code > button {
+  position: absolute;
+  top: 7px;
+  right: var(--space-2);
+}

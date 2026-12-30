@@ -2,10 +2,11 @@
 # Installs Let There Be on a fresh Debian 13. Running it again is safe: it keeps everything that is
 # there and only adds what is missing.
 #
-#   install.sh [--origin https://home.example.com] [--image <image>]
+#   install.sh [--origin https://home.example.com] [--image <image>] [--image-file <file>]
 #
 # --origin  The address people will use. Without it: the address of this machine, on port 8443.
 # --image   An image of your own, which nobody has signed. Without it: the newest release.
+# --image-file   The same, from a file that `docker save` has written.
 set -euo pipefail
 
 folder=/srv/let-there-be
@@ -32,12 +33,13 @@ newest_release() {
 }
 
 main() {
-  local origin='' image=''
+  local origin='' image='' file=''
   while [ $# -gt 0 ]; do
     case $1 in
       --origin) origin=${2:?Which address?} ;;
       --image) image=${2:?Which image?} ;;
-      *) fail "Unknown: $1. There are --origin and --image." ;;
+      --image-file) file=${2:?Which file?} ;;
+      *) fail "Unknown: $1. There are --origin, --image and --image-file." ;;
     esac
     shift 2
   done
@@ -57,6 +59,9 @@ main() {
   # A second run keeps the version that is there. `let-there-be update` changes it.
   if [ -f "$folder/image" ]; then
     image=$(<"$folder/image")
+  elif [ -n "$file" ]; then
+    image=$(docker load --quiet --input "$file" | sed --quiet 's/^Loaded image: //p' | head -1)
+    [ -n "$image" ] || fail "There is no image with a name in $file."
   elif [ -z "$image" ]; then
     echo 'Downloading the newest release ...'
     image=$(newest_release)

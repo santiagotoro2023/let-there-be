@@ -1,0 +1,379 @@
+{
+  "files": [
+    {
+      "path": "/etc/apt/sources.list.d/debian.sources",
+      "file-type": "sources",
+      "repositories": [
+        {
+          "Enabled": 1,
+          "URIs": ["http://deb.debian.org/debian/"],
+          "Options": [
+            { "Values": ["/usr/share/keyrings/debian-archive-keyring.gpg"], "Key": "Signed-By" }
+          ],
+          "Suites": ["trixie", "trixie-updates"],
+          "FileType": "sources",
+          "Components": ["main", "contrib", "non-free-firmware"],
+          "Types": ["deb"]
+        },
+        {
+          "Types": ["deb"],
+          "Components": ["main", "contrib", "non-free-firmware"],
+          "Options": [
+            { "Key": "Signed-By", "Values": ["/usr/share/keyrings/debian-archive-keyring.gpg"] }
+          ],
+          "URIs": ["http://security.debian.org/debian-security/"],
+          "Suites": ["trixie-security"],
+          "FileType": "sources",
+          "Enabled": 1
+        }
+      ]
+    },
+    {
+      "path": "/etc/apt/sources.list.d/pve-enterprise.sources",
+      "file-type": "sources",
+      "repositories": [
+        {
+          "FileType": "sources",
+          "Options": [
+            { "Key": "Signed-By", "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"] }
+          ],
+          "URIs": ["https://enterprise.proxmox.com/debian/pve"],
+          "Suites": ["trixie"],
+          "Enabled": 1,
+          "Types": ["deb"],
+          "Components": ["pve-enterprise"]
+        }
+      ]
+    },
+    {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "file-type": "sources",
+      "repositories": [
+        {
+          "Components": ["enterprise"],
+          "Types": ["deb"],
+          "Enabled": 1,
+          "FileType": "sources",
+          "Options": [
+            { "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"], "Key": "Signed-By" }
+          ],
+          "URIs": ["https://enterprise.proxmox.com/debian/ceph-tentacle"],
+          "Suites": ["trixie"]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "infos": [
+    {
+      "message": "Debian",
+      "path": "/etc/apt/sources.list.d/debian.sources",
+      "kind": "origin",
+      "index": 0
+    },
+    {
+      "kind": "origin",
+      "index": 1,
+      "message": "Debian",
+      "path": "/etc/apt/sources.list.d/debian.sources"
+    },
+    {
+      "path": "/etc/apt/sources.list.d/pve-enterprise.sources",
+      "message": "Proxmox",
+      "index": 0,
+      "kind": "origin"
+    },
+    {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "message": "Proxmox",
+      "index": 0,
+      "kind": "origin"
+    }
+  ],
+  "standard-repos": [
+    {
+      "description": "This is the default, stable, and recommended repository, available for all Proxmox subscription users.",
+      "handle": "enterprise",
+      "name": "Enterprise",
+      "status": 1
+    },
+    {
+      "handle": "no-subscription",
+      "description": "This is the recommended repository for testing and non-production use. Its packages are not as heavily tested and validated as the production ready enterprise repository. You don't need a subscription key to access this repository.",
+      "name": "No-Subscription"
+    },
+    {
+      "handle": "test",
+      "description": "This repository contains the latest packages and is primarily used for test labs and by developers to test new features.",
+      "name": "Test"
+    },
+    {
+      "name": "Ceph Squid Enterprise",
+      "handle": "ceph-squid-enterprise",
+      "description": "This repository holds the production-ready Proxmox Ceph Squid packages."
+    },
+    {
+      "name": "Ceph Squid No-Subscription",
+      "handle": "ceph-squid-no-subscription",
+      "description": "This repository holds the Proxmox Ceph Squid packages intended for non-production use."
+    },
+    {
+      "description": "This repository contains the Ceph Squid packages before they are moved to the main repository.",
+      "handle": "ceph-squid-test",
+      "name": "Ceph Squid Test"
+    },
+    {
+      "handle": "ceph-tentacle-enterprise",
+      "description": "This repository holds the production-ready Proxmox Ceph Tentacle packages.",
+      "name": "Ceph Tentacle Enterprise",
+      "status": 1
+    },
+    {
+      "name": "Ceph Tentacle No-Subscription",
+      "handle": "ceph-tentacle-no-subscription",
+      "description": "This repository holds the Proxmox Ceph Tentacle packages intended for non-production use."
+    },
+    {
+      "name": "Ceph Tentacle Test",
+      "handle": "ceph-tentacle-test",
+      "description": "This repository contains the Ceph Tentacle packages before they are moved to the main repository."
+    },
+    {
+      "description": "This repository holds the production-ready Proxmox Ceph Umbrella packages.",
+      "handle": "ceph-umbrella-enterprise",
+      "name": "Ceph Umbrella Enterprise"
+    },
+    {
+      "handle": "ceph-umbrella-no-subscription",
+      "description": "This repository holds the Proxmox Ceph Umbrella packages intended for non-production use.",
+      "name": "Ceph Umbrella No-Subscription"
+    },
+    {
+      "name": "Ceph Umbrella Test",
+      "handle": "ceph-umbrella-test",
+      "description": "This repository contains the Ceph Umbrella packages before they are moved to the main repository."
+    }
+  ],
+  "added": {
+    "no-subscription": {
+      "path": "/etc/apt/sources.list.d/proxmox.sources",
+      "repository": {
+        "Enabled": 1,
+        "FileType": "sources",
+        "Options": [
+          { "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"], "Key": "Signed-By" }
+        ],
+        "URIs": ["http://download.proxmox.com/debian/pve"],
+        "Suites": ["trixie"],
+        "Components": ["pve-no-subscription"],
+        "Types": ["deb"]
+      },
+      "info": [
+        {
+          "path": "/etc/apt/sources.list.d/proxmox.sources",
+          "message": "Proxmox",
+          "index": 0,
+          "kind": "origin"
+        }
+      ]
+    },
+    "test": {
+      "path": "/etc/apt/sources.list.d/proxmox.sources",
+      "repository": {
+        "FileType": "sources",
+        "URIs": ["http://download.proxmox.com/debian/pve"],
+        "Options": [
+          { "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"], "Key": "Signed-By" }
+        ],
+        "Suites": ["trixie"],
+        "Enabled": 1,
+        "Types": ["deb"],
+        "Components": ["pve-test"]
+      },
+      "info": [
+        {
+          "message": "Proxmox",
+          "path": "/etc/apt/sources.list.d/proxmox.sources",
+          "kind": "origin",
+          "index": 1
+        }
+      ]
+    },
+    "ceph-squid-enterprise": {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "repository": {
+        "Enabled": 1,
+        "URIs": ["https://enterprise.proxmox.com/debian/ceph-squid"],
+        "Options": [
+          { "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"], "Key": "Signed-By" }
+        ],
+        "Suites": ["trixie"],
+        "FileType": "sources",
+        "Components": ["enterprise"],
+        "Types": ["deb"]
+      },
+      "info": [
+        {
+          "kind": "origin",
+          "index": 1,
+          "message": "Proxmox",
+          "path": "/etc/apt/sources.list.d/ceph.sources"
+        }
+      ]
+    },
+    "ceph-squid-no-subscription": {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "repository": {
+        "FileType": "sources",
+        "Suites": ["trixie"],
+        "Options": [
+          { "Key": "Signed-By", "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"] }
+        ],
+        "URIs": ["http://download.proxmox.com/debian/ceph-squid"],
+        "Enabled": 1,
+        "Types": ["deb"],
+        "Components": ["no-subscription"]
+      },
+      "info": [
+        {
+          "path": "/etc/apt/sources.list.d/ceph.sources",
+          "message": "Proxmox",
+          "index": 2,
+          "kind": "origin"
+        }
+      ]
+    },
+    "ceph-squid-test": {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "repository": {
+        "Suites": ["trixie"],
+        "Options": [
+          { "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"], "Key": "Signed-By" }
+        ],
+        "URIs": ["http://download.proxmox.com/debian/ceph-squid"],
+        "FileType": "sources",
+        "Enabled": 1,
+        "Types": ["deb"],
+        "Components": ["test"]
+      },
+      "info": [
+        {
+          "kind": "origin",
+          "index": 3,
+          "message": "Proxmox",
+          "path": "/etc/apt/sources.list.d/ceph.sources"
+        }
+      ]
+    },
+    "ceph-tentacle-no-subscription": {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "repository": {
+        "Components": ["no-subscription"],
+        "Types": ["deb"],
+        "Enabled": 1,
+        "Options": [
+          { "Key": "Signed-By", "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"] }
+        ],
+        "Suites": ["trixie"],
+        "URIs": ["http://download.proxmox.com/debian/ceph-tentacle"],
+        "FileType": "sources"
+      },
+      "info": [
+        {
+          "path": "/etc/apt/sources.list.d/ceph.sources",
+          "message": "Proxmox",
+          "index": 4,
+          "kind": "origin"
+        }
+      ]
+    },
+    "ceph-tentacle-test": {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "repository": {
+        "Components": ["test"],
+        "Types": ["deb"],
+        "Enabled": 1,
+        "Options": [
+          { "Key": "Signed-By", "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"] }
+        ],
+        "URIs": ["http://download.proxmox.com/debian/ceph-tentacle"],
+        "Suites": ["trixie"],
+        "FileType": "sources"
+      },
+      "info": [
+        {
+          "index": 5,
+          "kind": "origin",
+          "path": "/etc/apt/sources.list.d/ceph.sources",
+          "message": "Proxmox"
+        }
+      ]
+    },
+    "ceph-umbrella-enterprise": {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "repository": {
+        "Enabled": 1,
+        "URIs": ["https://enterprise.proxmox.com/debian/ceph-umbrella"],
+        "Options": [
+          { "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"], "Key": "Signed-By" }
+        ],
+        "Suites": ["trixie"],
+        "FileType": "sources",
+        "Components": ["enterprise"],
+        "Types": ["deb"]
+      },
+      "info": [
+        {
+          "kind": "origin",
+          "index": 6,
+          "message": "Proxmox",
+          "path": "/etc/apt/sources.list.d/ceph.sources"
+        }
+      ]
+    },
+    "ceph-umbrella-no-subscription": {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "repository": {
+        "Components": ["no-subscription"],
+        "Types": ["deb"],
+        "Enabled": 1,
+        "Options": [
+          { "Key": "Signed-By", "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"] }
+        ],
+        "URIs": ["http://download.proxmox.com/debian/ceph-umbrella"],
+        "Suites": ["trixie"],
+        "FileType": "sources"
+      },
+      "info": [
+        {
+          "path": "/etc/apt/sources.list.d/ceph.sources",
+          "message": "Proxmox",
+          "index": 7,
+          "kind": "origin"
+        }
+      ]
+    },
+    "ceph-umbrella-test": {
+      "path": "/etc/apt/sources.list.d/ceph.sources",
+      "repository": {
+        "Components": ["test"],
+        "Types": ["deb"],
+        "Enabled": 1,
+        "Options": [
+          { "Key": "Signed-By", "Values": ["/usr/share/keyrings/proxmox-archive-keyring.gpg"] }
+        ],
+        "URIs": ["http://download.proxmox.com/debian/ceph-umbrella"],
+        "Suites": ["trixie"],
+        "FileType": "sources"
+      },
+      "info": [
+        {
+          "kind": "origin",
+          "index": 8,
+          "message": "Proxmox",
+          "path": "/etc/apt/sources.list.d/ceph.sources"
+        }
+      ]
+    }
+  }
+}

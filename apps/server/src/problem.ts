@@ -11,6 +11,7 @@ const status: Record<ErrorCode, number> = {
   internal: 500,
   // Something behind this server failed, not the request.
   unreachable: 502,
+  refused: 502,
   credential_rejected: 502,
   certificate_changed: 502,
   certificate_unknown: 502,

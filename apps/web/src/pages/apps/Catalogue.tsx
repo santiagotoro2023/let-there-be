@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { categories, categoryIds, type Category } from '../../app/categories'
 import { ListPanel, Stage } from '../../app/shell'
+import { usePreferences, setPreferences } from '../../app/preferences'
 import { useViewer } from '../../app/session'
 import { logoOf } from '../../art/appLogos'
 import { AppStatus, AppTile, shortAddress, useApps } from '../../app/apps'
@@ -16,6 +17,7 @@ import {
   EmptyState,
   Icon,
   LogoTile,
+  Notice,
   PanelCard,
   Row,
   SearchField,
@@ -60,6 +62,42 @@ function AppsTabs({
     >
       {children}
     </Tabs>
+  )
+}
+
+/** The other apps are easier once there is a host for them. A suggestion, no condition. */
+function ProxmoxFirst() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { apps } = useApps()
+  const { closedHints } = usePreferences()
+  if (closedHints.includes('proxmox') || apps.some(({ connector }) => connector === 'proxmox')) {
+    return null
+  }
+  return (
+    <Notice
+      title={t('hostGuide.first')}
+      text={t('hostGuide.firstText')}
+      actions={
+        <>
+          <Button
+            onClick={() => {
+              setPreferences({ closedHints: [...closedHints, 'proxmox'] })
+            }}
+          >
+            {t('hostGuide.none')}
+          </Button>
+          <Button
+            look="primary"
+            onClick={() =>
+              void navigate({ to: '/guide/proxmox/$step', params: { step: 'rights' } })
+            }
+          >
+            {t('hostGuide.begin')}
+          </Button>
+        </>
+      }
+    />
   )
 }
 
@@ -139,6 +177,7 @@ function Directory({ catalogue }: { catalogue: readonly CatalogueEntry[] }) {
               />
             </div>
           )}
+          {!words && !category && filter === 'all' && <ProxmoxFirst />}
           {!words && !category && filter === 'all' && (
             <DirectoryCard>
               <Row

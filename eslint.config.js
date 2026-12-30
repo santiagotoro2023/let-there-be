@@ -9,7 +9,7 @@ const forbid = (files, group, message) => ({
 })
 
 export default tseslint.config(
-  { ignores: ['**/dist/', '**/coverage/', 'reference/', '.review/', '.claude/'] },
+  { ignores: ['**/dist/', 'coverage/**', 'reference/', '.review/', '.claude/'] },
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -42,6 +42,7 @@ export default tseslint.config(
                 'heartbeatMs',
                 'idleHeader',
                 'leastLength',
+                'tuning',
               ],
               message:
                 'Only types: a value from a file with schemas brings all of zod into the browser.',

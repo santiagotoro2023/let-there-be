@@ -224,9 +224,11 @@ describe('SECURITY 3: the trip to the provider', () => {
     expect(server.core.db.select().from(identities).all()).toEqual([])
   })
 
+  /** It may begin with any letter, also with the one put in its place. */
+  const another = (found: string) => found.slice(0, -1) + (found.endsWith('_') ? '-' : '_')
   it.each([
-    ['a changed state', (search: string) => search.replace(/state=./, 'state=_')],
-    ['another code', (search: string) => search.replace(/code=./, 'code=_')],
+    ['a changed state', (search: string) => search.replace(/state=./, another)],
+    ['another code', (search: string) => search.replace(/code=./, another)],
     ['a refusal', () => '?error=access_denied'],
     ['nothing', () => ''],
   ])('does not end well with %s', async (_what, change) => {

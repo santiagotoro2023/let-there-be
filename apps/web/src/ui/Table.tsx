@@ -42,7 +42,11 @@ export interface TableProps<Entry> {
   nameOf: (entry: Entry) => string
   sortedBy?: { id: string; desc: boolean }
   /** Opens the entry: a router link without children. The whole row then leads there. */
-  link?: (entry: Entry) => ReactElement<{ className?: string; children?: ReactNode }> | undefined
+  link?: (
+    entry: Entry,
+  ) =>
+    | ReactElement<{ className?: string; title?: string | undefined; children?: ReactNode }>
+    | undefined
   menu?: (entry: Entry) => MenuGroups
   /** Only if there are actions for several entries at once. */
   /** With it, people can choose the columns, and the table remembers its sorting. */
@@ -59,6 +63,20 @@ function Edge({ onWidth }: { onWidth: (width: number, done: boolean) => void }) 
     onWidth,
   })
   return <span ref={edge} className={styles.edge} aria-hidden="true" {...seam} />
+}
+
+/** Nothing at all for an entry that nothing can be done with. */
+function RowMenu({ name, groups }: { name: string; groups: MenuGroups }) {
+  const { t } = useTranslation()
+  if (groups.length === 0) return null
+  return (
+    <Menu
+      trigger={
+        <IconButton icon="more-horizontal" label={t('ui.actionsFor', { name })} size="small" />
+      }
+      groups={groups}
+    />
+  )
 }
 
 export function Table<Entry extends object>(props: TableProps<Entry>) {
@@ -230,6 +248,7 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
               )}
               {columns.map((column, index) => {
                 const target = index === 0 ? link?.(entry) : undefined
+                const cell = column.cell(entry)
                 return (
                   <td
                     key={column.id}
@@ -242,9 +261,10 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
                     {target
                       ? cloneElement(target, {
                           className: styles.open ?? '',
-                          children: column.cell(entry),
+                          title: typeof cell === 'string' ? cell : undefined,
+                          children: cell,
                         })
-                      : column.cell(entry)}
+                      : cell}
                   </td>
                 )
               })}
@@ -252,16 +272,7 @@ export function Table<Entry extends object>(props: TableProps<Entry>) {
               {menu && (
                 <td className={styles.narrow}>
                   <div className={styles.control}>
-                    <Menu
-                      trigger={
-                        <IconButton
-                          icon="more-horizontal"
-                          label={t('ui.actionsFor', { name: nameOf(entry) })}
-                          size="small"
-                        />
-                      }
-                      groups={menu(entry)}
-                    />
+                    <RowMenu name={nameOf(entry)} groups={menu(entry)} />
                   </div>
                 </td>
               )}

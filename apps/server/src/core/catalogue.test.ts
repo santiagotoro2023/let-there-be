@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { connectors } from '../connectors/index.ts'
 import { readCatalogue } from './catalogue.ts'
 
 const root = join(import.meta.dirname, '../../../..')
@@ -36,6 +37,8 @@ describe('CATALOGUE: the files of the apps', () => {
   )
 
   it('promise no recipe and no pages that do not exist yet', () => {
-    expect(all.filter(({ install, level }) => install || level !== 'tile')).toEqual([])
+    const own = connectors.map(({ id }) => id).filter((id) => id !== 'tile')
+    expect(all.filter(({ level }) => level !== 'tile').map(({ id }) => id)).toEqual(own)
+    expect(all.filter(({ install }) => install)).toEqual([])
   })
 })

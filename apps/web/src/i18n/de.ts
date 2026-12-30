@@ -41,6 +41,8 @@ export const de: First = {
     nothing: 'Keine',
     newName: 'Neuer Name',
     noGroups: 'Keine Gruppen',
+    proposed: '{{name}}, vorgeschlagen von {{model}}',
+    model: 'Modell',
     zone: 'Netz',
     open: 'Von dort erreichbar',
     factor: { role: 'Wenn die Rolle ihn verlangt', always: 'Immer' },
@@ -95,9 +97,142 @@ export const de: First = {
       update: { asked: 'Update begonnen', installed: 'Neue Version' },
       updates: { changed: 'Suche nach Updates geändert' },
       defaults: { changed: 'Standard für alle geändert' },
+      helper: { changed: 'Helfer geändert' },
+      host: {
+        pairing: 'Zeile zum Verbinden eines Hosts erstellt',
+        connected: 'Host verbunden',
+        placed: 'Neue Maschine für eine App begonnen',
+      },
       app: { added: 'App verbunden', changed: 'App geändert', removed: 'App getrennt' },
       task: { repeated: 'Aufgabe erneut versucht', undone: 'Aufgabe rückgängig gemacht' },
       alert: { muted: 'Meldung stummgeschaltet', unmuted: 'Meldung nicht mehr stumm' },
+      ollama: {
+        account: { signout: 'Bei ollama.com abgemeldet' },
+        server: { change: 'Einstellungen von Ollama geändert' },
+        model: {
+          load: 'Laden eines Modells begonnen',
+          unload: 'Modell entladen',
+          download: 'Download eines Modells begonnen',
+          copy: 'Modell kopiert',
+          create: 'Neues Modell begonnen',
+          delete: 'Modell gelöscht',
+        },
+      },
+      nginx: {
+        certificate: {
+          way: 'Weg zu Zertifikaten geändert',
+          get: 'Zertifikat angefordert',
+          renew: 'Zertifikat erneuert',
+          bring: 'Zertifikat importiert',
+          delete: 'Zertifikat gelöscht',
+        },
+        config: {
+          change: 'NGINX geändert',
+          keep: 'Änderung an NGINX behalten',
+          back: 'Änderung an NGINX zurückgenommen',
+        },
+        server: { start: 'NGINX gestartet' },
+      },
+      wireguard: {
+        device: {
+          add: 'Gerät zum VPN hinzugefügt',
+          change: 'Gerät im VPN geändert',
+          on: 'Gerät im VPN eingeschaltet',
+          off: 'Gerät im VPN ausgeschaltet',
+          key: 'Neuer Schlüssel für ein Gerät im VPN',
+          delete: 'Gerät aus dem VPN gelöscht',
+        },
+        server: {
+          advice: 'Angaben für Geräte im VPN geändert',
+          change: 'Netz des VPN geändert',
+          key: 'Neuer Schlüssel für das VPN',
+          keep: 'Änderung am VPN behalten',
+          back: 'Änderung am VPN zurückgenommen',
+        },
+      },
+      proxmox: {
+        source: {
+          switch: 'Quelle für Updates ein- oder ausgeschaltet',
+          add: 'Quelle für Updates hinzugefügt',
+          free: 'Updates kommen aus der Quelle für alle',
+        },
+        certificate: {
+          set: 'Host ein eigenes Zertifikat gegeben',
+          remove: 'Eigenes Zertifikat eines Hosts entfernt',
+        },
+        firewall: {
+          switch: 'Firewall einer Maschine ein- oder ausgeschaltet',
+          make: 'Firewall einer Maschine: Eintrag hinzugefügt',
+          change: 'Firewall einer Maschine: Eintrag geändert',
+          delete: 'Firewall einer Maschine: Eintrag gelöscht',
+        },
+        entry: {
+          make: 'Eintrag hinzugefügt',
+          change: 'Eintrag geändert',
+          delete: 'Eintrag gelöscht',
+          run: 'Eintrag sofort ausgeführt',
+        },
+        changes: {
+          apply: 'Netzwerkänderungen angewendet',
+          forget: 'Netzwerkänderungen verworfen',
+        },
+        service: {
+          run: 'Dienst eines Hosts geschaltet',
+        },
+        updates: {
+          look: 'Nach Updates eines Hosts gesucht',
+        },
+        host: {
+          restart: 'Host neu gestartet',
+          shutdown: 'Host heruntergefahren',
+        },
+        machine: {
+          make: 'Neue Maschine begonnen',
+          start: 'Maschine gestartet',
+          shutdown: 'Maschine heruntergefahren',
+          restart: 'Maschine neu gestartet',
+          stop: 'Maschine gestoppt',
+          reset: 'Maschine zurückgesetzt',
+          pause: 'Maschine angehalten',
+          suspend: 'Maschine schlafen gelegt',
+          resume: 'Maschine fortgesetzt',
+          change: 'Maschine geändert',
+          card: 'Grafikkarte einer Maschine geändert',
+          clone: 'Kopie einer Maschine begonnen',
+          template: 'Maschine zur Vorlage gemacht',
+          move: 'Umzug einer Maschine begonnen',
+          delete: 'Maschine gelöscht',
+        },
+        snapshot: {
+          make: 'Snapshot erstellt',
+          delete: 'Snapshot gelöscht',
+          restore: 'Maschine auf Snapshot zurückgesetzt',
+        },
+        disk: {
+          partition: 'Neue Partitionstabelle auf einer Festplatte',
+          grow: 'Festplatte vergrössert',
+          move: 'Umzug einer Festplatte begonnen',
+          delete: 'Festplatte gelöscht',
+        },
+        backup: {
+          make: 'Backup einer Maschine begonnen',
+          change: 'Backup einer Maschine geändert',
+          restore: 'Backup als neue Maschine wiederhergestellt',
+          replace: 'Backup über eine Maschine zurückgespielt',
+          delete: 'Backup einer Maschine gelöscht',
+        },
+        image: {
+          upload: 'Image an einen Host geschickt',
+          fetch: 'Download eines Images begonnen',
+          delete: 'Image gelöscht',
+        },
+        template: { fetch: 'Download einer Vorlage begonnen' },
+        console: {
+          screen: 'Bildschirm einer Maschine geöffnet',
+          text: 'Textkonsole einer Maschine geöffnet',
+          host: 'Kommandozeile eines Hosts geöffnet',
+        },
+      },
     },
   },
   alerts: {
@@ -124,6 +259,8 @@ export const de: First = {
       certificate: '{{name}} zeigt ein anderes Zertifikat als das bestätigte.',
       task_failed: '{{name}} hat nicht geklappt.',
       job_failed: '{{name}} klappt immer wieder nicht. Der Grund steht im Log des Servers.',
+      certificate_ends: 'Das Zertifikat für {{name}} läuft bald ab.',
+      certificate_failed: 'Das Zertifikat für {{name}} liess sich nicht erneuern.',
     },
     past: {
       update_new: 'Version {{name}} von Let There Be war da.',
@@ -132,6 +269,8 @@ export const de: First = {
       certificate: '{{name}} zeigte ein anderes Zertifikat.',
       task_failed: '{{name}} hat nicht geklappt.',
       job_failed: '{{name}} hat immer wieder nicht geklappt.',
+      certificate_ends: 'Das Zertifikat für {{name}} lief bald ab.',
+      certificate_failed: 'Das Zertifikat für {{name}} liess sich nicht erneuern.',
     },
     jobs: {
       apps: 'Die Überwachung der Apps',
@@ -196,6 +335,7 @@ export const de: First = {
       act: 'Zum Arbeiten öffnest du {{name}} selbst',
     },
     about: 'Über die App',
+    settingsOf: 'Einstellungen von {{name}}',
     website: 'Website',
     name: 'Name',
     nameMissing: 'Gib einen Namen ein. Er steht in der Seitenleiste.',
@@ -233,8 +373,6 @@ export const de: First = {
     reload: 'Seite neu laden',
     copy: 'Details kopieren',
     copied: 'Details kopiert',
-    notCopied: 'Die Details konnten nicht kopiert werden.',
-    notCopiedText: 'Der Browser erlaubt es hier nicht. Öffne die App über https.',
   },
   help: {
     title: 'Hilfe',
@@ -483,6 +621,8 @@ export const de: First = {
     noServerText: 'Neuer Versuch läuft.',
     offline: 'Keine Verbindung zum Server. Prüfe, ob dieses Gerät im Netz ist.',
     unreachable: 'Es kommt keine Antwort. Prüfe, ob es läuft.',
+    refused: 'Die App konnte das nicht tun.',
+    refusedWith: 'Die App sagt: {{words}}',
     credential_rejected: 'Der Schlüssel wurde abgelehnt. Gib einen neuen ein.',
     forbidden: 'Das darfst du nicht. Frag einen Besitzer oder Admin.',
     certificate_changed:
@@ -499,10 +639,80 @@ export const de: First = {
     wrong: 'Das stimmt nicht. Prüfe deine Eingabe.',
     too_many_one: 'Zu viele Versuche. Versuch es in 1 Minute wieder.',
     too_many_other: 'Zu viele Versuche. Versuch es in {{count}} Minuten wieder.',
+    forbiddenThere: 'Dem Schlüssel fehlt dafür das Recht {{right}}.',
     detail: {
+      no_machine: 'Diese Maschine gibt es nicht mehr.',
+      stopped: 'Die Maschine ist aus. Starte sie zuerst.',
+      console: 'Die Konsole ging zu, bevor sie offen war. Versuch es noch einmal.',
+      running: 'Die Maschine läuft noch. Fahre sie zuerst herunter.',
+      device:
+        'Diese Maschine hat ein Gerät des Hosts für sich allein, zum Beispiel eine Grafikkarte. Darum lässt sich ihr Arbeitsspeicher nicht behalten.',
+      card: 'Diese Karte lässt sich im Moment nicht vergeben. Auf der Seite des Hosts steht, warum.',
+      card_taken: 'Eine andere Maschine hat diese Karte. Nimm sie zuerst dort weg.',
+      own_machine: 'Let There Be läuft auf dieser Maschine. Es löscht sich nicht selbst.',
+      protected: 'Dieses Backup ist geschützt. Hebe den Schutz zuerst auf.',
+      no_backup: 'Dieses Backup gibt es nicht mehr.',
+      no_backup_storage:
+        'Kein Speicherort nimmt Backups an. Erlaube es in Proxmox unter Rechenzentrum, Storage, Inhalt.',
+      other_kind: 'Dieses Backup gehört zu einer anderen Art von Maschine.',
+      unused: 'Eine abgehängte Festplatte löschst du in der Liste der Festplatten.',
+      ours: 'Damit arbeitet Let There Be selbst. Eine neue Zeile für die Kommandozeile von Proxmox ändert es.',
+      no_image_storage:
+        'Kein Speicher nimmt Abbilder von Systemen. Erlaube «Import» in Proxmox unter Rechenzentrum, Speicher, Inhalt.',
+      address_used: 'Ein anderes Gerät in deinem Netz hat diese Adresse. Wähle eine andere.',
+      address_clash: 'Ein anderes Gerät im VPN hat diese Adresse.',
+      own_way:
+        'Du bist über dieses VPN hier, und das könnte das Gerät sein, das du gerade benutzt. Mach das zu Hause oder von einem anderen Gerät aus.',
+      change_waiting:
+        'Eine Änderung am Server wartet noch auf deine Antwort. Behalte sie zuerst, oder nimm sie zurück.',
+      file_changed:
+        'Jemand hat das inzwischen geändert. Schau es dir noch einmal an, und ändere es dann.',
+      vpn_full: 'Im Netz des VPN ist keine Adresse mehr frei.',
+      no_network: 'Der Server hat im VPN noch keine eigene Adresse.',
+      no_site_folder:
+        'NGINX liest hier keinen Ordner mit einer Datei pro Website. In der Hauptdatei braucht es zuerst eine solche Zeile: include /etc/nginx/conf.d/*.conf;',
+      site_there: 'Für eine Website mit diesem Namen gibt es schon eine Datei.',
+      no_endpoint:
+        'Die Geräte wissen noch nicht, wo sie dein Zuhause finden. Das stellst du auf der Seite des Servers ein.',
+      no_way:
+        'NGINX weiss noch nicht, wie es Zertifikate holt. Richte das auf der Seite der Zertifikate ein.',
+      certificate_running: 'Gerade wird ein anderes Zertifikat geholt. Warte, bis es da ist.',
+      certificate_there: 'Unter diesem Namen gibt es schon ein Zertifikat.',
+      certificate_used: 'Eine Website verwendet dieses Zertifikat. Gib ihr zuerst ein anderes.',
+      certificate_failed:
+        'Die Zertifizierungsstelle hat kein Zertifikat gegeben. Warum, steht im Log der Aufgabe.',
+      certificate_key: 'Der Schlüssel gehört nicht zu diesem Zertifikat.',
+      certificate_chain:
+        'Die Zertifikate gehören nicht zusammen. Deines kommt zuerst, dann das, das es unterschrieben hat.',
+      certificate_expired: 'Dieses Zertifikat ist schon abgelaufen oder gilt noch nicht.',
+      no_agent:
+        'Dieses Ollama wurde von Hand eingerichtet. Seine Einstellungen änderst du auf seiner Maschine.',
+      by_hand: 'Dieses Gerät wurde von Hand in die Datei geschrieben. Geändert wird es dort.',
+      agent_address:
+        'Der Agent dort antwortet nur der Adresse, die Let There Be vorher hatte. Führe auf jener Maschine eine neue Zeile aus.',
+      agent_failed:
+        'Der Agent dort konnte das nicht. Warum, steht auf jener Maschine in seinem Protokoll: journalctl -u let-there-be-agent',
+      install_failed:
+        'Die Installation auf der neuen Maschine brach ab. Wo, steht im Protokoll. Versuche es nochmals, oder nimm es zurück.',
+      no_outside: 'Draussen hat niemand geantwortet. Prüfe, ob jene Maschine ins Internet kommt.',
+      nobody_there: 'Dort antwortet niemand. Prüfe die Adresse und ob die andere Maschine läuft.',
+      file_exists:
+        'Der Host hat schon eine Datei mit diesem Namen. Lösche zuerst jene, oder benenne deine um.',
+      busy: 'Der Host ist mit dieser Maschine noch beschäftigt. Versuche es gleich nochmals.',
       damaged: 'Dieses Backup ist beschädigt. Nimm ein anderes.',
       key: 'Dieses Backup entstand mit einem anderen Hauptschlüssel. Lege zuerst jenen zurück.',
       space: 'Auf der Festplatte ist zu wenig Platz.',
+      no_model:
+        'Es gibt kein Modell mit diesem Namen. Prüfe ihn, auch was nach dem Doppelpunkt steht.',
+      restarted: 'Let There Be wurde mittendrin neu gestartet. Frag noch einmal.',
+      writing: 'Die Antwort davor ist noch nicht fertig.',
+      answers: 'Es werden schon vier Antworten geschrieben. Warte auf eine oder stoppe eine.',
+      no_account:
+        'Dieses Ollama ist nicht bei ollama.com angemeldet. Das geht in seinen Einstellungen unter Cloud.',
+      no_cloud: 'Die Cloud dieses Ollama ist ausgeschaltet.',
+      no_vision: 'Dieses Modell kann keine Bilder sehen. Wähle eines, das es kann.',
+      no_tools: 'Dieses Modell kann keine Werkzeuge benutzen. Wähle ein anderes.',
+      no_helper: 'Für dich gibt es im Moment keinen Helfer. Ein Admin kann das ändern.',
       last_owner: 'Es muss immer einen Besitzer geben. Ernenne zuerst jemand anderen.',
       last_way_in: 'Es ist der einzige Weg in dieses Konto. Setz zuerst ein Passwort.',
       only_way_in:
@@ -622,6 +832,7 @@ export const de: First = {
       providers: 'Andere Anmeldedienste',
       networks: 'Netze und Zugriff',
       defaults: 'Standard für alle',
+      helper: 'Helfer',
       backup: 'Backup',
       about: 'Über die App',
     },
@@ -678,6 +889,10 @@ export const de: First = {
     moveIt: '{{name}} verschieben',
     editIt: '{{name}} bearbeiten',
     newest: 'Zur neusten Zeile',
+    copyCode: 'Code kopieren',
+    codeCopied: 'Code kopiert',
+    notCopied: 'Es konnte nicht kopiert werden.',
+    notCopiedText: 'Der Browser erlaubt es hier nicht. Öffne die App über https.',
     noMatch: 'Nichts gefunden.',
     notMeasured: 'Kein Wert',
     remove: 'Entfernen',

@@ -1,6 +1,6 @@
 # Status
 
-**Active phase:** 6, first half (Ollama and the helper), brought forward by D72. Phase 2 is finished.
+**Active phase:** 4 (agent, WireGuard, NGINX; branch `phase-4-agent`), brought forward before the rest of phase 3 (D75). Before it came the first half of phase 6 (Ollama and the helper, D72). Phase 2 is finished.
 
 **Done:** phase 0. Machine check passed, all six reference images present and seen, all documents read, contradictions between them fixed (see Surprises).
 
@@ -35,18 +35,56 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 | 6 Connectors, tiles, catalogue, connecting, embedding | tiles, catalogue (102 apps, each with its logo), connecting, embedding, settings per app: done, on the server and in the browser. 70 apps have their usual port, read in the project's own files. `detect` comes with each app's recipe (`docs/CATALOGUE.md`). The gate for actions and protected things comes with the first connector that has an action (phase 3) |
 | 7 Customising | done: settings per person on the server, defaults for everyone with fixed ones, undo of the last change, export and import, the tour once per person. The sidebar: own groups, names, icons, pins, hiding (`apps/web/src/app/sidebar/`, Settings, Sidebar). Home: more pages with tabs, settings per widget, note, bookmarks, chosen favourites and quick actions (`apps/web/src/pages/home/`, `widgets/`). Look: interface size, fonts, strength of cards and lines, a picture that changes daily, own pictures as background and as icons of apps (`core/uploads.ts`), own looks with a name, as a file or offered to everyone, start page, keys of one's own for every shortcut (`app/keys.ts`), and what the bell speaks of: per app and per kind, at once, later or never, with quiet hours (`app/hearing.ts`). Lists keep columns, order, widths, sorting and named filters (`app/lists.ts`; give a `Table` the `arrangement` of `useList('<name>')`). Pages of `app/pages.ts` can be pinned, groups unfold in the sidebar with names, and the search has favourites (`Ctrl D`). The app's own texts can be changed one by one (Appearance, Expert; `i18n/index.ts` puts them over ours). Section 2 of `docs/CUSTOMISING.md` is built. Of section 6, only "everything by keyboard alone" is not gone through yet; the extremes are in `tests/e2e/extremes.spec.ts`. Start page, tabs and refresh interval per app come with the first connector that has pages (phase 3) |
 | 8 | done: image, installer, command on the machine, backup, restore, update with its way back, pages for both |
-| 9 | done: `ci.yml` (check, browser tests, image and `test-deploy.sh` on amd64 and arm64) and `release.yml`. Green on both processors. `release.yml` has never run, so its signature is untried; publishing the first release needs the owner's yes |
+| 9 | done: `ci.yml` (check, browser tests, image and `test-deploy.sh` on amd64 and arm64) and `release.yml`. Green on both processors. `release.yml` has never run, so its signature is untried; the first version is 0.1.0 (D78) |
 | 10 Sample data | done, brought forward: mixing real and made-up apps would have been wasted work |
 
 Passkeys are tested in Chromium with its virtual authenticator, not yet with a real fingerprint reader. The commands `reset-access <name>` and `new-key` exist in `main.ts`; their place in the image follows in point 8.
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** **Ollama and the helper** (D72) on the branch `phase-6-ollama`, which has begun: `docs/coverage/ollama.md` lists every call and setting of Ollama 0.40.26 (`scripts/check-coverage.mjs` guards it), and `Http.stream` reads answers line by line. Next there: actions and reads in `connectors/contract.ts` with one door in the core that checks right, level, confirmation and log; the Ollama connector with a fake; chat (design under the tag `prototype`, `services/chat/`), models, Settings → Helper. A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory 4g --cpus 2 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26`, model `qwen3:0.6b`.
+**Phase 6, first half: Ollama and the helper** (branch `phase-6-ollama`, D72 to D74):
 
-New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. The first page is 246 KB of 250. Texts that it does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
+| Part | State |
+|---|---|
+| Every call and setting of Ollama 0.40.26 listed | done: `docs/coverage/ollama.md`, guarded by `scripts/check-coverage.mjs`. That file says what is still `next` |
+| Gate for reads and actions of connectors | done: `core/actions.ts`, right, level, confirmation, log, long ones as tasks |
+| Models: list, download, load, page with all parameters, save as new, copy, delete | done, also against a real Ollama |
+| Chats: ask, stop, ask again, edit, search, settings per chat | done, with pictures, also against a real Ollama (pictures with `moondream:1.8b`). Searching the web is built (`core/web.ts`), but untried with a real account. Missing: reading aloud, dictating |
+| Helper | done: Settings → Helper, the panel (`Ctrl J`), five tools of our own and those of Ollama, proposals with a card. `core/helper.ts`, `core/toolbox.ts`, `core/chats.ts`, `app/helper/`, `services/chat/Steps.tsx` |
+| Server settings, account and cloud | done. The settings are shown with the reason why they cannot be changed yet; the account is untried with a real one |
+| Trying a model, comparing two texts, the reading on Home, level `full` in the catalogue | done |
+| Models from files, publishing, sound, decision models, several builds under one name | next, after the first Proxmox pages: most owners never need them |
 
-**What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10), `app/helper/`. Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
+A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory 8g --memory-swap 8g --cpus 3.5 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26`, model `qwen3:0.6b`, then `pnpm test:real ollama`.
+
+**Phase 3: Proxmox VE** (branch `phase-3-proxmox`, D72 to D74):
+
+| Part | State |
+|---|---|
+| A real Proxmox VE 9.3.1 to test against, in a VM on this machine | done: `scripts/testlab/up.sh`, `docs/TESTLAB.md` |
+| Connecting with one line, `deploy/add-proxmox-host.sh`, `core/hosts.ts` | done, also against the real one (`pnpm test:real hosts`): both kinds of rights, and from one to the other |
+| The guide "Set up Proxmox", "Proxmox first" in Add app, the way by address and key | done: `pages/hosts/HostGuide.tsx`, at `/guide/proxmox/rights` |
+| Machines: list, page, power, snapshots, backups, clone, move, delete, new from a ready system or template | done: `connectors/proxmox/`, `services/proxmox/`, the same tests against the fake and the real one (`suite.ts`) |
+| Every setting of a machine | done: the fields come from the host's own description of its API (`schema.ts`), so nothing is left out |
+| Hosts: load, storages, images with ready systems to download, tasks | done, reading and images |
+| Protected machines and the one we run on | done: settings of the app |
+| Consoles: screen, text, command line of a host, typing in a text, full screen | done, all three also against the real one: `core/consoles.ts`, `services/Console.tsx`. |
+| Graphics cards: which there are, who has them, give and take away, in the settings of a machine and on the page of the host | done, against the real one with a second card in the lab: `connectors/proxmox/cards.ts`, `services/proxmox/Cards.tsx`. Choosing one while Ollama is installed comes with installing apps (phase 5) |
+| The wizard asks where apps should run (step 5): shows the host it was installed from, or leads into the guide. Step 6 comes with installing apps | done |
+| One command on a bare host: `install-on-proxmox.sh`, `let-there-be add-host`, `scripts/testlab/wipe-host.sh` | done, on the lab: about two minutes on a bare host. For everybody else with the first version (D78), `docs/SETUP.md` |
+| Administration: network, users, storages, backup jobs, firewall, HA, virtual networks and the rest, 57 lists in one form; disks and their health; restarting and shutting down a host | done, against the real one (`pnpm test:real lists`, 41 tests): `connectors/proxmox/lists.ts`, `choices.ts`, `disks.ts`, `services/proxmox/AdminPages.tsx`. HA, replication and Ceph need more than one host and were only looked at |
+| Where updates come from, with one click for a host without a subscription; a certificate of one's own for the host, and we go on trusting it | done, against the real one: `connectors/proxmox/upkeep.ts`, `services/proxmox/Sources.tsx`, `OwnCertificate.tsx` |
+| Sending an image from the browser to a host, of any size, with a bar and a way to stop | done, against the real one: 700 MB passed through with 3 MB more memory. `takes` in `connectors/contract.ts`, `services/sending.ts` |
+| The firewall of each machine: switch, rules, address sets, names, settings, log; and the log of each host | done, against the real one: pings were dropped and written down. `connectors/proxmox/guard.ts`, `FirewallTab.tsx`, `HostLog.tsx` |
+| Things done at once: a backup job, a test message, a replication, a directory, a locked second factor; several machines started, shut down or backed up together; how full the disks of a machine are, from inside | done, against the real one: `runEntry` in `connectors/proxmox/lists.ts`, `Together.tsx`, `insideOf` in `machines.ts`. The second factor was unlocked by hand with the same call; a replication needs two hosts and was not tried |
+| Searching for what a storage can be made of: NFS, SMB, iSCSI, NVMe over the network, LVM, LVM-Thin, ZFS | done, each against a real server in the lab (`scripts/testlab/shares.sh`): `findStorages` in `choices.ts`, `FindInput.tsx`. Not for Proxmox Backup Server: the host would write the password into its log |
+| Ordering a certificate (ACME), two nodes, coverage list | open, after WireGuard and NGINX (D75) |
+
+**Next step:** the agents on the machines of WireGuard, NGINX and Ollama have to be renewed with an update of Let There Be (today they stay as they were set up), then what the owner finds while testing their own installation (D78), then installing the other apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
+
+New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
+
+**What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10). Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
 
 **Found by Firefox and WebKit at the end of phase 2:** our own security policy blocked the styles of the code editor and of dragging in every browser, also Chromium (now a number per page, `ui/nonce.ts`, and every browser test fails when the policy blocks something). Dragged widgets swapped back while the pointer rested. Safari lets no keyboard into its field for colours (a field for the code stands beside it). Passkeys are untested in Firefox and Safari: only Chromium can pretend to have a reader.
 
@@ -78,9 +116,9 @@ The walks of the prototype (installing, a machine, a log, a film, a document) co
 | Page change, data known | 45 ms | 100 ms |
 | Reaction to a shortcut | 28 ms | 100 ms |
 | Search, pages and actions | 14 ms | 150 ms |
-| JavaScript of the first page | 245 KB | 250 KB |
+| JavaScript of the first page | 226 KB | 250 KB |
 
-The size is tight. Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand; search and tour can follow into files of their own. A lint rule keeps zod out of the browser: values that both sides need are in `packages/shared/src/wire.ts`.
+Questions ("Delete?"), the list of shortcuts and "sign in again" load on demand; search and tour can follow into files of their own. A lint rule keeps zod out of the browser: values that both sides need are in `packages/shared/src/wire.ts`.
 
 Not measured: scrolling 5,000 rows and pages with new data. Both need a real service.
 
@@ -92,13 +130,34 @@ Not in the prototype on purpose: size of the interface and choice of fonts (`doc
 
 Run single browser tests with `pnpm exec playwright test <name>`.
 
+**Phase 4: the agent, WireGuard, NGINX** (branch `phase-4-agent`):
+
+| Part | State |
+|---|---|
+| The agent: pairing with one line, change procedure that undoes itself, WireGuard | done: `agent/`, tested with a real WireGuard (`scripts/test-agent.sh`, `scripts/test-agent-real.sh`) |
+| WireGuard here: devices with code and file, limits, traffic, server, "Can I be reached?" | done: `connectors/wireguard/`, `services/wireguard/`, `tests/e2e/wireguard.spec.ts`, `docs/coverage/wireguard.md` |
+| The guide, with a small machine made on the connected Proxmox | done: `pages/hosts/VpnGuide.tsx`, `core/placing.ts` |
+| Updating agents, Settings → Agents | open |
+| Installing Ollama on a machine of its own, with or without a graphics card, first model, settings of its server, log | done, tried on the real Proxmox. A real NVIDIA or AMD card is untested: the lab has none |
+| Giving Ollama a card later, with its driver, and checking that it is used (`docs/PROVISIONING.md` section 4) | open |
+| Updating Ollama from here | open |
+| NGINX: the half in the agent, tried on Debian's, stable and mainline, also killed after every step | done |
+| NGINX here: a machine of its own on Proxmox or an existing one, sites, files, logs, history | done: `connectors/nginx/`, `services/nginx/`, `pages/hosts/NginxGuide.tsx`, `tests/e2e/nginx.spec.ts`, `docs/coverage/nginx.md` |
+| NGINX: certificates over the DNS or port 80, renewed by themselves, imported, proposed for a site, with alerts | done: `agent/certificates.go`, `connectors/nginx/certificates.ts`, `CertificatesPage.tsx`, `tests/e2e/nginx.spec.ts`, `places.real.ts`. Tried with a test authority; a real domain needs O3 |
+| NGINX: DNS choice, NGINX in Docker, start and stop from here | open |
+| OpenVPN: module, connector, pages, guide | waits, phase 9 (D77) |
+
+The server needs `agent/dist`: run `scripts/build-agent.sh` after a fresh checkout. The image builds it itself.
+
 ## Phase log
 
 | Phase | Started | Finished | Notes |
 |---|---|---|---|
 | 0 | 29.12.2026 | 29.12.2026 | Pushed on 29.12.2026 |
 | 1 | 29.12.2026 | 29.12.2026 | Approved by the owner (D63) |
-| 2 | 29.12.2026 | 29.12.2026 | Browser tests green in Chromium, Firefox and WebKit. Not published: a first release needs the owner's yes |
+| 2 | 29.12.2026 | 29.12.2026 | Browser tests green in Chromium, Firefox and WebKit. Published later as part of 0.1.0 |
+| 3 | 30.12.2026 | | Mostly done. The rest comes after NGINX and installing apps (D75) |
+| 4 | 30.12.2026 | | Under way |
 
 ## Waiting for the owner
 

@@ -1,0 +1,48 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.frame:fullscreen {
+  padding: var(--space-3);
+  background-color: var(--ground);
+}
+
+.bar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.which {
+  flex: 1;
+}
+
+.nothing {
+  display: grid;
+  align-content: center;
+  box-sizing: border-box;
+  height: clamp(16rem, calc(100dvh - 24.5rem), 64rem);
+  border: 1px solid var(--line-control);
+  border-radius: var(--corner-control);
+  background-color: var(--ground);
+}
+
+.wait {
+  margin: 0;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

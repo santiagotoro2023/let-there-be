@@ -32,17 +32,31 @@ COPY apps/server apps/server
 RUN find apps packages -path '*/node_modules' -prune -o -name '*.test.ts' -exec rm {} + \
   && rm -r apps/server/src/testing apps/server/src/dev.ts
 
+# The program for other machines. It is the same for both kinds of processors that build it.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS agent
+WORKDIR /agent
+COPY agent/go.mod agent/*.go ./
+COPY package.json /
+RUN version=$(sed -nE 's/^  "version": "([^"]+)".*/\1/p' /package.json) \
+  && for arch in amd64 arm64; do \
+    CGO_ENABLED=0 GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$version" \
+      -o "dist/let-there-be-agent-$arch" . || exit 1; \
+  done
+
 FROM base
-# For the certificate of port 8443.
+# For the certificate of port 8443, and to set up a machine that we have made.
 RUN apt-get update \
-  && apt-get install --yes --no-install-recommends openssl \
+  && apt-get install --yes --no-install-recommends openssl openssh-client \
   && rm -rf /var/lib/apt/lists/* \
   # Neither is needed to run it, and what is not there cannot be used against it.
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+  # ssh wants to know who runs it.
+  && useradd --uid 10001 --user-group --no-create-home --home-dir /tmp --shell /usr/sbin/nologin let-there-be \
   && mkdir -m 700 /data /backup /updates \
   && chown 10001:10001 /data /backup
 COPY LICENSE THIRD-PARTY-LICENSES package.json ./
 COPY deploy deploy
+COPY --from=agent /agent/dist agent/dist
 COPY --from=server /app/node_modules node_modules
 COPY --from=server /app/packages packages
 COPY --from=server /app/apps/server apps/server

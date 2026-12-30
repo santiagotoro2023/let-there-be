@@ -7,7 +7,7 @@
     "de": "Betreibt virtuelle Maschinen und Container"
   },
   "website": "https://proxmox.com",
-  "level": "tile",
+  "level": "full",
   "install": false,
   "defaultPort": 8006
 }

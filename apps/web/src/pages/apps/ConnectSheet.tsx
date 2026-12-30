@@ -18,15 +18,28 @@ const holders = (access: string): Pick<NewApp, 'roleIds' | 'groupIds'> => {
   return { roleIds, groupIds: [] }
 }
 
+/** What has to be typed besides the address, by the entry in the catalogue. */
+const keysOf: Readonly<
+  Partial<Record<string, readonly { id: 'token' | 'secret'; secret: boolean; example?: string }[]>>
+> = {
+  proxmox: [
+    { id: 'token', secret: false, example: 'let-there-be@pve!home' },
+    { id: 'secret', secret: true },
+  ],
+}
+
 /**
  * "I already have it" (docs/SCREENS.md section 6): one question after the other in one sheet.
  * Mounted only while it is open, so that each time starts empty.
  */
 export function ConnectSheet({
   onClose,
+  onAdded,
   entry,
 }: {
   onClose: () => void
+  /** Instead of opening it. */
+  onAdded?: (id: string) => void
   /** Known from the catalogue. Without it: any web app. */
   entry?: CatalogueEntry
 }) {
@@ -44,9 +57,12 @@ export function ConnectSheet({
   /** Undefined: as proposed. */
   const [wish, setWish] = useState<boolean>()
   const [adding, setAdding] = useState(false)
+  const needed = keysOf[entry?.id ?? ''] ?? []
+  const [keys, setKeys] = useState<Readonly<Record<string, string>>>({})
+  const lacks = needed.some(({ id }) => !keys[id]?.trim())
   // The browser asks nobody about a certificate inside a frame. It leaves the page empty.
   const fits = found?.fingerprint === null && isNear(found.address, location)
-  const embed = found !== undefined && found.embeddable && (wish ?? fits)
+  const embed = needed.length === 0 && found?.embeddable === true && (wish ?? fits)
 
   const add = async () => {
     if (!found) return
@@ -54,11 +70,18 @@ export function ConnectSheet({
     setAdding(true)
     try {
       const app = { name, entry: entry?.id ?? null, category, address, fingerprint, embed }
-      const { id } = await call<{ id: string }>('POST', '/apps', { ...app, ...holders(access) })
+      const credentials = Object.fromEntries(
+        Object.entries(keys).map(([field, value]) => [field, value.trim()]),
+      )
+      const { id } = await call<{ id: string }>('POST', '/apps', {
+        ...{ ...app, ...holders(access) },
+        ...(needed.length > 0 && { credentials }),
+      })
       await askAgain('/apps')
       onClose()
       toast.done(t('connect.added', { name: name.trim() }))
-      void navigate({ to: '/a/$app', params: { app: id } })
+      if (onAdded) onAdded(id)
+      else void navigate({ to: '/a/$app', params: { app: id } })
     } catch (problem) {
       if (refusal(problem)?.detail === 'address_taken') refuse(say(problem))
       else toast.failed(t('connect.notAdded', { name }), say(problem))
@@ -84,7 +107,7 @@ export function ConnectSheet({
               type="submit"
               form="connect"
               busy={adding}
-              disabled={!name.trim()}
+              disabled={!name.trim() || lacks}
             >
               {t('connect.add')}
             </Button>
@@ -112,7 +135,7 @@ export function ConnectSheet({
           if (busy || adding) return
           if (!found) {
             if (text.trim()) check()
-          } else if (name.trim()) void add()
+          } else if (name.trim() && !lacks) void add()
         }}
       >
         {fields}
@@ -127,6 +150,23 @@ export function ConnectSheet({
                 setName(event.target.value)
               }}
             />
+            {needed.map(({ id, secret, example }) => (
+              <TextField
+                key={id}
+                label={t(`connect.keys.${id}`)}
+                help={t(`connect.keys.${id}Text`)}
+                placeholder={example}
+                code
+                spellCheck={false}
+                {...(secret
+                  ? { type: 'password', autoComplete: 'new-password' }
+                  : { autoComplete: 'off' })}
+                value={keys[id] ?? ''}
+                onChange={(event) => {
+                  setKeys({ ...keys, [id]: event.target.value })
+                }}
+              />
+            ))}
             {!entry && (
               <Select<Category>
                 label={t('apps.category')}
@@ -151,20 +191,22 @@ export function ConnectSheet({
                 })),
               ]}
             />
-            <div className={styles.check}>
-              <Row
-                title={t('apps.embed')}
-                description={t(found.embeddable ? 'apps.embedText' : 'apps.embedRefused')}
-                end={
-                  <Switch
-                    label={t('apps.embed')}
-                    checked={embed}
-                    disabled={!found.embeddable}
-                    onChange={setWish}
-                  />
-                }
-              />
-            </div>
+            {needed.length === 0 && (
+              <div className={styles.check}>
+                <Row
+                  title={t('apps.embed')}
+                  description={t(found.embeddable ? 'apps.embedText' : 'apps.embedRefused')}
+                  end={
+                    <Switch
+                      label={t('apps.embed')}
+                      checked={embed}
+                      disabled={!found.embeddable}
+                      onChange={setWish}
+                    />
+                  }
+                />
+              </div>
+            )}
           </>
         )}
       </form>
