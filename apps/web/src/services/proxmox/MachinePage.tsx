@@ -20,13 +20,16 @@ import {
   IconButton,
   Menu,
   Meter,
+  Notice,
   Row,
   Section,
+  Segmented,
   TabPanel,
   Table,
   Tabs,
   toast,
 } from '../../ui'
+import { Console } from '../Console'
 import { act, actConfirmed, useRead } from '../service'
 import {
   useBusy,
@@ -48,6 +51,26 @@ interface PanelProps {
   actions: MachineActions
 }
 
+/** Mostly it is over soon. If the host was cut off in between, only its root can take it away. */
+function Lock({ lock, id, kind }: Pick<MachineDetails, 'lock' | 'id' | 'kind'>) {
+  const { t } = useTranslation()
+  if (lock === null || lock === 'suspended') return null
+  const known = locks.find((one) => one === lock)
+  return (
+    <Notice
+      title={known ? t(`machines.locks.${known}`) : t('machines.locked', { lock })}
+      text={t('machines.lockedText', {
+        command: `${kind === 'vm' ? 'qm' : 'pct'} unlock ${id}`,
+      })}
+    />
+  )
+}
+/** What Proxmox gives as the reason (`qm.conf`, `lock`). */
+const locks = [
+  ...(['backup', 'clone', 'create', 'migrate', 'rollback', 'snapshot'] as const),
+  'snapshot-delete',
+] as const
+
 function Overview({ app, machine }: PanelProps) {
   const { t } = useTranslation()
   const { amount, percent, uptime } = useMachineWords()
@@ -56,6 +79,7 @@ function Overview({ app, machine }: PanelProps) {
   const noAddress = agent === 'off' ? 'agentOff' : agent === 'silent' ? 'agentSilent' : 'noAddress'
   return (
     <>
+      <Lock {...machine} />
       {isOn && (
         <Section title={t('machines.now')}>
           <Card>
@@ -382,6 +406,57 @@ function Backups({ app, machine, actions }: PanelProps) {
   )
 }
 
+const consoles = ['screen', 'text'] as const
+
+/** A container has only text. A virtual machine has it too if it was given a serial port. */
+function ConsoleTab({ app, machine, actions }: PanelProps) {
+  const { t } = useTranslation()
+  const { id, name, kind, state, settings } = machine
+  const hasSerial = settings.some(({ key, value }) => /^serial\d$/.test(key) && value !== null)
+  const isTextOnly = settings.some(({ key, value }) => key === 'vga' && value?.startsWith('serial'))
+  const kinds = consoles.filter(
+    (one) =>
+      actions.can(`console.${one}`) &&
+      (one === 'screen' ? kind === 'vm' : kind === 'container' || hasSerial),
+  )
+  const [chosen, setChosen] = useState<(typeof consoles)[number]>(isTextOnly ? 'text' : 'screen')
+  const now = kinds.find((one) => one === chosen) ?? kinds[0]
+  if (state !== 'running') {
+    return (
+      <EmptyState
+        title={t('machines.consoleOff')}
+        text={t('machines.consoleOffText')}
+        action={
+          actions.can('machine.start') &&
+          state === 'stopped' &&
+          !machine.template && (
+            <Button
+              icon="play"
+              disabled={machine.lock !== null}
+              onClick={() => void actions.start(machine)}
+            >
+              {t('machines.do.start')}
+            </Button>
+          )
+        }
+      />
+    )
+  }
+  if (!now) return null
+  return (
+    <Console key={now} app={app} id={`console.${now}`} input={{ id }} name={name}>
+      {kinds.length > 1 && (
+        <Segmented
+          label={t('machines.tabs.console')}
+          value={now}
+          onChange={setChosen}
+          options={kinds.map((value) => ({ value, label: t(`machines.consoles.${value}`) }))}
+        />
+      )}
+    </Console>
+  )
+}
+
 function Activity({ app, machine: { id } }: PanelProps) {
   const { t } = useTranslation()
   const from = useRead<{ tasks: HostTask[] }>(app, 'tasks', { id }, { every: 15 })
@@ -399,7 +474,7 @@ function Activity({ app, machine: { id } }: PanelProps) {
 }
 
 const panels = {
-  ...{ overview: Overview, snapshots: Snapshots, backups: Backups },
+  ...{ overview: Overview, console: ConsoleTab, snapshots: Snapshots, backups: Backups },
   ...{ settings: SettingsTab, tasks: Activity },
 }
 type Tab = keyof typeof panels
@@ -434,6 +509,9 @@ export function MachinePage({ app, id, onLeave }: { app: App; id: string; onLeav
   const isOff = state === 'stopped' || state === 'suspended'
   const groups = actions.menuOf(data)
   const Panel = panels[tab]
+  const mayLookIn = consoles.some(
+    (one) => actions.can(`console.${one}`) && (one === 'text' || data.kind === 'vm'),
+  )
   return (
     <Stage
       title={name}
@@ -488,7 +566,9 @@ export function MachinePage({ app, id, onLeave }: { app: App; id: string; onLeav
         label={name}
         value={tab}
         onChange={setTab}
-        tabs={tabs.map((value) => ({ value, label: t(`machines.tabs.${value}`) }))}
+        tabs={tabs
+          .filter((value) => value !== 'console' || (mayLookIn && !template))
+          .map((value) => ({ value, label: t(`machines.tabs.${value}`) }))}
       >
         <TabPanel value={tab}>
           <Panel app={app} machine={data} actions={actions} />

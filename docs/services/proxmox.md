@@ -89,8 +89,14 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - `shutdown` asks the guest politely and can hang without a guest agent or ACPI. Show the running task. After 60 seconds offer "Stop instead". Never do that automatically.
 - `stop` is pulling the plug. Different word, different dialog.
 - CPU in the API is a fraction of all cores (0.25 = 25%). Memory is in bytes.
-- **Console with a token:** the schema allows it, but older versions answer 401 on the WebSocket. Test it on the owner's version as the first task of the console work. If it fails, show "The console needs a newer Proxmox version" with the link to the original. Do not fall back to storing a password.
-- The console WebSocket runs through our server. Check session, `Origin` and right first. The ticket never reaches the browser's address bar or a log.
+- **Console with a token:** works on 9.3.1, for `vncproxy` and `termproxy`, with the key in the header of the WebSocket too. Older versions may answer 401 there. Do not fall back to storing a password.
+- The console WebSocket runs through our server (`consoles.ts`). The ticket never reaches the browser or a log.
+- `termproxy` wants `<user>:<ticket>` and a new line first and answers `OK`. Then keys go as `0:<bytes>:<text>`, the size as `1:<columns>:<rows>:`, and `2` keeps it awake. A virtual machine needs a serial port for it.
+- `vncproxy` with `websocket=1` gives a password of its own beside the ticket. A machine that is off only hangs up, so the state is looked at first.
+- The command line of a host needs `Sys.Console`, which only the key for everything has, and then asks for a user of the host: only `root@pam` itself gets in without.
+- A text is typed into a screen as places on a keyboard, so the layout inside the machine decides (`ui/typing.ts`). Tried with every printable character in three layouts.
+- A rule for a path replaces what comes from the paths above, it does not add to it. So a user that had `/nodes` with few rights keeps few rights there, whatever `/` says. The script gives everything on each path it has ever named.
+- **Never stop a task that makes a machine.** Proxmox kills it after 5 seconds, and if it had not tidied up by then, a rest with `lock: create` stays that no key can delete, only `qm unlock` as root. Undoing waits for the end and then deletes.
 - Guests can move to another node. Look the node up from the last resource list before each call.
 - A locked guest (backup running) refuses actions. Show the lock and the reason.
 - Shortly after a machine was stopped, the next stop can fail with "can't lock file ... got timeout". Proxmox is still busy with it. We say so (`busy`); trying again later works.

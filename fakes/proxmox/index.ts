@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
+import { hangUp, serveConsole, type FakeConsole } from './consoles.ts'
 
 /**
  * A Proxmox VE without machines that need memory (docs/TESTING.md, "Fakes"). It keeps what is done to
@@ -123,6 +124,7 @@ export async function startProxmox(): Promise<FakeProxmox> {
       ...{ format: 'tzst', size: 129954319, ctime: 1798606582 },
     },
   ]
+  const consoles: FakeConsole[] = []
   let count = 0
   let disks = 0
 
@@ -583,6 +585,21 @@ export async function startProxmox(): Promise<FakeProxmox> {
         ]
     }
     const inside = path.startsWith(`/nodes/${node}/`) ? path.slice(`/nodes/${node}/`.length) : ''
+    const [, vmid, proxy] = /^(?:(?:qemu|lxc)\/(\d+)\/)?(vncproxy|termproxy)$/.exec(inside) ?? []
+    if (proxy !== undefined && method === 'POST') {
+      // The key of the tests may not do everything on the host.
+      if (vmid === undefined)
+        throw new No(403, `Permission check failed (/nodes/${node}, Sys.Console)\n`)
+      const name = machines.get(vmid)?.name
+      if (name === undefined) throw new No(500, `Configuration file for ${vmid} does not exist\n`)
+      count += 1
+      const own = {
+        ...{ port: String(5900 + count), ticket: `PVEVNC:${String(count)}::ticket==` },
+        user: fake.credentials.token,
+      }
+      consoles.push({ kind: proxy === 'vncproxy' ? 'vnc' : 'term', name, ...own })
+      return { ...own, upid: 'UPID:', ...(proxy === 'vncproxy' && { cert: '', password: 'once' }) }
+    }
     const [, type, id, rest = ''] = /^(qemu|lxc)(?:\/(\d+))?(?:\/(.*))?$/.exec(inside) ?? []
     if (type === 'qemu' || type === 'lxc') {
       if (id !== undefined) return ofMachine(method, type, id, rest, values)
@@ -748,11 +765,27 @@ export async function startProxmox(): Promise<FakeProxmox> {
       reply.destroy(error instanceof Error ? error : undefined)
     })
   })
+  server.on('upgrade', (request: IncomingMessage, socket, head: Buffer) => {
+    const { searchParams } = new URL(request.url ?? '/', 'http://proxmox')
+    const { token, secret } = fake.credentials
+    const at = consoles.findIndex(
+      ({ port, ticket }) =>
+        port === searchParams.get('port') && ticket === searchParams.get('vncticket'),
+    )
+    // Each one is for one visitor.
+    const [found] = at === -1 ? [] : consoles.splice(at, 1)
+    if (!found || request.headers.authorization !== `PVEAPIToken=${token}=${secret}`) {
+      socket.end('HTTP/1.1 401 permission denied\r\n\r\n')
+      return
+    }
+    serveConsole(found, request, socket, head)
+  })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   fake.address = new URL(`http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`)
   fake.close = () =>
     new Promise((resolve) => {
       server.closeAllConnections()
+      hangUp()
       server.close(() => {
         resolve()
       })

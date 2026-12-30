@@ -54,8 +54,11 @@ export function refusal(status: number, text: string): Problem {
 }
 
 /** The address may have a path, behind a proxy for example. */
-const urlOf = ({ address }: Pick<Context, 'address'>, to: string): URL =>
+export const urlOf = ({ address }: Pick<Context, 'address'>, to: string): URL =>
   new URL(`${address.pathname.replace(/\/$/, '')}${to}`, address)
+
+export const keyOf = ({ credentials }: Pick<Context, 'credentials'>): string =>
+  `PVEAPIToken=${credentials.token ?? ''}=${credentials.secret ?? ''}`
 
 /** One question, one answer. */
 export async function ask<Answer>(
@@ -63,7 +66,7 @@ export async function ask<Answer>(
   { method = 'GET', path: to, values = {} }: Call,
   schema: z.ZodType<Answer>,
 ): Promise<Answer> {
-  const { http, signal, credentials } = context
+  const { http, signal } = context
   const given = Object.entries(values).flatMap(([name, value]) =>
     value === undefined
       ? []
@@ -75,7 +78,7 @@ export async function ask<Answer>(
   const answer = await http.send(url, {
     ...{ method, signal },
     headers: {
-      authorization: `PVEAPIToken=${credentials.token ?? ''}=${credentials.secret ?? ''}`,
+      authorization: keyOf(context),
       ...(!inAddress && { 'content-type': 'application/json' }),
     },
     ...(!inAddress && { body: JSON.stringify(Object.fromEntries(given)) }),

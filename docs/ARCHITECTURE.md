@@ -61,7 +61,7 @@ Checked together on 28.12.2026: they install on Node 26.15.1, TypeScript compile
 | eslint / typescript-eslint / prettier | 10.17.0 / 8.77.0 / 3.10.3 |
 | stylelint / stylelint-config-standard / stylelint-declaration-strict-value | 18.3.0 / 41.1.0 / 1.13.0 |
 
-Added in phase 1, for building and checking only: `@eslint/js` 10.0.1 and `globals` 17.15.1 (ESLint's own rule set and names), `eslint-plugin-react-hooks` 7.1.1 (wrong use of hooks), `@types/react` 19.3.4, `@types/react-dom` 19.3.0, `@types/node` 26.2.0, `@types/culori` 4.0.1. Added in phase 2, for checking only: `@types/better-sqlite3` 9.6.0. `@fastify/helmet` was left out: `docs/SECURITY.md` section 9 lists every header word for word, and that is one short file (`http/headers.ts`). `eslint-plugin-jsx-a11y` was left out: its last release is from October 2024, and axe tests the real page.
+Added in phase 1, for building and checking only: `@eslint/js` 10.0.1 and `globals` 17.15.1 (ESLint's own rule set and names), `eslint-plugin-react-hooks` 7.1.1 (wrong use of hooks), `@types/react` 19.3.4, `@types/react-dom` 19.3.0, `@types/node` 26.2.0, `@types/culori` 4.0.1. Added in phase 2, for checking only: `@types/better-sqlite3` 9.6.0. Added in phase 3, for checking only: `@types/ws` 8.18.2 (October 2026, MIT), and `ws` 8.23.4 for the pretended consoles of the fake Proxmox, the same that `@fastify/websocket` brings. `@fastify/helmet` was left out: `docs/SECURITY.md` section 9 lists every header word for word, and that is one short file (`http/headers.ts`). `eslint-plugin-jsx-a11y` was left out: its last release is from October 2024, and axe tests the real page.
 
 Known traps:
 

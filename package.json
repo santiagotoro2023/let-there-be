@@ -35,6 +35,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@types/node": "26.2.0",
+    "@types/ws": "8.18.2",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.1",
@@ -45,6 +46,7 @@
     "stylelint-declaration-strict-value": "1.13.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "ws": "8.23.4"
   }
 }

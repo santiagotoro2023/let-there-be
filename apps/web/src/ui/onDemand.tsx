@@ -3,7 +3,10 @@ import type { ChartProps } from './Chart'
 import type { CodeEditorProps } from './CodeEditor'
 import type { ConfirmProps } from './ConfirmDialog'
 import type { ColumnsProps } from './ColumnsDialog'
+import consoles from './Console.module.css'
+import type { RemoteScreenProps } from './RemoteScreen'
 import type { SortingProps } from './Sorting'
+import type { TerminalProps } from './Terminal'
 import { rem } from './scale'
 
 /* Loaded only by the pages that show them (docs/ARCHITECTURE.md). The room they
@@ -22,6 +25,14 @@ const LazyConfirm = lazy(() =>
 
 const LazyColumns = lazy(() =>
   import('./ColumnsDialog').then(({ ColumnsDialog }) => ({ default: ColumnsDialog })),
+)
+
+const LazyTerminal = lazy(() =>
+  import('./Terminal').then(({ Terminal }) => ({ default: Terminal })),
+)
+
+const LazyScreen = lazy(() =>
+  import('./RemoteScreen').then(({ RemoteScreen }) => ({ default: RemoteScreen })),
 )
 
 /** Loaded when somebody first arranges a table. */
@@ -70,6 +81,22 @@ export function CodeEditor(props: CodeEditorProps) {
   return (
     <Suspense fallback={<div style={{ height: rem(height) }} />}>
       <LazyEditor {...props} />
+    </Suspense>
+  )
+}
+
+export function Terminal(props: TerminalProps) {
+  return (
+    <Suspense fallback={<div className={consoles.terminal} />}>
+      <LazyTerminal {...props} />
+    </Suspense>
+  )
+}
+
+export function RemoteScreen(props: RemoteScreenProps) {
+  return (
+    <Suspense fallback={<div className={consoles.screen} />}>
+      <LazyScreen {...props} />
     </Suspense>
   )
 }

@@ -121,6 +121,84 @@ test('every setting can be changed, and what waits for a restart is said', async
   await expect(page.getByText(/^16\sGiB$/)).toBeVisible()
 })
 
+test('somebody sits at a machine: its screen, its text console, and the way out', async ({
+  as,
+  empty,
+}) => {
+  host.add({ id: '103', name: 'shop', config: { name: 'shop', cores: 1, serial0: 'socket' } })
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/machine/103')
+  await page.getByRole('tab', { name: 'Console' }).click()
+  const screen = page.getByRole('application', { name: 'Console of shop' })
+  await expect(screen).toBeFocused()
+  const picture = () =>
+    screen.evaluate((canvas: HTMLCanvasElement) => [
+      ...(canvas.getContext('2d')?.getImageData(5, 5, 1, 1).data ?? []),
+    ])
+  await expect.poll(picture).toEqual([40, 120, 200, 255])
+  await accessible(page)
+  // Also a key that would do something here belongs to the machine.
+  await page.keyboard.press('/')
+  await expect.poll(picture).toEqual([90, 120, 200, 255])
+  await expect(screen).toBeFocused()
+
+  await page.keyboard.press('Control+Alt+Home')
+  await expect(page.getByRole('button', { name: 'Screen', exact: true })).toBeFocused()
+  const before = await picture()
+  await page.getByRole('button', { name: 'Type text' }).click()
+  const typing = page.getByRole('dialog', { name: 'Type text' })
+  await typing.getByLabel('Text', { exact: true }).fill('für')
+  await expect(typing.getByText('This keyboard has no key for ü')).toBeVisible()
+  await expect(typing.getByRole('button', { name: 'Type', exact: true })).toBeDisabled()
+  await typing.getByRole('combobox', { name: 'Keyboard of the machine' }).click()
+  await page.getByRole('option', { name: 'German (Switzerland)' }).click()
+  await accessible(page)
+  await typing.getByRole('button', { name: 'Type', exact: true }).click()
+  await expect(screen).toBeFocused()
+  await expect.poll(picture).not.toEqual(before)
+
+  await page.getByRole('button', { name: 'Text', exact: true }).click()
+  const text = page.getByRole('textbox', { name: 'Console of shop' })
+  await expect(text).toBeFocused()
+  const rows = page.locator('.xterm-rows')
+  await expect(rows).toContainText('shop login:')
+  await page.keyboard.type('size')
+  await page.keyboard.press('Enter')
+  // As large as the window allows, not the 80 x 24 it begins with.
+  await expect(rows).toContainText(/\d{3} x \d{2}/)
+  await accessible(page)
+  await page.keyboard.type('exit')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('The console was closed.')).toBeVisible()
+  await page.getByRole('button', { name: 'Connect again' }).click()
+  await expect(rows).toContainText('shop login:')
+})
+
+test('the arrow keys pass by the console, and one that is off says so', async ({ as, empty }) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/machine/100')
+  await page.getByRole('tab', { name: 'Overview' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('application')).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Console' })).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('tab', { name: 'Snapshots' })).toBeFocused()
+
+  await page.goto('/a/proxmox/machine/102')
+  await page.getByRole('tab', { name: 'Console' }).click()
+  await expect(page.getByText('This machine is off')).toBeVisible()
+  await accessible(page)
+  // The key of the tests may not do that.
+  await page.goto('/a/proxmox/hosts')
+  await page.getByRole('tab', { name: 'Command line' }).click()
+  await expect(page.getByText('Its key lacks the right Sys.Console for this.')).toBeVisible()
+  await accessible(page)
+})
+
 test('a new machine begins with a system that the host downloads', async ({ as, empty }) => {
   const marco = await empty.setUp()
   await connected(marco)

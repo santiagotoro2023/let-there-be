@@ -426,8 +426,9 @@ export class Apps {
     const { id, name, entry, category, address, connector } = row
     const { state, since, problem, version } = this.#knownOf(row)
     const embed = isEmbedded(row)
-    const actions = (this.#connectors.get(connector)?.actions ?? []).filter(
-      ({ id: action, area, need }) => mayWithSome(rights, { app: id, area, need, action }),
+    const { actions: all = [], consoles = [] } = this.#connectors.get(connector) ?? {}
+    const actions = [...all, ...consoles].filter(({ id: action, area, need }) =>
+      mayWithSome(rights, { app: id, area, need, action }),
     )
     const talk = this.#connectors.get(connector)?.talk
     const mayTalk = talk && mayWithSome(rights, { app: id, area: talk.area, need: 'use' })

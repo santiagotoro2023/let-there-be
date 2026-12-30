@@ -25,6 +25,7 @@ import { Problem } from '../../problem.ts'
 import { action, connector, read } from '../contract.ts'
 import * as answers from './answers.ts'
 import { ask, begin, followTask, nodeOf, nothing, path, upid } from './api.ts'
+import { consoles } from './consoles.ts'
 import { machineFields } from './schema.ts'
 import {
   fetchImage,
@@ -125,9 +126,14 @@ export const proxmox = connector<Config>({
         ...['machine.delete', 'snapshot.make', 'snapshot.delete', 'snapshot.restore'],
         ...['disk.grow', 'disk.move', 'disk.delete', 'backup.make', 'backup.change'],
         ...['backup.restore', 'backup.replace', 'backup.delete'],
+        ...['console.screen', 'console.text'],
       ],
     },
-    { id: hosts, objects: false, actions: ['image.fetch', 'template.fetch', 'image.delete'] },
+    {
+      id: hosts,
+      objects: false,
+      actions: ['image.fetch', 'template.fetch', 'image.delete', 'console.host'],
+    },
   ],
   config,
   credentials: [
@@ -135,6 +141,7 @@ export const proxmox = connector<Config>({
     { id: 'secret', secret: true },
   ],
   every: () => ({ watched: 10, otherwise: 60 }),
+  consoles,
   health: (context) => ask(context, { path: '/version' }, answers.version),
   reads: [
     read({

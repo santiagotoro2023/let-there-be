@@ -1,6 +1,7 @@
 import { randomBytes, randomUUIDv7 } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import type { Socket } from 'node:net'
 import { join } from 'node:path'
 import { brand, confirmationHeader, type Confirmation } from '@let-there-be/shared'
 import type { FastifyInstance, InjectOptions } from 'fastify'
@@ -13,6 +14,7 @@ import { Apps } from '../core/apps.ts'
 import { Helper } from '../core/helper.ts'
 import { Hosts } from '../core/hosts.ts'
 import { Chats } from '../core/chats.ts'
+import { Consoles } from '../core/consoles.ts'
 import { backupTask } from '../core/backup.ts'
 import type { Core } from '../core/core.ts'
 import { openKeys } from '../core/keys.ts'
@@ -169,6 +171,7 @@ export async function startTestServer({
   const actions = new Actions(core, apps, tasks, long)
   const helper = new Helper(core, apps, actions)
   const chats = new Chats(core, apps, helper)
+  const consoles = new Consoles(core, apps)
   const restored: Wish[] = []
   const restorer: Restorer = {
     prepare: (wish) => {
@@ -184,6 +187,7 @@ export async function startTestServer({
       apps,
       actions,
       chats,
+      consoles,
       helper,
       hosts: new Hosts(core, apps, hostPort),
       restorer,
@@ -205,6 +209,7 @@ export async function startTestServer({
     },
     browser: (address) => new Browser(app, address, at),
     close: async () => {
+      consoles.close()
       await Promise.all([app.close(), tasks.stop(), apps.stop(), chats.close()])
       db.$client.close()
       rmSync(dir, { recursive: true })
@@ -276,6 +281,42 @@ export async function openStream<Message>(
     page.ended = true
   })
   return page
+}
+
+/** Looks into a console that was opened, as the page does. */
+export async function sitAt(
+  { app }: Pick<TestServer, 'app'>,
+  browser: Browser,
+  token: string,
+  /** The page that asks. */
+  from = browser.origin,
+) {
+  let said = ''
+  let closed: number | undefined
+  const socket = await app.injectWS(
+    `/api/consoles/${token}`,
+    {
+      // It says from where they come, as in every other request here. Nothing else is asked of it.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+      socket: { remoteAddress: browser.address } as Socket,
+      headers: {
+        host: new URL(browser.origin).host,
+        origin: from,
+        cookie: [...browser.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+      },
+    },
+    {
+      onInit: (own) => {
+        own.on('message', (data: Buffer) => {
+          said += data.toString('latin1')
+        })
+        own.on('close', (code) => {
+          closed = code
+        })
+      },
+    },
+  )
+  return { socket, said: () => said, closed: () => closed }
 }
 
 /** Deletes somebody, with their name typed as the dialog demands. */

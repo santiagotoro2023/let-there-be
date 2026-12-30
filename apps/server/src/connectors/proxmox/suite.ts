@@ -9,6 +9,7 @@ import type {
   MachineHistory,
   MachineSnapshot,
   NewMachine,
+  OpenedConsole,
   Task,
   TaskDetails,
 } from '@let-there-be/shared'
@@ -17,6 +18,7 @@ import { saveCredentials } from '../../core/credentials.ts'
 import {
   addConnection,
   setUpOwner,
+  sitAt,
   startTestServer,
   type Browser,
   type TestServer,
@@ -32,6 +34,7 @@ export interface ProxmoxAt {
 }
 
 const own = 'let-there-be-test-suite'
+const lan = { bridge: 'vmbr0', vlan: null, gateway: '172.30.77.1', dns: null }
 const image = 'local:import/debian-13-genericcloud-amd64.qcow2'
 
 /**
@@ -129,7 +132,8 @@ export function speaksWithProxmox(open: () => Promise<ProxmoxAt>): void {
       const storage = storages.find(({ content }) => content.includes('images'))?.name ?? ''
       return {
         ...{ name: own, node, kind: 'vm', cores: 1, memory: 512, disk: 4, storage, image },
-        network: { bridge: 'vmbr0', vlan: null, address: null, gateway: null, dns: null },
+        // Without one it would wait two minutes for a router that is not there.
+        ...{ network: { ...lan, address: '172.30.77.22/24' } },
         ...{ always: false, start: true },
         ...more,
       }
@@ -329,6 +333,49 @@ export function speaksWithProxmox(open: () => Promise<ProxmoxAt>): void {
       )
       await works(confirmed('machine.shutdown', { id: container }))
       await works(confirmed('machine.delete', { id: container }, `${own}-box`))
+    })
+
+    it('opens the screen and the text console of a machine, and lets nobody else in', async () => {
+      const open = async (kind: string) => {
+        const { status, body } = await owner.post(`/api/apps/proxmox/consoles/${kind}`, { id: vm })
+        expect(body).not.toHaveProperty('code')
+        expect(status).toBe(200)
+        return body as OpenedConsole
+      }
+      const off = await owner.post('/api/apps/proxmox/consoles/console.screen', { id: vm })
+      expect(off.body).toMatchObject({ code: 'conflict', detail: 'stopped' })
+      await works(post('machine.start', { id: vm }))
+
+      const screen = await open('console.screen')
+      expect(screen).toMatchObject({ kind: 'screen', password: expect.any(String) as string })
+      const shown = await sitAt(server, owner, screen.token)
+      await vi.waitFor(() => {
+        expect(shown.said()).toMatch(/^RFB 003\.008\n/)
+      })
+      shown.socket.terminate()
+
+      const text = await open('console.text')
+      expect(text).toMatchObject({ kind: 'text', password: null })
+      const typed = await sitAt(server, owner, text.token)
+      typed.socket.send(JSON.stringify({ columns: 100, rows: 30 }))
+      await vi.waitFor(() => {
+        expect(typed.said()).toContain('starting serial terminal')
+      })
+      // Once is once.
+      const again = await sitAt(server, owner, text.token)
+      await vi.waitFor(() => {
+        expect(again.closed()).toBe(4404)
+      })
+      // The machine may still be starting. It answers as soon as somebody is there to answer.
+      await vi.waitFor(
+        () => {
+          typed.socket.send(Buffer.from('\r'))
+          expect(typed.said()).toContain('login:')
+        },
+        { timeout: 120_000, interval: 1000 },
+      )
+      typed.socket.terminate()
+      await works(confirmed('machine.stop', { id: vm }))
     })
 
     it('says which right is missing', async () => {

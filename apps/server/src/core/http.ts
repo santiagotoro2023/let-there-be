@@ -2,7 +2,7 @@ import { createHash, X509Certificate } from 'node:crypto'
 import { lookup } from 'node:dns'
 import { BlockList, isIP, type LookupFunction } from 'node:net'
 import { connect as connectTls, type TLSSocket } from 'node:tls'
-import { Agent, buildConnector, request } from 'undici'
+import { Agent, buildConnector, request, WebSocket } from 'undici'
 import { hide, isSecret } from '../log.ts'
 import { Problem } from '../problem.ts'
 import { plainAddress } from './zones.ts'
@@ -101,6 +101,52 @@ export interface HttpLines {
   lines: AsyncGenerator<string, void, undefined>
 }
 
+/** Bytes in both directions, for as long as both want. */
+export interface Channel {
+  send: (data: Uint8Array) => void
+  /** What came before somebody listened is not lost. */
+  listen: (to: { data: (part: Uint8Array) => void; end: () => void }) => void
+  close: () => void
+}
+
+/** More than that waiting for a listener is not a console any more. */
+const mostUnheard = 1024 * 1024
+
+function channelOf(socket: WebSocket): Channel {
+  let listener: Parameters<Channel['listen']>[0] | undefined
+  let early: Uint8Array[] = []
+  let size = 0
+  let isOver = false
+  socket.addEventListener('message', ({ data }) => {
+    const part = data instanceof ArrayBuffer ? new Uint8Array(data) : Buffer.from(String(data))
+    if (listener) {
+      listener.data(part)
+      return
+    }
+    early.push(part)
+    size += part.length
+    if (size > mostUnheard) socket.close()
+  })
+  socket.addEventListener('close', () => {
+    isOver = true
+    listener?.end()
+  })
+  return {
+    send: (data) => {
+      if (socket.readyState === WebSocket.OPEN) socket.send(data)
+    },
+    listen: (to) => {
+      listener = to
+      for (const part of early) to.data(part)
+      early = []
+      if (isOver) to.end()
+    },
+    close: () => {
+      socket.close()
+    },
+  }
+}
+
 const bare = (hostname: string) => hostname.replaceAll(/[[\]]/g, '')
 
 const certificateProblems =
@@ -127,6 +173,13 @@ function asProblem(error: unknown): Problem {
       return new Problem('unreachable', { detail: 'size' })
   }
   return new Problem('unreachable', {}, { cause: error })
+}
+
+/** A service may repeat in its error message what it was sent. */
+function keepSecret(headers: Record<string, string> = {}): void {
+  for (const [name, value] of Object.entries(headers)) {
+    if (isSecret(name)) hide(value.replace(/^\S+ /, ''))
+  }
 }
 
 async function* linesOf(body: AsyncIterable<Uint8Array>): HttpLines['lines'] {
@@ -241,6 +294,39 @@ export class Http {
     throw new Problem('unreachable', { detail: 'redirects' })
   }
 
+  /** A WebSocket below `base`, with the same certificate and the same care as everything else. */
+  async channel(
+    to: string | URL,
+    { headers = {}, protocol }: { headers?: Record<string, string>; protocol?: string } = {},
+  ): Promise<Channel> {
+    const { base } = this.#options
+    const url = new URL(to, base)
+    if (url.origin !== base.origin) throw new Problem('unreachable', { detail: 'other_host' })
+    keepSecret(headers)
+    const socket = new WebSocket(url, {
+      ...{ dispatcher: this.#patient, headers },
+      ...(protocol !== undefined && { protocols: [protocol] }),
+    })
+    socket.binaryType = 'arraybuffer'
+    // Before it is open: the first bytes come right behind.
+    const channel = channelOf(socket)
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Problem('timeout'))
+        socket.close()
+      }, connectTimeout + answerTimeout)
+      socket.addEventListener('open', () => {
+        clearTimeout(timer)
+        resolve()
+      })
+      socket.addEventListener('error', ({ error }) => {
+        clearTimeout(timer)
+        reject(asProblem(error))
+      })
+    })
+    return channel
+  }
+
   async #once(url: URL, request: HttpRequest): Promise<HttpAnswer> {
     const signal = request.signal ?? AbortSignal.timeout(connectTimeout + answerTimeout)
     const { body, ...answer } = await this.#request(this.#agent, url, { ...request, signal })
@@ -253,10 +339,7 @@ export class Http {
 
   async #request(dispatcher: Agent, url: URL, { method = 'GET', ...rest }: HttpRequest) {
     const { headers, body, signal } = rest
-    // A service may repeat in its error message what it was sent.
-    for (const [name, value] of Object.entries(headers ?? {})) {
-      if (isSecret(name)) hide(value.replace(/^\S+ /, ''))
-    }
+    keepSecret(headers)
     try {
       const answer = await request(url, {
         method: method,

@@ -68,7 +68,8 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Every setting of a machine | done: the fields come from the host's own description of its API (`schema.ts`), so nothing is left out |
 | Hosts: load, storages, images with ready systems to download, tasks | done, reading and images |
 | Protected machines and the one we run on | done: settings of the app |
-| Consoles, `install-on-proxmox.sh`, `wipe-host.sh`, graphics card for Ollama, uploading an image, the host's own settings (network, updates, users, backup jobs), firewall, HA, cluster, wizard steps 5 and 6, coverage list | next |
+| Consoles: screen, text, command line of a host, typing in a text, full screen | done, all three also against the real one: `core/consoles.ts`, `services/Console.tsx`. |
+| `install-on-proxmox.sh`, `wipe-host.sh`, graphics card for Ollama, uploading an image, the host's own settings (network, updates, users, backup jobs), firewall, HA, cluster, wizard steps 5 and 6, coverage list | next |
 
 **Next step:** the rest of that table, then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.
 

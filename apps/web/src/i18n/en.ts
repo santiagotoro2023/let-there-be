@@ -136,6 +136,11 @@ export const en = {
         },
         image: { fetch: 'Download of an image begun', delete: 'Image deleted' },
         template: { fetch: 'Download of a template begun' },
+        console: {
+          screen: 'Screen of a machine opened',
+          text: 'Text console of a machine opened',
+          host: 'Command line of a host opened',
+        },
       },
     },
   },
@@ -538,6 +543,8 @@ export const en = {
     forbiddenThere: 'Its key lacks the right {{right}} for this.',
     detail: {
       no_machine: 'This machine no longer exists.',
+      stopped: 'The machine is off. Start it first.',
+      console: 'The console was closed before it was open. Try again.',
       running: 'The machine still runs. Shut it down first.',
       own_machine: 'Let There Be runs on this machine. It does not delete itself.',
       protected: 'This backup is protected. Take the protection off first.',

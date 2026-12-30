@@ -64,6 +64,10 @@ Rules:
 - Unsupported version: connect anyway, show a notice that names the tested versions, and turn off only what fails.
 
 
+## Consoles
+
+A connector with `consoles` gives people something they can sit at: `screen` speaks VNC, `text` is a terminal. Its `open` connects to the service and translates whatever that one wraps around the bytes, so `core/consoles.ts` only passes them on. `POST /api/apps/<id>/consoles/<console>` checks the right like an action, writes the line for the activity log and gives a token. With it `GET /api/consoles/<token>` becomes a WebSocket, once, within 30 seconds and only for the same session (`docs/SECURITY.md` section 5). What is typed is never logged.
+
 ## Chats
 
 A connector with `talk` only turns a question into the pieces of an answer. Everything else is in `core/chats.ts`, the same for every service: chats are kept in our database, belong to one person alone, and are never in the activity log. Admins do not see them either, not even while they look through somebody's eyes. The server writes the answer, not the page, so it goes on without a browser. `GET /api/chats/<id>/live` says what is written, beginning with everything so far. Talking to a model needs `use` for that model. Its `look` says whether a model can use tools and whether it runs somewhere else. Chats stay when their app is removed, and are there again when it comes back under the same ID.

@@ -313,6 +313,7 @@ Record here what was built without a Hermes model, in one line each: what, built
 - **Chart.** Neutral, because the accent means action and the status colours mean a state: first line `--ink`, second line `--ink-3` and dashed. The values stand above the plot and serve as legend. Arrow keys move along the line.
 - **CodeEditor.** Looks like a text field. Syntax is shown by weight and lightness, for the same reason as in the chart. An error is a `--bad` dot at the line number and a wavy line.
 - **LogView.** On `--ground` with a hairline, code font.
+- **Console.** A screen or a terminal on `--ground` with a hairline, as high as the window allows, with the ring of a field while keys go there. The eight colours that programs expect are `--terminal-*` in `tokens.css`, the only place where colours mean nothing of ours. A line below says how to leave it by keyboard.
 - **WidgetGrid.** Widgets are cards. While editing, a dashed border in `--line-field`. Everything that dragging does is also in the widget's menu.
 - **Diff.** Code font on `--ground` with a hairline, like LogView. Lines in `--added` and `--removed`, which are 14% of `--ok` and `--bad`. A plus or minus stands at each changed line, so colour is never alone.
 - **Countdown.** A 56px bar in `--floating` over every page, with a line in `--warn` that gets shorter. Nothing covers it, and it pushes the page down instead of lying on it.

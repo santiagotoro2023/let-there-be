@@ -149,6 +149,11 @@ export const de: First = {
         },
         image: { fetch: 'Download eines Images begonnen', delete: 'Image gelöscht' },
         template: { fetch: 'Download einer Vorlage begonnen' },
+        console: {
+          screen: 'Bildschirm einer Maschine geöffnet',
+          text: 'Textkonsole einer Maschine geöffnet',
+          host: 'Kommandozeile eines Hosts geöffnet',
+        },
       },
     },
   },
@@ -555,6 +560,8 @@ export const de: First = {
     forbiddenThere: 'Dem Schlüssel fehlt dafür das Recht {{right}}.',
     detail: {
       no_machine: 'Diese Maschine gibt es nicht mehr.',
+      stopped: 'Die Maschine ist aus. Starte sie zuerst.',
+      console: 'Die Konsole ging zu, bevor sie offen war. Versuch es noch einmal.',
       running: 'Die Maschine läuft noch. Fahre sie zuerst herunter.',
       own_machine: 'Let There Be läuft auf dieser Maschine. Es löscht sich nicht selbst.',
       protected: 'Dieses Backup ist geschützt. Hebe den Schutz zuerst auf.',

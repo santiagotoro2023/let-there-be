@@ -85,6 +85,9 @@ const table: Record<string, readonly Who[]> = {
   'GET /api/apps/:id/reads/:read': people,
   'POST /api/apps/:id/reads/:read': people,
   'POST /api/apps/:id/actions/:action': people,
+  // Behind them it is decided the same way (consoles.test.ts).
+  'POST /api/apps/:id/consoles/:console': people,
+  'GET /api/consoles/:token': people,
   // Whose chat it is decides behind it (chats.test.ts).
   'GET /api/apps/:id/chats': people,
   'POST /api/apps/:id/chats': people,
@@ -223,7 +226,7 @@ function browserOf(who: Who): Browser {
 /** Calls it with nothing in it: whoever gets through hears that something is missing. */
 function call(browser: Browser, route: string) {
   const [method = '', path = ''] = route.split(' ')
-  const url = path.replace(/:(id|zone|read|action)/g, 'nothing')
+  const url = path.replace(/:(id|zone|read|action|console|token)/g, 'nothing')
   if (method === 'GET') return browser.get(url)
   if (method === 'DELETE') return browser.delete(url)
   return method === 'POST' ? browser.post(url) : browser.patch(url, {})

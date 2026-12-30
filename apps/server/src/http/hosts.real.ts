@@ -3,9 +3,15 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer, type Server } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { App, Pairing } from '@let-there-be/shared'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { setUpOwner, startTestServer, type Browser, type TestServer } from '../testing/server.ts'
+import type { App, OpenedConsole, Pairing } from '@let-there-be/shared'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  setUpOwner,
+  sitAt,
+  startTestServer,
+  type Browser,
+  type TestServer,
+} from '../testing/server.ts'
 import { certificateFor } from './certificate.ts'
 
 // The Proxmox of the test lab (scripts/testlab/up.sh). We stand in its network, at the address of this
@@ -59,12 +65,12 @@ const begin = async (scope: 'own' | 'whole') =>
   (await owner.post('/api/hosts/pairings', { scope })).body as Pairing
 const found = async ({ id }: Pairing) =>
   (await owner.get(`/api/hosts/pairings/${id}`)).body as Pairing
-/** Whether the key that we have now may restart the whole host. */
+/** Whether the user of our keys has every right somewhere. */
 const mayAll = async () => {
   const { said } = await shell('pveum acl list --output-format json')
-  const all = JSON.parse(said) as { path: string; roleid: string; ugid: string }[]
+  const all = JSON.parse(said) as { roleid: string; ugid: string }[]
   return all
-    .filter(({ path, ugid }) => path === '/' && ugid.startsWith('let-there-be@pve'))
+    .filter(({ ugid }) => ugid.startsWith('let-there-be@pve'))
     .some(({ roleid }) => roleid === 'Administrator')
 }
 
@@ -89,6 +95,20 @@ describe('one line in the shell of a real Proxmox', () => {
       const { apps } = (await owner.get('/api/apps')).body as { apps: App[] }
       expect(apps).toMatchObject([{ id: 'proxmox', address: 'https://172.30.77.10:8006/' }])
       expect((await owner.get('/api/apps/proxmox/reads/machines')).status).toBe(200)
+      // Only the key for everything leads to the command line of the host.
+      const { status, body } = await owner.post('/api/apps/proxmox/consoles/console.host', {
+        node: 'let-there-be-test',
+      })
+      expect(status).toBe(scope === 'whole' ? 200 : 403)
+      if (scope !== 'whole') continue
+      const { socket, said: shown } = await sitAt(server, owner, (body as OpenedConsole).token)
+      await vi.waitFor(
+        () => {
+          expect(shown()).toContain('let-there-be-test login:')
+        },
+        { timeout: 15_000 },
+      )
+      socket.terminate()
     }
   })
 

@@ -1,6 +1,6 @@
-import type { AnswerFacts, ChatSettings } from '@let-there-be/shared'
+import type { AnswerFacts, ChatSettings, ConsoleSize, OpenedConsole } from '@let-there-be/shared'
 import type { z } from 'zod'
-import type { Http } from '../core/http.ts'
+import type { Channel, Http } from '../core/http.ts'
 
 /** What a connector gets to work with. Never the request of a person: rights are not its business. */
 export interface ConnectionContext<Config> {
@@ -96,6 +96,27 @@ export interface Action<Config, Input = unknown> {
   ) => Promise<string | undefined> | Promise<void>
 }
 
+export interface OpenConsole extends Channel {
+  /** `screen` speaks VNC. */
+  kind: OpenedConsole['kind']
+  /** That VNC asks for. */
+  password?: string
+  /** Of a terminal. */
+  resize?: (size: ConsoleSize) => void
+}
+
+/** Something people can sit at as if it stood before them. */
+export interface Console<Config, Input = unknown> {
+  /** `console.screen`: also what a right for it is called. */
+  id: `console.${string}`
+  area: string
+  need: 'use' | 'manage'
+  input: z.ZodType<Input>
+  object: (input: Input) => string
+  name?: (context: ConnectionContext<Config>, object: string) => Promise<string>
+  open: (context: ConnectionContext<Config>, input: Input) => Promise<OpenConsole>
+}
+
 /** What a model wants to have done by a tool. */
 export interface ToolCall {
   name: string
@@ -187,6 +208,7 @@ export interface Connector<Config = unknown> {
   health: (context: ConnectionContext<Config>) => Promise<{ version?: string } | undefined>
   reads?: readonly Read<Config>[]
   actions?: readonly Action<Config>[]
+  consoles?: readonly Console<Config>[]
   talk?: Talk<Config>
 }
 
@@ -215,9 +237,15 @@ export const action = <Config, Input>({
   ...(undo && { undo: (context, input) => undo(context, own.input.parse(input)) }),
 })
 
+export const console = <Config, Input>(own: Console<Config, Input>): Console<Config> => ({
+  ...own,
+  object: (input) => own.object(own.input.parse(input)),
+  open: (context, input) => own.open(context, own.input.parse(input)),
+})
+
 /** For the list of all: from here on nobody has to know what each one wants to know. */
 export const connector = <Config>(own: Connector<Config>): Connector => {
-  const { config, every, health, reads = [], actions = [], talk, ...rest } = own
+  const { config, every, health, reads = [], actions = [], consoles = [], talk, ...rest } = own
   // Forgetting it would show everything to everybody, and nobody would notice.
   const open = reads.find(
     ({ area, object, only }) =>
@@ -253,6 +281,13 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
     reads: reads.map((one) => ({
       ...one,
       run: (context, query) => one.run(known(context), query),
+    })),
+    consoles: consoles.map(({ name, ...one }) => ({
+      ...one,
+      open: (context, input) => one.open(known(context), input),
+      ...(name && {
+        name: (context: ConnectionContext<unknown>, object: string) => name(known(context), object),
+      }),
     })),
     actions: actions.map(({ check, name, levelFor, follow, cancel, prepare, undo, ...one }) => ({
       ...one,

@@ -1,4 +1,5 @@
 import type { App, HostImage, HostStorage, HostTask } from '@let-there-be/shared'
+import { useNavigate } from '@tanstack/react-router'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loaded } from '../../app/Loaded'
@@ -11,11 +12,13 @@ import {
   Meter,
   Menu,
   Section,
+  Segmented,
   Status,
   Table,
   TabPanel,
   Tabs,
 } from '../../ui'
+import { Console } from '../Console'
 import { actConfirmed, useRead } from '../service'
 import { ImageSheet, type ImageKind } from './ImageSheet'
 import { LoadHistory } from './LoadHistory'
@@ -206,7 +209,42 @@ function Images({ app, nodes, actions }: { app: App; nodes: string[]; actions: M
   )
 }
 
-const tabs = ['overview', 'storages', 'images', 'tasks'] as const
+const tabs = ['overview', 'storages', 'images', 'tasks', 'shell'] as const
+
+/** The command line of a host. It asks for a user of its own, whatever the key may do. */
+function Shell({ app, nodes }: { app: App; nodes: string[] }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [chosen, setChosen] = useState('')
+  const node = nodes.find((one) => one === chosen) ?? nodes[0]
+  if (node === undefined) return <p className={styles.explain}>{t('hosts.offline')}</p>
+  return (
+    <Console
+      key={node}
+      app={app}
+      id="console.host"
+      input={{ node }}
+      note={t('hosts.shellText')}
+      name={node}
+      moreRights={
+        <Button
+          onClick={() => void navigate({ to: '/guide/proxmox/$step', params: { step: 'rights' } })}
+        >
+          {t('hosts.moreRights')}
+        </Button>
+      }
+    >
+      {nodes.length > 1 && (
+        <Segmented
+          label={t('hosts.host')}
+          value={node}
+          onChange={setChosen}
+          options={nodes.map((value) => ({ value, label: value }))}
+        />
+      )}
+    </Console>
+  )
+}
 
 function Tasks({ app }: { app: App }) {
   const from = useRead<{ tasks: HostTask[] }>(app, 'host.tasks', {}, { every: 15 })
@@ -233,7 +271,9 @@ export function HostsPage({ app }: { app: App }) {
             label={t('hosts.title')}
             value={tab}
             onChange={setTab}
-            tabs={tabs.map((value) => ({ value, label: t(`hosts.tabs.${value}`) }))}
+            tabs={tabs
+              .filter((value) => value !== 'shell' || actions.can('console.host'))
+              .map((value) => ({ value, label: t(`hosts.tabs.${value}`) }))}
           >
             <TabPanel value={tab}>
               {tab === 'overview' &&
@@ -291,6 +331,12 @@ export function HostsPage({ app }: { app: App }) {
                 />
               )}
               {tab === 'tasks' && <Tasks app={app} />}
+              {tab === 'shell' && (
+                <Shell
+                  app={app}
+                  nodes={nodes.filter(({ online }) => online).map(({ name }) => name)}
+                />
+              )}
             </TabPanel>
           </Tabs>
         )}

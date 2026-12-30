@@ -64,6 +64,24 @@
   --added: color-mix(in srgb, var(--ok) 14%, transparent);
   --removed: color-mix(in srgb, var(--bad) 14%, transparent);
 
+  /* What programs colour in a terminal. They count on eight colours that can be told apart. */
+  --terminal-black: #3a3a4a;
+  --terminal-red: #ff7373;
+  --terminal-green: #3fd68a;
+  --terminal-yellow: #f2c230;
+  --terminal-blue: #7aa2ff;
+  --terminal-magenta: #d29bff;
+  --terminal-cyan: #56c8d8;
+  --terminal-white: #d6d6de;
+  --terminal-black-bright: #7d7d92;
+  --terminal-red-bright: #ff9c9c;
+  --terminal-green-bright: #7fe8b3;
+  --terminal-yellow-bright: #ffdb70;
+  --terminal-blue-bright: #a6c1ff;
+  --terminal-magenta-bright: #e4c2ff;
+  --terminal-cyan-bright: #8fe0ea;
+  --terminal-white-bright: #f2f2f2;
+
   /* A scanned page */
   --paper: #ffffff;
   --on-paper: #1a1a1a;
