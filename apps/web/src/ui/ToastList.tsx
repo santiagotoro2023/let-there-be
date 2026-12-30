@@ -16,7 +16,8 @@ function List() {
       <span className={styles.sign}>
         <Icon name={entry.type === 'error' ? 'warning-diamond' : 'check'} size={16} />
       </span>
-      <div className={styles.words}>
+      {/* Failures are read out at once, everything else when there is a pause. */}
+      <div className={styles.words} {...(entry.type === 'error' && { role: 'alert' })}>
         <Base.Title className={styles.title} />
         <Base.Description className={styles.description} />
       </div>

@@ -54,6 +54,9 @@ test('a model is downloaded, also while nobody looks, and deleted after a questi
   await page.getByRole('button', { name: 'Actions for gemma4:12b' }).click()
   await page.getByRole('menuitem', { name: 'Delete model' }).click()
   await page.getByRole('button', { name: 'Delete model', exact: true }).click()
+  // The question hides the table behind it as well, so that alone does not show that it is gone.
+  await expect(page.getByRole('alertdialog')).toBeHidden()
+  await expect(table.getByRole('link', { name: 'qwen3:0.6b' })).toBeVisible()
   await expect(table.getByRole('link', { name: 'gemma4:12b' })).toBeHidden()
   await page.goto('/activity')
   await expect(page.getByText('Model deleted').first()).toBeVisible()
