@@ -11,6 +11,11 @@ export interface ConnectionContext<Config> {
   /** What was typed in or handed over, by its name in `credentials`. */
   credentials: Readonly<Record<string, string>>
   signal: AbortSignal
+  /**
+   * The service has just been given another certificate, through this connection. If we hold on to
+   * the old one, we hold on to the new one from now on. Then this context has served its time.
+   */
+  reissued: (old: string, fresh: string) => void
 }
 
 /** A part of a service that rights can be given for (docs/SECURITY.md section 4). */

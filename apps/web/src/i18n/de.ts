@@ -114,6 +114,15 @@ export const de: First = {
         },
       },
       proxmox: {
+        source: {
+          switch: 'Quelle für Updates ein- oder ausgeschaltet',
+          add: 'Quelle für Updates hinzugefügt',
+          free: 'Updates kommen aus der Quelle für alle',
+        },
+        certificate: {
+          set: 'Host ein eigenes Zertifikat gegeben',
+          remove: 'Eigenes Zertifikat eines Hosts entfernt',
+        },
         entry: {
           make: 'Eintrag hinzugefügt',
           change: 'Eintrag geändert',

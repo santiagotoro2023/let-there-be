@@ -70,7 +70,7 @@ test('a download that fails says why, and another one can be stopped', async ({ 
     await page.keyboard.press('Enter')
   }
   await download('nope')
-  await page.getByRole('button', { name: /task/ }).click()
+  await page.getByRole('contentinfo').getByRole('button', { name: /task/ }).click()
   const tasks = page.getByRole('dialog')
   await tasks.getByRole('button', { name: /Download model: nope:latest/ }).click()
   await expect(tasks.getByRole('alert')).toHaveText(/^There is no model with this name/)

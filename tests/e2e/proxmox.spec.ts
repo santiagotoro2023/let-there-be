@@ -1,3 +1,4 @@
+import { makeCertificate } from '../../apps/server/src/testing/certificate.ts'
 import { startProxmox, type FakeProxmox } from '../../fakes/proxmox/index.ts'
 import { connect, type Resident } from '../house.ts'
 import { accessible, expect, showList, test, title } from './test.ts'
@@ -40,7 +41,7 @@ test('machines are listed, started and shut down after a question', async ({ as,
   await question.getByRole('button', { name: 'Shut down' }).click()
   await expect(page.getByRole('main').getByText('Stopped', { exact: true })).toBeVisible()
   await showList(page)
-  await page.getByLabel('Search for machines').fill('med')
+  await page.getByRole('searchbox', { name: 'Search for machines' }).fill('med')
   await expect(page.getByRole('complementary').getByRole('link', { name: /media/ })).toBeVisible()
 })
 
@@ -528,6 +529,52 @@ test('with the usual key everything can be looked at, and nothing is offered', a
   await expect(page.getByRole('row', { name: /local-lvm/ })).toBeVisible()
   await expect(page.getByRole('main').getByRole('button', { name: 'Add' })).toHaveCount(0)
   await accessible(page)
+})
+
+test('a host without a subscription gets its updates with one click', async ({ as, empty }) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/admin/updates')
+  await expect(page.getByText('This host gets no Proxmox updates')).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Use the source for everybody' }).click()
+  await expect(page.getByText('This host gets no Proxmox updates')).toBeHidden()
+  const source = (name: RegExp) => page.getByRole('main').getByRole('switch', { name })
+  await expect(source(/^Proxmox, for everybody/)).toBeChecked()
+  await expect(source(/^Proxmox, with a subscription/)).not.toBeChecked()
+  await page.getByRole('button', { name: 'Add source' }).click()
+  await page.getByRole('menuitem', { name: 'Proxmox, test versions' }).click()
+  await expect(source(/^Proxmox, test versions/)).toBeChecked()
+  await source(/^Proxmox, test versions/).click()
+  await expect(source(/^Proxmox, test versions/)).not.toBeChecked()
+})
+
+test('a host gets a certificate of its own, and gives it back', async ({ as, empty }) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/admin/certificates')
+  await page.getByRole('button', { name: 'Use your own certificate' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Use your own certificate' })
+  const use = sheet.getByRole('button', { name: 'Use certificate' })
+  await sheet.getByRole('textbox', { name: 'Certificate' }).fill('something else')
+  await expect(sheet.getByText('It begins with "-----BEGIN CERTIFICATE-----".')).toBeVisible()
+  await expect(use).toBeDisabled()
+  const { cert, key } = await makeCertificate('proxmox.example.com')
+  await sheet.getByRole('textbox', { name: 'Certificate' }).fill(cert)
+  await sheet.getByRole('textbox', { name: 'Private key' }).fill(key)
+  await accessible(page)
+  await use.click()
+  await expect(sheet).toBeHidden()
+  const row = page.getByRole('cell', { name: 'pveproxy-ssl.pem', exact: true })
+  await expect(row).toBeVisible()
+  await page.getByRole('button', { name: 'Remove your own certificate' }).click()
+  const question = page.getByRole('dialog', { name: 'Go back to the certificate of Proxmox?' })
+  await question.getByRole('button', { name: 'Remove your own certificate' }).click()
+  await expect(row).toBeHidden()
 })
 
 test('a host is restarted only after its name is typed', async ({ as, empty }) => {

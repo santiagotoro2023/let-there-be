@@ -316,6 +316,28 @@ export const hostChoice = z.strictObject({
 })
 export type HostChoice = z.infer<typeof hostChoice>
 
+export const hostSource = z.strictObject({
+  /** The file it stands in, and the how manyth in it. */
+  ...{ path: z.string(), index: z.number(), address: z.string() },
+  ...{ suites: z.string(), parts: z.string(), enabled: z.boolean() },
+  /** `Debian`, `Proxmox`, or nothing for one that Proxmox does not know. */
+  origin: z.string(),
+  warnings: z.array(z.string()),
+  /** Answers only hosts with a subscription. */
+  paid: z.boolean(),
+})
+export type HostSource = z.infer<typeof hostSource>
+export const hostSources = z.strictObject({
+  digest: z.string(),
+  sources: z.array(hostSource),
+  /** Those of Proxmox that the host does not have. */
+  offers: z.array(z.strictObject({ handle: z.string(), name: z.string(), text: z.string() })),
+  problems: z.array(z.string()),
+  /** It asks where only a subscription gets in, and has none. So no updates arrive. */
+  stuck: z.boolean(),
+})
+export type HostSources = z.infer<typeof hostSources>
+
 export const hostDiskName = z.string().regex(/^\/dev\/[\w./-]{1,100}$/)
 export const hostDiskHealth = z.strictObject({
   /** `PASSED`, `OK`, `FAILED` or `UNKNOWN`. */

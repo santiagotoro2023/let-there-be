@@ -20,6 +20,7 @@ import {
   hostList,
   hostListKinds,
   hostField,
+  hostSources,
   hostImage,
   hostNetwork,
   hostStorageName as storageName,
@@ -37,6 +38,14 @@ import { giveCard, holdsDevice, readCards } from './cards.ts'
 import { readChoices } from './choices.ts'
 import { consoles } from './consoles.ts'
 import { partitionDisk, readDiskHealth } from './disks.ts'
+import {
+  addSource,
+  readSources,
+  removeCertificate,
+  setCertificate,
+  switchSource,
+  useFreeSources,
+} from './upkeep.ts'
 import { followEnd, followRestart, switchOff, switchOn } from './power.ts'
 import {
   applyList,
@@ -200,7 +209,8 @@ export const proxmox = connector<Config>({
         ...['image.fetch', 'template.fetch', 'image.delete', 'console.host'],
         ...['entry.make', 'entry.change', 'entry.delete', 'changes.apply', 'changes.forget'],
         ...['service.run', 'updates.look', 'host.restart', 'host.shutdown'],
-        'disk.partition',
+        ...['disk.partition', 'source.switch', 'source.add', 'source.free'],
+        ...['certificate.set', 'certificate.remove'],
       ],
     },
   ],
@@ -298,6 +308,11 @@ export const proxmox = connector<Config>({
       ...{ id: 'choices', area: hosts, query: z.strictObject({ of: z.enum(hostChoiceKinds) }) },
       reply: z.strictObject({ choices: z.array(hostChoice) }),
       run: async (context: Context, { of }) => ({ choices: await readChoices(context, of) }),
+    }),
+    read({
+      ...{ id: 'sources', area: hosts, query: z.strictObject({ node: nodeName }) },
+      reply: hostSources,
+      run: (context: Context, { node }) => readSources(context, node),
     }),
     read({
       ...{ id: 'disk', area: hosts },
@@ -731,6 +746,47 @@ export const proxmox = connector<Config>({
       object: ({ node }) => node,
       run: (context: Context, { node }) =>
         begin(context, { path: path`/nodes/${node}/apt/update` }),
+    }),
+    action({
+      ...{ id: 'source.switch', area: hosts, need: 'manage', level: 1 },
+      input: z.strictObject({
+        ...{ node: nodeName, path: z.string().regex(/^\/etc\/apt\/[\w./-]+$/) },
+        ...{ index: z.number().int().min(0), enabled: z.boolean(), digest: z.string().max(80) },
+      }),
+      object: ({ path: file }) => file,
+      run: (context: Context, input) => switchSource(context, input),
+    }),
+    action({
+      ...{ id: 'source.add', area: hosts, need: 'manage', level: 1 },
+      input: z.strictObject({
+        ...{ node: nodeName, handle: z.string().regex(/^[a-z-]{1,60}$/) },
+        digest: z.string().max(80),
+      }),
+      object: ({ handle }) => handle,
+      run: (context: Context, input) => addSource(context, input),
+    }),
+    action({
+      ...{ id: 'source.free', area: hosts, need: 'manage', level: 1 },
+      input: z.strictObject({ node: nodeName }),
+      object: ({ node }) => node,
+      run: (context: Context, { node }) => useFreeSources(context, node),
+    }),
+    action({
+      ...{ id: 'certificate.set', area: hosts, need: 'manage', level: 2 },
+      input: z.strictObject({
+        node: nodeName,
+        certificates: z.string().min(1).max(100_000),
+        key: z.string().min(1).max(20_000),
+      }),
+      hidden: ['key'],
+      object: ({ node }) => node,
+      run: (context: Context, input) => setCertificate(context, input),
+    }),
+    action({
+      ...{ id: 'certificate.remove', area: hosts, need: 'manage', level: 2 },
+      input: z.strictObject({ node: nodeName }),
+      object: ({ node }) => node,
+      run: (context: Context, { node }) => removeCertificate(context, node),
     }),
     action({
       ...{ ...followed, id: 'disk.partition', area: hosts, need: 'manage', level: 3 },

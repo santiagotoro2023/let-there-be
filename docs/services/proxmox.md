@@ -59,6 +59,8 @@ Never ask for the password of `root@pam`. What Proxmox allows only to root is li
 | Whole host, with the rights for everything | `POST /nodes/{node}/status`, `/apt/update` | Sys.PowerMgmt, Sys.Modify |
 | Everything a host keeps in lists: network, users, storages, backup jobs and 53 more | the table `places` in `connectors/proxmox/lists.ts` has the path and the right of each | see there |
 | What a form can offer | `/hardware/pci`, `/hardware/usb`, `/cluster/notifications/targets`, `/cluster/firewall/macros`, `/access/roles/Administrator` (`choices.ts`) | Sys.Audit |
+| Where updates come from | `GET`, `POST`, `PUT /nodes/{node}/apt/repositories` (switch one, add one of the known ones by its handle) | Sys.Audit, Sys.Modify |
+| A certificate of one's own | `POST`, `DELETE /nodes/{node}/certificates/custom` with `restart=1` | Sys.Modify |
 | One disk | `GET /nodes/{node}/disks/smart`, `POST /disks/initgpt` | Sys.Audit, Sys.Modify |
 | Console | `POST .../vncproxy` with `websocket=1` (containers: `termproxy`), then WebSocket `GET .../vncwebsocket?port=&vncticket=` | VM.Console |
 
@@ -115,6 +117,8 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - **A rule moves before the one that is at `moveto` now.** One place up is its place minus 1, one place down its place plus 2.
 - **Network and virtual networks** are only written down until `PUT /nodes/{node}/network` or `PUT /cluster/sdn`. The page shows what waits, and applying the network of a host is level 3: a wrong address locks everybody out.
 - **A storage made of a disk** is deleted with `cleanup-config` and `cleanup-disks`. Otherwise its storage entry stays without a disk, and the disk cannot be used again.
+- **A new certificate:** for about 6 seconds old and new workers of the host answer beside each other, each with its own certificate. Whoever changes it through us has told us the new one over the old, trusted connection, so for 20 seconds both count (`reissued`), then only the new one. A certificate that changed any other way still has to be confirmed by somebody.
+- **A fresh host gets no updates** without a subscription, and says so only when it is asked for updates. Free is the handle `no-subscription`, and one for the version of Ceph that is entered.
 - **For `root@pam` alone**, whatever rights a key has: ACME accounts, emptying a disk that has something on it, installing updates, joining a cluster. The pages say so and give the command.
 - What a machine can be told differs between versions. The page asks the host itself: `/pve-docs/api-viewer/apidoc.js` describes every field (`schema.ts`).
 

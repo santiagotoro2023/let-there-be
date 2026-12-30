@@ -15,6 +15,7 @@ let secure: Server
 let other: Server
 let plain: Server
 let fingerprint: string
+let second: Buffer
 let own = ''
 let requests: string[] = []
 let closed = 0
@@ -57,7 +58,9 @@ beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
   const first = await certificateFor('localhost', join(dir, 'first'))
   secure = createServer(first, answer)
-  other = createServer(await certificateFor('localhost', join(dir, 'other')), answer)
+  const another = await certificateFor('localhost', join(dir, 'other'))
+  other = createServer(another, answer)
+  second = another.cert
   own = first.cert.toString()
   plain = createPlain(answer)
   await Promise.all([secure, other, plain].map(listen))
@@ -114,6 +117,19 @@ describe('SECURITY 8: a certificate', () => {
   it('that changed stops the call before the first byte', async () => {
     expect(await send({ fingerprint, base: urlOf(other) })).toEqual({ code: 'certificate_changed' })
     expect(requests).toEqual([])
+  })
+
+  it('that a service has just been given counts beside the old one, for a short time only', async () => {
+    const [now, next] = [fingerprint, new X509Certificate(second).fingerprint256]
+    const until = Date.now() + 60_000
+    const changing = { fingerprint: next, former: { fingerprint: now, until } }
+    expect(await send(changing)).toBe('200 GET /here')
+    expect(await send({ ...changing, base: urlOf(other) })).toBe('200 GET /here')
+    const over = { fingerprint: next, former: { fingerprint: now, until: Date.now() - 1 } }
+    expect(await send(over)).toEqual({ code: 'certificate_changed' })
+    expect(requests).toEqual([])
+    const neither = { fingerprint: next.replaceAll('A', 'B'), former: { fingerprint: 'AA', until } }
+    expect(await send(neither)).toEqual({ code: 'certificate_changed' })
   })
 
   it('is compared on every new connection', async () => {

@@ -73,7 +73,8 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | The wizard asks where apps should run (step 5): shows the host it was installed from, or leads into the guide. Step 6 comes with installing apps | done |
 | One command on a bare host: `install-on-proxmox.sh`, `let-there-be add-host`, `scripts/testlab/wipe-host.sh` | done, on the lab: about two minutes on a bare host. For everybody else it needs a first release, and that needs the owner's yes |
 | Administration: network, users, storages, backup jobs, firewall, HA, virtual networks and the rest, 57 lists in one form; disks and their health; restarting and shutting down a host | done, against the real one (`pnpm test:real lists`, 41 tests): `connectors/proxmox/lists.ts`, `choices.ts`, `disks.ts`, `services/proxmox/AdminPages.tsx`. HA, replication and Ceph need more than one host and were only looked at |
-| Where updates come from (repositories), own and ordered certificates, uploading an image, firewall of one machine, two nodes, coverage list | next |
+| Where updates come from, with one click for a host without a subscription; a certificate of one's own for the host, and we go on trusting it | done, against the real one: `connectors/proxmox/upkeep.ts`, `services/proxmox/Sources.tsx`, `OwnCertificate.tsx` |
+| Ordering a certificate (ACME), uploading an image, firewall of one machine, two nodes, coverage list | next |
 
 **Next step:** the rest of that table, then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.
 

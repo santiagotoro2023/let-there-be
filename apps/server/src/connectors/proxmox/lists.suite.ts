@@ -4,6 +4,7 @@ import type {
   HostEntry,
   HostList,
   HostListKind,
+  HostSources,
   Task,
   TaskDetails,
 } from '@let-there-be/shared'
@@ -16,6 +17,7 @@ import {
   type Browser,
   type TestServer,
 } from '../../testing/server.ts'
+import { makeCertificate } from '../../testing/certificate.ts'
 import type { ProxmoxAt } from './suite.ts'
 
 const node = 'let-there-be-test'
@@ -488,6 +490,83 @@ export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
       )
       await over(made)
     }, 60_000)
+
+    const get = async (read: string) => {
+      const { status, body } = await ask(read, { node })
+      expect(status).toBe(200)
+      return body
+    }
+    const does = (action: string, object: string, input: object) =>
+      owner.confirmed(
+        { action: `proxmox.${action}`, object: `proxmox/${object}`, typed: object },
+        ...(['POST', `/api/apps/proxmox/actions/${action}`, { node, ...input }] as const),
+      )
+
+    // Nothing is lost with it, so nobody is asked.
+    const sourced = (what: 'switch' | 'add' | 'free', input: object = {}) =>
+      owner.post(`/api/apps/proxmox/actions/source.${what}`, { node, ...input })
+
+    it('lets a host without a subscription have its updates', async () => {
+      const sources = async () => (await get('sources')) as HostSources
+      const before = await sources()
+      expect(before.sources.map(({ origin }) => origin)).toContain('Debian')
+      // However an earlier run has left it: as Proxmox installs it.
+      for (const { path, index, paid, enabled, parts } of before.sources) {
+        if (paid === enabled) continue
+        if (paid || parts.includes('no-subscription')) {
+          const { digest } = await sources()
+          await sourced('switch', { path, index, enabled: paid, digest })
+        }
+      }
+      expect(await sourced('free')).toMatchObject({ status: 200 })
+      const after = await sources()
+      expect(after.stuck).toBe(false)
+      expect(after.sources.filter(({ paid, enabled }) => paid && enabled)).toEqual([])
+      const free = after.sources.find(({ parts }) => parts === 'pve-no-subscription')
+      expect(free).toMatchObject({ enabled: true, origin: 'Proxmox', paid: false })
+      expect(after.offers.map(({ handle }) => handle)).not.toContain('no-subscription')
+
+      const one = after.sources.find(({ paid }) => paid)
+      const put = (enabled: boolean, digest: string) =>
+        sourced('switch', {
+          ...{ path: one?.path, index: one?.index, enabled, digest },
+        })
+      expect(await put(true, after.digest)).toMatchObject({ status: 200 })
+      const now = await sources()
+      expect(now.stuck).toBe(true)
+      // Somebody else was faster.
+      expect((await put(false, after.digest)).status).toBeGreaterThanOrEqual(400)
+      expect(await put(false, now.digest)).toMatchObject({ status: 200 })
+    }, 60_000)
+
+    it('takes a certificate of its own, and we go on trusting the host', async () => {
+      const certificates = async () => {
+        const { body } = await ask('list', { kind: 'certificates', node })
+        return (body as HostList).entries.map(({ id }) => id)
+      }
+      const given = 'pveproxy-ssl.pem'
+      // The host starts its pages again. We ask on meanwhile, and it never becomes a stranger.
+      const staysKnown = async (has: boolean) => {
+        for (let time = 0; time < 14; time++) {
+          expect((await certificates()).includes(given)).toBe(has)
+          await new Promise((resolve) => setTimeout(resolve, 500))
+        }
+      }
+      if ((await certificates()).includes(given)) await does('certificate.remove', node, {})
+
+      const { cert, key } = await makeCertificate('proxmox.example.com')
+      const { key: another } = await makeCertificate('proxmox.example.com')
+      const set = (values: object) => does('certificate.set', node, values)
+      // A key that does not belong to it.
+      expect((await set({ certificates: cert, key: another })).status).toBeGreaterThanOrEqual(400)
+      expect(await certificates()).not.toContain(given)
+
+      expect(await set({ certificates: cert, key })).toMatchObject({ status: 200, body: {} })
+      await staysKnown(true)
+      expect(await does('certificate.remove', node, {})).toMatchObject({ status: 200 })
+      await staysKnown(false)
+      expect(await does('certificate.remove', node, {})).toMatchObject({ status: 404 })
+    }, 90_000)
 
     it('starts a service again', async () => {
       const input = { node, service: 'chrony', what: 'restart' }

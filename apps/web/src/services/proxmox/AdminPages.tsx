@@ -41,7 +41,9 @@ import {
   within,
 } from './lists'
 import { useHosts, useMachineActions } from './machines'
+import { OwnCertificate } from './OwnCertificate'
 import styles from './proxmox.module.css'
+import { NoUpdates, Sources } from './Sources'
 
 /** Everything a host and its cluster can be told besides machines. */
 function Overview({ app }: { app: App }) {
@@ -618,6 +620,13 @@ function ListPage({
               {t('entries.look')}
             </Button>
           )}
+          {kind === 'certificates' && can('certificate.set') && list?.lacks === null && node && (
+            <OwnCertificate
+              app={app}
+              node={node}
+              isOwn={list.entries.some(({ id }) => id === 'pveproxy-ssl.pem')}
+            />
+          )}
           {make}
         </>
       }
@@ -635,6 +644,13 @@ function ListPage({
           <>
             {found.lacks !== null && <MoreRights right={found.lacks} />}
             {found.waiting !== null && <Waiting app={app} which={which} waiting={found.waiting} />}
+            {kind === 'updates' && node && (
+              <NoUpdates
+                app={app}
+                node={node}
+                mayChange={can('source.free') && found.lacks === null}
+              />
+            )}
             {kind === 'updates' && found.entries.length > 0 && (
               <p className={styles.explain}>{t('entries.install')}</p>
             )}
@@ -654,6 +670,13 @@ function ListPage({
               />
             ) : (
               <Entries app={app} which={which} list={found} opened={opened} />
+            )}
+            {kind === 'updates' && node && (
+              <Sources
+                app={app}
+                node={node}
+                mayChange={can('source.switch') && found.lacks === null}
+              />
             )}
             {making && (
               <EntrySheet

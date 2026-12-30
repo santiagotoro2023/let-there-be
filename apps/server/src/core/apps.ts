@@ -63,6 +63,9 @@ export function isEmbeddable({ headers }: Pick<HttpAnswer, 'headers'>, own: URL)
   return headers['x-frame-options'] === undefined
 }
 
+/** A service that got another certificate shows the old one a little longer. Proxmox: 6 seconds. */
+const changeoverMs = 20_000
+
 type Reached = (signal: AbortSignal) => ConnectionContext<unknown>
 
 /** The connected apps: what there is, who may see it, and whether it answers. */
@@ -70,6 +73,7 @@ export class Apps {
   readonly #core: Core
   readonly #connectors: ReadonlyMap<string, Connector>
   readonly #known = new Map<string, Known>()
+  readonly #former = new Map<string, { fingerprint: string; until: number }>()
 
   constructor(core: Core, connectors: readonly Connector[]) {
     this.#core = core
@@ -168,6 +172,17 @@ export class Apps {
     return {
       ...{ http, address: new URL(row.address), config: withoutEmbed(row.settings), signal },
       credentials: openCredentials(this.#core, { connectionId: row.id, userId: null }),
+      reissued: (old, fresh) => {
+        const now = this.#find(row.id)
+        if (!now?.fingerprint || now.fingerprint !== old) return
+        this.#core.db
+          .update(connections)
+          .set({ fingerprint: fresh })
+          .where(eq(connections.id, row.id))
+          .run()
+        this.#forget(row.id)
+        this.#former.set(row.id, { fingerprint: old, until: Date.now() + changeoverMs })
+      },
     }
   }
 
@@ -271,6 +286,8 @@ export class Apps {
       await connector?.health({
         ...{ http, address: new URL(address), config: {}, credentials: given },
         signal: AbortSignal.timeout(20_000),
+        // Nothing is kept yet that could change.
+        reissued: () => undefined,
       })
     } finally {
       await http.close()
@@ -406,7 +423,7 @@ export class Apps {
     if (known) return known
     const http = new Http({
       ...{ base: new URL(address), allowLocal: this.#core.allowLocal },
-      ...(fingerprint && { fingerprint }),
+      ...(fingerprint && { fingerprint, former: this.#former.get(id) }),
     })
     const fresh: Known = {
       ...{ state: 'waiting', since: null, problem: null, version: null, failures: 0, nextAt: 0 },
@@ -420,6 +437,7 @@ export class Apps {
   #forget(id: string): void {
     const known = this.#known.get(id)
     this.#known.delete(id)
+    this.#former.delete(id)
     void known?.http.close()
   }
 

@@ -2318,6 +2318,39 @@ export const deLater: Later = {
     host: 'Host',
     text: 'Die Computer, auf denen die Maschinen laufen.',
     cluster: 'Cluster {{name}}',
+    sources: {
+      title: 'Woher Updates kommen',
+      add: 'Quelle hinzufügen',
+      tiers: {
+        paid: '{{what}}, mit Abonnement',
+        free: '{{what}}, für alle',
+        test: '{{what}}, Testversionen',
+      },
+      stuck: 'Dieser Host bekommt keine Updates von Proxmox',
+      stuckText:
+        'Er fragt dort, wo nur Hosts mit Abonnement hineinkommen, und er hat keines. Die Quelle für alle enthält dieselben Programme, Proxmox testet sie aber weniger.',
+      free: 'Quelle für alle verwenden',
+      broken: 'Der Host kann eine seiner Quellen nicht lesen',
+      failed: 'Die Quellen des Hosts wurden nicht geändert',
+      done: 'Quellen gespeichert. Suche nach Updates, um zu sehen, was neu ist.',
+    },
+    proof: {
+      set: 'Eigenes Zertifikat verwenden',
+      use: 'Zertifikat verwenden',
+      text: 'Browser und Let There Be sehen dann dieses. Die Seiten des Hosts starten neu, das dauert ein paar Sekunden.',
+      certificate: 'Zertifikat',
+      certificateHelp:
+        'Als PEM. Stehen andere zwischen ihm und der ausstellenden Stelle, füge sie darunter ein.',
+      key: 'Privater Schlüssel',
+      keyHelp: 'Der Host behält ihn. Let There Be gibt ihn weiter und vergisst ihn.',
+      wrong: 'Es beginnt mit «{{line}}».',
+      remove: 'Eigenes Zertifikat entfernen',
+      ask: 'Zurück zum Zertifikat von Proxmox?',
+      askText:
+        'Browser warnen dann wieder vor den Seiten dieses Hosts. Der Schlüssel wird dort gelöscht.',
+      failed: 'Das Zertifikat des Hosts wurde nicht geändert',
+      done: 'Der Host verwendet das andere Zertifikat',
+    },
     power: {
       restart: 'Host neu starten',
       shutdown: 'Host herunterfahren',

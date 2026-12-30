@@ -2287,6 +2287,38 @@ export const enLater = {
     host: 'Host',
     text: 'The computers that the machines run on.',
     cluster: 'Cluster {{name}}',
+    sources: {
+      title: 'Where updates come from',
+      add: 'Add source',
+      tiers: {
+        paid: '{{what}}, with a subscription',
+        free: '{{what}}, for everybody',
+        test: '{{what}}, test versions',
+      },
+      stuck: 'This host gets no Proxmox updates',
+      stuckText:
+        'It asks where only hosts with a subscription get in, and it has none. The source for everybody has the same programs, but Proxmox tests them less.',
+      free: 'Use the source for everybody',
+      broken: 'The host cannot read one of its sources',
+      failed: 'The sources of the host were not changed',
+      done: 'Sources saved. Look for updates to see what is new.',
+    },
+    proof: {
+      set: 'Use your own certificate',
+      use: 'Use certificate',
+      text: 'Browsers and Let There Be then see this one. The pages of the host start again, which takes a few seconds.',
+      certificate: 'Certificate',
+      certificateHelp:
+        'In PEM form. If others stand between it and the authority, put them below it.',
+      key: 'Private key',
+      keyHelp: 'The host keeps it. Let There Be passes it on and forgets it.',
+      wrong: 'It begins with "{{line}}".',
+      remove: 'Remove your own certificate',
+      ask: 'Go back to the certificate of Proxmox?',
+      askText: 'Browsers warn again about the pages of this host. Its key is deleted there.',
+      failed: 'The certificate of the host was not changed',
+      done: 'The host uses the other certificate',
+    },
     power: {
       restart: 'Restart host',
       shutdown: 'Shut down host',

@@ -277,6 +277,10 @@ export function useEntryWords() {
     say: (kind: HostListKind, name: string, value: string | undefined): string => {
       if (value === undefined || value === '') return ''
       if (name === 'schedule') return whenWords(value)
+      // `/OU=PVE Cluster Node/O=Proxmox Virtual Environment/CN=pve1.home`: the last name is the name.
+      if (kind === 'certificates' && value.startsWith('/')) {
+        return /\/CN=([^/]+)/.exec(value)?.[1] ?? value
+      }
       const meaning = meaningOf(kind, name)
       if (meaning === 'switch') return t(switchValue(value) ? 'machines.on' : 'machines.off')
       const number = Number(value)

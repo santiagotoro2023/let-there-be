@@ -105,6 +105,15 @@ export const en = {
         },
       },
       proxmox: {
+        source: {
+          switch: 'Source of updates switched on or off',
+          add: 'Source of updates added',
+          free: 'Updates come from the source for everybody',
+        },
+        certificate: {
+          set: 'Host given a certificate of its own',
+          remove: 'Own certificate of a host removed',
+        },
         entry: {
           make: 'Entry added',
           change: 'Entry changed',

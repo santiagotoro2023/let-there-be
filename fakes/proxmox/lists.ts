@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, createPrivateKey, X509Certificate } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -249,6 +249,71 @@ export function keepLists({ node, refuse, mayAll, begin }: Tools) {
     })
   }
 
+  /** Where updates come from. */
+  interface Source {
+    Enabled: number
+    [more: string]: unknown
+  }
+  const sources = recorded('sources') as {
+    files: { path: string; repositories: Source[] }[]
+    infos: { path: string; index: number }[]
+    'standard-repos': { handle: string; status?: number }[]
+    added: Record<string, { path: string; repository: Source; info: Json[] }>
+  }
+  const updatesFrom = (method: string, values: Values) => {
+    const { files, infos, added } = sources
+    const offers = sources['standard-repos']
+    const now = digestOf(files)
+    if (method === 'GET') {
+      return { files, infos, errors: [], digest: now, 'standard-repos': offers }
+    }
+    if (values.digest !== undefined && values.digest !== now) {
+      throw refuse(
+        500,
+        'detected modified configuration - file changed by other user? Try again.\n',
+      )
+    }
+    if (method === 'PUT') {
+      const offer = offers.find(({ handle }) => handle === values.handle)
+      const one = offer && added[offer.handle]
+      if (!one) throw refuse(500, `unknown repository '${text(values.handle)}'\n`)
+      let file = files.find(({ path }) => path === one.path)
+      if (!file) files.push((file = { path: one.path, repositories: [] }))
+      infos.push(
+        ...one.info.map((info) => ({ ...info, path: one.path, index: file.repositories.length })),
+      )
+      file.repositories.push(structuredClone(one.repository))
+      offer.status = 1
+      return null
+    }
+    const one = files.find(({ path }) => path === values.path)?.repositories[Number(values.index)]
+    if (!one) throw refuse(500, `invalid index - ${text(values.index)}\n`)
+    one.Enabled = Number(values.enabled)
+    return null
+  }
+
+  const proofs = `/nodes/${node}/certificates`
+  const given = 'pveproxy-ssl.pem'
+  const proveWith = (method: string, values: Values) => {
+    const others = listAt(`${proofs}/info`).filter(({ filename }) => filename !== given)
+    if (method === 'DELETE') {
+      kept.set(`${proofs}/info`, others)
+      return null
+    }
+    const pem = text(values.certificates)
+    const one = new X509Certificate(pem)
+    if (!one.checkPrivateKey(createPrivateKey(text(values.key)))) {
+      throw refuse(500, 'unable to verify certificate - key and certificate do not match\n')
+    }
+    const made = {
+      ...{ filename: given, fingerprint: one.fingerprint256, subject: `/${one.subject}`, pem },
+      ...{ issuer: `/${one.issuer}`, san: ['proxmox.example.com'] },
+      notafter: one.validToDate.getTime() / 1000,
+    }
+    kept.set(`${proofs}/info`, [...others, made])
+    return made
+  }
+
   /** Nothing: it is not one of the lists. */
   return (
     method: string,
@@ -264,6 +329,16 @@ export function keepLists({ node, refuse, mayAll, begin }: Tools) {
       ]
       const all = [...seen, ...(mayAll() ? more : [])]
       return { data: { [String(values.path)]: Object.fromEntries(all.map((one) => [one, 1])) } }
+    }
+    const special = {
+      [`/nodes/${node}/apt/repositories`]: updatesFrom,
+      [`${proofs}/custom`]: proveWith,
+    }[raw]
+    if (special) {
+      if (method !== 'GET' && !mayAll()) {
+        throw refuse(403, `Permission check failed (/nodes/${node}, Sys.Modify)\n`)
+      }
+      return { data: special(method, values) }
     }
     const found = match(raw)
     if (!found) return undefined

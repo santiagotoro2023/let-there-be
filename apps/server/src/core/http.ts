@@ -74,6 +74,11 @@ export interface HttpOptions {
   base: URL
   /** SHA-256 of the one certificate an admin has confirmed. Then no other one counts. */
   fingerprint?: string | undefined
+  /**
+   * The one before it, which counts until this time (milliseconds since 1970). A service that has just
+   * been given a new certificate shows both for some seconds.
+   */
+  former?: { fingerprint: string; until: number } | undefined
   /** Fakes and tests run on this machine. Never on in an installation. */
   allowLocal?: boolean
   /** A sign-in provider may keep parts of itself at other names. Everything else stays at `base`. */
@@ -209,7 +214,9 @@ export class Http {
 
   constructor(options: HttpOptions) {
     this.#options = options
-    const { base, fingerprint, allowLocal } = options
+    const { base, fingerprint, former, allowLocal } = options
+    const counts = (seen: string) =>
+      seen === fingerprint || (seen === former?.fingerprint && Date.now() < former.until)
     const settings = {
       timeout: connectTimeout,
       // A resumed session may carry no certificate that could be compared.
@@ -243,7 +250,7 @@ export class Http {
         }
         // Before the first byte is written.
         const { fingerprint256 } = (socket as TLSSocket).getPeerCertificate()
-        if (fingerprint256 === fingerprint) callback(null, socket)
+        if (counts(fingerprint256)) callback(null, socket)
         else {
           socket.destroy()
           callback(new CertificateChanged('another certificate than the confirmed one'), null)
