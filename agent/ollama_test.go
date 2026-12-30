@@ -38,7 +38,7 @@ type machine struct {
 	*ollama
 	agent    *agent
 	token    string
-	byHand  string
+	byHand   string
 	restarts int
 	works    bool
 }

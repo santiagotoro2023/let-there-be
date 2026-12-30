@@ -8,7 +8,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # Compiled parts stay for the next time.
 docker run --rm -v let-there-be-go-cache:/root/.cache/go-build -v "$PWD/agent:/agent:ro" -v "$work:/out" -e GOFLAGS=-buildvcs=false let-there-be-agent-test \
-  sh -c "test -z \"\$(gofmt -l .)\" && go vet ./... && CGO_ENABLED=0 go test -c -o /out/tests . && chown -R $(id -u) /out"
+  sh -c "if gofmt -l . | grep .; then echo 'Not formatted, see above: gofmt -w'; exit 1; fi; go vet ./... && CGO_ENABLED=0 go test -c -o /out/tests . && chown -R $(id -u) /out"
 
 # It makes networks and devices of its own, inside of the container only.
 tests() {
