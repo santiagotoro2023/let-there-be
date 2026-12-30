@@ -26,10 +26,12 @@ tests() {
 phone='^TestAPhone'
 wireguard='^Test(Another|TheServer|TheAddress|ABroken|APowerCutLeaves|Nobody|AKey|Traffic|Resolvers)'
 nginx='^Test(Ollama|Reads|Doors|ASite|ALink|What|Without|Dies|APowerCutAt|Logs)'
+certificates='^Test(Certificate|Ways)'
 running=()
 if [ -z "${1:-}" ]; then
-  # It waits for what a phone waits for, so it gets a container of its own.
+  # They wait for others, so each gets a container of its own.
   tests let-there-be-agent-test "-test.run=$phone" wireguard-phone & running+=($!)
+  tests let-there-be-agent-test "-test.run=$certificates" certificates & running+=($!)
 fi
 tests let-there-be-agent-test "-test.run=${1:-$wireguard}" wireguard & running+=($!)
 tests let-there-be-agent-test "-test.run=${1:-$nginx}" nginx-debian & running+=($!)

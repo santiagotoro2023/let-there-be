@@ -338,6 +338,24 @@ func (c *changes) recover(to target) (bool, error) {
 	return wentBack, nil
 }
 
+// Takes away what was written down about finished changes of this target.
+func (c *changes) forget(to target) error {
+	c.Lock()
+	defer c.Unlock()
+	all, err := c.all()
+	if err != nil {
+		return err
+	}
+	for _, one := range all {
+		if one.Target == to.name() && one.State != "open" {
+			if err := os.RemoveAll(filepath.Join(c.folder, one.ID)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (c *changes) tidy() error {
 	folders, err := os.ReadDir(c.folder)
 	if err != nil {

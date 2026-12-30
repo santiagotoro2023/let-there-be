@@ -90,7 +90,7 @@ func serve(store *store) error {
 		go vpn.watch()
 	}
 	if running["nginx"] {
-		web, err := newNginx(setting("NGINX_CONTAINER", ""), store.path("certificates"), changes)
+		web, err := newNginx(setting("NGINX_CONTAINER", ""), changes)
 		if err != nil {
 			return fmt.Errorf("nginx: %w", err)
 		}
@@ -98,13 +98,26 @@ func serve(store *store) error {
 		if err != nil {
 			return err
 		}
-		if wentBack && web.master() != 0 {
+		renewed, err := changes.recover(delivery{web})
+		if err != nil {
+			return err
+		}
+		if err := changes.forget(delivery{web}); err != nil {
+			return err
+		}
+		if (wentBack || renewed) && web.master() != 0 {
 			// It may run with what was taken back.
 			if err := web.load(); err != nil {
 				fmt.Fprintln(os.Stderr, "nginx:", err)
 			}
 		}
 		web.routes(agent.mux)
+		keys, err := newCertificates(web, store.path("certificates"), setting("LEGO", "/usr/local/lib/let-there-be/lego"))
+		if err != nil {
+			return err
+		}
+		keys.routes(agent.mux)
+		go keys.watch()
 	}
 	if running["ollama"] {
 		models := newOllama(setting("OLLAMA_DIRECTORY", "/etc/systemd/system/ollama.service.d"), changes)

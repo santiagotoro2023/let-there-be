@@ -209,7 +209,27 @@ prepare_nginx() {
   systemctl enable --quiet nginx
   systemctl restart nginx
 }
+# Gets the certificates (docs/AGENT.md). The same version as in agent/Dockerfile.test and
+# apps/server/src/connectors/nginx/providers.json.
+lego_version=5.10.3
+prepare_certificates() {
+  local place=/usr/local/lib/let-there-be sum
+  case $arch in
+    amd64) sum=7cc659e72831edb002a772269b8c23eddb258f620ab2b3406bda52ea3223aa24 ;;
+    arm64) sum=0332bfe7917da3799c1d0e0cba9e4720bdcb757cd7bd2d25495580079be42999 ;;
+  esac
+  if [ "$("$place/lego" --version 2>/dev/null | cut -d ' ' -f 3)" = "$lego_version" ]; then return; fi
+  echo "Fetching what gets the certificates"
+  curl -fsSL --retry 3 -o "$folder/lego.tar.gz" \
+    "https://github.com/go-acme/lego/releases/download/v$lego_version/lego_v${lego_version}_linux_$arch.tar.gz"
+  echo "$sum  $folder/lego.tar.gz" | sha256sum --check --quiet ||
+    fail "The program for the certificates did not arrive as it should."
+  tar -xzf "$folder/lego.tar.gz" -C "$folder" lego
+  install -D -m 755 -o root -g root "$folder/lego" "$place/lego"
+}
+
 "prepare_$module"
+[ "$module" != nginx ] || prepare_certificates
 
 echo "Installing the agent"
 check=()

@@ -35,14 +35,12 @@ type nginx struct {
 	root string
 	// Who answered before the change that is being made.
 	answered map[string]bool
-	// Of our own certificates, which the files may name.
-	certificates string
 }
 
 const largestFile = 512 << 10
 
-func newNginx(container, certificates string, changes *changes) (*nginx, error) {
-	g := &nginx{changes: changes, container: container, certificates: certificates}
+func newNginx(container string, changes *changes) (*nginx, error) {
+	g := &nginx{changes: changes, container: container}
 	_, said, err := g.run("nginx", "-V")
 	if err != nil {
 		return nil, err
@@ -329,6 +327,13 @@ func (t *tree) sites() []site {
 					}
 				}
 			})
+			for _, place := range all(server.Block, "location") {
+				if place.arg(0) == "/" && one.Redirect == "" && len(one.Targets) == 0 {
+					for _, line := range all(place.Block, "return") {
+						one.Redirect = line.arg(1)
+					}
+				}
+			}
 			one.Access = logOf(server.Block, http.Block)("access_log")
 			one.Errors = logOf(server.Block, http.Block, t.block)("error_log")
 			found = append(found, one)
@@ -785,7 +790,7 @@ func (g *nginx) mayStand(one *directive) bool {
 	case "ssl_certificate", "ssl_certificate_key", "ssl_trusted_certificate", "ssl_client_certificate",
 		"ssl_dhparam", "ssl_password_file", "proxy_ssl_certificate", "proxy_ssl_certificate_key",
 		"proxy_ssl_trusted_certificate", "auth_basic_user_file":
-		return one.arg(0) == "off" || inside(one.arg(0), g.folder, "/etc/ssl", "/etc/letsencrypt", g.certificates)
+		return one.arg(0) == "off" || inside(one.arg(0), g.folder, "/etc/ssl", "/etc/letsencrypt")
 	case "access_log", "error_log":
 		at := one.arg(0)
 		return at == "off" || at == "stderr" || strings.HasPrefix(at, "syslog:") || inside(at, "/var/log")

@@ -68,6 +68,7 @@ func TestDoors(t *testing.T) {
 type house struct {
 	t      *testing.T
 	web    *nginx
+	keys   *certificates
 	agent  *agent
 	token  string
 	target *httptest.Server
@@ -89,6 +90,9 @@ func newHouse(t *testing.T) *house {
 		if err := os.MkdirAll(folder+one, 0o755); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if err := os.RemoveAll(folder + servedFolder); err != nil {
+		t.Fatal(err)
 	}
 	h := &house{t: t}
 	h.target = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -137,7 +141,7 @@ func (h *house) start(state string) {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	if h.web, err = newNginx("", kept.path("certificates"), all); err != nil {
+	if h.web, err = newNginx("", all); err != nil {
 		h.t.Fatal(err)
 	}
 	wentBack, err := all.recover(h.web)
@@ -151,6 +155,10 @@ func (h *house) start(state string) {
 	}
 	mux := http.NewServeMux()
 	h.web.routes(mux)
+	if h.keys, err = newCertificates(h.web, kept.path("certificates"), lego); err != nil {
+		h.t.Fatal(err)
+	}
+	h.keys.routes(mux)
 	all.routes(mux)
 	h.agent = &agent{store: kept, mux: mux}
 }
