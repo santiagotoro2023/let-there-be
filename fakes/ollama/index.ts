@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -132,12 +133,14 @@ const answers: Readonly<Record<string, string>> = {
  * @param options.stepMs How long each step of something slow takes.
  * @param options.embeds Whether it also has a model that compares texts.
  * @param options.sees Whether its model can see pictures. The real small one cannot.
+ * @param options.secret Our agent stands before it and wants this (`agent/ollama.go`).
  */
 export async function startOllama({
   port = 0,
   stepMs = 5,
   sees = false,
   embeds = false,
+  secret = '',
 } = {}): Promise<FakeOllama> {
   const withEyes = (model: Json): Json =>
     sees ? { ...model, capabilities: [...(model.capabilities as string[]), 'vision'] } : model
@@ -155,6 +158,39 @@ export async function startOllama({
   let failure: { status: number; error: string; path?: string } | undefined
   const asked: Asked[] = []
   const state: Pick<FakeOllama, 'account'> = { account: 'out' }
+
+  let settings: Record<string, string> = { OLLAMA_HOST: '127.0.0.1:11434' }
+  let digest = ''
+  /** What the agent says itself. The rest it passes on. */
+  const asAgent = (call: string, body: Json): { status: number; value: unknown } => {
+    const said = (value: unknown, status = 200) => ({ status, value })
+    switch (call) {
+      case 'GET /v1/status':
+        return said({ version: '0.0.0', modules: ['ollama'], machine: 'ollama' })
+      case 'GET /v1/ollama':
+        return said({
+          ...{ machine: 'ollama', running: true, digest, settings },
+          cards: [{ code: '10de:2684', driver: 'nvidia' }],
+          ...{ memory: 8 * 2 ** 30, diskFree: 40 * 2 ** 30, diskSize: 64 * 2 ** 30 },
+        })
+      case 'PUT /v1/ollama': {
+        if (body.digest !== digest) return said({ code: 'conflict', detail: 'file_changed' }, 409)
+        const wanted = body.settings as Record<string, string>
+        if (wanted.OLLAMA_MODELS === '/nowhere') {
+          return said({ code: 'refused', detail: 'Ollama does not start with this' }, 422)
+        }
+        settings = wanted
+        digest = createHash('sha256').update(JSON.stringify(wanted)).digest('hex')
+        return said({})
+      }
+      case 'GET /v1/ollama/log':
+        return said({
+          lines: ['2026-12-30T12:00:00+0100 ollama ollama[1]: Listening on 127.0.0.1'],
+        })
+      default:
+        return said({ code: 'not_found' }, 404)
+    }
+  }
 
   const answer = async (request: IncomingMessage, reply: ServerResponse) => {
     const chunks: Buffer[] = []
@@ -176,6 +212,18 @@ export async function startOllama({
         await pause(stepMs)
       }
       reply.end()
+    }
+    if (secret && !request.url?.startsWith('/__fake/')) {
+      if (request.headers.authorization !== `Bearer ${secret}`) {
+        json({ code: 'credential_rejected' }, 401)
+        return
+      }
+      if (!request.url?.startsWith('/v1/ollama/api/')) {
+        const { status, value } = asAgent(`${request.method ?? ''} ${request.url ?? ''}`, body)
+        json(value, status)
+        return
+      }
+      request.url = request.url.replace('/v1/ollama', '')
     }
     if (request.url?.startsWith('/api/')) asked.push({ path: request.url, body })
     const name = latest(typeof body.model === 'string' ? body.model : '')

@@ -5,7 +5,7 @@
 # The line for the shell comes from Let There Be, which puts these before the script:
 #   report_to   where to hand it over, with a code that works once. Or a file, if somebody fetches it
 #   pin         the public key of the certificate there, if no known authority vouches for it
-#   module      what the agent looks after here: wireguard
+#   module      what the agent looks after here: wireguard or ollama
 #   sum_amd64, sum_arm64   what the program has to be, byte for byte
 #   asked       yes: somebody has said yes already
 #   program     the agent, if it is here already
@@ -33,13 +33,32 @@ case $(uname -m) in
   *) fail "There is no agent for this kind of processor: $(uname -m)." ;;
 esac
 
-cat <<EOF
+case $module in
+  wireguard)
+    title=WireGuard
+    cat <<EOF
 
 Let There Be wants to look after WireGuard on this machine ("$(hostname)").
 
   - It installs WireGuard and its own small program, let-there-be-agent.
   - The program may change the network of this machine, and nothing else on it.
   - Devices that are in /etc/wireguard/wg0.conf already stay as they are.
+EOF
+    ;;
+  ollama)
+    title=Ollama
+    cat <<EOF
+
+Let There Be wants to look after Ollama on this machine ("$(hostname)").
+
+  - It installs Ollama, unless it is here already, and its own small program, let-there-be-agent.
+  - If there is a graphics card, the installer of Ollama also installs what drives it.
+  - The program may change the settings of Ollama and start it again, and nothing else here.
+EOF
+    ;;
+  *) fail "This script does not know \"$module\"." ;;
+esac
+cat <<EOF
 
 To take it back later: let-there-be-agent-remove
 
@@ -52,35 +71,79 @@ case $answer in
 esac
 
 echo
-echo "Installing WireGuard"
+echo "Installing $title"
 export DEBIAN_FRONTEND=noninteractive
+packages() {
+  apt-get -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends "$@" >/dev/null
+}
 # A machine that has just been made is often busy with its own first updates.
 apt-get -o DPkg::Lock::Timeout=300 update -qq
-apt-get -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends \
-  wireguard-tools nftables iproute2 curl ca-certificates >/dev/null
+packages curl ca-certificates iproute2
 
 if [ "${own:-}" = yes ]; then
-  apt-get -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends \
-    unattended-upgrades qemu-guest-agent >/dev/null
+  packages unattended-upgrades qemu-guest-agent
   # The package leaves it to a question that nobody is asked here.
   printf 'APT::Periodic::%s "1";\n' Update-Package-Lists Unattended-Upgrade \
     >/etc/apt/apt.conf.d/20auto-upgrades
   systemctl start qemu-guest-agent || true
 fi
 
-# In a container the kernel is the one of its host.
-if ! ip link add let-there-be-t type wireguard 2>/dev/null; then
-  modprobe wireguard 2>/dev/null || true
-  ip link add let-there-be-t type wireguard 2>/dev/null ||
-    fail "The kernel here has no WireGuard. In a container, run \"modprobe wireguard\" on its host first."
-fi
-ip link delete let-there-be-t
+folder=$(mktemp -d)
+trap 'rm -rf "$folder"' EXIT
+
+prepare_wireguard() {
+  packages wireguard-tools nftables
+  # In a container the kernel is the one of its host.
+  if ! ip link add let-there-be-t type wireguard 2>/dev/null; then
+    modprobe wireguard 2>/dev/null || true
+    ip link add let-there-be-t type wireguard 2>/dev/null ||
+      fail "The kernel here has no WireGuard. In a container, run \"modprobe wireguard\" on its host first."
+  fi
+  ip link delete let-there-be-t
+}
+
+# The installer of Ollama itself, in the version that we have tried and byte for byte the same.
+ollama_version=0.40.26
+ollama_sum=7ff5d54b5291233de8b689500e1b4507b489abf5878f349211bbe2e0210f4ca7
+prepare_ollama() {
+  if command -v ollama >/dev/null && systemctl cat ollama.service >/dev/null 2>&1; then
+    echo "Ollama is here already and stays as it is"
+    return
+  fi
+  packages zstd pciutils
+  local cards
+  cards=$(lspci -n | awk '$2 ~ /^03/ { sub(":.*", "", $3); print $3 }')
+  if grep -q 10de <<<"$cards"; then
+    echo "Found a graphics card of NVIDIA. Its driver takes a few minutes"
+    # The free driver takes the card first, and then the one that Ollama needs does not get it.
+    printf 'blacklist nouveau\noptions nouveau modeset=0\n' >/etc/modprobe.d/let-there-be-nouveau.conf
+  fi
+  if grep -q 1002 <<<"$cards"; then
+    echo "Found a graphics card of AMD"
+    if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+      sed -i '/^Components:/ { /non-free-firmware/! s/$/ non-free-firmware/ }' \
+        /etc/apt/sources.list.d/debian.sources
+      apt-get -o DPkg::Lock::Timeout=300 update -qq
+    fi
+    packages firmware-amd-graphics || echo "The firmware for it is not to be had here"
+  fi
+  curl -fsSL --retry 3 -o "$folder/ollama.sh" \
+    "https://github.com/ollama/ollama/releases/download/v$ollama_version/install.sh"
+  echo "$ollama_sum  $folder/ollama.sh" | sha256sum --check --quiet ||
+    fail "The installer of Ollama did not arrive as it should."
+  # It shows how far it is on one line that never ends, which fills every log.
+  OLLAMA_VERSION=$ollama_version sh "$folder/ollama.sh" </dev/null 2>&1 | tr '\r' '\n' | grep -v '[#%]' ||
+    true
+  command -v ollama >/dev/null || fail "Ollama could not be installed."
+  systemctl enable --quiet --now ollama
+  # What drives a card is there only after a new start.
+  if grep -qE '10de|1002' <<<"$cards"; then touch /run/let-there-be-restart; fi
+}
+"prepare_$module"
 
 echo "Installing the agent"
 check=()
 [ -z "$pin" ] || check=(--insecure --pinnedpubkey "$pin")
-folder=$(mktemp -d)
-trap 'rm -rf "$folder"' EXIT
 if [ -n "$program" ]; then
   cp "$program" "$folder/agent"
 else
@@ -88,9 +151,10 @@ else
 fi
 echo "$sum  $folder/agent" | sha256sum --check --quiet || fail "The program did not arrive as it should."
 install -m 755 "$folder/agent" /usr/local/bin/let-there-be-agent
-install -d -m 700 /etc/wireguard
 
-cat >/etc/sysctl.d/60-let-there-be-agent.conf <<EOF
+if [ "$module" = wireguard ]; then
+  install -d -m 700 /etc/wireguard
+  cat >/etc/sysctl.d/60-let-there-be-agent.conf <<EOF
 # Devices of the VPN reach other machines only through this one.
 net.ipv4.ip_forward = 1
 net.ipv6.conf.all.forwarding = 1
@@ -98,7 +162,16 @@ net.ipv6.conf.all.forwarding = 1
 net.ipv6.conf.all.accept_ra = 2
 net.ipv6.conf.default.accept_ra = 2
 EOF
-sysctl --quiet --system >/dev/null 2>&1 || true
+  sysctl --quiet --system >/dev/null 2>&1 || true
+  # Only what WireGuard needs: interfaces, routes and the rules of the firewall.
+  capabilities=CAP_NET_ADMIN
+  writes=/etc/wireguard
+else
+  # It speaks with systemd as root, and needs nothing beyond that.
+  capabilities=
+  writes=/etc/systemd/system/ollama.service.d
+  install -d "$writes"
+fi
 
 cat >/etc/systemd/system/let-there-be-agent.service <<EOF
 [Unit]
@@ -114,12 +187,11 @@ RestartSec=2
 StateDirectory=let-there-be-agent
 StateDirectoryMode=0700
 UMask=0077
-# Only what WireGuard needs: interfaces, routes and the rules of the firewall.
-CapabilityBoundingSet=CAP_NET_ADMIN
-AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=$capabilities
+AmbientCapabilities=$capabilities
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/etc/wireguard
+ReadWritePaths=$writes
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
@@ -140,20 +212,24 @@ EOF
 
 cat >/usr/local/bin/let-there-be-agent-remove <<'EOF'
 #!/bin/sh
-# Takes the agent away. The VPN and its file stay, and start with the machine as WireGuard does it itself.
+# Takes the agent away. What it looked after stays: the VPN starts with the machine as WireGuard does it
+# itself, and Ollama keeps its settings and models.
 set -e
 systemctl disable --now let-there-be-agent
 rm -rf /etc/systemd/system/let-there-be-agent.service /var/lib/let-there-be-agent \
   /usr/local/bin/let-there-be-agent
 systemctl daemon-reload
-[ ! -e /etc/wireguard/wg0.conf ] || systemctl enable wg-quick@wg0
-echo "The agent is gone. Until the next start, what each device may reach stays limited as it was."
+echo "The agent is gone."
+if [ -e /etc/wireguard/wg0.conf ]; then
+  systemctl enable wg-quick@wg0
+  echo "Until the next start, what each device may reach stays limited as it was."
+fi
 rm -f /usr/local/bin/let-there-be-agent-remove
 EOF
 chmod 755 /usr/local/bin/let-there-be-agent-remove
 
 # The agent starts the VPN itself, so that what devices may reach is there from the first moment.
-systemctl disable wg-quick@wg0 >/dev/null 2>&1 || true
+[ "$module" != wireguard ] || systemctl disable wg-quick@wg0 >/dev/null 2>&1 || true
 # It holds the old key otherwise.
 systemctl stop let-there-be-agent 2>/dev/null || true
 key=$(STATE_DIRECTORY=/var/lib/let-there-be-agent let-there-be-agent enroll "$module")
@@ -161,11 +237,15 @@ systemctl daemon-reload
 systemctl enable --quiet --now let-there-be-agent
 
 if command -v ufw >/dev/null && grep -q "Status: active" <<<"$(ufw status)"; then
-  port=$(sed -nE 's/^ *ListenPort *= *([0-9]+).*/\1/p' /etc/wireguard/wg0.conf | head -1)
   ufw allow 9443/tcp >/dev/null
+  echo "Opened the firewall (ufw) for the agent, port 9443"
+fi
+if [ "$module" = wireguard ] && command -v ufw >/dev/null &&
+  grep -q "Status: active" <<<"$(ufw status)"; then
+  port=$(sed -nE 's/^ *ListenPort *= *([0-9]+).*/\1/p' /etc/wireguard/wg0.conf | head -1)
   ufw allow "${port:-51820}/udp" >/dev/null
   ufw route allow in on wg0 >/dev/null
-  echo "Opened the firewall (ufw) for the agent, port ${port:-51820} and the devices"
+  echo "Opened the firewall (ufw) for port ${port:-51820} and the devices"
 fi
 
 part() { sed -nE "s/.*\"$1\":\"([^\"]+)\".*/\1/p" <<<"$key"; }
@@ -196,4 +276,7 @@ status=$(curl -sS --max-time 60 "${check[@]}" -o "$folder/answer" -w '%{http_cod
 [ "$status" = 200 ] || fail "Let There Be could not connect: $(cat "$folder/answer")
 It has to reach this machine on port 9443. Run the same line again once that works."
 echo
+if [ -e /run/let-there-be-restart ]; then
+  echo "Start this machine again when it suits you. Only then does Ollama use the graphics card."
+fi
 echo "Done. Go back to Let There Be."

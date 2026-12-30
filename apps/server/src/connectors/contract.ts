@@ -226,7 +226,12 @@ export interface Connector<Config = unknown> {
   /** What it wants to know besides the address. Nothing secret. */
   config: z.ZodType<Config>
   /** What it needs to get in. The name is the one it is stored under. */
-  credentials?: readonly { id: string; secret: boolean }[]
+  credentials?: readonly {
+    id: string
+    secret: boolean
+    /** Only those have it that our agent looks after. Nobody is asked for it. */
+    optional?: boolean
+  }[]
   /** Seconds between two questions, while somebody has a page open and otherwise. */
   every: (config: Config) => { watched: number; otherwise: number }
   /** One cheap call. Throws a `Problem` if the service is not well. Says its version if it has one. */

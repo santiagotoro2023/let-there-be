@@ -90,6 +90,8 @@ export interface HttpOptions {
 }
 
 export interface HttpRequest {
+  /** It works for a while before it says anything. */
+  slow?: boolean
   method?: string
   headers?: Record<string, string>
   /** A stream goes on for as long as it moves. It needs `content-length`. */
@@ -341,8 +343,8 @@ export class Http {
 
   async #once(url: URL, request: HttpRequest): Promise<HttpAnswer> {
     const signal = request.signal ?? AbortSignal.timeout(connectTimeout + answerTimeout)
-    const isStream = request.body instanceof Readable
-    const agent = isStream ? this.#patient : this.#agent
+    const isSlow = request.slow === true || request.body instanceof Readable
+    const agent = isSlow ? this.#patient : this.#agent
     const { body, ...answer } = await this.#request(agent, url, { ...request, signal })
     try {
       const raw = Buffer.from(await body.arrayBuffer())

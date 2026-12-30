@@ -13,7 +13,7 @@ import (
 )
 
 // Everything that it can look after.
-var modules = []string{"wireguard", "nginx"}
+var modules = []string{"wireguard", "nginx", "ollama"}
 
 type moduleKey struct{}
 
@@ -59,7 +59,11 @@ func (a *agent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(w, nil, problem{http.StatusForbidden, "forbidden", ""})
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
+	most := int64(4 << 20)
+	if strings.HasPrefix(r.URL.Path, "/v1/ollama/api/") {
+		most = largestQuestion
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, most)
 	a.mux.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), moduleKey{}, module)))
 }
 

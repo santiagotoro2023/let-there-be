@@ -10,11 +10,14 @@ import {
   modelTried,
   modelTry,
   newLanguageModel,
+  ollamaServer,
+  ollamaServerChange,
   suggestedModel,
   type LanguageModel,
 } from '@let-there-be/shared'
 import { z } from 'zod'
 import { Problem } from '../../problem.ts'
+import { askAgent } from '../agent.ts'
 import { action, connector, read, type ConnectionContext } from '../contract.ts'
 import {
   alike,
@@ -24,6 +27,8 @@ import {
   embedded,
   follow,
   generated,
+  isOurs,
+  onMachine,
   pieces,
   ps,
   readParameters,
@@ -49,6 +54,8 @@ const nothing = z.strictObject({})
 const models = 'models'
 /** The one at ollama.com. */
 const account = 'account'
+/** Its settings and what it writes down, on the machine that our agent is on. */
+const server = 'server'
 
 /** `qwen3` and `qwen3:latest` are the same one, and rights are given for one name. */
 const full = (name: string): string =>
@@ -118,8 +125,10 @@ export const ollama = connector<Config>({
       ],
     },
     { id: account, objects: false, actions: ['account.signout'] },
+    { id: server, objects: false, actions: ['server.change'] },
   ],
   config,
+  credentials: [{ id: 'secret', secret: true, optional: true }],
   every: () => ({ watched: 10, otherwise: 60 }),
   health: (context) => ask(context, { path: '/api/version' }, version),
   talk: {
@@ -300,8 +309,37 @@ export const ollama = connector<Config>({
         return useOf(spent, left)
       },
     }),
+    read({
+      ...{ id: 'server', area: server, need: 'manage' },
+      query: nothing,
+      reply: ollamaServer,
+      run: async (context: Context) => ({
+        // Nobody but our agent can tell.
+        ours: isOurs(context) ? await askAgent(context, { path: '/ollama' }, onMachine) : null,
+      }),
+    }),
+    read({
+      ...{ id: 'log', area: server, need: 'manage' },
+      query: nothing,
+      reply: z.strictObject({ lines: z.array(z.string()) }),
+      run: async (context: Context) => {
+        mustBeOurs(context)
+        return askAgent(context, { path: '/ollama/log' }, z.object({ lines: z.array(z.string()) }))
+      },
+    }),
   ],
   actions: [
+    action({
+      // Whoever is just being answered is cut off, and every model has to be loaded again.
+      ...{ id: 'server.change', area: server, need: 'manage', level: 2, long: true },
+      input: ollamaServerChange,
+      object: () => 'server',
+      run: async (context: Context, body) => {
+        mustBeOurs(context)
+        // It waits until Ollama answers again, or has gone back to what worked.
+        await askAgent(context, { method: 'PUT', path: '/ollama', body, slow: true }, nothing)
+      },
+    }),
     action({
       ...{ id: 'account.signout', area: account, need: 'manage', level: 2 },
       input: nothing,
@@ -384,6 +422,10 @@ export const ollama = connector<Config>({
     }),
   ],
 })
+
+function mustBeOurs(context: Context): void {
+  if (!isOurs(context)) throw new Problem('conflict', { detail: 'no_agent' })
+}
 
 /** Waits for the end. What went wrong on the way is thrown. */
 async function finished(steps: AsyncGenerator): Promise<void> {

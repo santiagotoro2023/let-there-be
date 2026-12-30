@@ -15,7 +15,12 @@ const refusal = z.object({
 /** Asks our own program on another machine (docs/AGENT.md). It speaks as we do, also when it refuses. */
 export async function askAgent<Answer>(
   { http, address, signal, credentials }: Context,
-  { method = 'GET', path, body }: { method?: string; path: string; body?: unknown },
+  {
+    method = 'GET',
+    path,
+    body,
+    slow = false,
+  }: { method?: string; path: string; body?: unknown; slow?: boolean },
   schema: z.ZodType<Answer>,
 ): Promise<Answer> {
   const answer = await http.send(new URL(`/v1${path}`, address), {
@@ -25,7 +30,7 @@ export async function askAgent<Answer>(
       ...(body !== undefined && { 'content-type': 'application/json' }),
     },
     ...(body !== undefined && { body: JSON.stringify(body) }),
-    signal,
+    ...{ signal, slow },
   })
   let value: unknown
   try {

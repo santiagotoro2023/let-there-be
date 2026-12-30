@@ -1,45 +1,28 @@
-import type {
-  App,
-  HostImage,
-  HostNetwork,
-  HostsOverview,
-  NewPlace,
-  Pairing,
-  TaskDetails,
-  VpnServer,
-} from '@let-there-be/shared'
+import type { App, NewPlace, Pairing, VpnServer } from '@let-there-be/shared'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApps } from '../../app/apps'
 import { Loaded } from '../../app/Loaded'
 import { useProblems } from '../../app/problems'
 import { useViewer } from '../../app/session'
-import { TaskSteps } from '../../app/tasks/TasksSheet'
 import { call } from '../../server/api'
-import { askAgain, useServer } from '../../server/queries'
 import { act, ask, tell, useRead } from '../../services/service'
-import { isAddress, isHostName, isNetwork } from '../../services/wireguard/addresses'
+import { isAddress, isHostName } from '../../services/wireguard/addresses'
 import { DeviceFileContent, type System } from '../../services/wireguard/DeviceFile'
 import { emptyDraft, deviceWish } from '../../services/wireguard/DeviceFields'
-import {
-  Button,
-  buttonClass,
-  cx,
-  Disclosure,
-  Icon,
-  Notice,
-  RadioGroup,
-  Select,
-  TextField,
-} from '../../ui'
+import { Button, buttonClass, cx, Disclosure, Icon, Notice, RadioGroup, TextField } from '../../ui'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { Choices } from '../setup/Choices'
 import { GuideFrame } from '../setup/GuideFrame'
 import frame from '../setup/setup.module.css'
 import styles from './hosts.module.css'
 import { PairingLine } from './PairingLine'
-import { changeVpnGuide, clearVpnGuide, useVpnGuide } from './vpnState'
+import { useHostApps, usePlace, WithHost, type HostWays } from './place'
+import { Making } from './Making'
+import { vpnGuide } from './guideState'
+
+const { use: useVpnGuide, change: changeVpnGuide, clear: clearVpnGuide } = vpnGuide
 
 const steps = ['where', 'machine', 'outside', 'device'] as const
 type Step = (typeof steps)[number]
@@ -82,12 +65,6 @@ const Back = ({ to }: { to: Step }) => {
     </Link>
   )
 }
-
-/** The hosts on which it could get a machine of its own. */
-const useHostApps = () =>
-  useApps().apps.filter(
-    ({ connector, actions }) => connector === 'proxmox' && actions.includes('machine.make'),
-  )
 
 function WhereStep({ go }: { go: Go }) {
   const { t } = useTranslation()
@@ -175,183 +152,73 @@ function LineStep({ pairing, go }: { pairing: string; go: Go }) {
   )
 }
 
-function PlaceForm({
-  host,
-  overview: { nodes, storages },
-  networks,
-}: {
-  host: App
-  overview: HostsOverview
-  networks: HostNetwork[]
-}) {
+function PlaceForm({ host, from }: { host: App; from: HostWays }) {
   const { t } = useTranslation()
   const { attempt } = useProblems()
-  const online = nodes.filter((one) => one.online)
-  const [chosenNode, setNode] = useState('')
-  const [chosenStorage, setStorage] = useState('')
-  const [chosenBridge, setBridge] = useState('')
-  const [typed, setTyped] = useState<{ address?: string; gateway?: string }>({})
-  const node = online.find(({ name }) => name === chosenNode) ?? online[0]
-  const places = storages.filter(
-    (one) => one.node === node?.name && one.available && one.content.includes('images'),
-  )
-  const storage = places.find(({ name }) => name === chosenStorage) ?? places[0]
-  const bridges = networks.filter((one) => one.node === node?.name)
-  const bridge = bridges.find(({ name }) => name === chosenBridge) ?? bridges[0]
-  const gateway = typed.gateway ?? bridge?.gateway ?? ''
-  const at = bridge?.address ?? undefined
-  const [proposed, setProposed] = useState<{ of: string; address: string }>()
-  useEffect(() => {
-    if (!at || !isAddress(gateway)) return
-    let gone = false
-    call<{ address: string | null }>('POST', '/hosts/free-address', { network: at, gateway }).then(
-      ({ address }) => {
-        const length = at.split('/')[1] ?? '24'
-        if (!gone && address) setProposed({ of: at, address: `${address}/${length}` })
-      },
-      // Then somebody types one.
-      () => undefined,
-    )
-    return () => {
-      gone = true
-    }
-  }, [at, gateway])
-  const address = typed.address ?? (proposed?.of === at ? proposed?.address : undefined) ?? ''
-  const badAddress = address !== '' && !(isNetwork(address) && !address.includes(':'))
-  const badGateway = gateway !== '' && !isAddress(gateway)
-  if (!node || !storage || !bridge) {
+  const place = usePlace(from)
+  if (!place.isPossible) {
     return (
       <GuideFrame
         step="new"
         head={<StepNames step="machine" />}
-        title={t('vpnGuide.new.title')}
+        title={t('place.title')}
         back={<Back to="where" />}
       >
-        <Notice title={t('vpnGuide.new.cannot')} text={t('vpnGuide.new.cannotText')} />
+        <Notice title={t('place.cannot')} text={t('place.cannotText')} />
       </GuideFrame>
     )
   }
+  const { where, address, more } = place
   return (
     <GuideFrame
       step="new"
       head={<StepNames step="machine" />}
-      title={t('vpnGuide.new.title')}
+      title={t('place.title')}
       why={t('vpnGuide.new.why')}
       back={<Back to="where" />}
-      next={t('vpnGuide.new.make')}
-      disabled={!address || badAddress || !gateway || badGateway}
+      next={t('place.make')}
+      disabled={!where}
       onNext={async () => {
-        const wish: NewPlace = {
-          ...{ host: host.id, module: 'wireguard', name: 'vpn', node: node.name },
-          ...{ storage: storage.name, bridge: bridge.name, address, gateway },
-        }
-        await attempt(t('vpnGuide.new.failed'), async () => {
+        if (!where) return
+        const wish: NewPlace = { host: host.id, module: 'wireguard', name: 'vpn', ...where }
+        await attempt(t('place.failed'), async () => {
           const { task } = await call<{ task: string }>('POST', '/hosts/places', wish)
-          changeVpnGuide({ task, address: address.split('/')[0] })
+          changeVpnGuide({ task, address: where.address.split('/')[0] })
         })
       }}
     >
-      <TextField
-        label={t('vpnGuide.new.address')}
-        help={t('vpnGuide.new.addressHelp')}
-        error={badAddress ? t('vpnGuide.new.badAddress') : undefined}
-        placeholder={proposed ? undefined : t('vpnGuide.new.looking')}
-        code
-        autoComplete="off"
-        value={address}
-        onChange={(event) => {
-          setTyped({ ...typed, address: event.target.value.trim() })
-        }}
-      />
+      {address}
       <Disclosure label={t('vpn.more')}>
-        <div className={styles.fields}>
-          <TextField
-            label={t('vpnGuide.new.gateway')}
-            help={t('vpnGuide.new.gatewayHelp')}
-            error={badGateway ? t('vpn.notAnAddress', { text: gateway }) : undefined}
-            code
-            autoComplete="off"
-            value={gateway}
-            onChange={(event) => {
-              setTyped({ ...typed, gateway: event.target.value.trim() })
-            }}
-          />
-          {online.length > 1 && (
-            <Select
-              label={t('hosts.host')}
-              value={node.name}
-              onChange={setNode}
-              options={online.map(({ name }) => ({ value: name, label: name }))}
-            />
-          )}
-          <Select
-            label={t('machines.storage')}
-            value={storage.name}
-            onChange={setStorage}
-            options={places.map(({ name }) => ({ value: name, label: name }))}
-          />
-          <Select
-            label={t('machines.bridge')}
-            value={bridge.name}
-            onChange={setBridge}
-            options={bridges.map((one) => ({
-              value: one.name,
-              label: [one.name, one.address, one.text].filter(Boolean).join(', '),
-            }))}
-          />
-        </div>
+        <div className={styles.fields}>{more}</div>
       </Disclosure>
     </GuideFrame>
   )
 }
 
-function Making({ task, address, go }: { task: string; address: string; go: Go }) {
+function NewStep({ host, go }: { host: App; go: Go }) {
   const { t } = useTranslation()
-  const from = useServer<TaskDetails>(`/tasks/${task}`, { every: 2 })
-  const { apps } = useApps()
-  const state = from.data?.state
-  const app = apps.find(
-    ({ connector, address: at }) => connector === 'wireguard' && new URL(at).hostname === address,
-  )?.id
-  useEffect(() => {
-    if (state === 'done') void askAgain('/apps')
-    // Taken back, it can be asked for again with other answers.
-    if (state === 'undone') changeVpnGuide({ task: undefined })
-  }, [state])
-  useEffect(() => {
-    if (state !== 'done' || !app) return
+  const { task, address } = useVpnGuide()
+  const [made] = useState(() => (app: string) => {
     changeVpnGuide({ app, task: undefined })
     go('outside')
-  }, [state, app, go])
-  return (
-    <GuideFrame
-      step="making"
-      head={<StepNames step="machine" />}
-      title={t(state === 'failed' ? 'vpnGuide.new.failed' : 'vpnGuide.making.title')}
-      {...(state !== 'failed' && { why: t('vpnGuide.making.why') })}
-      back={<Leave />}
-    >
-      <Loaded from={from}>{(found) => <TaskSteps task={found} />}</Loaded>
-    </GuideFrame>
-  )
-}
-
-function NewStep({ host, go }: { host: App; go: Go }) {
-  const { task, address } = useVpnGuide()
-  const overview = useRead<HostsOverview>(host, 'hosts')
-  const images = useRead<{ images: HostImage[]; networks: HostNetwork[] }>(host, 'images')
+  })
+  const [undone] = useState(() => () => {
+    changeVpnGuide({ task: undefined })
+  })
   if (task !== undefined && address !== undefined) {
-    return <Making task={task} address={address} go={go} />
+    return (
+      <Making
+        {...{ task, address }}
+        connector="wireguard"
+        head={<StepNames step="machine" />}
+        title={t('vpnGuide.making.title')}
+        back={<Leave />}
+        onMade={made}
+        onUndone={undone}
+      />
+    )
   }
-  return (
-    <Loaded from={overview}>
-      {(hosts) => (
-        <Loaded from={images}>
-          {({ networks }) => <PlaceForm host={host} overview={hosts} networks={networks} />}
-        </Loaded>
-      )}
-    </Loaded>
-  )
+  return <WithHost host={host}>{(from) => <PlaceForm host={host} from={from} />}</WithHost>
 }
 
 function OutsideForm({ app, server, go }: { app: App; server: VpnServer; go: Go }) {

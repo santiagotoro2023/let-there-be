@@ -99,6 +99,7 @@ export const en = {
       alert: { muted: 'Alert muted', unmuted: 'Alert no longer muted' },
       ollama: {
         account: { signout: 'Signed out of ollama.com' },
+        server: { change: 'Settings of Ollama changed' },
         model: {
           load: 'Loading a model begun',
           unload: 'Model unloaded',
@@ -632,11 +633,12 @@ export const en = {
         'You came in through this VPN, and this could be the device you are using. Do this at home, or from another device.',
       change_waiting:
         'A change of the server still waits for your answer. Keep it or undo it first.',
-      file_changed: 'Somebody has changed the VPN meanwhile. Look at it again, then change it.',
+      file_changed: 'Somebody has changed this meanwhile. Look at it again, then change it.',
       vpn_full: 'The network of the VPN has no free address left.',
       no_network: 'The server has no address of its own in the VPN yet.',
       no_endpoint:
         'Devices do not know yet where to find your home. Set that on the page of the server.',
+      no_agent: 'This Ollama was set up by hand. Its settings are changed on its own machine.',
       by_hand: 'This device was written into the file by hand. It is changed there.',
       agent_address:
         'The agent there only answers the address that Let There Be had before. Run a new line on that machine.',

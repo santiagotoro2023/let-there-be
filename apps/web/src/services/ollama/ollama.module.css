@@ -61,3 +61,17 @@
   max-width: 280px;
   padding-bottom: var(--space-4);
 }
+
+.machine {
+  color: var(--ink-2);
+}
+
+/* As wide for every setting, so that they stand below each other. */
+.setting {
+  width: 184px;
+}
+
+.save {
+  display: flex;
+  gap: var(--space-2);
+}

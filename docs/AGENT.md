@@ -2,7 +2,7 @@
 
 `let-there-be-agent` is one small program that runs on every machine where Let There Be has to do something: in app VMs beside Docker, on the gateway beside NGINX, on the VPN. Plain NGINX, WireGuard and OpenVPN have no management API, and Docker's must not be opened to the network. A mistake here can cut off every service, so this file is stricter than the others.
 
-Each module has a key of its own, which opens only that module (`enroll <module>`), so one machine can serve two apps. One program, six modules, switched on one by one: `docker`, `bridges`, `nginx`, `certificates`, `wireguard`, `openvpn`. Agents in VMs made by Let There Be are installed and paired by themselves (`docs/PROVISIONING.md` section 5). Several agents run in one lab.
+Each module has a key of its own, which opens only that module (`enroll <module>`), so one machine can serve two apps. One program, seven modules, switched on one by one: `docker`, `bridges`, `nginx`, `certificates`, `wireguard`, `openvpn`, `ollama`. Agents in VMs made by Let There Be are installed and paired by themselves (`docs/PROVISIONING.md` section 5). Several agents run in one lab.
 
 ## Where it runs (D28)
 
@@ -49,6 +49,7 @@ JSON over HTTPS, prefix `/v1`.
 | `GET /logs/{access or error}` | Stream with filter, only inside the log folder |
 | `GET`, `POST`, `DELETE /certificates` | List with names, issuer, expiry, file, used by. Issue, renew, import, delete |
 | `/wireguard...`, `/openvpn/...` | See `docs/services/vpn.md` |
+| `GET`, `PUT /ollama`, `GET /ollama/log`, `/ollama/api/...` | Settings of the server, what it wrote down, and everything that Ollama itself answers (`docs/services/ollama.md`) |
 | `/docker/...`, `/bridges/...` | See below |
 
 ## Docker module
@@ -90,6 +91,8 @@ Tried on a real NGINX 1.24: while a broken file is on disk, the running NGINX ke
 12. **Countdown.** 60 seconds. The browser shows "Keep this change?" and sends `keep` only on a click. No click, a closed browser or a lost connection means rollback, as with a computer's display settings.
 13. The agent rolls back by itself, so it works even if the app is no longer reachable.
 14. **After a crash or power cut** the agent reads the journal first and rolls back an unfinished change before anything else.
+
+The settings of Ollama use the same procedure without the countdown: nobody comes in through them, and the probe says whether it works.
 
 Changes of the WireGuard and OpenVPN **server** configuration use the same procedure with their own test and probe. Adding or removing one VPN client does not need the countdown.
 

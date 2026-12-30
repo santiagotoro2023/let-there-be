@@ -9,6 +9,7 @@ import {
   type TaskDetails,
 } from '@let-there-be/shared'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { saveCredentials } from '../../core/credentials.ts'
 import {
   addConnection,
   setUpOwner,
@@ -22,9 +23,16 @@ import {
  * and against a real one by hand, so that both stay the same. It must hold `qwen3:0.6b`.
  */
 export function speaksWithOllama(
-  open: () => Promise<{ address: URL; close: () => Promise<void> }>,
+  open: () => Promise<{
+    address: URL
+    close: () => Promise<void>
+    /** Of our agent, if it stands before it. */
+    secret?: string
+    fingerprint?: string
+  }>,
+  title = 'Ollama',
 ): void {
-  describe('Ollama', () => {
+  describe(title, () => {
     let server: TestServer
     let owner: Browser
     let close: () => Promise<void>
@@ -36,8 +44,11 @@ export function speaksWithOllama(
       server = await startTestServer()
       owner = (await setUpOwner(server)).browser
       server.tasks.start()
-      const { href } = ollama.address
-      addConnection(server, { id: 'ollama', connector: 'ollama', address: href })
+      const { address, fingerprint = null, secret } = ollama
+      addConnection(server, {
+        ...{ id: 'ollama', connector: 'ollama', address: address.href, fingerprint },
+      })
+      if (secret) saveCredentials(server.core, { connectionId: 'ollama', userId: null }, { secret })
     })
     afterAll(async () => {
       for (const name of [own, 'let-there-be-copy:latest']) {

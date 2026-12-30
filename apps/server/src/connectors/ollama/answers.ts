@@ -1,6 +1,7 @@
 import {
   modelAbilities,
   modelParameters,
+  ollamaMachine,
   type CloudAccount,
   type CloudUse,
   type ModelParameters,
@@ -26,6 +27,9 @@ const details = z.object({
 })
 
 export const version = z.object({ version: z.string() })
+
+/** What our agent says about the machine that it is on (`agent/ollama.go`). */
+export const onMachine = z.object(ollamaMachine.shape)
 
 export const tags = z.object({
   models: z.array(
@@ -240,18 +244,26 @@ function refusal(status: number, text: string): Problem {
   return new Problem('unreachable', { detail: `status ${String(status)}` })
 }
 
-type Context = Pick<ConnectionContext<unknown>, 'http' | 'address' | 'signal'>
+type Context = Pick<ConnectionContext<unknown>, 'http' | 'address' | 'signal' | 'credentials'>
+
+/** One that our agent looks after is not open to the network. Its agent passes everything on. */
+export const isOurs = ({ credentials }: Pick<Context, 'credentials'>): boolean =>
+  credentials.secret !== undefined
 
 /** The address may have a path, behind a proxy for example. */
-export const at = ({ address }: Pick<Context, 'address'>, path: string): URL =>
-  new URL(`${address.pathname.replace(/\/$/, '')}${path}`, address)
+export const at = (context: Pick<Context, 'address' | 'credentials'>, path: string): URL => {
+  const { address } = context
+  const before = isOurs(context) ? '/v1/ollama' : address.pathname.replace(/\/$/, '')
+  return new URL(`${before}${path}`, address)
+}
 
-const asJson = (method: string, body: unknown) => ({
+const asJson = (context: Context, method: string, body?: unknown) => ({
   method,
-  ...(body !== undefined && {
-    body: JSON.stringify(body),
-    headers: { 'content-type': 'application/json' },
-  }),
+  headers: {
+    ...(isOurs(context) && { authorization: `Bearer ${context.credentials.secret ?? ''}` }),
+    ...(body !== undefined && { 'content-type': 'application/json' }),
+  },
+  ...(body !== undefined && { body: JSON.stringify(body) }),
 })
 
 /** One question, one answer. */
@@ -261,7 +273,10 @@ export async function ask<Answer>(
   schema: z.ZodType<Answer>,
 ): Promise<Answer> {
   const { signal } = context
-  const answer = await context.http.send(at(context, path), { ...asJson(method, body), signal })
+  const answer = await context.http.send(at(context, path), {
+    ...asJson(context, method, body),
+    signal,
+  })
   const text = answer.body.toString()
   if (answer.status >= 300) throw refusal(answer.status, text)
   let value: unknown
@@ -279,7 +294,10 @@ export async function ask<Answer>(
 /** Its own answer to "who are you" is a refusal that says where to sign in. */
 export async function askAccount(context: Context): Promise<CloudAccount['account']> {
   const { signal } = context
-  const answer = await context.http.send(at(context, '/api/me'), { method: 'POST', signal })
+  const answer = await context.http.send(at(context, '/api/me'), {
+    ...asJson(context, 'POST'),
+    signal,
+  })
   let value: unknown
   try {
     value = JSON.parse(answer.body.toString())
@@ -335,7 +353,7 @@ export async function* follow(
 ): AsyncGenerator<unknown, void, undefined> {
   const { signal } = context
   const { status, lines } = await context.http.stream(at(context, path), {
-    ...asJson('POST', body),
+    ...asJson(context, 'POST', body),
     signal,
   })
   for await (const line of lines) {

@@ -62,6 +62,7 @@ const known = [
   'vpn_full',
   'no_network',
   'no_endpoint',
+  'no_agent',
   'by_hand',
   'agent_address',
   'agent_failed',

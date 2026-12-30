@@ -10,10 +10,10 @@ const useCards = (app: App) =>
   useRead<{ cards: HostCard[] }>(app, 'cards', {}, { every: 30 }).data?.cards ?? []
 
 /** `0000:01:00` is `01:00` everywhere but on very large machines. */
-const placeOf = ({ slot }: HostCard) => slot.replace(/^0000:/, '')
+export const placeOf = ({ slot }: HostCard) => slot.replace(/^0000:/, '')
 
 /** What stands under its name: who has it, or what is missing before somebody can have it. */
-function useCardWords() {
+export function useCardWords() {
   const { t } = useTranslation()
   return (card: HostCard, id?: string) => {
     const state = !card.ready
@@ -31,7 +31,7 @@ function useCardWords() {
   }
 }
 
-function useCardName() {
+export function useCardName() {
   const { t } = useTranslation()
   return ({ name, code }: HostCard) => name || t('machines.cards.unknown', { code })
 }

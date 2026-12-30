@@ -19,7 +19,7 @@ import (
 var version = "0.0.0"
 
 const usage = `let-there-be-agent serve      answers Let There Be
-let-there-be-agent enroll <what>   makes a new key for wireguard or nginx and prints it once, as JSON
+let-there-be-agent enroll <what>   makes a new key for wireguard, nginx or ollama and prints it once, as JSON
 let-there-be-agent version`
 
 func main() {
@@ -105,6 +105,19 @@ func serve(store *store) error {
 			}
 		}
 		web.routes(agent.mux)
+	}
+	if running["ollama"] {
+		models := newOllama(setting("OLLAMA_DIRECTORY", "/etc/systemd/system/ollama.service.d"), changes)
+		wentBack, err := changes.recover(models)
+		if err != nil {
+			return err
+		}
+		if wentBack {
+			if err := models.load(); err != nil {
+				fmt.Fprintln(os.Stderr, "ollama:", err)
+			}
+		}
+		models.routes(agent.mux)
 	}
 	server := &http.Server{
 		Addr:              setting("AGENT_LISTEN", ":9443"),

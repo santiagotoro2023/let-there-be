@@ -1,7 +1,16 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { App, HostNetwork, Machine, TaskDetails, VpnServer } from '@let-there-be/shared'
+import type {
+  App,
+  HostCard,
+  HostNetwork,
+  LanguageModel,
+  Machine,
+  OllamaServer,
+  TaskDetails,
+  VpnServer,
+} from '@let-there-be/shared'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { lookAtCertificate } from '../core/http.ts'
 import { setUpOwner, startTestServer, type Browser, type TestServer } from '../testing/server.ts'
@@ -39,35 +48,47 @@ afterAll(() => server.close())
 
 const read = async (app: string, what: string) =>
   (await owner.get(`/api/apps/${app}/reads/${what}`)).body
-const machine = async () =>
+const machine = async (wanted: string) =>
   ((await read('proxmox', 'machines')) as { machines: Machine[] }).machines.find(
-    ({ name }) => name === 'vpn',
+    ({ name }) => name === wanted,
   )
-
-it('makes a machine, and a device reaches it through the VPN', { timeout: 900_000 }, async () => {
-  expect(await machine()).toBeUndefined()
+const over = (task: string) =>
+  vi.waitFor(
+    async () => {
+      const found = (await owner.get(`/api/tasks/${task}`)).body as TaskDetails
+      if (found.state === 'running') throw new Error('still running')
+      return found
+    },
+    { timeout: 1_500_000, interval: 3000 },
+  )
+/** Asks for a machine at a free address, and waits until it is one of the apps. */
+async function place(name: string, more: object) {
   const { networks } = (await read('proxmox', 'images')) as { networks: HostNetwork[] }
   const { address: network, gateway, name: bridge, node } = networks[0] ?? {}
   const free = await owner.post('/api/hosts/free-address', { network, gateway })
   const { address } = free.body as { address: string }
   const { body } = await owner.post('/api/hosts/places', {
-    ...{ host: 'proxmox', module: 'wireguard', name: 'vpn', node, bridge, gateway },
-    ...{ storage: 'local-lvm', address: `${address}/24` },
+    ...{ host: 'proxmox', name, node, bridge, gateway, storage: 'local-lvm' },
+    ...{ address: `${address}/24`, ...more },
   })
-  const { task } = body as { task: string }
-  try {
-    const done = await vi.waitFor(
-      async () => {
-        const found = (await owner.get(`/api/tasks/${task}`)).body as TaskDetails
-        if (found.state === 'running') throw new Error('still running')
-        return found
-      },
-      { timeout: 800_000, interval: 3000 },
-    )
-    expect(done, JSON.stringify(done.log.slice(-15))).toMatchObject({ state: 'done' })
+  const done = await over((body as { task: string }).task)
+  expect(done, JSON.stringify(done.log.slice(-15))).toMatchObject({ state: 'done' })
+  const { apps } = (await owner.get('/api/apps')).body as { apps: App[] }
+  expect(apps.find(({ id }) => id === (more as { module: string }).module)?.address).toContain(
+    address,
+  )
+  return address
+}
+/** The host's name was checked above, and only what this test has made goes. */
+async function remove(name: string) {
+  const id = (await machine(name))?.id
+  if (id) shell(`qm stop ${id}; qm destroy ${id} --purge`)
+}
 
-    const { apps } = (await owner.get('/api/apps')).body as { apps: App[] }
-    expect(apps.find(({ id }) => id === 'wireguard')?.address).toContain(address)
+it('makes a machine, and a device reaches it through the VPN', { timeout: 900_000 }, async () => {
+  expect(await machine('vpn')).toBeUndefined()
+  try {
+    const address = await place('vpn', { module: 'wireguard' })
     const { digest } = (await read('wireguard', 'server')) as VpnServer
     const act = async (action: string, input: object) => {
       const answer = await owner.post(`/api/apps/wireguard/actions/${action}`, input)
@@ -92,11 +113,62 @@ it('makes a machine, and a device reaches it through the VPN', { timeout: 900_00
     )
     expect(phone.stdout.toString()).toContain('3 received')
     // Nobody else gets in the way we came.
-    const id = (await machine())?.id ?? ''
+    const id = (await machine('vpn'))?.id ?? ''
     expect(shell(`qm guest exec ${id} -- ls -A /home/debian/.ssh`)).not.toContain('authorized_keys')
   } finally {
-    // The host's name was checked above, and only what this test has made goes.
-    const id = (await machine())?.id
-    if (id) shell(`qm stop ${id}; qm destroy ${id} --purge`)
+    await remove('vpn')
+  }
+})
+
+it('makes a machine with Ollama, which only we can reach', { timeout: 1_700_000 }, async () => {
+  expect(await machine('ollama')).toBeUndefined()
+  const act = async (action: string, input: object) => {
+    const deed = { action: `ollama.${action}`, object: 'ollama/server' }
+    const url = `/api/apps/ollama/actions/${action}`
+    const answer =
+      action === 'server.change'
+        ? await owner.confirmed(deed, 'POST', url, input)
+        : await owner.post(url, input)
+    expect(answer).toMatchObject({ status: 200 })
+    return over((answer.body as { task: string }).task)
+  }
+  const ours = async () => ((await read('ollama', 'server')) as OllamaServer).ours
+  try {
+    const size = { cores: 4, memory: 3072, disk: 20 }
+    // The lab has a second one, which no system can compute with. It is about handing it over.
+    const { cards } = (await read('proxmox', 'cards')) as { cards: HostCard[] }
+    const card = cards.find((one) => one.mapping !== null && one.machines.length === 0)?.mapping
+    expect(card).toEqual(expect.any(String))
+    const address = await place('ollama', { module: 'ollama', size, card })
+    const id = (await machine('ollama'))?.id ?? ''
+    expect(shell(`qm config ${id}`)).toMatch(new RegExp(`hostpci0: .*mapping=${String(card)}`))
+    // It has no login, so nobody else may get to it.
+    await expect(fetch(`http://${address}:11434/api/version`)).rejects.toThrow()
+
+    const name = 'qwen3:0.6b'
+    expect(await act('model.download', { name })).toMatchObject({ state: 'done' })
+    expect(await act('model.load', { name })).toMatchObject({ state: 'done' })
+    const { models } = (await read('ollama', 'models')) as { models: LanguageModel[] }
+    expect(models).toMatchObject([{ name, loaded: expect.any(Object) as object }])
+    const tried = await owner.post('/api/apps/ollama/reads/try', {
+      ...{ name, text: 'Hello', raw: false, length: 8 },
+    })
+    expect(tried).toMatchObject({ status: 200 })
+
+    const before = await ours()
+    expect(before).toMatchObject({ running: true, cards: [] })
+    const settings = { ...before?.settings, OLLAMA_KEEP_ALIVE: '30m', OLLAMA_ORIGINS: 'http://a b' }
+    const changed = await act('server.change', { digest: before?.digest, settings })
+    expect(changed, JSON.stringify(changed)).toMatchObject({ state: 'done' })
+    const now = await ours()
+    expect(now?.settings).toEqual(settings)
+    // A folder that it cannot write to: it does not start, and goes back.
+    const wrong = { digest: now?.digest, settings: { OLLAMA_MODELS: '/proc/nowhere' } }
+    expect(await act('server.change', wrong)).toMatchObject({ problem: { code: 'refused' } })
+    expect((await ours())?.settings).toEqual(settings)
+    const { lines } = (await read('ollama', 'log')) as { lines: string[] }
+    expect(lines.length).toBeGreaterThan(10)
+  } finally {
+    await remove('ollama')
   }
 })

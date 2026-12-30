@@ -4,7 +4,14 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { X509Certificate } from 'node:crypto'
-import type { ActivityEntry, App, Machine, Pairing, TaskDetails } from '@let-there-be/shared'
+import type {
+  ActivityEntry,
+  App,
+  HostCard,
+  Machine,
+  Pairing,
+  TaskDetails,
+} from '@let-there-be/shared'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { credentials } from '../db/schema.ts'
 import {
@@ -39,9 +46,13 @@ beforeAll(async () => {
   host = createServer(own, (request, answer) => {
     keys.push(request.headers.authorization)
     answer.statusCode = knows ? 200 : 401
-    const status = { version: '0.0.0', modules: ['wireguard'], machine: 'vpn' }
+    const status = { version: '0.0.0', modules: ['wireguard', 'ollama'], machine: 'vpn' }
     const proxmox = { data: { version: '9.3.1', release: '9.3' } }
-    answer.end(JSON.stringify(request.url === '/v1/status' ? status : proxmox))
+    const known: Record<string, unknown> = {
+      '/v1/status': status,
+      '/v1/ollama/api/version': { version: '0.40.26' },
+    }
+    answer.end(JSON.stringify(known[request.url ?? ''] ?? proxmox))
   })
   await new Promise<void>((resolve) => host.listen(0, '127.0.0.1', resolve))
   ;({ port } = host.address() as AddressInfo)
@@ -245,6 +256,7 @@ describe('a small machine of its own for the agent', () => {
     const commands: string[] = []
     goIn = (command) => {
       commands.push(command)
+      if (command.includes('boot_id')) return Promise.resolve('')
       return Promise.resolve(command.startsWith('sudo cat') ? JSON.stringify(said()) : 'x86_64\n')
     }
     expect(await place()).toMatchObject({ state: 'done', thing: 'vpn' })
@@ -261,6 +273,37 @@ describe('a small machine of its own for the agent', () => {
     expect(kept).not.toMatch(/PRIVATE KEY|the-secret/)
     // And nobody has the key any more, not even sealed.
     expect(kept).toContain(String.raw`\"sealed\":\"\"`)
+  })
+
+  it('makes one for Ollama as large as wished, with the graphics card, and starts it again', async () => {
+    let starts = 0
+    goIn = (command) => {
+      if (command.includes('systemctl reboot')) starts += 1
+      if (command.startsWith('sudo cat')) {
+        return Promise.resolve(JSON.stringify({ ...said(), module: 'ollama', machine: 'ollama' }))
+      }
+      // Its number is another one after each start.
+      return Promise.resolve(command.includes('boot_id') ? `boot-${String(starts)}` : 'x86_64\n')
+    }
+    const { cards } = (await owner.get('/api/apps/proxmox/reads/cards')).body as {
+      cards: HostCard[]
+    }
+    const free = cards.find(({ mapping, machines: held }) => mapping !== null && held.length === 0)
+    expect(free?.mapping).toEqual(expect.any(String))
+    const size = { cores: 2, memory: 4096, disk: 40 }
+    const wanted = { ...{ module: 'ollama', name: 'ollama', size }, card: free?.mapping }
+    const done = await place(wanted)
+    expect(done, JSON.stringify(done.problem)).toMatchObject({ state: 'done' })
+    expect(starts).toBe(1)
+    expect(await machines()).toMatchObject([{ name: 'ollama', state: 'running', cores: 2 }])
+    const { cards: now } = (await owner.get('/api/apps/proxmox/reads/cards')).body as {
+      cards: HostCard[]
+    }
+    expect(now.find(({ mapping }) => mapping === free?.mapping)?.machines).toMatchObject([
+      { name: 'ollama' },
+    ])
+    const { apps } = (await owner.get('/api/apps')).body as { apps: App[] }
+    expect(apps.find(({ id }) => id === 'ollama')).toMatchObject({ category: 'ai' })
   })
 
   it('takes the machine away again if it cannot be used', async () => {

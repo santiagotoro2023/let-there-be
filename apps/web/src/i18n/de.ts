@@ -108,6 +108,7 @@ export const de: First = {
       alert: { muted: 'Meldung stummgeschaltet', unmuted: 'Meldung nicht mehr stumm' },
       ollama: {
         account: { signout: 'Bei ollama.com abgemeldet' },
+        server: { change: 'Einstellungen von Ollama geändert' },
         model: {
           load: 'Laden eines Modells begonnen',
           unload: 'Modell entladen',
@@ -646,11 +647,13 @@ export const de: First = {
       change_waiting:
         'Eine Änderung am Server wartet noch auf deine Antwort. Behalte sie zuerst, oder nimm sie zurück.',
       file_changed:
-        'Jemand hat das VPN inzwischen geändert. Schau es noch einmal an, und ändere es dann.',
+        'Jemand hat das inzwischen geändert. Schau es dir noch einmal an, und ändere es dann.',
       vpn_full: 'Im Netz des VPN ist keine Adresse mehr frei.',
       no_network: 'Der Server hat im VPN noch keine eigene Adresse.',
       no_endpoint:
         'Die Geräte wissen noch nicht, wo sie dein Zuhause finden. Das stellst du auf der Seite des Servers ein.',
+      no_agent:
+        'Dieses Ollama wurde von Hand eingerichtet. Seine Einstellungen änderst du auf seiner Maschine.',
       by_hand: 'Dieses Gerät wurde von Hand in die Datei geschrieben. Geändert wird es dort.',
       agent_address:
         'Der Agent dort antwortet nur der Adresse, die Let There Be vorher hatte. Führe auf jener Maschine eine neue Zeile aus.',

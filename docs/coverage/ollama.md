@@ -123,45 +123,45 @@ Ollama reads them from its environment when it starts and offers no call to see 
 
 | Name | What it does | Place here | State |
 |---|---|---|---|
-| `OLLAMA_HOST` | Address and port it answers on | Server, Network | missing |
-| `OLLAMA_ORIGINS` | Web pages that may use it directly | Server, Network | missing |
-| `OLLAMA_AUTH` | Signs requests to other Ollama servers | Server, Network | missing |
-| `OLLAMA_REMOTES` | Servers that models may run on | Server, Network | missing |
-| `HTTP_PROXY` | Proxy for plain connections | Server, Network | missing |
-| `HTTPS_PROXY` | Proxy for encrypted connections | Server, Network | missing |
-| `NO_PROXY` | Addresses without a proxy | Server, Network | missing |
-| `OLLAMA_NO_CLOUD` | Switches off everything that needs ollama.com | Server, Network | missing |
-| `OLLAMA_MODELS` | Folder of the models | Server, Models | missing |
-| `OLLAMA_KEEP_ALIVE` | How long a model stays loaded | Server, Models | missing |
-| `OLLAMA_CONTEXT_LENGTH` | How much models keep in mind | Server, Models | missing |
-| `OLLAMA_MAX_LOADED_MODELS` | How many are loaded at once | Server, Models | missing |
-| `OLLAMA_NUM_PARALLEL` | How many requests at once | Server, Models | missing |
-| `OLLAMA_MAX_QUEUE` | How many requests may wait | Server, Models | missing |
-| `OLLAMA_LOAD_TIMEOUT` | When it gives up loading | Server, Models | missing |
-| `OLLAMA_NOPRUNE` | Keeps files that no model uses | Server, Models | missing |
-| `OLLAMA_MAX_TRANSFER_STREAMS` | Parallel downloads | Server, Models | missing |
-| `OLLAMA_CREATE_REMOTE` | Makes models through the API even on the same machine | Server, Advanced | missing |
-| `OLLAMA_FLASH_ATTENTION` | Saves memory with long texts | Server, Memory and graphics card | missing |
-| `OLLAMA_KV_CACHE_TYPE` | How exactly it stores the conversation | Server, Memory and graphics card | missing |
-| `OLLAMA_KV_CACHE_DIR` | Folder of stored conversations | Server, Memory and graphics card | missing |
-| `OLLAMA_KV_CACHE_DISK_SIZE` | How much disk they may take | Server, Memory and graphics card | missing |
-| `OLLAMA_KV_CACHE_DISK_TTL` | How long they stay | Server, Memory and graphics card | missing |
-| `OLLAMA_KV_CACHE_POLICY` | How much stays ready while idle | Server, Memory and graphics card | missing |
-| `OLLAMA_GPU_OVERHEAD` | Graphics memory it leaves free | Server, Memory and graphics card | missing |
-| `OLLAMA_SCHED_SPREAD` | Spreads a model over all cards | Server, Memory and graphics card | missing |
-| `OLLAMA_IGPU_ENABLE` | Uses built-in graphics | Server, Memory and graphics card | missing |
-| `OLLAMA_VULKAN` | Uses cards through Vulkan | Server, Memory and graphics card | missing |
-| `OLLAMA_LLM_LIBRARY` | Which library calculates | Server, Memory and graphics card | missing |
-| `LLAMA_ARG_FIT` | Fits memory settings by itself | Server, Memory and graphics card | missing |
-| `LLAMA_ARG_FIT_TARGET` | Graphics memory that it leaves free while doing so | Server, Memory and graphics card | missing |
-| `CUDA_VISIBLE_DEVICES` | Which NVIDIA cards it sees | Server, Memory and graphics card | missing |
-| `HIP_VISIBLE_DEVICES` | Which AMD cards, by number | Server, Memory and graphics card | missing |
-| `ROCR_VISIBLE_DEVICES` | Which AMD cards, by name or number | Server, Memory and graphics card | missing |
-| `GGML_VK_VISIBLE_DEVICES` | Which Vulkan cards | Server, Memory and graphics card | missing |
-| `GPU_DEVICE_ORDINAL` | Which AMD cards, an older way | Server, Memory and graphics card | missing |
-| `HSA_OVERRIDE_GFX_VERSION` | Treats an AMD card like another one | Server, Memory and graphics card | missing |
-| `OLLAMA_DEBUG` | Writes more into the log | Server, Advanced | missing |
-| `OLLAMA_DEBUG_LOG_REQUESTS` | Keeps every question in a file | Server, Advanced | missing |
-| `OLLAMA_GO_TEMPLATE` | Uses the template of a model | Server, Advanced | missing |
+| `OLLAMA_HOST` | Address and port it answers on | Server, Network | done |
+| `OLLAMA_ORIGINS` | Web pages that may use it directly | Server, Network | done |
+| `OLLAMA_AUTH` | Signs requests to other Ollama servers | Server, Network | done |
+| `OLLAMA_REMOTES` | Servers that models may run on | Server, Network | done |
+| `HTTP_PROXY` | Proxy for plain connections | Server, Network | done |
+| `HTTPS_PROXY` | Proxy for encrypted connections | Server, Network | done |
+| `NO_PROXY` | Addresses without a proxy | Server, Network | done |
+| `OLLAMA_NO_CLOUD` | Switches off everything that needs ollama.com | Server, Network | done |
+| `OLLAMA_MODELS` | Folder of the models | Server, Models | done |
+| `OLLAMA_KEEP_ALIVE` | How long a model stays loaded | Server, Models | done |
+| `OLLAMA_CONTEXT_LENGTH` | How much models keep in mind | Server, Models | done |
+| `OLLAMA_MAX_LOADED_MODELS` | How many are loaded at once | Server, Models | done |
+| `OLLAMA_NUM_PARALLEL` | How many requests at once | Server, Models | done |
+| `OLLAMA_MAX_QUEUE` | How many requests may wait | Server, Models | done |
+| `OLLAMA_LOAD_TIMEOUT` | When it gives up loading | Server, Models | done |
+| `OLLAMA_NOPRUNE` | Keeps files that no model uses | Server, Models | done |
+| `OLLAMA_MAX_TRANSFER_STREAMS` | Parallel downloads | Server, Models | done |
+| `OLLAMA_CREATE_REMOTE` | Makes models through the API even on the same machine | Server, Advanced | done |
+| `OLLAMA_FLASH_ATTENTION` | Saves memory with long texts | Server, Memory and graphics card | done |
+| `OLLAMA_KV_CACHE_TYPE` | How exactly it stores the conversation | Server, Memory and graphics card | done |
+| `OLLAMA_KV_CACHE_DIR` | Folder of stored conversations | Server, Memory and graphics card | done |
+| `OLLAMA_KV_CACHE_DISK_SIZE` | How much disk they may take | Server, Memory and graphics card | done |
+| `OLLAMA_KV_CACHE_DISK_TTL` | How long they stay | Server, Memory and graphics card | done |
+| `OLLAMA_KV_CACHE_POLICY` | How much stays ready while idle | Server, Memory and graphics card | done |
+| `OLLAMA_GPU_OVERHEAD` | Graphics memory it leaves free | Server, Memory and graphics card | done |
+| `OLLAMA_SCHED_SPREAD` | Spreads a model over all cards | Server, Memory and graphics card | done |
+| `OLLAMA_IGPU_ENABLE` | Uses built-in graphics | Server, Memory and graphics card | done |
+| `OLLAMA_VULKAN` | Uses cards through Vulkan | Server, Memory and graphics card | done |
+| `OLLAMA_LLM_LIBRARY` | Which library calculates | Server, Memory and graphics card | done |
+| `LLAMA_ARG_FIT` | Fits memory settings by itself | Server, Memory and graphics card | done |
+| `LLAMA_ARG_FIT_TARGET` | Graphics memory that it leaves free while doing so | Server, Memory and graphics card | done |
+| `CUDA_VISIBLE_DEVICES` | Which NVIDIA cards it sees | Server, Memory and graphics card | done |
+| `HIP_VISIBLE_DEVICES` | Which AMD cards, by number | Server, Memory and graphics card | done |
+| `ROCR_VISIBLE_DEVICES` | Which AMD cards, by name or number | Server, Memory and graphics card | done |
+| `GGML_VK_VISIBLE_DEVICES` | Which Vulkan cards | Server, Memory and graphics card | done |
+| `GPU_DEVICE_ORDINAL` | Which AMD cards, an older way | Server, Memory and graphics card | done |
+| `HSA_OVERRIDE_GFX_VERSION` | Treats an AMD card like another one | Server, Memory and graphics card | done |
+| `OLLAMA_DEBUG` | Writes more into the log | Server, Advanced | done |
+| `OLLAMA_DEBUG_LOG_REQUESTS` | Keeps every question in a file | Server, Advanced | done |
+| `OLLAMA_GO_TEMPLATE` | Uses the template of a model | Server, Advanced | done |
 | `OLLAMA_NOHISTORY` | No history in its command line | Only for its own command line, which nobody uses here | impossible |
 | `OLLAMA_EDITOR` | Editor of its command line | Only for its own command line, which nobody uses here | impossible |

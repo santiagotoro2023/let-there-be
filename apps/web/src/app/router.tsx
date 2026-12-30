@@ -147,6 +147,11 @@ const vpnGuide = createRoute({
   validateSearch: ({ app }: Record<string, unknown>): { app?: string } =>
     typeof app === 'string' ? { app } : {},
 })
+const ollamaGuide = createRoute({
+  getParentRoute: () => root,
+  path: '/guide/ollama/$step',
+  component: forAdmins(lazily(() => import('../pages/hosts/OllamaGuide'), 'OllamaGuide')),
+})
 
 // Only for building the app. A production build does not contain them.
 const gallery = createRoute({
@@ -184,6 +189,7 @@ export const router = createRouter({
     setup,
     hostGuide,
     vpnGuide,
+    ollamaGuide,
     ...(import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? [gallery, firstTwin, twins] : []),
   ]),
   scrollRestoration: true,

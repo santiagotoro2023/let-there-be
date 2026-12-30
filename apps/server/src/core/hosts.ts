@@ -236,10 +236,13 @@ const agentApp = (
   { secret, module }: AgentReport,
   found: { address: string; fingerprint: string },
 ): NewApp => ({
-  ...{ name: names[module], entry: module, category: 'network', embed: false },
+  ...{ ...about[module], entry: module, embed: false },
   ...{ ...found, roleIds: [], groupIds: [], credentials: { secret } },
 })
-const names = { wireguard: 'WireGuard' } as const
+const about = {
+  wireguard: { name: 'WireGuard', category: 'network' },
+  ollama: { name: 'Ollama', category: 'ai' },
+} as const
 
 /** Puts what a script has to know below its first line. */
 function filled(script: string, values: Record<string, string>): string {

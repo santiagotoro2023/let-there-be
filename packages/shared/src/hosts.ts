@@ -5,7 +5,7 @@ export const hostScopes = ['own', 'whole'] as const
 export type HostScope = (typeof hostScopes)[number]
 
 /** What our own program looks after on a machine (docs/AGENT.md). */
-export const agentModules = ['wireguard'] as const
+export const agentModules = ['wireguard', 'ollama'] as const
 export type AgentModule = (typeof agentModules)[number]
 
 export const newPairing = z.union([
@@ -61,6 +61,16 @@ export const newPlace = z.strictObject({
   /** With its length. It has to stay the same, because the router leads there. */
   address: z.cidrv4(),
   gateway: z.ipv4(),
+  /** Without it: as large as this thing needs to be. Memory in MiB, disk in GiB. */
+  size: z
+    .strictObject({
+      cores: z.int().min(1).max(512),
+      memory: z.int().min(512).max(8_388_608),
+      disk: z.int().min(4).max(131_072),
+    })
+    .optional(),
+  /** The graphics card that it gets, by the name the host has for it. */
+  card: z.string().min(1).max(200).nullable().optional(),
 })
 export type NewPlace = z.infer<typeof newPlace>
 

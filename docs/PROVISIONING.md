@@ -101,11 +101,12 @@ What the real host does (9.3.1, tried with a second card in the lab, `connectors
 
 For Ollama this is a promise (D74), not an extra:
 
-- The install sheet shows the cards of the chosen host by name, with "None" as another choice. A free one is proposed. If the host is not ready for it, the sheet says what is missing, and Ollama can be installed without the card first.
-- The app page has the same choice later: give a card, take it away, or take another one. The VM restarts for it, so that is a question first (level 2).
+- The install sheet shows the cards of the chosen host by name, with "None" as another choice. NVIDIA comes first, then AMD, and a free one of those is proposed. Any other can be chosen, but is not proposed: Ollama gets little from it, and it is often the one that the screen of the host hangs on. If the host is not ready for it, the sheet says what is missing, and Ollama can be installed without the card first.
+- **Open:** the app page has the same choice later: give a card, take it away, or take another one. The VM restarts for it, so that is a question first (level 2).
 - A card passed through belongs to one running VM. If another one has it, for example Jellyfin's, the choice says which, and nothing is taken away silently.
-- After that the card is checked where it counts: `size_vram` in `/api/ps` after loading a model. If Ollama does not use the card, the page says so instead of only being slow.
-- The suggested models follow the memory of the card.
+- **Open:** after that the card is checked where it counts: `size_vram` in `/api/ps` after loading a model. If Ollama does not use the card, the page says so instead of only being slow.
+- **Open:** the suggested models follow the memory of the card. Until then the guide only says which ones are too large for a machine without a card.
+- A card that is given later needs its driver. Only a machine that was made with a card has it today, so "later" also means installing the driver then.
 
 ## 5. Making a VM through the API
 

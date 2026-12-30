@@ -25,7 +25,7 @@ tests() {
 }
 phone='^TestAPhone'
 wireguard='^Test(Another|TheServer|TheAddress|ABroken|APowerCutLeaves|Nobody|AKey|Traffic|Resolvers)'
-nginx='^Test(Reads|Doors|ASite|ALink|What|Without|Dies|APowerCutAt|Logs)'
+nginx='^Test(Ollama|Reads|Doors|ASite|ALink|What|Without|Dies|APowerCutAt|Logs)'
 running=()
 if [ -z "${1:-}" ]; then
   # It waits for what a phone waits for, so it gets a container of its own.

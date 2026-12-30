@@ -152,10 +152,11 @@ export class Apps {
   settingsOf(viewer: Viewer, id: string): AppSettings {
     const { connector, fingerprint, settings } = this.#manageable(viewer, id)
     const kept = describeCredentials(this.#core, { connectionId: id, userId: null })
-    const credentials = (this.#connectors.get(connector)?.credentials ?? []).map((one) => ({
-      ...{ field: one.id, secret: one.secret },
-      changedAt: kept.find(({ field }) => field === one.id)?.changedAt ?? null,
-    }))
+    const credentials = (this.#connectors.get(connector)?.credentials ?? [])
+      .map((one) => ({ ...one, at: kept.find(({ field }) => field === one.id)?.changedAt ?? null }))
+      // One that nobody can type in is not missing either.
+      .filter(({ optional = false, at }) => !optional || at !== null)
+      .map(({ id: field, secret, at: changedAt }) => ({ field, secret, changedAt }))
     return { connector, fingerprint, settings: withoutEmbed(settings), credentials }
   }
 

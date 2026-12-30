@@ -1,5 +1,11 @@
 import { setTimeout as pause } from 'node:timers/promises'
-import { agentReport, newPlace, type HostImage, type NewPlace } from '@let-there-be/shared'
+import {
+  agentReport,
+  newPlace,
+  type AgentModule,
+  type HostImage,
+  type NewPlace,
+} from '@let-there-be/shared'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Listener } from '../connectors/contract.ts'
@@ -9,17 +15,24 @@ import type { Apps } from './apps.ts'
 import type { Core } from './core.ts'
 import type { Hosts } from './hosts.ts'
 import { isTaken } from './neighbours.ts'
-import { makeKey, openShell, type OpenShell } from './shell.ts'
+import { makeKey, openShell, type OpenShell, type Shell } from './shell.ts'
 import type { StepContext, TaskKind } from './tasks.ts'
 import { places } from './vault.ts'
 
-/** A small system from its maker, ready to run. The address always leads to the latest build. */
-const system = {
-  ...{ file: 'debian-13-genericcloud-amd64.qcow2', user: 'debian' },
-  url: 'https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2',
+const user = 'debian'
+/**
+ * A small system from its maker, ready to run. The address always leads to the latest build. The smaller
+ * one has nothing that could drive a graphics card.
+ */
+const systemFor = ({ card }: NewPlace) => {
+  const file = `debian-13-${card ? 'generic' : 'genericcloud'}-amd64.qcow2`
+  return { file, url: `https://cloud.debian.org/images/cloud/trixie/latest/${file}` }
 }
-/** Lean (D71): a VPN moves packets and keeps nothing. */
-const size = { cores: 1, memory: 512, disk: 4 }
+/** Lean (D71): a VPN moves packets and keeps nothing. Models are large, and are read into memory whole. */
+const sizes = {
+  wireguard: { cores: 1, memory: 512, disk: 4 },
+  ollama: { cores: 4, memory: 8192, disk: 64 },
+} satisfies Record<AgentModule, object>
 /** The first start of such a system takes a minute, on an old disk longer. */
 const patienceMs = 6 * 60_000
 
@@ -67,7 +80,8 @@ export const placeAgent = (
     if (typeof begun === 'string') await found.follow?.(context(signal), begun, on)
   }
   const wishOf = ({ results, input: now }: Context) => ({
-    ...{ name: now.name, node: now.node, kind: 'vm', storage: now.storage, ...size },
+    ...{ name: now.name, node: now.node, kind: 'vm', storage: now.storage },
+    ...(now.size ?? sizes[now.module]),
     ...(typeof results.number === 'string' && { id: results.number }),
     image: results.image,
     network: {
@@ -75,7 +89,9 @@ export const placeAgent = (
       // The same as the host has. A router does not always do this.
       ...{ gateway: now.gateway, dns: null },
     },
-    ...{ user: system.user, keys: now.open, always: true, start: true },
+    ...{ user, keys: now.open, always: true },
+    // A card can only come while it is off.
+    start: !now.card,
   })
   const bare = ({ input: { address } }: Context) => address.split('/')[0] ?? ''
 
@@ -89,7 +105,9 @@ export const placeAgent = (
     steps: [
       {
         id: 'image',
-        run: async ({ input: { host, node, storage }, signal, ...listener }) => {
+        run: async ({ input: place, signal, ...listener }) => {
+          const { host, node, storage } = place
+          const system = systemFor(place)
           const reached = apps.reach(host)
           const read = reached?.connector.reads?.find(({ id }) => id === 'images')
           const overview = reached?.connector.reads?.find(({ id }) => id === 'hosts')
@@ -133,6 +151,10 @@ export const placeAgent = (
         run: async (context) => {
           const { input: now, signal, say, measure } = context
           await act(now.host, 'machine.make', wishOf(context), signal, { say, measure })
+          if (!now.card) return
+          const id = context.results.number
+          await act(now.host, 'machine.card', { id, card: now.card }, signal, { say, measure })
+          await act(now.host, 'machine.start', { id }, signal, { say, measure })
         },
         undo: async (context) => {
           if (typeof context.results.number !== 'string') return
@@ -145,7 +167,7 @@ export const placeAgent = (
         run: async (context) => {
           const { core, input: now, signal, say, taskId } = context
           const key = core.vault.open(Buffer.from(now.sealed, 'base64'), ...sealedAs)
-          const shell = await open({ address: bare(context), user: system.user, key, signal })
+          const shell = await open({ address: bare(context), user, key, signal })
           try {
             await ready(shell, signal, every)
             const arch = (await shell.run('uname -m')).trim() === 'aarch64' ? 'arm64' : 'amd64'
@@ -163,6 +185,7 @@ export const placeAgent = (
               throw new Problem('refused', { detail: 'install_failed' }, { cause: error })
             }
             const told = agentReport.parse(JSON.parse(await shell.run(`sudo cat ${report}`)))
+            await restarted(shell, signal, every)
             const row = core.db.query.tasks.findFirst({
               where: (all, { eq }) => eq(all.id, taskId),
             })
@@ -184,11 +207,24 @@ export const placeAgent = (
   }
 }
 
-async function ready(
-  shell: { run: (command: string) => Promise<string> },
-  signal: AbortSignal,
-  every: number,
-) {
+/** What drives a graphics card is there only after a new start. */
+async function restarted(shell: Shell, signal: AbortSignal, every: number) {
+  const asks = 'if [ -e /run/let-there-be-restart ]; then cat /proc/sys/kernel/random/boot_id; fi'
+  const before = (await shell.run(asks)).trim()
+  if (!before) return
+  // It hangs up while it answers.
+  await shell.run('sudo systemctl reboot').catch(() => undefined)
+  const end = Date.now() + patienceMs
+  for (;;) {
+    const now = await shell.run('cat /proc/sys/kernel/random/boot_id').catch(() => before)
+    if (now.trim() !== before) return
+    signal.throwIfAborted()
+    if (Date.now() > end) throw new Problem('timeout', { detail: 'machine' })
+    await pause(every, undefined, { signal })
+  }
+}
+
+async function ready(shell: Shell, signal: AbortSignal, every: number) {
   const end = Date.now() + patienceMs
   for (;;) {
     try {

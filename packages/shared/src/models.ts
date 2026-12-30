@@ -183,3 +183,28 @@ export const modelCompared = z.strictObject({
   numbers: z.int(),
 })
 export type ModelCompared = z.infer<typeof modelCompared>
+
+/** The machine that Ollama runs on, as our agent sees it there. */
+export const ollamaMachine = z.strictObject({
+  machine: z.string(),
+  running: z.boolean(),
+  /** Of the settings that these are, so that nobody overwrites what they have not seen. */
+  digest: z.string(),
+  /** The environment it is started with, as far as it has to do with it. */
+  settings: z.record(z.string(), z.string()),
+  /** Without a driver nothing can use a card. */
+  cards: z.array(z.strictObject({ code: z.string(), driver: z.string() })),
+  /** In bytes. The disk is the one that the models lie on. */
+  memory: z.number(),
+  diskFree: z.number(),
+  diskSize: z.number(),
+})
+export type OllamaMachine = z.infer<typeof ollamaMachine>
+/** Nobody can tell without our agent. */
+export const ollamaServer = z.strictObject({ ours: ollamaMachine.nullable() })
+export type OllamaServer = z.infer<typeof ollamaServer>
+export const ollamaServerChange = z.strictObject({
+  digest: z.string().max(64),
+  /** All that are to be set. The others are as Ollama has them. */
+  settings: z.record(z.string().regex(/^[A-Z][A-Z\d_]{1,60}$/), z.string().max(2000)),
+})
