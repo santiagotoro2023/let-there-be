@@ -8,6 +8,19 @@ Own VM, because models need much memory. With a GPU on the host: propose to give
 
 How it works (`core/placing.ts`, `deploy/add-agent.sh`, tried on the real Proxmox of the lab): a Debian 13 machine, the installer of Ollama itself in a fixed version and with its checksum, and our agent beside it. With a card the machine gets the larger system image, because the small one drives no cards, and starts once more at the end. The first model is chosen in the guide, and can then be the one that helps here.
 
+**Which models we propose (D83):** `apps/web/src/services/ollama/catalogue.ts`, in three groups by what they need. Only models that can use tools, because the helper needs that. Sizes are those of the manifests at registry.ollama.ai. A model that needs a newer Ollama than the installed one is left out. The guide proposes bonsai-2:4b without a card and qwen3.5:9b with one.
+
+Measured on 30.12.2026 on 4 cores without a card, Ollama 0.40.26, one question (seconds until the answer was complete, words per second counted in tokens):
+
+| Model | Thinking | Seconds | Tokens per second |
+|---|---|---|---|
+| qwen3.5:4b | its default | none after 77 | |
+| qwen3.5:4b | off | 9 | 8.7 |
+| bonsai-2:4b | off | 6 | 14.6 |
+| bonsai-2:9b | off | 12 | 8.5 |
+
+bonsai-2:4b, bonsai-2:9b and qwen3.5:4b all called the tool `list_apps` as they should. That is one question, not a comparison of how good they are.
+
 **Not tried yet:** a real card of NVIDIA or AMD. The lab only has one that no system can compute with, so handing it over is tried and the driver is not.
 
 ## Connection

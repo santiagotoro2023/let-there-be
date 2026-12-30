@@ -24,7 +24,7 @@ this app (own small VM)
 
 Someone starts with a machine that has only Proxmox VE on it. The goal: **from there to the first running app in under 15 minutes, with one command and no terminal after that.**
 
-1. The README gives one line for the Proxmox shell. It runs `deploy/install-on-proxmox.sh`, which explains what it will do, asks yes or no, then:
+1. The README gives one line for the Proxmox shell. It runs `deploy/install-on-proxmox.sh`, which asks for a name, a storage, a bridge and an address (D81), explains what it will do, asks yes or no, then:
    - downloads the Debian 13 cloud image and checks its SHA-512,
    - makes this app's VM (2 cores, 2 GB, 40 GB that are only taken when used; more can be given, D71), and reads its address and its SSH host key from its serial console, so that nobody in the network can pretend to be it,
    - installs Docker and the app in it over SSH, with a key that is gone at the end,

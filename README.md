@@ -12,7 +12,7 @@ You need a host with Proxmox VE 8 or newer on an Intel or AMD processor, with 2 
 bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/latest/download/install-on-proxmox.sh)"
 ```
 
-It asks for a fixed address, says what it will do, and starts after your yes. A few minutes later it prints the address to open and a setup code. The browser takes you through the rest.
+It asks for a name, a storage and a fixed address, says what it will do, and starts after your yes. A few minutes later it prints the address to open and a setup code. The browser takes you through the rest.
 
 No Proxmox, other options, updating, backups, removing it: [docs/SETUP.md](docs/SETUP.md).
 

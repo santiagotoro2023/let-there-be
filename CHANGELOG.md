@@ -1,5 +1,14 @@
 # What is new
 
+## 0.3.0
+
+- **Your own names:** the installer and the guides for Ollama, WireGuard and NGINX ask what the machine should be called. That is also its hostname.
+- **The installer** asks on which storage the disk should be, if there are several, and is easier to read: questions, a summary, and each step with the time it took.
+- **More models for Ollama:** sixteen that we have chosen, by what they need, with what speaks for and against each. Among them bonsai-2:4b: in our test without a graphics card it wrote 1.7 times as fast as qwen3.5:4b, which it is built like.
+- **A quicker helper:** "Think first" now stands beside the model and is off when you choose one. If you have chosen yours already, switch it off yourself: without a graphics card that makes minutes into seconds.
+- **"Try it"** has a stop button. It also stops by itself when you leave the page.
+- **Corrected:** the field for changing a message that you have sent no longer runs out of the panel.
+
 ## 0.2.2
 
 - **Installing, corrected:** the lines that the installer shows at the end, for the master key and for getting back in, work at once. Before, they said "QEMU guest agent is not running" until the machine was started again. If you have installed 0.1.0 or 0.2.1, restart its machine once in Proxmox.
