@@ -54,6 +54,8 @@ interface Asked {
 }
 
 export interface FakeOllama {
+  /** Whether it is signed in at ollama.com. `unknown` when it does not get there. */
+  account: 'in' | 'out' | 'unknown'
   address: URL
   /** Everything it was asked so far. */
   asked: readonly Asked[]
@@ -65,6 +67,50 @@ interface Question {
   tools?: { function: { name: string } }[]
   options?: { num_predict?: number; num_ctx?: number }
   think?: boolean | string
+}
+
+/** Signed out as a real one answered, with another key. The rest is as the documentation has it. */
+const stranger = {
+  error: 'unauthorized',
+  signin_url: 'https://ollama.com/connect?name=fake&key=ZmFrZQ',
+}
+const user = {
+  ...{ id: '0197a5a0-0000-7000-8000-000000000000', email: 'marco@example.org', name: 'marco' },
+  plan: 'pro',
+}
+const balance = {
+  included: {
+    ...{ balance_usd: 12.5, allowance_usd: 20 },
+    period: { from: '2026-12-01T00:00:00Z', until: '2027-01-01T00:00:00Z' },
+  },
+  purchased: { balance_usd: 5 },
+}
+/** Every second step has some. */
+const usage = (steps: number) => {
+  const some = { request_count: 4, usage_usd: 0.25, input_tokens: 8000, output_tokens: 1500 }
+  const none = { request_count: 0 }
+  const busy = Math.ceil(steps / 2)
+  const total = {
+    ...{ request_count: 4 * busy, usage_usd: 0.25 * busy },
+    ...{ input_tokens: 8000 * busy, output_tokens: 1500 * busy },
+  }
+  const [hours, granularity] = steps > 24 ? [1, 'hour'] : [24, 'day']
+  const at = (step: number) =>
+    new Date(Date.UTC(2026, 11, 28) - (steps - step) * hours * 3_600_000).toISOString()
+  return {
+    ...{
+      range: '7d',
+      scope: 'self',
+      granularity,
+      group_by: 'model',
+      from: at(0),
+      until: at(steps),
+    },
+    totals: { ...total, groups: [{ model: 'gemma4:31b', ...total }] },
+    buckets: Array.from({ length: steps }, (_, step) => ({
+      ...{ from: at(step), until: at(step + 1), ...(step % 2 === 0 ? some : none) },
+    })),
+  }
 }
 
 /** What it says to these questions. To any other one it repeats what it was asked. */
@@ -99,6 +145,7 @@ export async function startOllama({
   /** What it says to the next question instead of an answer. With `path`, only to one of those. */
   let failure: { status: number; error: string; path?: string } | undefined
   const asked: Asked[] = []
+  const state: Pick<FakeOllama, 'account'> = { account: 'out' }
 
   const answer = async (request: IncomingMessage, reply: ServerResponse) => {
     const chunks: Buffer[] = []
@@ -332,6 +379,27 @@ export async function startOllama({
         ])
         return
       }
+      case 'GET /api/status':
+        json({ cloud: { disabled: false, source: 'none' } })
+        return
+      case 'POST /api/me':
+        if (state.account === 'in') json(user)
+        else if (state.account === 'out') json(stranger, 401)
+        else json({ error: 'account unavailable' }, 503)
+        return
+      case 'POST /api/signout':
+        if (state.account === 'in') {
+          state.account = 'out'
+          json(null)
+        } else wrong(401, 'you are not currently signed in')
+        return
+      case 'GET /api/balance':
+      case 'GET /api/usage?range=24h&group_by=model':
+      case 'GET /api/usage?range=7d&group_by=model':
+      case 'GET /api/usage?range=30d&group_by=model':
+        if (state.account !== 'in') wrong(401, 'invalid credentials')
+        else json(call.endsWith('balance') ? balance : usage(call.includes('24h') ? 25 : 8))
+        return
       case 'DELETE /api/delete':
         if (!models.delete(name)) wrong(404, `model '${String(body.model)}' not found`)
         else {
@@ -349,17 +417,17 @@ export async function startOllama({
   })
   await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
   const { port: given } = server.address() as AddressInfo
-  return {
+  return Object.assign(state, {
     asked,
     address: new URL(`http://127.0.0.1:${String(given)}/`),
     close: () =>
-      new Promise((resolve) => {
+      new Promise<void>((resolve) => {
         server.close(() => {
           resolve()
         })
         server.closeAllConnections()
       }),
-  }
+  })
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

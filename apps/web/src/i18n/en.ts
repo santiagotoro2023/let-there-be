@@ -93,6 +93,7 @@ export const en = {
       task: { repeated: 'Task tried again', undone: 'Task undone' },
       alert: { muted: 'Alert muted', unmuted: 'Alert no longer muted' },
       ollama: {
+        account: { signout: 'Signed out of ollama.com' },
         model: {
           load: 'Loading a model begun',
           unload: 'Model unloaded',

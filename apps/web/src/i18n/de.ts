@@ -102,6 +102,7 @@ export const de: First = {
       task: { repeated: 'Aufgabe erneut versucht', undone: 'Aufgabe rückgängig gemacht' },
       alert: { muted: 'Meldung stummgeschaltet', unmuted: 'Meldung nicht mehr stumm' },
       ollama: {
+        account: { signout: 'Bei ollama.com abgemeldet' },
         model: {
           load: 'Laden eines Modells begonnen',
           unload: 'Modell entladen',

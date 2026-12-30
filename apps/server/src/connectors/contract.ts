@@ -25,6 +25,8 @@ export interface Read<Config, Query = unknown, Reply = unknown> {
   /** For the address: `/api/apps/<app>/reads/<id>`. */
   id: string
   area: string
+  /** `see`, unless it shows what only those should know who look after the app. */
+  need?: 'manage'
   /** For the helper: what it finds out, in one English sentence. Without it, it has no such tool. */
   forModel?: string
   query: z.ZodType<Query>

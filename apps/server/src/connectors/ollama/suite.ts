@@ -190,6 +190,19 @@ export function speaksWithOllama(
       expect(problem).toEqual({ code: 'conflict', detail: 'no_vision' })
     })
 
+    it('says that nobody is signed in at ollama.com, and where to do it', async () => {
+      const { status, body } = await get('account')
+      expect(status, JSON.stringify(body)).toBe(200)
+      expect(body).toEqual({
+        ...{ isOff: false, offBy: 'nobody' },
+        account: {
+          state: 'out',
+          signIn: expect.stringMatching(/^https:\/\/ollama\.com\/connect\?/) as string,
+        },
+      })
+      expect((await get('use?range=7d')).body).toMatchObject({ code: 'credential_rejected' })
+    })
+
     it('suggests models', async () => {
       const { body } = await get('suggestions')
       const { models: found } = body as { models: { name: string; memory: number | null }[] }

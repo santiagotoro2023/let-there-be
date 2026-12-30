@@ -24,6 +24,7 @@ await connect(family.marco, {
 })
 family.neighbour.let('nginx', { down: true })
 const ollama = await startOllama()
+ollama.account = 'in'
 await connect(family.marco, {
   ...{ name: 'Ollama', entry: 'ollama', category: 'ai', address: ollama.address.href },
 })
@@ -54,6 +55,9 @@ const all = [
   '/a/ollama/chat/one',
   '/a/ollama/models',
   '/a/ollama/models/qwen3:0.6b',
+  // The tab with this number, counted from one.
+  '/a/ollama/settings?tab=6',
+  '/a/ollama/settings?tab=7',
   // The same page with the helper beside it.
   '/a/ollama/models?helper=new',
   '/a/ollama/models?helper=earlier',
@@ -134,7 +138,7 @@ const system = '/usr/bin/chromium'
 const browser = await chromium.launch(existsSync(system) ? { executablePath: system } : {})
 const nameOf = (path) =>
   path
-    .replace(/\?helper=/, '-helper-')
+    .replace(/\?(helper|tab)=/, '-$1-')
     .replace(/\?.*/, '')
     .replace(/^\//, '')
     .replaceAll('/', '-') || 'home'
@@ -192,7 +196,14 @@ async function look({ name, width, height, look: chosen }) {
         await page.locator('aside:has(textarea) ol').waitFor()
       }
     }
-    await page.waitForTimeout(350)
+    const tab = /\?tab=(\d+)/.exec(path)?.[1]
+    if (tab) {
+      await page
+        .getByRole('tab')
+        .nth(Number(tab) - 1)
+        .click()
+    }
+    await page.waitForTimeout(tab ? 1000 : 350)
     await page.screenshot({ path: `.review/look/${nameOf(path)}/${name}.png` })
     for (const problem of await page.evaluate(measure)) found.push([path, name, problem])
   }

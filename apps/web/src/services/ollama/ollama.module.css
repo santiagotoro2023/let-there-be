@@ -40,3 +40,17 @@
   padding: var(--space-2) 11px;
   color: var(--ink-3);
 }
+
+.variable {
+  display: block;
+  padding-top: var(--space-1);
+  color: var(--ink-3);
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+  overflow-wrap: anywhere;
+}
+
+.range {
+  max-width: 280px;
+  padding-bottom: var(--space-4);
+}

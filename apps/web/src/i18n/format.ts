@@ -58,3 +58,13 @@ export function sizeIn(locale: string, bytes: number): string {
     maximumFractionDigits: value < 10 ? 1 : 0,
   }).format(value)
 }
+
+export const numberIn = (locale: string, value: number): string =>
+  new Intl.NumberFormat(locale).format(value)
+
+/** US dollars, because that is what everything abroad is priced in. */
+export const moneyIn = (locale: string, value: number): string =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(value)
+
+export const dayIn = (locale: string, time: string): string =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(time))

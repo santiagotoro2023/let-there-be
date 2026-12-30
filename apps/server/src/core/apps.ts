@@ -73,6 +73,22 @@ export class Apps {
   constructor(core: Core, connectors: readonly Connector[]) {
     this.#core = core
     this.#connectors = new Map(connectors.map((connector) => [connector.id, connector]))
+    this.#moveUp()
+  }
+
+  /** Connected when there was nothing but the tile for them, and since then we have learned more. */
+  #moveUp(): void {
+    const { db } = this.#core
+    for (const row of db
+      .select()
+      .from(connections)
+      .where(eq(connections.connector, 'tile'))
+      .all()) {
+      const connector = this.#connectorFor(row)
+      if (connector === 'tile') continue
+      const settings = isEmbedded(row) ? { embed: true } : {}
+      db.update(connections).set({ connector, settings }).where(eq(connections.id, row.id)).run()
+    }
   }
 
   /** Asks every app whose turn it is. None waits for another. */

@@ -163,3 +163,47 @@ test('whoever may only use it sees the models, and no button that would refuse t
   await page.getByRole('menuitem', { name: 'Take out of memory' }).click()
   await expect(page.getByText('Not in memory')).toBeVisible()
 })
+
+test('every setting of the server is shown, with the reason why it is not changed here', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/ollama/settings')
+  await page.getByRole('tab', { name: 'Server' }).click()
+  await expect(page.getByText('Shown, not changed here')).toBeVisible()
+  await expect(page.getByText('OLLAMA_KEEP_ALIVE')).toBeVisible()
+  await accessible(page)
+  await page.getByRole('searchbox', { name: 'Search for a setting' }).fill('nvidia')
+  await expect(page.getByText('CUDA_VISIBLE_DEVICES')).toBeVisible()
+  await expect(page.getByText('OLLAMA_KEEP_ALIVE')).toBeHidden()
+})
+
+test('the account at ollama.com: signed in elsewhere, seen here, and signed out', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  // Nothing in a test goes to the real one.
+  await page.context().route('https://ollama.com/**', (route) => route.fulfill({ body: 'connect' }))
+  await page.goto('/a/ollama/settings')
+  await page.getByRole('tab', { name: 'Cloud' }).click()
+  await expect(page.getByText('Not signed in')).toBeVisible()
+  const opened = page.waitForEvent('popup')
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await (await opened).close()
+  await expect(page.getByText('Waiting until you have connected it')).toBeVisible()
+  ollama.account = 'in'
+  await expect(page.getByText('marco@example.org')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('US$12.50 of US$20.00')).toBeVisible()
+  await expect(page.getByText('16 questions, 32,000 tokens read, 6,000 written')).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByText('Not signed in')).toBeVisible()
+})

@@ -1,4 +1,7 @@
 import {
+  cloudAccount,
+  cloudRange,
+  cloudUse,
   languageModel,
   languageModelDetails,
   modelName,
@@ -11,6 +14,8 @@ import { Problem } from '../../problem.ts'
 import { action, connector, read, type ConnectionContext } from '../contract.ts'
 import {
   ask,
+  askAccount,
+  balance,
   follow,
   pieces,
   ps,
@@ -18,7 +23,10 @@ import {
   recommendations,
   report,
   show,
+  status,
   tags,
+  usage,
+  useOf,
   version,
 } from './answers.ts'
 
@@ -29,6 +37,8 @@ type Context = ConnectionContext<Config>
 const one = z.strictObject({ name: modelName })
 const nothing = z.strictObject({})
 const models = 'models'
+/** The one at ollama.com. */
+const account = 'account'
 
 /** `qwen3` and `qwen3:latest` are the same one, and rights are given for one name. */
 const full = (name: string): string =>
@@ -97,6 +107,7 @@ export const ollama = connector<Config>({
         'model.delete',
       ],
     },
+    { id: account, objects: false, actions: ['account.signout'] },
   ],
   config,
   every: () => ({ watched: 10, otherwise: 60 }),
@@ -201,8 +212,40 @@ export const ollama = connector<Config>({
         }
       },
     }),
+    read({
+      ...{ id: 'account', area: account, need: 'manage' },
+      query: nothing,
+      reply: cloudAccount,
+      run: async (context: Context) => {
+        const [{ cloud }, who] = await Promise.all([
+          ask(context, { path: '/api/status' }, status),
+          askAccount(context),
+        ])
+        return { isOff: cloud.disabled, offBy: cloud.source, account: who }
+      },
+    }),
+    read({
+      ...{ id: 'use', area: account, need: 'manage' },
+      query: z.strictObject({ range: cloudRange }),
+      reply: cloudUse,
+      run: async (context: Context, { range }) => {
+        const [spent, left] = await Promise.all([
+          ask(context, { path: `/api/usage?range=${range}&group_by=model` }, usage),
+          ask(context, { path: '/api/balance' }, balance),
+        ])
+        return useOf(spent, left)
+      },
+    }),
   ],
   actions: [
+    action({
+      ...{ id: 'account.signout', area: account, need: 'manage', level: 2 },
+      input: nothing,
+      object: () => 'ollama.com',
+      run: async (context: Context) => {
+        await ask(context, { method: 'POST', path: '/api/signout' }, z.unknown())
+      },
+    }),
     action({
       ...{ id: 'model.load', area: models, need: 'use', level: 1, long: true },
       forModel: 'Loads a model into memory, so that it answers at once.',

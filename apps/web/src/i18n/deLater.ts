@@ -145,6 +145,8 @@ export const deLater: Later = {
       look: 'Aussehen',
       behaviour: 'Verhalten',
       abilities: 'Was sie kann',
+      server: 'Server',
+      cloud: 'Cloud',
     },
     certificate: 'Zertifikat',
     trusted: 'Allgemein anerkannt',
@@ -474,6 +476,235 @@ export const deLater: Later = {
       'Wenn der Chat länger ist als das Gedächtnis des Modells. Aus: Es gibt einen Fehler.',
     shift: 'Weiterschreiben, wenn das Gedächtnis voll ist',
     shiftText: 'Es vergisst beim Schreiben den Anfang. Aus: Die Antwort endet dort.',
+  },
+  cloud: {
+    account: 'Konto bei ollama.com',
+    accountText:
+      'Grosse Modelle, die dort laufen, die Suche im Web und das Veröffentlichen von Modellen brauchen es. Alles andere geht ohne.',
+    off: 'Cloud ist aus',
+    offBy: {
+      environment: 'In der Umgebung des Servers eingestellt.',
+      file: 'In Ollamas eigener Einstellungsdatei eingestellt.',
+      both: 'In der Umgebung des Servers und in Ollamas eigener Einstellungsdatei eingestellt.',
+    },
+    unknown: 'Lässt sich gerade nicht prüfen',
+    unknownText:
+      '{{name}} erreicht ollama.com nicht. Modelle auf deiner eigenen Maschine gehen trotzdem.',
+    out: 'Nicht angemeldet',
+    outText:
+      'Es öffnet sich eine Seite von ollama.com. Dort verbindest du dieses Ollama mit deinem Konto.',
+    waiting: 'Wartet, bis du es auf der anderen Seite verbunden hast.',
+    signIn: 'Anmelden',
+    plan: 'Abo: {{plan}}',
+    signOut: 'Abmelden',
+    signOutAsk: '{{name}} bei ollama.com abmelden?',
+    signOutText:
+      'Modelle, die dort laufen, und die Suche im Web gehen dann nicht mehr. Deine eigenen Modelle bleiben.',
+    notSignedOut: 'Nicht abgemeldet',
+    credits: 'Was übrig ist',
+    included: 'Im Abo',
+    until: 'Bis {{date}}',
+    leftOf: '{{left}} von {{of}}',
+    session: 'Für jetzt',
+    weekly: 'Diese Woche',
+    resets: 'Beginnt neu am {{date}}',
+    percent: '{{value}}% übrig',
+    bought: 'Dazugekauft',
+    boughtText: 'Wird gebraucht, wenn vom Abo nichts übrig ist.',
+    use: 'Was gebraucht wurde',
+    useText: 'Nur was bei ollama.com lief. Deine eigene Maschine kostet dort nichts.',
+    range: 'Zeitraum',
+    ranges: {
+      '24h': '24 Stunden',
+      '7d': '7 Tage',
+      '30d': '30 Tage',
+    },
+    unused: 'In dieser Zeit wurde nichts gebraucht.',
+    requests: 'Fragen',
+    tokens: '{{requests}} Fragen, {{read}} Tokens gelesen, {{written}} geschrieben',
+  },
+  ollamaServer: {
+    fixed: 'Gezeigt, hier nicht änderbar',
+    fixedText:
+      'Ollama liest diese Einstellungen beim Start und lässt sie von aussen weder sehen noch ändern. Ändern kannst du sie auf der Maschine, auf der {{name}} läuft. Rechts steht, was Ollama von selbst tut.',
+    guide: 'So änderst du sie',
+    search: 'Einstellung suchen',
+    groups: {
+      network: 'Netzwerk',
+      models: 'Modelle',
+      graphics: 'Grafikkarte',
+      memory: 'Speicher',
+      advanced: 'Erweitert',
+    },
+    standards: {
+      on: 'Ein',
+      off: 'Aus',
+      nothing: 'Nichts',
+      all: 'Alle',
+      byItself: 'Entscheidet selbst',
+    },
+    settings: {
+      OLLAMA_HOST: {
+        title: 'Adresse und Port',
+        text: 'Wo es antwortet. 0.0.0.0 heisst: in jedem Netz dieser Maschine.',
+      },
+      OLLAMA_ORIGINS: {
+        title: 'Webseiten, die es benutzen dürfen',
+        text: 'Seiten im Browser, die es direkt fragen dürfen. Die eigene Maschine darf es immer.',
+      },
+      OLLAMA_NO_CLOUD: {
+        title: 'Keine Cloud',
+        text: 'Schaltet alles aus, was ollama.com braucht: Modelle dort und die Suche im Web.',
+      },
+      OLLAMA_REMOTES: {
+        title: 'Server für Modelle anderswo',
+        text: 'Rechner, auf denen ein Modell statt hier laufen darf.',
+      },
+      OLLAMA_AUTH: {
+        title: 'Anfragen unterschreiben',
+        text: 'Beweist einem anderen Ollama, wer fragt.',
+      },
+      HTTPS_PROXY: {
+        title: 'Proxy für verschlüsselte Verbindungen',
+        text: 'Downloads laufen darüber.',
+      },
+      HTTP_PROXY: {
+        title: 'Proxy für unverschlüsselte Verbindungen',
+        text: 'Selten nötig. Er kann auch Programme stören, die Ollama fragen.',
+      },
+      NO_PROXY: {
+        title: 'Ohne Proxy',
+        text: 'Adressen, die direkt erreicht werden.',
+      },
+      OLLAMA_MODELS: {
+        title: 'Ordner der Modelle',
+        text: 'Sie brauchen viel Platz. Eine grosse Platte ist ein guter Ort.',
+      },
+      OLLAMA_KEEP_ALIVE: {
+        title: 'Geladen bleiben',
+        text: 'Wie lange ein Modell nach der letzten Frage im Speicher bleibt. Ein Chat kann etwas anderes sagen.',
+      },
+      OLLAMA_CONTEXT_LENGTH: {
+        title: 'Gedächtnis für das Gespräch',
+        text: 'In Tokens, wo weder Modell noch Chat etwas sagen. Von selbst zwischen 4’000 und 256’000, je nach Grafikspeicher.',
+      },
+      OLLAMA_MAX_LOADED_MODELS: {
+        title: 'Modelle gleichzeitig',
+        text: 'Wie viele zugleich im Speicher sind, pro Grafikkarte.',
+      },
+      OLLAMA_NUM_PARALLEL: {
+        title: 'Antworten gleichzeitig',
+        text: 'Wie viele Fragen ein Modell zugleich beantwortet. Jede braucht Speicher.',
+      },
+      OLLAMA_MAX_QUEUE: {
+        title: 'Wartende Fragen',
+        text: 'Wie viele warten dürfen, bevor es weitere ablehnt.',
+      },
+      OLLAMA_LOAD_TIMEOUT: {
+        title: 'Geduld beim Laden',
+        text: 'Wann es bei einem Modell aufgibt, das nicht weiterkommt.',
+      },
+      OLLAMA_MAX_TRANSFER_STREAMS: {
+        title: 'Downloads nebeneinander',
+        text: 'Weniger lassen anderen in einem langsamen Netz mehr Platz.',
+      },
+      OLLAMA_NOPRUNE: {
+        title: 'Reste behalten',
+        text: 'Dateien, die kein Modell mehr braucht, werden nicht gelöscht.',
+      },
+      CUDA_VISIBLE_DEVICES: {
+        title: 'NVIDIA-Karten',
+        text: 'Welche es benutzen darf. Eine ungültige Nummer heisst: keine.',
+      },
+      ROCR_VISIBLE_DEVICES: {
+        title: 'AMD-Karten',
+        text: 'Welche es benutzen darf, nach Nummer oder Name.',
+      },
+      HIP_VISIBLE_DEVICES: {
+        title: 'AMD-Karten, nach Nummer',
+        text: 'Ein anderer Weg dafür, nur mit Nummern.',
+      },
+      GPU_DEVICE_ORDINAL: {
+        title: 'AMD-Karten, der ältere Weg',
+        text: 'Auch nach Nummer.',
+      },
+      GGML_VK_VISIBLE_DEVICES: {
+        title: 'Vulkan-Karten',
+        text: 'Welche es benutzen darf, nach Nummer.',
+      },
+      OLLAMA_VULKAN: {
+        title: 'Vulkan benutzen',
+        text: 'Für Karten, die weder NVIDIAs noch AMDs eigener Weg unterstützt.',
+      },
+      OLLAMA_IGPU_ENABLE: {
+        title: 'Eingebaute Grafik',
+        text: 'Ob es auf der Grafik des Prozessors rechnen darf.',
+      },
+      OLLAMA_SCHED_SPREAD: {
+        title: 'Auf alle Karten verteilen',
+        text: 'Auch ein Modell, das auf eine passen würde.',
+      },
+      OLLAMA_GPU_OVERHEAD: {
+        title: 'Grafikspeicher, der frei bleibt',
+        text: 'Auf jeder Karte, in Bytes. Für andere Programme, die etwas brauchen.',
+      },
+      HSA_OVERRIDE_GFX_VERSION: {
+        title: 'Eine AMD-Karte wie eine andere behandeln',
+        text: 'Für Karten, die nicht unterstützt sind, aber einer unterstützten gleichen.',
+      },
+      OLLAMA_LLM_LIBRARY: {
+        title: 'Bibliothek, die rechnet',
+        text: 'Nur wenn es von selbst die falsche nimmt.',
+      },
+      OLLAMA_FLASH_ATTENTION: {
+        title: 'Flash Attention',
+        text: 'Braucht in langen Gesprächen weniger Speicher.',
+      },
+      OLLAMA_KV_CACHE_TYPE: {
+        title: 'Wie genau es sich erinnert',
+        text: 'q8_0 braucht halb so viel Speicher wie f16, q4_0 ein Viertel, und wird ungenauer. Braucht Flash Attention.',
+      },
+      OLLAMA_KV_CACHE_POLICY: {
+        title: 'Speicher in Ruhe',
+        text: 'lean gibt mehr zurück, warm antwortet schneller. Für Modelle der Art MLX.',
+      },
+      OLLAMA_KV_CACHE_DIR: {
+        title: 'Ordner gespeicherter Gespräche',
+        text: 'Für Modelle der Art MLX.',
+      },
+      OLLAMA_KV_CACHE_DISK_SIZE: {
+        title: 'Platz für gespeicherte Gespräche',
+        text: 'Eine Grösse oder ein Anteil der Platte. 0 speichert keine.',
+      },
+      OLLAMA_KV_CACHE_DISK_TTL: {
+        title: 'Wie lange sie gespeichert bleiben',
+        text: 'Danach werden sie gelöscht, wenn niemand sie benutzt hat.',
+      },
+      LLAMA_ARG_FIT: {
+        title: 'In den Speicher einpassen',
+        text: 'Stellt selbst ein, was niemand eingestellt hat, damit ein Modell passt.',
+      },
+      LLAMA_ARG_FIT_TARGET: {
+        title: 'Platz, der dabei frei bleibt',
+        text: 'Auf jeder Karte, in MiB.',
+      },
+      OLLAMA_DEBUG: {
+        title: 'Längeres Protokoll',
+        text: '1 schreibt mehr, 2 schreibt alles.',
+      },
+      OLLAMA_DEBUG_LOG_REQUESTS: {
+        title: 'Jede Frage behalten',
+        text: 'Schreibt jede Frage in eine Datei, lesbar für alle, die auf die Maschine kommen.',
+      },
+      OLLAMA_GO_TEMPLATE: {
+        title: 'Vorlage des Modells benutzen',
+        text: 'Wenn ein Modell seine eigene Art mitbringt, ein Gespräch zu schreiben.',
+      },
+      OLLAMA_CREATE_REMOTE: {
+        title: 'Modelle über den Server erstellen',
+        text: 'Auch wenn der Befehl auf derselben Maschine getippt wird.',
+      },
+    },
   },
   models: {
     title: 'Modelle',

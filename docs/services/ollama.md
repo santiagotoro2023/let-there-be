@@ -30,6 +30,8 @@ Own VM, because models need much memory. With a GPU on the host: propose to give
 - *Per model or chat, through the API:* every parameter of a model, its system text and template, how long it stays loaded, unload now.
 - *Of the server:* its environment variables, for example where models lie, how many may be loaded at once, how many requests in parallel, the length of the context, which addresses it answers. The API does not offer them. They can be changed once Let There Be has installed Ollama or has its agent there; until then the page shows them with that reason. The complete list is read from the source of the installed version, not from this file.
 
+**The account at ollama.com** (App settings, Cloud) belongs to the Ollama, not to a person: signed in is the key of that server. Whoever opens the link from `POST /api/me` gives it their account. That link and the account are shown only to those who may manage the app, and the link only if it leads to `https://ollama.com/`.
+
 ## Done when
 
 - [ ] `docs/coverage/ollama.md` has a line for every setting and every call of the installed version, and none is without a place or a reason.

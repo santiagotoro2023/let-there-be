@@ -12,3 +12,13 @@ export interface ServiceProps {
 export const services: Readonly<Partial<Record<string, ComponentType<ServiceProps>>>> = {
   ollama: laterOn(async () => (await import('./ollama/OllamaPages')).OllamaPages),
 }
+
+/** What the settings of such an app have besides those that every app has. Each is a tab. */
+export const settingsTabs: Readonly<
+  Partial<Record<string, readonly { id: 'server' | 'cloud'; Tab: ComponentType<{ app: App }> }[]>>
+> = {
+  ollama: [
+    { id: 'server', Tab: laterOn(async () => (await import('./ollama/ServerTab')).ServerTab) },
+    { id: 'cloud', Tab: laterOn(async () => (await import('./ollama/CloudTab')).CloudTab) },
+  ],
+}

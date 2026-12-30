@@ -8,7 +8,7 @@ Version 0.40.26. The names come from Ollama's own source (`node scripts/coverage
 |---|---|---|---|
 | `GET /` | Says that it runs | Connection test, health | next |
 | `GET /api/version` | Its version | Connection test, app settings | done |
-| `GET /api/status` | Whether its cloud functions are off, and by what | Settings, Account and cloud | next |
+| `GET /api/status` | Whether its cloud functions are off, and by what | Settings, Cloud | done |
 | `GET /api/tags` | Installed models | Models | done |
 | `GET /api/ps` | Loaded models, their memory, until when | Models, Home | done |
 | `POST /api/show` | Everything about one model | Model page | done |
@@ -26,11 +26,11 @@ Version 0.40.26. The names come from Ollama's own source (`node scripts/coverage
 | `GET /api/experimental/model-recommendations` | Models that Ollama suggests | "Download model" | done |
 | `POST /api/experimental/web_search` | Searches the web through ollama.com | Chat, "Search the web" | next |
 | `POST /api/experimental/web_fetch` | Reads a web page through ollama.com | Chat, "Search the web" | next |
-| `POST /api/me` | Who is signed in at ollama.com | Settings, Account and cloud | next |
-| `POST /api/signout` | Signs out there | Settings, Account and cloud | next |
+| `POST /api/me` | Who is signed in at ollama.com | Settings, Cloud (built, waits for an account to be tried with) | next |
+| `POST /api/signout` | Signs out there | Settings, Cloud (built, waits for an account to be tried with) | next |
 | `DELETE /api/user/keys/:encodedKey` | The older form of signing out | `POST /api/signout` | same |
-| `GET /api/balance` | What is left in that account | Settings, Account and cloud | next |
-| `GET /api/usage` | What was used of it | Settings, Account and cloud | next |
+| `GET /api/balance` | What is left in that account | Settings, Cloud (built, waits for an account to be tried with) | next |
+| `GET /api/usage` | What was used of it | Settings, Cloud (built, waits for an account to be tried with) | next |
 | `POST /v1/audio/transcriptions` | Speech to text | Model page, "Try it"; dictating in the chat | next |
 | `POST /v1/audio/translations` | Speech to English text | Model page, "Try it" | next |
 | `POST /v1/audio/speech` | Text to speech | Model page, "Try it"; "Read aloud" in the chat | next |
@@ -119,7 +119,7 @@ Each can be set for one chat, and saved in a model of one's own. Common ones fir
 
 ## Settings of the server
 
-Ollama reads them from its environment when it starts and offers no call to see or change them. The page shows all of them with that reason. They become switches once Let There Be has its agent beside Ollama (phase 4) or has installed it (phase 5).
+Ollama reads them from its environment when it starts and offers no call to see or change them. Settings, Server shows all of them with that reason, what each does and what Ollama does without it. They become switches once Let There Be has its agent beside Ollama (phase 4) or has installed it (phase 5).
 
 | Name | What it does | Place here | State |
 |---|---|---|---|

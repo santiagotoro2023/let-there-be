@@ -94,10 +94,10 @@ export class Actions {
     const { connector, context } = this.#reach(rights, app)
     const found = connector.reads?.find((one) => one.id === id)
     if (!found) throw new Problem('not_found')
-    const { area } = found
+    const { area, need = 'see' } = found
     // Whoever may see one single thing in it gets the list, and in it only that one.
-    if (!mayWithSome(rights, { app, area, need: 'see' })) throw new Problem('forbidden')
-    const sees = (object: string) => may(rights, { app, area, need: 'see', objects: [object] })
+    if (!mayWithSome(rights, { app, area, need })) throw new Problem('forbidden')
+    const sees = (object: string) => may(rights, { app, area, need, objects: [object] })
     const wanted = checked(found, query)
     const object = found.object?.(wanted)
     if (object !== undefined && !sees(object)) throw new Problem('not_found')

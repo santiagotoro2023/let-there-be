@@ -1,4 +1,10 @@
-import { modelAbilities, modelParameters, type ModelParameters } from '@let-there-be/shared'
+import {
+  modelAbilities,
+  modelParameters,
+  type CloudAccount,
+  type CloudUse,
+  type ModelParameters,
+} from '@let-there-be/shared'
 import { z } from 'zod'
 import { Problem } from '../../problem.ts'
 import type { ConnectionContext, Listener, Piece } from '../contract.ts'
@@ -77,6 +83,50 @@ export const recommendations = z.object({
       vram_bytes: z.number().optional(),
     }),
   ),
+})
+
+export const status = z.object({
+  cloud: z.object({
+    disabled: z.boolean(),
+    source: z
+      .enum(['none', 'env', 'config', 'both'])
+      .transform((source) =>
+        source === 'none'
+          ? 'nobody'
+          : source === 'env'
+            ? 'environment'
+            : source === 'config'
+              ? 'file'
+              : source,
+      ),
+  }),
+})
+
+const user = z.object({ name: z.string(), email: z.string(), plan: z.string().default('') })
+const stranger = z.object({ signin_url: z.string().default('') })
+
+const spent = z.object({
+  request_count: z.number(),
+  usage_usd: z.number().nullable().default(null),
+  input_tokens: z.number().default(0),
+  output_tokens: z.number().default(0),
+})
+type Spent = z.infer<typeof spent>
+export const usage = z.object({
+  totals: spent.extend({ groups: z.array(spent.extend({ model: z.string() })).default([]) }),
+  buckets: z.array(spent.extend({ from: z.string() })),
+})
+const remaining = z.object({ remaining_percent: z.number(), resets_at: z.string() })
+export const balance = z.object({
+  included: z.union([
+    z.object({
+      balance_usd: z.number(),
+      allowance_usd: z.number(),
+      period: z.object({ until: z.string() }),
+    }),
+    z.object({ session: remaining, weekly: remaining }),
+  ]),
+  purchased: z.object({ balance_usd: z.number() }),
 })
 
 const failure = z.object({ error: z.string() })
@@ -192,6 +242,57 @@ export async function ask<Answer>(
   if (!result.success) throw new Problem('unsupported_version', {}, { cause: result.error })
   return result.data
 }
+
+/** Its own answer to "who are you" is a refusal that says where to sign in. */
+export async function askAccount(context: Context): Promise<CloudAccount['account']> {
+  const { signal } = context
+  const answer = await context.http.send(at(context, '/api/me'), { method: 'POST', signal })
+  let value: unknown
+  try {
+    value = JSON.parse(answer.body.toString())
+  } catch {
+    throw new Problem('unsupported_version')
+  }
+  if (answer.status === 401) {
+    const signIn = stranger.safeParse(value).data?.signin_url ?? ''
+    // Somebody will open it. A service must not be able to send them anywhere else.
+    return { state: 'out', signIn: signIn.startsWith('https://ollama.com/') ? signIn : null }
+  }
+  if (answer.status >= 300) return { state: 'unknown' }
+  const known = user.safeParse(value)
+  if (!known.success) throw new Problem('unsupported_version', {}, { cause: known.error })
+  return { state: 'in', ...known.data }
+}
+
+const spentAs = ({ request_count, usage_usd, input_tokens, output_tokens }: Spent) => ({
+  ...{ requests: request_count, value: usage_usd },
+  ...{ read: input_tokens, written: output_tokens },
+})
+
+/** Older plans have limits in per cent instead of credits. */
+export const useOf = (
+  { totals, buckets }: z.infer<typeof usage>,
+  { included, purchased }: z.infer<typeof balance>,
+): CloudUse => ({
+  included:
+    'session' in included
+      ? {
+          kind: 'limits',
+          session: {
+            left: included.session.remaining_percent,
+            resetsAt: included.session.resets_at,
+          },
+          weekly: { left: included.weekly.remaining_percent, resetsAt: included.weekly.resets_at },
+        }
+      : {
+          ...{ kind: 'credits', left: included.balance_usd, of: included.allowance_usd },
+          until: included.period.until,
+        },
+  bought: purchased.balance_usd,
+  total: spentAs(totals),
+  steps: buckets.map((bucket) => ({ from: bucket.from, ...spentAs(bucket) })),
+  models: totals.groups.map((group) => ({ name: group.model, ...spentAs(group) })),
+})
 
 /** One object per line, until it is done or something went wrong. */
 export async function* follow(
