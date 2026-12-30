@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { startNginx } from '../fakes/nginx/index.ts'
 import { startProxmox } from '../fakes/proxmox/index.ts'
 import type { NewApp } from '../packages/shared/src/index.ts'
 import { openNeighbour } from './neighbour.ts'
@@ -247,11 +248,20 @@ export async function openFamily(web?: string) {
   const luca = await house.add(marco, 'Luca', { roleId: 'admin', app: true })
   const anna = await house.add(marco, 'Anna', { groupIds: [family] })
   const nina = await house.add(marco, 'Nina', { roleId: 'guest' })
-  const [neighbour, proxmox] = await Promise.all([openNeighbour(), startProxmox()])
+  const [neighbour, proxmox, nginx] = await Promise.all([
+    openNeighbour(),
+    startProxmox(),
+    startNginx(),
+  ])
   const { address, credentials } = proxmox
   const apps: [string, string, NewApp['category'], Partial<NewApp>][] = [
     ['proxmox', 'Proxmox', 'machines', { address: address.href, credentials }],
-    ['nginx', 'NGINX', 'sites', {}],
+    [
+      'nginx',
+      'NGINX',
+      'sites',
+      { address: nginx.address.href, credentials: { secret: nginx.secret } },
+    ],
     ['paperless', 'Paperless-ngx', 'documents', { groupIds: [family] }],
     ['jellyfin', 'Jellyfin', 'media', { roleIds: ['member', 'guest'] }],
   ]
@@ -261,7 +271,7 @@ export async function openFamily(web?: string) {
   const close = async () => {
     await house.close()
     neighbour.close()
-    await proxmox.close()
+    await Promise.all([proxmox.close(), nginx.close()])
   }
   return { ...house, close, family, marco, luca, anna, nina, neighbour }
 }
