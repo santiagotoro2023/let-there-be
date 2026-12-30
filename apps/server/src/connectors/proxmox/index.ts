@@ -54,12 +54,15 @@ import { followEnd, followRestart, switchOff, switchOn } from './power.ts'
 import {
   applyList,
   changeEntry,
+  followEntry,
   forgetList,
   grave,
+  harmless,
   makeEntry,
   readEntry,
   readList,
   removeEntry,
+  runEntry,
   takesDisk,
 } from './lists.ts'
 import { machineFields } from './schema.ts'
@@ -224,7 +227,14 @@ export const proxmox = connector<Config>({
       objects: false,
       actions: [
         ...['image.fetch', 'image.upload', 'template.fetch', 'image.delete', 'console.host'],
-        ...['entry.make', 'entry.change', 'entry.delete', 'changes.apply', 'changes.forget'],
+        ...[
+          'entry.make',
+          'entry.change',
+          'entry.delete',
+          'entry.run',
+          'changes.apply',
+          'changes.forget',
+        ],
         ...['service.run', 'updates.look', 'host.restart', 'host.shutdown'],
         ...['disk.partition', 'source.switch', 'source.add', 'source.free'],
         ...['certificate.set', 'certificate.remove'],
@@ -798,6 +808,13 @@ export const proxmox = connector<Config>({
       ...{ ...entries, id: 'entry.delete', level: 2, levelFor: gravest(grave) },
       input: z.strictObject({ ...which, id: entryId }),
       run: (context: Context, input) => removeEntry(context, input),
+    }),
+    action({
+      ...{ ...entries, id: 'entry.run', level: 2, long: true, follow: followEntry },
+      input: z.strictObject({ ...which, id: entryId }),
+      levelFor: (_: Context, object) =>
+        Promise.resolve(harmless.includes(object.split('/')[0] ?? '') ? 1 : 2),
+      run: (context: Context, input) => runEntry(context, input),
     }),
     action({
       ...{ ...followed, id: 'changes.apply', area: hosts, need: 'manage', level: 3 },

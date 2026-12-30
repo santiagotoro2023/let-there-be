@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { makeCertificate } from '../../apps/server/src/testing/certificate.ts'
 import { startProxmox, type FakeProxmox } from '../../fakes/proxmox/index.ts'
 import { connect, type Resident } from '../house.ts'
@@ -114,7 +115,8 @@ test('every setting can be changed, and what waits for a restart is said', async
   await accessible(page)
   await card.getByRole('button', { name: 'Save' }).click()
   await expect(card.getByRole('button', { name: 'Save' })).toBeHidden()
-  expect(host.machines.get('100')?.config.net0).toBe('virtio,bridge=vmbr0')
+  // The host gives it an address of its own.
+  expect(host.machines.get('100')?.config.net0).toMatch(/^virtio=[\dA-F:]{17},bridge=vmbr0$/)
 
   await page.getByRole('button', { name: 'Actions for scsi0' }).click()
   await page.getByRole('menuitem', { name: 'Enlarge' }).click()
@@ -696,4 +698,93 @@ test('a host is restarted only after its name is typed', async ({ as, empty }) =
   await question.getByRole('textbox').fill('let-there-be-test')
   await question.getByRole('button', { name: 'Restart host' }).click()
   await expect(page.getByText('let-there-be-test is restarting')).toBeVisible()
+})
+
+test('several machines are started, shut down and backed up together', async ({ as, empty }) => {
+  host.add({ id: '103', name: 'old-files', status: 'stopped' })
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox')
+  const table = page.getByRole('table', { name: 'Machines' })
+  const pick = (name: string) => table.getByRole('checkbox', { name: new RegExp(name) }).click()
+  const main = page.getByRole('main')
+  await pick('old-server')
+  await pick('old-files')
+  await accessible(page)
+  // They are off already.
+  await expect(main.getByRole('button', { name: 'Shut down' })).toBeDisabled()
+  await main.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(page.getByText('2 machines started')).toBeVisible()
+  expect(host.machines.get('103')?.status).toBe('running')
+  await expect(main.getByRole('button', { name: 'New machine' })).toBeVisible()
+
+  await pick('old-server')
+  await pick('cloud')
+  await main.getByRole('button', { name: 'Shut down' }).click()
+  const question = page.getByRole('dialog', { name: 'Shut down 2 machines?' })
+  await expect(question).toContainText('cloud, old-server')
+  await accessible(page)
+  await question.getByRole('button', { name: 'Shut down' }).click()
+  await expect(page.getByText('2 machines shut down')).toBeVisible()
+  expect(host.machines.get('100')?.status).toBe('stopped')
+  expect(host.machines.get('103')?.status).toBe('running')
+
+  await pick('media')
+  await main.getByRole('button', { name: 'Back up now' }).click()
+  await expect(page.getByText('1 machine backed up')).toBeVisible()
+})
+
+test('a machine says from inside what runs there and how full it is', async ({ as, empty }) => {
+  host.add({ id: '104', name: 'talker', talks: true, config: { name: 'talker', agent: '1' } })
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/machine/104')
+  await expect(page.getByText('Debian GNU/Linux 13 (trixie)')).toBeVisible()
+  await expect(page.getByRole('meter', { name: '/', exact: true })).toBeVisible()
+  await expect(page.getByRole('meter', { name: '/boot/efi' })).toBeVisible()
+  await accessible(page)
+})
+
+test('a backup job runs and a test message goes out as soon as somebody wants it', async ({
+  as,
+  empty,
+}) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  const { token, secret } = host.credentials
+  const made = await fetch(new URL('/api2/json/cluster/backup', host.address), {
+    method: 'POST',
+    headers: {
+      authorization: `PVEAPIToken=${token}=${secret}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      schedule: 'sun 03:00',
+      storage: 'local',
+      vmid: '100',
+      comment: 'Weekly',
+    }),
+  })
+  expect(made.status).toBe(200)
+  const now = async (page: Page, what: string) => {
+    await page
+      .getByRole('button', { name: /^Actions for/ })
+      .first()
+      .click()
+    await page.getByRole('menuitem', { name: what }).click()
+  }
+  await page.goto('/a/proxmox/admin/backup-jobs')
+  await now(page, 'Back up now')
+  await expect(page.getByText(/^Backup finished: /)).toBeVisible()
+  await page.goto('/a/proxmox/admin/local-mail')
+  await now(page, 'Send a test message')
+  await expect(page.getByText('Test message sent: mail-to-root')).toBeVisible()
+  await accessible(page)
+  await page.goto('/a/proxmox/machine/100')
+  await page.getByRole('tab', { name: 'Backups' }).click()
+  await expect(page.getByRole('table', { name: 'Backups' }).getByRole('row')).toHaveCount(2)
 })

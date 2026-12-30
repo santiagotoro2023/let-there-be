@@ -60,7 +60,8 @@ const listTypes = (value: unknown) =>
 export function keepLists({ node, refuse, mayAll, has, begin }: Tools) {
   // Machines have their own part, but for their firewall.
   const places = (recorded('settings') as Place[]).filter(
-    ({ path }) => !path.includes('{vmid}') || path.includes('/firewall/'),
+    ({ path }) =>
+      (!path.includes('{vmid}') || path.includes('/firewall/')) && !path.endsWith('/vzdump'),
   )
   const kept = new Map<string, Json[] | Json>(
     Object.entries(recorded('lists') as Record<string, Json[] | Json>).map(([path, data]) => [
@@ -360,6 +361,30 @@ export function keepLists({ node, refuse, mayAll, has, begin }: Tools) {
       if (String(values.path).startsWith('/vms/')) all.push('VM.Config.Network')
       return { data: { [String(values.path)]: Object.fromEntries(all.map((one) => [one, 1])) } }
     }
+    const [, target] = /^\/cluster\/notifications\/targets\/([^/]+)\/test$/.exec(raw) ?? []
+    if (target) {
+      const all = ['smtp', 'sendmail', 'gotify', 'webhook'].flatMap((type) =>
+        listAt(`/cluster/notifications/endpoints/${type}`),
+      )
+      const one = all.find(({ name }) => name === target)
+      // A webhook is really called, so that a test can see it arrive.
+      if (one?.url) {
+        const called = fetch(text(one.url), { method: text(one.method).toUpperCase() })
+        return { data: called.then(() => null) }
+      }
+      if (one) return { data: null }
+      throw refuse(500, `target '${target}' does not exist\n`)
+    }
+    const [, realm] = /^\/access\/domains\/([^/]+)\/sync$/.exec(raw) ?? []
+    if (realm) {
+      const { server1 } = listAt('/access/domains').find((one) => one.realm === realm) ?? {}
+      return {
+        data: begin('auth-realm-sync', realm, () => {
+          throw new Error(`IO::Socket::INET: connect: No route to host (${text(server1)})`)
+        }),
+      }
+    }
+    if (/^\/access\/users\/[^/]+\/unlock-tfa$/.test(raw)) return { data: 1 }
     const special = {
       [`/nodes/${node}/apt/repositories`]: updatesFrom,
       [`${proofs}/custom`]: proveWith,

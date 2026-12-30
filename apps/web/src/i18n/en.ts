@@ -124,6 +124,7 @@ export const en = {
           make: 'Entry added',
           change: 'Entry changed',
           delete: 'Entry deleted',
+          run: 'Entry run now',
         },
         changes: {
           apply: 'Network changes applied',

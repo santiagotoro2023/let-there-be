@@ -76,10 +76,11 @@ const lamps = connector<z.infer<typeof config>>({
         let got = 0
         for await (const part of stream) got += (part as Buffer).length
         done.push(`paint ${lamp} ${String(got)} of ${String(size)}`)
-        return 'drying'
+        return lamp === 'broken' ? 'peeling' : 'drying'
       },
       follow: (_context, begun) => {
         done.push(begun)
+        if (begun === 'peeling') throw new Problem('refused')
         return Promise.resolve()
       },
       run: doing('paint without a picture'),
@@ -345,6 +346,17 @@ describe('SECURITY 9: a file for an app', () => {
     expect((await entries())[0]).toMatchObject({
       ...{ kind: 'lamps.paint', thing: 'kitchen', problem: null },
     })
+  })
+
+  it('is not asked for again when the service fails with it, because it was not kept', async () => {
+    server.tasks.start()
+    const anna = await person({ action: 'manage' })
+    const { task } = (await send(anna, 'broken')).body as { task: string }
+    const path = `/api/tasks/${task}`
+    await vi.waitFor(async () => {
+      expect((await anna.get(path)).body).toMatchObject({ state: 'failed', canRepeat: false })
+    })
+    expect((await anna.post(`${path}/repeat`)).body).toEqual({ code: 'conflict' })
   })
 
   it('is not taken from those who may not, and nothing of it gets through', async () => {

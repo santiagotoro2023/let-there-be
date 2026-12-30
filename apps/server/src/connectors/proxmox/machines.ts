@@ -185,6 +185,19 @@ async function addressesOf(
   return { addresses: answers.reachable(list), answers: true }
 }
 
+/** What only the program inside a virtual machine knows. */
+async function insideOf(context: Context, { base, type }: Place) {
+  if (type === 'lxc') return undefined
+  const [system, disks] = await Promise.all([
+    ask(context, { path: `${base}/agent/get-osinfo` }, answers.agentSystem).catch(() => undefined),
+    ask(context, { path: `${base}/agent/get-fsinfo` }, answers.agentDisks).catch(() => undefined),
+  ])
+  return {
+    system: system?.result['pretty-name'] ?? null,
+    filled: disks ? answers.filledOf(disks) : [],
+  }
+}
+
 export async function readMachine(context: Context, id: string): Promise<MachineDetails> {
   const place = await find(context, id)
   const { base, type } = place
@@ -202,6 +215,7 @@ export async function readMachine(context: Context, id: string): Promise<Machine
       ? // That it says nothing is no failure: at the start it takes a while, or it is not installed.
         await addressesOf(context, place).catch(() => undefined)
       : undefined
+  const more = inside && (await insideOf(context, place))
   const settings = entries.map(({ key, value, pending, delete: leaving }): MachineSetting => ({
     key,
     value: value === undefined ? null : readable(key, value),
@@ -212,6 +226,7 @@ export async function readMachine(context: Context, id: string): Promise<Machine
     ...known,
     ...{ state, lock: status.lock ?? null },
     addresses: inside?.addresses ?? [],
+    ...{ system: more?.system ?? null, filled: more?.filled ?? [] },
     agent: type === 'lxc' ? null : !status.agent ? 'off' : inside ? 'answers' : 'silent',
     settings: settings
       .filter(({ key }) => key !== 'digest')

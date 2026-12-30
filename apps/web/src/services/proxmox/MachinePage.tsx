@@ -75,7 +75,7 @@ const locks = [
 function Overview({ app, machine }: PanelProps) {
   const { t } = useTranslation()
   const { amount, percent, uptime } = useMachineWords()
-  const { id, state, processor, cores, memory, disk, addresses, agent } = machine
+  const { id, state, processor, cores, memory, disk, addresses, agent, system, filled } = machine
   const isOn = state === 'running' || state === 'paused'
   const noAddress = agent === 'off' ? 'agentOff' : agent === 'silent' ? 'agentSilent' : 'noAddress'
   return (
@@ -111,8 +111,27 @@ function Overview({ app, machine }: PanelProps) {
           </Card>
         </Section>
       )}
+      {filled.length > 0 && (
+        <Section title={t('machines.filled')}>
+          <Card>
+            <div className={styles.places}>
+              {filled.map(({ place, used, total }) => (
+                <Meter
+                  key={place}
+                  label={place}
+                  value={used}
+                  max={total}
+                  amount={amount({ used, total })}
+                  note={t('machines.nearlyFull')}
+                />
+              ))}
+            </div>
+          </Card>
+        </Section>
+      )}
       <Section title={t('machines.details')}>
         <Card>
+          {system !== null && <Row title={t('machines.system')} value={system} />}
           <Row
             title={t('machines.address')}
             {...(addresses.length > 0

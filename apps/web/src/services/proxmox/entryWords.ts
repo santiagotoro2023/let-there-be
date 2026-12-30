@@ -69,6 +69,7 @@ const named = [
     'nf_conntrack_tcp_timeout_syn_recv',
     'nftables',
     'macfilter',
+    'totp-locked',
     'ipfilter',
     'radv',
     'dhcp',

@@ -882,6 +882,24 @@ export const enLater = {
     roles: { user: 'You', assistant: 'The model', system: 'Instructions' },
   },
   machines: {
+    filled: 'Disks from inside',
+    system: 'System',
+    together: {
+      none_one: 'Unselect {{count}}',
+      none_other: 'Unselect {{count}}',
+      ask_one: 'Shut down {{count}} machine?',
+      ask_other: 'Shut down {{count}} machines?',
+      askText: 'Nobody reaches them until they are started again: {{names}}.',
+      left: 'Protected ones stay on, shut them down one by one: {{names}}.',
+      done: {
+        start_one: '{{count}} machine started',
+        start_other: '{{count}} machines started',
+        shutdown_one: '{{count}} machine shut down',
+        shutdown_other: '{{count}} machines shut down',
+        backUp_one: '{{count}} machine backed up',
+        backUp_other: '{{count}} machines backed up',
+      },
+    },
     choose: 'Choose',
     onePerLine: 'One per line.',
     oneMore: 'Add another',
@@ -1486,6 +1504,38 @@ export const enLater = {
     },
   },
   entries: {
+    deeds: {
+      do: {
+        backup: 'Back up now',
+        replicate: 'Copy now',
+        sync: 'Synchronise now',
+        test: 'Send a test message',
+        unlock: 'Unlock the second factor',
+      },
+      done: {
+        backup: 'Backup finished: {{name}}',
+        replicate: '{{name}} is copied next',
+        sync: 'Synchronised: {{name}}',
+        test: 'Test message sent: {{name}}',
+        unlock: 'The second factor of {{name}} works again',
+      },
+      failed: {
+        backup: 'Backup failed: {{name}}',
+        replicate: 'Not copied: {{name}}',
+        sync: 'Not synchronised: {{name}}',
+        test: 'No test message sent: {{name}}',
+        unlock: 'The second factor of {{name}} was not unlocked',
+      },
+      ask: {
+        sync: 'Synchronise {{name}} now?',
+        unlock: 'Unlock the second factor of {{name}}?',
+      },
+      text: {
+        sync: 'Users and groups are added and changed as they are in the directory.',
+        unlock:
+          'Proxmox locks it after too many wrong codes. Make sure that it was really this person.',
+      },
+    },
     title: 'Administration',
     text: 'Everything else that Proxmox can be told, for the hosts and the whole cluster.',
     search: 'Search for settings',
@@ -1863,6 +1913,7 @@ export const enLater = {
       log_level_out: 'Log outgoing',
       log_level_forward: 'Log what passes through',
       log_nf_conntrack: 'Log connections',
+      'totp-locked': 'Locked',
       ndp: 'Neighbour discovery (IPv6)',
       macfilter: 'Only with its own MAC address',
       ipfilter: 'Only with its own IP addresses',

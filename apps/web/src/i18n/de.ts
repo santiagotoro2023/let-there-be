@@ -133,6 +133,7 @@ export const de: First = {
           make: 'Eintrag hinzugefügt',
           change: 'Eintrag geändert',
           delete: 'Eintrag gelöscht',
+          run: 'Eintrag sofort ausgeführt',
         },
         changes: {
           apply: 'Netzwerkänderungen angewendet',

@@ -76,7 +76,8 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Where updates come from, with one click for a host without a subscription; a certificate of one's own for the host, and we go on trusting it | done, against the real one: `connectors/proxmox/upkeep.ts`, `services/proxmox/Sources.tsx`, `OwnCertificate.tsx` |
 | Sending an image from the browser to a host, of any size, with a bar and a way to stop | done, against the real one: 700 MB passed through with 3 MB more memory. `takes` in `connectors/contract.ts`, `services/sending.ts` |
 | The firewall of each machine: switch, rules, address sets, names, settings, log; and the log of each host | done, against the real one: pings were dropped and written down. `connectors/proxmox/guard.ts`, `FirewallTab.tsx`, `HostLog.tsx` |
-| Ordering a certificate (ACME), firewall of one machine, two nodes, coverage list | next |
+| Things done at once: a backup job, a test message, a replication, a directory, a locked second factor; several machines started, shut down or backed up together; how full the disks of a machine are, from inside | done, against the real one: `runEntry` in `connectors/proxmox/lists.ts`, `Together.tsx`, `insideOf` in `machines.ts`. The second factor was unlocked by hand with the same call; a replication needs two hosts and was not tried |
+| Searching for shares and volumes in the storage form, ordering a certificate (ACME), two nodes, coverage list | next |
 
 **Next step:** the rest of that table, then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.
 

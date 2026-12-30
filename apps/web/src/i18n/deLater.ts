@@ -899,6 +899,24 @@ export const deLater: Later = {
     roles: { user: 'Du', assistant: 'Das Modell', system: 'Anweisungen' },
   },
   machines: {
+    filled: 'Festplatten von innen',
+    system: 'System',
+    together: {
+      none_one: '{{count}} abwählen',
+      none_other: '{{count}} abwählen',
+      ask_one: '{{count}} Maschine herunterfahren?',
+      ask_other: '{{count}} Maschinen herunterfahren?',
+      askText: 'Niemand erreicht sie, bis sie wieder gestartet werden: {{names}}.',
+      left: 'Geschützte bleiben an, fahre sie einzeln herunter: {{names}}.',
+      done: {
+        start_one: '{{count}} Maschine gestartet',
+        start_other: '{{count}} Maschinen gestartet',
+        shutdown_one: '{{count}} Maschine heruntergefahren',
+        shutdown_other: '{{count}} Maschinen heruntergefahren',
+        backUp_one: '{{count}} Maschine gesichert',
+        backUp_other: '{{count}} Maschinen gesichert',
+      },
+    },
     choose: 'Wähle',
     onePerLine: 'Eines pro Zeile.',
     oneMore: 'Noch eines',
@@ -1516,6 +1534,38 @@ export const deLater: Later = {
     },
   },
   entries: {
+    deeds: {
+      do: {
+        backup: 'Jetzt sichern',
+        replicate: 'Jetzt kopieren',
+        sync: 'Jetzt abgleichen',
+        test: 'Testnachricht senden',
+        unlock: 'Zweiten Faktor entsperren',
+      },
+      done: {
+        backup: 'Backup fertig: {{name}}',
+        replicate: '{{name}} wird als Nächstes kopiert',
+        sync: 'Abgeglichen: {{name}}',
+        test: 'Testnachricht gesendet: {{name}}',
+        unlock: 'Der zweite Faktor von {{name}} geht wieder',
+      },
+      failed: {
+        backup: 'Backup fehlgeschlagen: {{name}}',
+        replicate: 'Nicht kopiert: {{name}}',
+        sync: 'Nicht abgeglichen: {{name}}',
+        test: 'Keine Testnachricht gesendet: {{name}}',
+        unlock: 'Der zweite Faktor von {{name}} wurde nicht entsperrt',
+      },
+      ask: {
+        sync: '{{name}} jetzt abgleichen?',
+        unlock: 'Zweiten Faktor von {{name}} entsperren?',
+      },
+      text: {
+        sync: 'Benutzer und Gruppen werden so ergänzt und geändert, wie sie im Verzeichnis stehen.',
+        unlock:
+          'Proxmox sperrt ihn nach zu vielen falschen Codes. Vergewissere dich, dass es wirklich diese Person war.',
+      },
+    },
     title: 'Verwaltung',
     text: 'Alles andere, was man Proxmox sagen kann, für die Hosts und den ganzen Cluster.',
     search: 'Einstellungen suchen',
@@ -1894,6 +1944,7 @@ export const deLater: Later = {
       log_level_out: 'Ausgehendes protokollieren',
       log_level_forward: 'Durchgehendes protokollieren',
       log_nf_conntrack: 'Verbindungen protokollieren',
+      'totp-locked': 'Gesperrt',
       ndp: 'Nachbarsuche (IPv6)',
       macfilter: 'Nur mit der eigenen MAC-Adresse',
       ipfilter: 'Nur mit den eigenen IP-Adressen',

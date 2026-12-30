@@ -52,6 +52,8 @@ export interface TaskKind<Input> {
   isFor?(viewer: Viewer, input: Input): boolean
   /** Once it is done there is nothing to take back. Until then it can be stopped. */
   lasting?: boolean
+  /** It cannot be begun again, because what it began with is gone. Taking it back can. */
+  once?(input: Input): boolean
   /** People see one thing that is being done, not its steps. */
   whole?: boolean
   /** Tasks with the same one wait for each other. */
@@ -134,7 +136,7 @@ export class Tasks {
   /** Goes on where it failed, in the direction it was going. */
   repeat(viewer: Viewer, id: string): void {
     const row = this.#changeable(viewer, id)
-    if (row.state !== 'failed') throw new Problem('conflict')
+    if (!this.#canRepeat(row)) throw new Problem('conflict')
     this.#restart(row, row.problem?.undoing ? 'undoing' : 'running')
   }
 
@@ -183,8 +185,13 @@ export class Tasks {
       })),
       log: lines.reverse(),
       canUndo: this.#canUndo(row) && this.#isFor(viewer, row),
-      canRepeat: row.state === 'failed' && this.#isFor(viewer, row),
+      canRepeat: this.#canRepeat(row) && this.#isFor(viewer, row),
     }
+  }
+
+  #canRepeat({ state, problem, kind, input }: Row): boolean {
+    if (state !== 'failed') return false
+    return Boolean(problem?.undoing) || !this.#kinds.get(kind)?.once?.(input)
   }
 
   /** What it is about, for whoever may know. */

@@ -15,6 +15,13 @@
   padding-block: var(--space-4);
 }
 
+.places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4) var(--space-8);
+  padding-block: var(--space-4);
+}
+
 .chart {
   padding-block: var(--space-4);
 }

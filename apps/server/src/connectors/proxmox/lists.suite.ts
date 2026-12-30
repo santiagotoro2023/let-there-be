@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import type {
   HostChoice,
   HostChoiceKind,
@@ -8,6 +10,7 @@ import type {
   HostListKind,
   HostSources,
   Machine,
+  MachineBackup,
   MachineDetails,
   MachineGuard,
   MachineListKind,
@@ -222,10 +225,12 @@ export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
     let server: TestServer
     let owner: Browser
     let close: () => Promise<void>
+    let isReal = false
 
     beforeAll(async () => {
       const host = await open()
       close = host.close
+      isReal = host.real ?? false
       server = await startTestServer({ real: host.real ?? false })
       owner = (await setUpOwner(server)).browser
       server.tasks.start()
@@ -271,7 +276,7 @@ export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
       )
     }
     /** What an earlier run has left behind. */
-    const clear = async (one: Case) => {
+    const clear = async (one: Pick<Case, 'kind' | 'in' | 'id' | 'within'>) => {
       const { body } = await ask('list', { kind: one.kind, node })
       if (!(body as Partial<HostList>).entries?.some(({ id }) => id === one.id)) return
       for (const inner of one.within ?? []) {
@@ -541,6 +546,82 @@ export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
         const { lines } = await known<{ lines: string[] }>('firewall-log', { id })
         expect(lines.filter((line) => !line.startsWith(`${id} `))).toEqual([])
       }, 120_000)
+
+      it('is backed up by its job at once, when somebody wants it now', async () => {
+        const job = { kind: 'backup-jobs', id: `${own}-now` } as const
+        await clear(job)
+        const set = { id: job.id, vmid: id, storage: 'local', mode: 'stop', schedule: 'sun 03:00' }
+        await act('entry.make', job, { set: { ...set, enabled: '0', comment: 'Tests' } })
+        expect((await entry(job)).deed).toBe('backup')
+        // Nobody has to say yes to a backup.
+        await works(owner.post(`${at}/actions/entry.run`, { ...job, node }))
+        const { backups } = await known<{ backups: MachineBackup[] }>('backups', { id })
+        expect(backups).toHaveLength(1)
+        await works(
+          owner.confirmed(
+            { action: 'proxmox.backup.delete', object: `proxmox/${id}`, typed: name },
+            ...(['POST', `${at}/actions/backup.delete`, { id, backup: backups[0]?.id }] as const),
+          ),
+        )
+        await act('entry.delete', job)
+      }, 120_000)
+    })
+
+    it('sends a test message at once', async () => {
+      const got: string[] = []
+      const ear = createServer((request, reply) => {
+        got.push(`${request.method ?? ''} ${request.url ?? ''}`)
+        reply.end()
+      })
+      // The host in the test lab reaches this machine there.
+      const mine = isReal ? '172.30.77.1' : '127.0.0.1'
+      await new Promise<void>((resolve) => ear.listen(0, mine, resolve))
+      const { port } = ear.address() as AddressInfo
+      const hook = { kind: 'webhooks', id: `${own}-test` } as const
+      await clear(hook)
+      const url = `http://${mine}:${String(port)}/told`
+      await act('entry.make', hook, { set: { name: hook.id, url, method: 'post' } })
+      await works(owner.post('/api/apps/proxmox/actions/entry.run', { ...hook, node }))
+      expect(got).toEqual(['POST /told'])
+      await act('entry.delete', hook)
+      ear.close()
+    })
+
+    it('asks before it lets people in who are in a directory', async () => {
+      const realm = { kind: 'realms', id: `${own}-now` } as const
+      await clear(realm)
+      const directory = { type: 'ldap', server1: '172.30.77.9', base_dn: 'dc=example' }
+      const set = { realm: realm.id, user_attr: 'uid', 'sync-defaults-options': 'scope=both' }
+      await act('entry.make', realm, { set: { ...directory, ...set } })
+      const { body } = await owner.post('/api/apps/proxmox/actions/entry.run', { ...realm, node })
+      expect(body).toEqual({ code: 'forbidden', detail: 'unconfirmed' })
+      // There is no directory at this address, and that is what the host says.
+      const { task } = (await act('entry.run', realm)).body as { task: string }
+      await vi.waitFor(
+        async () => {
+          expect((await owner.get(`/api/tasks/${task}`)).body).toMatchObject({
+            ...{ state: 'failed', problem: { code: 'refused' } },
+          })
+        },
+        { timeout: 50_000, interval: 200 },
+      )
+      await act('entry.delete', realm)
+    }, 60_000)
+
+    it('knows from inside of a machine what runs there and how full it is', async () => {
+      // In the test lab this is the machine that Let There Be was installed in.
+      const { status, body } = await ask('machine', { id: '100' })
+      expect(status).toBe(200)
+      const { agent, system, filled, addresses } = body as MachineDetails
+      expect({ agent, system }).toEqual({
+        ...{ agent: 'answers', system: 'Debian GNU/Linux 13 (trixie)' },
+      })
+      expect(addresses).toEqual(['172.30.77.50'])
+      expect(filled.map(({ place }) => place)).toEqual(['/', '/boot/efi'])
+      for (const { used, total } of filled) {
+        expect(used).toBeGreaterThan(0)
+        expect(used).toBeLessThan(total)
+      }
     })
 
     it('shows the end of the logs of a host', async () => {

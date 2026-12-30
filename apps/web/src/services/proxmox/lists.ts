@@ -72,7 +72,7 @@ const columns: Partial<Record<AnyListKind, readonly string[]>> = {
   rights: ['path', 'ugid', 'roleid', 'propagate'],
   realms: ['realm', 'type', 'comment'],
   'realm-sync': ['id', 'realm', 'schedule', 'enabled', 'comment'],
-  factors: ['userid', 'entries'],
+  factors: ['userid', 'entries', 'totp-locked'],
   rules: rule,
   'host-rules': rule,
   'group-rules': rule,
@@ -270,7 +270,7 @@ const bytes = ['size', 'free', 'lv_size', 'metadata_size', 'metadata_used', 'all
 const moments = ['notafter', 'notbefore', 'expire', 'next-run', 'ctime']
 const switches = [
   ...['active', 'autostart', 'enable', 'enabled', 'disable', 'propagate', 'privsep', 'nomatch'],
-  'snat',
+  ...['snat', 'totp-locked'],
 ]
 /** What kind of value it is, where the host only says that it is a number. */
 export function meaningOf(

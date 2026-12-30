@@ -54,7 +54,8 @@ Never ask for the password of `root@pam`. What Proxmox allows only to root is li
 | Create, change, delete | `GET /cluster/nextid`; `POST /nodes/{node}/qemu` or `/lxc`; `PUT .../config`, `PUT .../resize`, `POST .../clone`, `/template`, `/migrate`; `DELETE .../{vmid}` | VM.Allocate, VM.Clone, VM.Config.*, VM.Migrate |
 | Images | `POST /nodes/{node}/storage/{storage}/download-url`, `/upload` (`iso`, `vztmpl`, `import`) | Datastore.AllocateTemplate, and Sys.AccessNetwork on the node |
 | Hardware | `GET /nodes/{node}/hardware/pci`, `/disks/list`; `GET /cluster/mapping/pci` | Sys.Audit; Mapping.* |
-| Addresses of a guest | `GET .../qemu/{vmid}/agent/network-get-interfaces` | VM.GuestAgent.Audit |
+| Addresses of a guest, its system, how full it is inside | `GET .../qemu/{vmid}/agent/network-get-interfaces`, `/get-osinfo`, `/get-fsinfo` | VM.GuestAgent.Audit |
+| An entry's work, at once | `POST /nodes/{node}/vzdump` with what the job says, `/cluster/notifications/targets/{name}/test`, `/nodes/{node}/replication/{id}/schedule_now`, `/access/domains/{realm}/sync`, `PUT /access/users/{userid}/unlock-tfa` | those of the entry |
 | Firewall, HA, replication, SDN | `/cluster/firewall`, `/cluster/ha`, `/cluster/replication`, `/cluster/sdn`, and `.../firewall` per guest and node | see schema |
 | Whole host, with the rights for everything | `POST /nodes/{node}/status`, `/apt/update` | Sys.PowerMgmt, Sys.Modify |
 | Everything a host keeps in lists: network, users, storages, backup jobs and 53 more | the table `places` in `connectors/proxmox/lists.ts` has the path and the right of each | see there |
@@ -73,7 +74,7 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 **List panel:** guests grouped by node, or by tag (switch in the filter). Row: name, ID in code font, status, CPU. Filter: running, stopped, VM, container, tag. Templates are hidden unless filtered.
 
 **Guest:** title is the name. Line below: "VM 104 on pve1", plus tags. Main action: Start, or Shut down. Menu: Restart, Stop, Suspend, Snapshot, Back up now, Open in Proxmox.
-- Overview: CPU, memory, disk and network as values with meters, a chart for the last hour, day or week, uptime, IP addresses (only with the guest agent; otherwise one sentence saying it is missing).
+- Overview: CPU, memory, disk and network as values with meters, a chart for the last hour, day or week, uptime, IP addresses, the system and how full its disks are from inside (only with the guest agent; otherwise one sentence saying it is missing). Several machines at once: ticked in the table, then start, shut down or back up. Protected ones are left out and named.
 - Snapshots: tree, with "Take snapshot" (name, text, include memory).
 - Backups: list with date, size, storage, protected or not. "Back up now". "Restore" as a new machine (level 2) or over the old one (level 3).
 - Console: full width, buttons for Ctrl Alt Del, paste text, full screen. Loads noVNC only here.
@@ -107,6 +108,8 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - A virtual machine that starts within a second of its end is locked for half a minute: the tidying up after the old one takes the new one for it. So we wait two seconds before we start one that we have just switched off.
 - For Proxmox a restart is over when the machine is off. The new start is a task of its own, about a second later, and can fail. We say "restarted" when it runs.
 - **Never stop a task that makes a machine.** Proxmox kills it after 5 seconds, and if it had not tidied up by then, a rest with `lock: create` stays that no key can delete, only `qm unlock` as root. Undoing waits for the end and then deletes.
+- **A backup job has no call that runs it.** Its values go to `vzdump` on each host that is online, without those that only say when. `vzdump` refuses what it does not know, so only what its description names is sent.
+- **Unlocking a second factor** answers "no such user" for somebody who has none. It is offered only when `/access/tfa` says `totp-locked` or `tfa-locked-until`.
 - Guests can move to another node. Look the node up from the last resource list before each call.
 - A locked guest (backup running) refuses actions. Show the lock and the reason.
 - Shortly after a machine was stopped, the next stop can fail with "can't lock file ... got timeout". Proxmox is still busy with it. We say so (`busy`); trying again later works.

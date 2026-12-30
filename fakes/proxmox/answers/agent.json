@@ -1,0 +1,143 @@
+{
+  "get-fsinfo": {
+    "result": [
+      {
+        "used-bytes": 9322496,
+        "total-bytes": 129718272,
+        "mountpoint": "/boot/efi",
+        "total-bytes-privileged": 129718272,
+        "type": "vfat",
+        "disk": [
+          {
+            "unit": 0,
+            "bus-type": "scsi",
+            "bus": 0,
+            "target": 0,
+            "pci-controller": {
+              "bus": 10,
+              "slot": 1,
+              "domain": 0,
+              "function": 0
+            },
+            "serial": "0QEMU_QEMU_HARDDISK_drive-scsi0",
+            "dev": "/dev/sda15"
+          }
+        ],
+        "name": "sda15"
+      },
+      {
+        "total-bytes-privileged": 42058584064,
+        "mountpoint": "/",
+        "type": "ext4",
+        "disk": [
+          {
+            "serial": "0QEMU_QEMU_HARDDISK_drive-scsi0",
+            "dev": "/dev/sda1",
+            "pci-controller": {
+              "domain": 0,
+              "function": 0,
+              "slot": 1,
+              "bus": 10
+            },
+            "bus": 0,
+            "unit": 0,
+            "bus-type": "scsi",
+            "target": 0
+          }
+        ],
+        "name": "sda1",
+        "used-bytes": 1795686400,
+        "total-bytes": 40298414080
+      }
+    ]
+  },
+  "get-osinfo": {
+    "result": {
+      "version": "13 (trixie)",
+      "machine": "x86_64",
+      "id": "debian",
+      "pretty-name": "Debian GNU/Linux 13 (trixie)",
+      "version-id": "13",
+      "name": "Debian GNU/Linux",
+      "kernel-version": "#1 SMP PREEMPT_DYNAMIC Debian 6.12.122-1 (2026-12-15)",
+      "kernel-release": "6.12.122+deb13-cloud-amd64"
+    }
+  },
+  "network-get-interfaces": {
+    "result": [
+      {
+        "statistics": {
+          "tx-dropped": 0,
+          "rx-dropped": 0,
+          "tx-errs": 0,
+          "tx-packets": 2463,
+          "tx-bytes": 1089834,
+          "rx-packets": 2463,
+          "rx-errs": 0,
+          "rx-bytes": 1089834
+        },
+        "hardware-address": "00:00:00:00:00:00",
+        "ip-addresses": [
+          {
+            "prefix": 8,
+            "ip-address-type": "ipv4",
+            "ip-address": "127.0.0.1"
+          },
+          {
+            "ip-address": "::1",
+            "ip-address-type": "ipv6",
+            "prefix": 128
+          }
+        ],
+        "name": "lo"
+      },
+      {
+        "name": "eth0",
+        "ip-addresses": [
+          {
+            "prefix": 24,
+            "ip-address-type": "ipv4",
+            "ip-address": "172.30.77.50"
+          },
+          {
+            "ip-address-type": "ipv6",
+            "prefix": 64,
+            "ip-address": "fe80::be24:11ff:fea8:9895"
+          }
+        ],
+        "hardware-address": "bc:24:11:a8:98:95",
+        "statistics": {
+          "rx-dropped": 0,
+          "tx-dropped": 0,
+          "rx-bytes": 695799,
+          "rx-packets": 797,
+          "rx-errs": 0,
+          "tx-bytes": 258351,
+          "tx-errs": 0,
+          "tx-packets": 1080
+        }
+      },
+      {
+        "ip-addresses": [
+          {
+            "ip-address": "172.17.0.1",
+            "ip-address-type": "ipv4",
+            "prefix": 16
+          }
+        ],
+        "name": "docker0",
+        "statistics": {
+          "tx-dropped": 2,
+          "rx-dropped": 0,
+          "tx-packets": 0,
+          "tx-errs": 0,
+          "tx-bytes": 0,
+          "rx-errs": 0,
+          "rx-packets": 0,
+          "rx-bytes": 0
+        },
+        "hardware-address": "02:42:cc:69:7c:48"
+      }
+    ]
+  }
+}

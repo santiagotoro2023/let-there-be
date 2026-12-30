@@ -4,7 +4,7 @@ import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProblems } from '../../app/problems'
 import { Button, Card, ConfirmDialog, Notice, Row, Table, toast, type MenuGroups } from '../../ui'
-import { actConfirmed, useRead } from '../service'
+import { act, actConfirmed, useRead } from '../service'
 import { DiskSheet } from './DiskSheet'
 import { EntrySheet } from './EntrySheet'
 import { useEntryWords } from './entryWords'
@@ -206,6 +206,17 @@ function Change({
   )
 }
 
+const deedIcons = {
+  backup: 'archive',
+  replicate: 'copy',
+  sync: 'reload',
+  test: 'send',
+  unlock: 'lock',
+} as const
+/** These two change who gets in, so they are asked about first. */
+const loud = ['sync', 'unlock'] as const
+const loudOf = (entry: HostEntry) => loud.find((deed) => deed === entry.deed)
+
 export function Entries({
   app,
   which,
@@ -222,8 +233,9 @@ export function Entries({
 }) {
   const { t } = useTranslation()
   const { attempt } = useProblems()
-  const { can } = useMachineActions(app)
+  const { can, follow } = useMachineActions(app)
   const { titleOf, say } = useEntryWords()
+  const [running, setRunning] = useState<{ entry: HostEntry; deed: (typeof loud)[number] }>()
   const [asked, setAsked] = useState<HostEntry>()
   const [service, setService] = useState<{ service: string; what: (typeof deeds)[number] }>()
   const { kind, in: parent } = which
@@ -231,6 +243,7 @@ export function Entries({
   const columns = columnsOf(kind, list.entries)
   const mayChange = can(mayIn(which, 'change')) && list.change !== null && list.lacks === null
   const mayPartition = can('disk.partition') && list.lacks === null
+  const mayRun = can('entry.run') && list.lacks === null
   const mayDelete = can(mayIn(which, 'delete')) && list.remove && list.lacks === null
   const here = parent === undefined ? [kind] : [kind, parent]
   const move = (entry: HostEntry, to: number) =>
@@ -238,6 +251,21 @@ export function Entries({
       const input = { ...entryOf(which, entry.id), set: { moveto: String(to) }, unset: [] }
       await actConfirmed(app, deedOf(which, 'change', entry.id), input)
     })
+  /** What the entry is there for, now instead of later. */
+  const run = (entry: HostEntry) => {
+    const { deed = 'test' } = entry
+    const name = nameOf(entry)
+    const object = [kind, entry.id].join('/')
+    const input = entryOf(which, entry.id)
+    return follow(
+      t(`entries.deeds.failed.${deed}`, { name }),
+      t(`entries.deeds.done.${deed}`, { name }),
+      () =>
+        loudOf(entry)
+          ? actConfirmed(app, { action: 'entry.run', object }, input)
+          : act(app, 'entry.run', input),
+    )
+  }
   const menuOf = (entry: HostEntry): MenuGroups => {
     const place = Number(entry.id)
     return [
@@ -249,6 +277,19 @@ export function Entries({
                   ...{ label: t(`entries.kinds.${inner}.title`), icon: 'arrow-right' as const },
                   onSelect: () => {
                     go([inner, entry.id])
+                  },
+                },
+              ]
+            : []),
+          ...(entry.deed && mayRun
+            ? [
+                {
+                  ...{ label: t(`entries.deeds.do.${entry.deed}`), leads: true },
+                  icon: deedIcons[entry.deed],
+                  onSelect: () => {
+                    const deed = loudOf(entry)
+                    if (deed) setRunning({ entry, deed })
+                    else void run(entry)
                   },
                 },
               ]
@@ -387,6 +428,21 @@ export function Entries({
           asked={service}
           onClose={() => {
             setService(undefined)
+          }}
+        />
+      )}
+      {running && (
+        <ConfirmDialog
+          open
+          onClose={() => {
+            setRunning(undefined)
+          }}
+          title={t(`entries.deeds.ask.${running.deed}`, { name: nameOf(running.entry) })}
+          description={t(`entries.deeds.text.${running.deed}`)}
+          confirm={t(`entries.deeds.do.${running.deed}`)}
+          onConfirm={() => {
+            setRunning(undefined)
+            void run(running.entry)
           }}
         />
       )}

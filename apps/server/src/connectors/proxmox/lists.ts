@@ -1,8 +1,9 @@
-import type { AnyListKind, HostEntry, HostField, HostList } from '@let-there-be/shared'
+import type { AnyListKind, HostDeed, HostEntry, HostField, HostList } from '@let-there-be/shared'
 import { z } from 'zod'
 import { Problem } from '../../problem.ts'
-import { ask, askWhole, followTask, nothing, quiet, upid, type Call } from './api.ts'
-import type { Context, Place as Found } from './machines.ts'
+import type { Listener } from '../contract.ts'
+import { ask, askWhole, begin, followTask, nothing, path, quiet, upid, type Call } from './api.ts'
+import { readHosts, type Context, type Place as Found } from './machines.ts'
 import { callsOf, fieldsOf, type Calls } from './schema.ts'
 
 /**
@@ -352,7 +353,88 @@ function entryOf(which: Which, one: Record<string, unknown>): HostEntry {
       return word === undefined ? [] : [[name, word]]
     }),
   )
-  return { id, values, ours: isOurs(which, id) }
+  const deed = deedOf(which.kind, values)
+  return { id, values, ours: isOurs(which, id), ...(deed && { deed }) }
+}
+
+function deedOf(kind: AnyListKind, values: HostEntry['values']): HostDeed | undefined {
+  switch (kind) {
+    case 'backup-jobs':
+      return 'backup'
+    case 'replication':
+      return 'replicate'
+    case 'realm-sync':
+      return 'sync'
+    case 'realms':
+      return ['ldap', 'ad'].includes(values.type ?? '') ? 'sync' : undefined
+    case 'factors':
+      return values['totp-locked'] === '1' || values['tfa-locked-until'] ? 'unlock' : undefined
+    case 'mail':
+    case 'local-mail':
+    case 'gotify':
+    case 'webhooks':
+      return 'test'
+    default:
+      return undefined
+  }
+}
+/** Nobody loses anything by these. */
+export const harmless: readonly string[] = [
+  ...['backup-jobs', 'replication', 'mail', 'local-mail', 'gotify', 'webhooks'],
+]
+
+/** Of a job, what only says when and where it runs. */
+const jobOnly = ['id', 'type', 'schedule', 'enabled', 'comment', 'node', 'digest', 'next-run']
+
+/** Does it now. What the host does as a task is given back under its names, one in each line. */
+export async function runEntry(
+  context: Context,
+  { id, ...which }: Which & { id: string },
+): Promise<string> {
+  const { deed, values } = await readEntry(context, which, id)
+  const post = (at: string, more: Call['values'] = {}): Call => ({
+    ...{ method: 'POST', path: at, values: more },
+  })
+  switch (deed) {
+    case 'test':
+      await ask(context, post(path`/cluster/notifications/targets/${id}/test`), nothing)
+      return ''
+    case 'unlock':
+      await ask(context, { method: 'PUT', path: path`/access/users/${id}/unlock-tfa` }, nothing)
+      return ''
+    case 'replicate':
+      await ask(
+        context,
+        post(path`/nodes/${values.source ?? ''}/replication/${id}/schedule_now`),
+        nothing,
+      )
+      return ''
+    case 'sync': {
+      const { scope, 'remove-vanished': removes, realm = id } = values
+      const said = { scope, 'remove-vanished': removes }
+      return begin(context, post(path`/access/domains/${realm}/sync`, said))
+    }
+    case 'backup': {
+      const { nodes } = await readHosts(context)
+      const fields = fieldsOf(await callsOf(context), 'POST /nodes/{node}/vzdump')
+      const known = Object.entries(values).filter(
+        ([name]) => !jobOnly.includes(name) && fields.some((field) => field.name === name),
+      )
+      const said = valuesFor(fields, Object.fromEntries(known))
+      const begun: string[] = []
+      // Each host backs up the machines that it has.
+      for (const { name, online } of nodes) {
+        if (!online || (values.node && values.node !== name)) continue
+        begun.push(await begin(context, post(path`/nodes/${name}/vzdump`, said)))
+      }
+      return begun.join('\n')
+    }
+    default:
+      throw new Problem('not_found')
+  }
+}
+export async function followEntry(context: Context, begun: string, tell: Listener): Promise<void> {
+  for (const task of begun.split('\n').filter(Boolean)) await followTask(context, task, tell)
 }
 
 /** What only says where it is, or how it is done. */

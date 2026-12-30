@@ -57,6 +57,10 @@ export const machineDetails = z.strictObject({
   addresses: z.array(z.string()),
   /** The program inside a virtual machine that tells the host about it. `null` for containers. */
   agent: z.enum(['answers', 'silent', 'off']).nullable(),
+  /** What runs in there, as it calls itself. Only a virtual machine whose program answers. */
+  system: z.string().nullable(),
+  /** How full its disks are, seen from inside. */
+  filled: z.array(z.strictObject({ place: z.string(), used: z.number(), total: z.number() })),
   settings: z.array(machineSetting),
   /** Changes whenever the configuration does. */
   digest: z.string(),
@@ -295,6 +299,10 @@ export const machineGuard = z.strictObject({
 })
 export type MachineGuard = z.infer<typeof machineGuard>
 
+/** What can be done with an entry besides changing it. */
+export const hostDeeds = ['backup', 'replicate', 'sync', 'test', 'unlock'] as const
+export type HostDeed = (typeof hostDeeds)[number]
+
 export const hostEntry = z.strictObject({
   /** Under which the host knows it. The only entry of something that is there once has none. */
   id: z.string(),
@@ -302,6 +310,7 @@ export const hostEntry = z.strictObject({
   values: z.record(z.string(), z.string()),
   /** Let There Be works with it, so it is not changed here. */
   ours: z.boolean(),
+  deed: z.enum(hostDeeds).optional(),
 })
 export type HostEntry = z.infer<typeof hostEntry>
 

@@ -50,6 +50,8 @@ const wanted = new Set([
   ]),
   // What choices.ts offers in forms.
   ...['/cluster/notifications/targets', '/cluster/firewall/macros', '/nodes/{}/hardware/usb'],
+  // What a backup job can be told when it runs at once.
+  '/nodes/{}/vzdump',
 ])
 const kept = []
 const walk = (places) => {

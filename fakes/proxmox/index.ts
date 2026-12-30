@@ -23,6 +23,8 @@ const recorded = (name: string): unknown =>
 /** Of all it describes, only what we use. */
 const described = `const apiSchema = ${JSON.stringify(recorded('settings'))}\n;\n`
 
+const inside = recorded('agent') as Record<string, unknown>
+
 const node = 'let-there-be-test'
 const pool = 'let-there-be'
 const GiB = 1024 ** 3
@@ -50,6 +52,8 @@ export interface FakeMachine {
   startedAt: number
   /** Proxmox wants to start it again once it is off. */
   comesBack?: boolean
+  /** The program inside answers, as in the machine that `answers/agent.json` was recorded from. */
+  talks?: boolean
   /** From when on its system listens, in milliseconds. */
   awakeAt: number
   config: Config
@@ -425,7 +429,10 @@ export async function startProxmox(): Promise<FakeProxmox> {
               ...(isOn(config.agent) && { agent: 1 }),
             }),
           }
+        case 'agent/get-fsinfo':
+        case 'agent/get-osinfo':
         case 'agent/network-get-interfaces':
+          if (machine.talks && status === 'running') return inside[rest.slice('agent/'.length)]
           throw new No(500, 'QEMU guest agent is not running\n')
         case 'interfaces': {
           if (status !== 'running') return null
@@ -777,32 +784,49 @@ export async function startProxmox(): Promise<FakeProxmox> {
         })
       }
       case 'POST vzdump': {
-        const vmid = String(values.vmid)
-        const machine = machines.get(vmid)
-        if (machine?.pool !== pool) {
-          throw new No(403, `Permission check failed (/vms/${vmid}, VM.Backup)\n`)
+        const listed = (value: unknown) => (typeof value === 'string' ? value.split(',') : [])
+        const chosen = isOn(values.all)
+          ? [...machines.values()].filter(({ id }) => !listed(values.exclude).includes(id))
+          : listed(values.vmid).flatMap((id) => machines.get(id) ?? [])
+        const foreign = chosen.find((machine) => !fake.mayAll && machine.pool !== pool)
+        if (foreign) {
+          throw new No(403, `Permission check failed (/vms/${foreign.id}, VM.Backup)\n`)
         }
-        return begin('vzdump', vmid, async (say, step) => {
-          say(`INFO: Starting Backup of VM ${vmid} (${machine.type})`)
-          machine.lock = 'backup'
-          try {
-            await copy(say, step)
-          } finally {
-            machine.lock = undefined
-          }
-          const at = new Date().toISOString().slice(0, 19).replaceAll('-', '_').replace('T', '-')
-          const [subtype, format] =
-            machine.type === 'qemu' ? ['qemu', 'vma.zst'] : ['lxc', 'tar.zst']
-          count += 1
-          volumes.push({
-            volid: `${String(values.storage)}:backup/vzdump-${subtype}-${vmid}-${at.replaceAll(':', '_')}-${String(count)}.${format}`,
-            ...{ content: 'backup', subtype, format, vmid, size: 358288931, ctime: seconds() },
-            notes: String(values['notes-template'] ?? '').replaceAll('{{guestname}}', machine.name),
-            ...(isOn(values.protected) && { protected: 1 as const }),
-            machine: structuredClone(machine),
-          })
-          say('INFO: Backup job finished successfully')
-        })
+        return begin(
+          'vzdump',
+          chosen.length === 1 ? String(values.vmid) : '',
+          async (say, step) => {
+            for (const machine of chosen) {
+              const { id: vmid } = machine
+              say(`INFO: Starting Backup of VM ${vmid} (${machine.type})`)
+              machine.lock = 'backup'
+              try {
+                await copy(say, step)
+              } finally {
+                machine.lock = undefined
+              }
+              const at = new Date()
+                .toISOString()
+                .slice(0, 19)
+                .replaceAll('-', '_')
+                .replace('T', '-')
+              const [subtype, format] =
+                machine.type === 'qemu' ? ['qemu', 'vma.zst'] : ['lxc', 'tar.zst']
+              count += 1
+              volumes.push({
+                volid: `${String(values.storage)}:backup/vzdump-${subtype}-${vmid}-${at.replaceAll(':', '_')}-${String(count)}.${format}`,
+                ...{ content: 'backup', subtype, format, vmid, size: 358288931, ctime: seconds() },
+                notes: String(values['notes-template'] ?? '').replaceAll(
+                  '{{guestname}}',
+                  machine.name,
+                ),
+                ...(isOn(values.protected) && { protected: 1 as const }),
+                machine: structuredClone(machine),
+              })
+            }
+            say('INFO: Backup job finished successfully')
+          },
+        )
       }
     }
     throw new No(501, `Method '${method} ${path}' not implemented`)
@@ -876,7 +900,10 @@ export async function startProxmox(): Promise<FakeProxmox> {
     }
     try {
       const kept = lists(method, raw, values)
-      send(200, kept ? { ...kept } : { data: answer(method, path, values) ?? null })
+      send(
+        200,
+        kept ? { ...kept, data: await kept.data } : { data: answer(method, path, values) ?? null },
+      )
     } catch (error) {
       if (!(error instanceof No)) throw error
       const { status, message, errors } = error

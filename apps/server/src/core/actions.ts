@@ -62,6 +62,8 @@ export const longAction = (apps: Apps): TaskKind<LongInput> => ({
   },
   lasting: true,
   whole: true,
+  // The file went through and was not kept.
+  once: ({ begun }) => begun !== undefined,
   // The same thing twice at once helps nobody.
   lock: ({ app, action, input }) => `${app}:${action}:${JSON.stringify(input)}`,
   steps: [

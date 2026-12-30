@@ -1,4 +1,4 @@
-import type { Machine } from '@let-there-be/shared'
+import type { Machine, MachineDetails } from '@let-there-be/shared'
 import { z } from 'zod'
 
 /** What Proxmox answers. It is written in Perl, so a number can come as a word and the other way. */
@@ -159,6 +159,29 @@ const interfaceOf = z.object({
 /** Networks that only exist inside of a machine, between its containers. */
 export const isInside = ({ name }: { name: string }): boolean =>
   /^(?:docker|br-|veth|virbr|cni|podman)/.test(name)
+
+export const agentSystem = z.object({ result: z.object({ 'pretty-name': z.string().optional() }) })
+export const agentDisks = z.object({
+  result: z.array(
+    z.object({
+      ...{ name: z.string(), mountpoint: z.string(), type: z.string().default('') },
+      // Older programs do not say how much of it is used.
+      ...{ 'used-bytes': z.number().optional(), 'total-bytes': z.number().optional() },
+    }),
+  ),
+})
+/** One line for each disk. A disk can be there several times, and packed ones are always full. */
+export function filledOf({ result }: z.infer<typeof agentDisks>): MachineDetails['filled'] {
+  const all = result.flatMap(({ name, mountpoint: place, type, ...bytes }) => {
+    const { 'used-bytes': used, 'total-bytes': total } = bytes
+    const isDisk = used !== undefined && total && !['squashfs', 'iso9660', 'udf'].includes(type)
+    return isDisk ? [{ name, place, used, total }] : []
+  })
+  return all
+    .sort((one, two) => one.place.length - two.place.length || one.place.localeCompare(two.place))
+    .filter((one, at) => all.findIndex(({ name }) => name === one.name) === at)
+    .map(({ place, used, total }) => ({ place, used, total }))
+}
 
 export const agentInterfaces = z.object({ result: z.array(interfaceOf) })
 export const containerInterfaces = z
