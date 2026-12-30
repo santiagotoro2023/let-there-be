@@ -10,7 +10,7 @@
 # --storage, --bridge   Without them it asks if there are several, and proposes the storage with the most
 #            space and the bridge that leads out.
 # --id       Without: the next free number.
-# --cores, --memory, --disk   2 cores, 2048 MiB, 40 GiB. The disk only takes what is really used.
+# --cores, --memory, --disk   2 cores, 1024 MiB, 40 GiB. The disk only takes what is really used.
 # --origin   The address people will use, if it is another one.
 # --yes      Asks nothing, and takes what it would have proposed.
 # --from     A folder with install.sh and image.tar, for a host that cannot reach the internet for them.
@@ -144,7 +144,7 @@ get_image() {
 
 main() {
   local address='' gateway='' scope=own storage='' bridge='' id='' name='' origin=''
-  local cores=2 memory=2048 size=40 yes='' from='' disk=''
+  local cores=2 memory=1024 size=40 yes='' from='' disk=''
   while [ $# -gt 0 ]; do
     case $1 in
       --yes) yes=yes && shift && continue ;;

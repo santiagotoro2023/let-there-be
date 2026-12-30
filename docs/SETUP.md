@@ -10,7 +10,7 @@ bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/
 
 What it makes:
 
-- a virtual machine with Debian 13, called as you like: 2 cores, 2 GB of memory, a disk of up to 40 GB that only takes what is used,
+- a virtual machine with Debian 13, called as you like: 2 cores, 1 GB of memory, a disk of up to 40 GB that only takes what is used,
 - a user `let-there-be@pve` with a key, roles for it and a resource pool "let-there-be",
 - the image of Debian in `/var/lib/vz/import`, so that the next machines need no download. If no storage takes such images yet, the storage "local" is allowed to,
 - a name for each graphics card, so that it can be given to Ollama later.
@@ -26,7 +26,7 @@ Your other machines are not touched. If anything fails on the way, the half fini
 **Options.** They go behind the line above, after a `--`:
 
 ```sh
-bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/latest/download/install-on-proxmox.sh)" -- --address 192.168.1.20/24 --memory 4096
+bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/latest/download/install-on-proxmox.sh)" -- --address 192.168.1.20/24 --memory 2048
 ```
 
 | Option | Without it |
@@ -36,7 +36,7 @@ bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/
 | `--name` | It asks, and proposes `let-there-be` |
 | `--storage`, `--bridge` | It asks if there are several, and proposes the storage with the most space and the bridge that leads out |
 | `--id` | The next free number |
-| `--cores`, `--memory`, `--disk` | 2, 2048 (MiB), 40 (GiB) |
+| `--cores`, `--memory`, `--disk` | 2, 1024 (MiB), 40 (GiB) |
 | `--origin https://home.example.com` | The address of the machine on port 8443 |
 | `--yes` | It asks. With it, it takes what it would have proposed |
 

@@ -6,7 +6,7 @@ One place to install, run and use everything you host yourself. It makes the mac
 
 ## Install
 
-You need a host with Proxmox VE 8 or newer on an Intel or AMD processor, with 2 GB of memory and about 10 GB of disk to spare. Open its shell (in Proxmox: your host, then "Shell") and run this as root:
+You need a host with Proxmox VE 8 or newer on an Intel or AMD processor, with 1 GB of memory and about 10 GB of disk to spare. Open its shell (in Proxmox: your host, then "Shell") and run this as root:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/santiagotoro2023/let-there-be/releases/latest/download/install-on-proxmox.sh)"

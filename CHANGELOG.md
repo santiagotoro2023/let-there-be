@@ -4,6 +4,7 @@
 
 - **Your own names:** the installer and the guides for Ollama, WireGuard and NGINX ask what the machine should be called. That is also its hostname.
 - **The installer** asks on which storage the disk should be, if there are several, and is easier to read: questions, a summary, and each step with the time it took.
+- **Half the memory:** the machine of Let There Be gets 1 GB instead of 2. It uses about 450 MB. An installation that you have already can be made smaller in Proxmox: its machine, "Hardware", "Memory", 1024, then restart it.
 - **More models for Ollama:** sixteen that we have chosen, by what they need, with what speaks for and against each. Among them bonsai-2:4b: in our test without a graphics card it wrote 1.7 times as fast as qwen3.5:4b, which it is built like.
 - **A quicker helper:** "Think first" now stands beside the model and is off when you choose one. If you have chosen yours already, switch it off yourself: without a graphics card that makes minutes into seconds.
 - **"Try it"** has a stop button. It also stops by itself when you leave the page.

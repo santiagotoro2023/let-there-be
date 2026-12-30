@@ -152,3 +152,4 @@ New sentences from here on, with date.
 | W100 | 30.12.2026: "on the 'try it' thing in the helper settings theres no stop button so i suspect when i left the page it kept the model loaded?" | D82 | done |
 | W101 | 30.12.2026: "is there faster like quantized models that are similar / the same in performance", "expand the list of models shown in ollama for possible downlad and maybe have a litle information icon where i can see what pros and cons that model has" | D83, `docs/services/ollama.md` | done |
 | W102 | 30.12.2026: "NGINX should not only be sites like not just :80 and :443 but also a reverse proxy for exmaple where RDP from the outside is given to be forwarded to some rdp port internally" | D84, `docs/services/nginx.md` | open |
+| W103 | 30.12.2026: "does the let there be vm really need that much ram? It seems a bit extreme?" | D71, `deploy/install-on-proxmox.sh`: 1 GB | done |
