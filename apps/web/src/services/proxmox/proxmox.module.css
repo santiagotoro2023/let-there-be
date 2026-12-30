@@ -47,6 +47,7 @@
 }
 
 .value,
+.line,
 .next {
   display: block;
   overflow-wrap: anywhere;
@@ -90,4 +91,61 @@
   display: grid;
   gap: var(--space-3);
   padding-block: var(--space-4);
+}
+
+.several {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.one {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  width: 100%;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.one > :first-child {
+  width: 100%;
+}
+
+.change {
+  margin: 0;
+  overflow-x: auto;
+  color: var(--ink-2);
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+}
+
+.cell {
+  display: block;
+  overflow: hidden;
+  max-width: 34ch;
+  text-overflow: ellipsis;
+}
+
+.wide {
+  width: 100%;
+}
+
+.picks {
+  display: grid;
+  gap: var(--space-3);
+  overflow-y: auto;
+  width: 100%;
+  max-height: 320px;
 }

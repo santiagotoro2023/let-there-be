@@ -23,6 +23,12 @@ machine=(
   -device scsi-hd,drive=system,bootindex=1
   # A second graphics card, in a slot of its own, to give to a VM. It computes nothing.
   -device pcie-root-port,id=slot1,chassis=1,slot=1 -device bochs-display,bus=slot1
+  # Two empty disks to make storage of, and something in a USB socket.
+  -drive "file=/lab/spare1.qcow2,if=none,id=spare1,discard=unmap"
+  -device scsi-hd,drive=spare1,serial=spare1
+  -drive "file=/lab/spare2.qcow2,if=none,id=spare2,discard=unmap"
+  -device scsi-hd,drive=spare2,serial=spare2
+  -device qemu-xhci -device usb-tablet
 )
 if [ "${1:-}" = install ]; then
   exec "${machine[@]}" -cdrom /lab/installer.iso -boot once=d

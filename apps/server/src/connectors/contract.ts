@@ -84,6 +84,11 @@ export interface Action<Config, Input = unknown> {
   prepare?: (context: ConnectionContext<Config>, input: Input) => Promise<Input>
   /** For a long one that somebody stops: takes back what it had begun. */
   undo?: (context: ConnectionContext<Config>, input: Input) => Promise<void>
+  /**
+   * What `run` of a short one gives back is shown once to whoever did it, for example a new key. It is
+   * neither kept nor logged.
+   */
+  tells?: true
   /** Fields that nobody may ever read again, such as a password. */
   hidden?: readonly string[]
   /** Asked at once, before a long one becomes a task. Throws what would stop it. */

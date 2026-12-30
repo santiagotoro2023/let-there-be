@@ -114,6 +114,25 @@ export const de: First = {
         },
       },
       proxmox: {
+        entry: {
+          make: 'Eintrag hinzugefügt',
+          change: 'Eintrag geändert',
+          delete: 'Eintrag gelöscht',
+        },
+        changes: {
+          apply: 'Netzwerkänderungen angewendet',
+          forget: 'Netzwerkänderungen verworfen',
+        },
+        service: {
+          run: 'Dienst eines Hosts geschaltet',
+        },
+        updates: {
+          look: 'Nach Updates eines Hosts gesucht',
+        },
+        host: {
+          restart: 'Host neu gestartet',
+          shutdown: 'Host heruntergefahren',
+        },
         machine: {
           make: 'Neue Maschine begonnen',
           start: 'Maschine gestartet',
@@ -137,6 +156,7 @@ export const de: First = {
           restore: 'Maschine auf Snapshot zurückgesetzt',
         },
         disk: {
+          partition: 'Neue Partitionstabelle auf einer Festplatte',
           grow: 'Festplatte vergrössert',
           move: 'Umzug einer Festplatte begonnen',
           delete: 'Festplatte gelöscht',

@@ -1,0 +1,547 @@
+import type {
+  HostChoice,
+  HostChoiceKind,
+  HostEntry,
+  HostList,
+  HostListKind,
+  Task,
+  TaskDetails,
+} from '@let-there-be/shared'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { saveCredentials } from '../../core/credentials.ts'
+import {
+  addConnection,
+  setUpOwner,
+  startTestServer,
+  type Browser,
+  type TestServer,
+} from '../../testing/server.ts'
+import type { ProxmoxAt } from './suite.ts'
+
+const node = 'let-there-be-test'
+interface Case {
+  kind: HostListKind
+  in?: string
+  id: string
+  set: Record<string, string>
+  change?: Record<string, string>
+  /** What is no longer set after that. */
+  unset?: string[]
+  /** What is needed first, and goes last. */
+  within?: Case[]
+}
+
+const own = 'tests-suite'
+const inList = (
+  kind: HostListKind,
+  id: string,
+  set: Record<string, string>,
+  more: Omit<Case, 'kind' | 'id' | 'set'> = {},
+): Case => ({ kind, id, set, ...more })
+
+/** One of everything that can be made without a second computer. */
+const cases: Case[] = [
+  inList(
+    'backup-jobs',
+    own,
+    { id: own, schedule: 'sat 03:00', storage: 'local', all: '1', mode: 'snapshot' },
+    { change: { schedule: 'sun 04:00', comment: 'Weekly' }, unset: ['comment'] },
+  ),
+  inList(
+    'storages',
+    own,
+    { storage: own, type: 'dir', path: `/var/lib/${own}`, content: 'iso' },
+    { change: { content: 'iso,vztmpl', 'prune-backups': 'keep-last=3' }, unset: ['prune-backups'] },
+  ),
+  inList(
+    'pools',
+    own,
+    { poolid: own, comment: 'Tests' },
+    {
+      change: { comment: 'Tests of ours' },
+      within: [inList('members', 'local', { storage: 'local' }, { in: own })],
+    },
+  ),
+  inList('groups', own, { groupid: own }, { change: { comment: 'Tests' } }),
+  inList(
+    'users',
+    `${own}@pve`,
+    { userid: `${own}@pve`, comment: 'Tests', enable: '1' },
+    {
+      change: { firstname: 'Marco', email: 'marco@example.com', enable: '0' },
+      unset: ['email'],
+      within: [
+        inList('keys', 'one', { tokenid: 'one', privsep: '1' }, { in: `${own}@pve` }),
+        inList('rights', `/ ${own}@pve PVEAuditor`, {
+          ...{ path: '/', roles: 'PVEAuditor', users: `${own}@pve` },
+        }),
+      ],
+    },
+  ),
+  inList(
+    'roles',
+    own,
+    { roleid: own, privs: 'VM.Audit' },
+    { change: { privs: 'Sys.Audit,VM.Audit' } },
+  ),
+  inList(
+    'realms',
+    own,
+    { realm: own, type: 'ldap', server1: '172.30.77.9', base_dn: 'dc=example', user_attr: 'uid' },
+    { change: { comment: 'Tests' }, unset: ['comment'] },
+  ),
+  inList(
+    'rules',
+    '0',
+    { type: 'in', action: 'ACCEPT', proto: 'tcp', dport: '8006', comment: own, enable: '0' },
+    { change: { dport: '8007' }, unset: ['comment'] },
+  ),
+  inList(
+    'host-rules',
+    '0',
+    { type: 'in', action: 'DROP', source: '172.30.77.200', enable: '0' },
+    { change: { action: 'REJECT' } },
+  ),
+  inList(
+    'rule-groups',
+    'suite',
+    { group: 'suite', comment: 'Tests' },
+    {
+      within: [
+        inList(
+          'group-rules',
+          '0',
+          { type: 'in', action: 'ACCEPT', macro: 'SSH' },
+          { in: 'suite', change: { action: 'DROP' } },
+        ),
+      ],
+    },
+  ),
+  inList(
+    'address-sets',
+    'suite',
+    { name: 'suite', comment: 'Tests' },
+    {
+      within: [
+        inList(
+          'set-addresses',
+          '172.30.77.0/24',
+          { cidr: '172.30.77.0/24' },
+          { in: 'suite', change: { comment: 'Tests' } },
+        ),
+      ],
+    },
+  ),
+  inList(
+    'aliases',
+    'suite',
+    { name: 'suite', cidr: '172.30.77.9' },
+    { change: { comment: 'Tests' } },
+  ),
+  inList(
+    'metrics',
+    own,
+    { id: own, type: 'influxdb', server: '172.30.77.9', port: '8089', influxdbproto: 'udp' },
+    { change: { mtu: '1400' }, unset: ['mtu'] },
+  ),
+  inList(
+    'mail',
+    own,
+    {
+      ...{ name: own, server: 'mail.example.com', 'from-address': 'proxmox@example.com' },
+      ...{ mailto: 'marco@example.com', mode: 'starttls' },
+    },
+    {
+      change: { mailto: 'marco@example.com\nanna@example.com', comment: 'Tests' },
+      unset: ['comment'],
+    },
+  ),
+  inList(
+    'gotify',
+    own,
+    { name: own, server: 'https://gotify.example.com', token: 'not-a-real-one' },
+    { change: { comment: 'Tests' }, unset: ['comment'] },
+  ),
+  inList(
+    'webhooks',
+    own,
+    { name: own, url: 'https://hooks.example.com', method: 'post' },
+    { change: { method: 'put' } },
+  ),
+  inList(
+    'routes',
+    own,
+    { name: own, target: 'mail-to-root', 'match-severity': 'error', disable: '1' },
+    { change: { 'match-severity': 'error\nwarning', mode: 'any' }, unset: ['mode'] },
+  ),
+  inList(
+    'processors',
+    `custom-${own}`,
+    { cputype: `custom-${own}`, 'reported-model': 'qemu64', flags: '+aes' },
+    { change: { hidden: '1' }, unset: ['hidden'] },
+  ),
+  inList(
+    'acme-plugins',
+    own,
+    { id: own, type: 'dns', api: 'acmedns' },
+    { change: { 'validation-delay': '60' }, unset: ['validation-delay'] },
+  ),
+  inList(
+    'folders',
+    own,
+    { id: own, map: `node=${node},path=/var/lib` },
+    { change: { description: 'Tests' }, unset: ['description'] },
+  ),
+]
+
+/** What can only be changed. It is put back as it was. */
+const settings: { kind: HostListKind; name: string; value: string }[] = [
+  { kind: 'general', name: 'description', value: 'Tests' },
+  { kind: 'node', name: 'description', value: 'Tests' },
+  { kind: 'dns', name: 'dns2', value: '9.9.9.10' },
+  { kind: 'time', name: 'timezone', value: 'Europe/Berlin' },
+  { kind: 'firewall', name: 'policy_in', value: 'REJECT' },
+  { kind: 'host-firewall', name: 'log_level_in', value: 'info' },
+]
+
+/**
+ * The lists of a host, through our own API, against the fake and by hand against a real one. The key
+ * may change everything (docs/SECURITY.md section 12, "Manage everything").
+ */
+export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
+  describe('the lists of a host', () => {
+    let server: TestServer
+    let owner: Browser
+    let close: () => Promise<void>
+
+    beforeAll(async () => {
+      const host = await open()
+      close = host.close
+      server = await startTestServer({ real: host.real ?? false })
+      owner = (await setUpOwner(server)).browser
+      server.tasks.start()
+      addConnection(server, {
+        ...{ id: 'proxmox', name: 'Proxmox', connector: 'proxmox', address: host.address.href },
+        fingerprint: host.fingerprint ?? null,
+      })
+      saveCredentials(server.core, { connectionId: 'proxmox', userId: null }, host.credentials)
+      for (const one of [...cases].reverse()) await clear(one)
+    })
+    afterAll(async () => {
+      await server.close()
+      await close()
+    })
+
+    const ask = (read: string, query: Record<string, string | undefined>) => {
+      const known = Object.entries(query).filter((one): one is [string, string] => Boolean(one[1]))
+      const path = `/api/apps/proxmox/reads/${read}?${new URLSearchParams(known).toString()}`
+      return owner.get(path)
+    }
+    const list = async ({ kind, in: parent }: Pick<Case, 'kind' | 'in'>): Promise<HostList> => {
+      const { status, body } = await ask('list', { kind, node, in: parent })
+      expect(body).not.toHaveProperty('code')
+      expect(status).toBe(200)
+      return body as HostList
+    }
+    const entry = async ({ kind, in: parent, id }: Pick<Case, 'kind' | 'in' | 'id'>) => {
+      // The only one of its kind has no name.
+      const { body } = await ask('entry', id ? { kind, node, in: parent, id } : { kind, node })
+      return body as HostEntry & { digest: string | null }
+    }
+    const act = (
+      action: string,
+      { kind, in: parent, id }: Pick<Case, 'kind' | 'in' | 'id'>,
+      more: object = {},
+    ) => {
+      const object = [kind, parent, id].filter(Boolean).join('/')
+      const typed = [parent, id].filter(Boolean).join('/')
+      return owner.confirmed(
+        { action: `proxmox.${action}`, object: `proxmox/${object}`, typed: typed || kind },
+        ...(['POST', `/api/apps/proxmox/actions/${action}`] as const),
+        { kind, node, in: parent, id, ...more },
+      )
+    }
+    /** What an earlier run has left behind. */
+    const clear = async (one: Case) => {
+      const { body } = await ask('list', { kind: one.kind, node })
+      if (!(body as Partial<HostList>).entries?.some(({ id }) => id === one.id)) return
+      for (const inner of one.within ?? []) {
+        if (inner.in !== undefined) await act('entry.delete', inner)
+      }
+      await act('entry.delete', one)
+    }
+
+    const cycle = async (one: Case) => {
+      const { id, set, change = {}, unset = [], within = [] } = one
+      const { make, lacks, change: fields, remove } = await list(one)
+      expect(lacks).toBeNull()
+      expect(remove).toBe(true)
+      const known = make?.map(({ name }) => name) ?? []
+      expect(Object.keys(set).filter((name) => !known.includes(name))).toEqual([])
+      const made = await act('entry.make', one, { set })
+      expect(made).toMatchObject({ status: 200 })
+      expect((await list(one)).entries.map((found) => found.id)).toContain(id)
+      if (Object.keys(change).length > 0) {
+        expect(fields?.length).toBeGreaterThan(0)
+        const { digest, values: before } = await entry(one)
+        const changed = await act('entry.change', one, {
+          ...{ set: change, unset: [] },
+          ...(digest && { digest }),
+        })
+        expect(changed).toMatchObject({ status: 200, body: {} })
+        const { values } = await entry(one)
+        for (const [name, value] of Object.entries(change)) {
+          // Proxmox gives back what somebody can have several of in any order.
+          const sorted = (text = '') => text.split(/, ?/).sort()
+          expect({ [name]: sorted(values[name]) }).toEqual({ [name]: sorted(value) })
+        }
+        // Nothing else went with it.
+        for (const [name, value] of Object.entries(before)) {
+          if (!['digest', 'next-run'].includes(name) && !(name in change))
+            expect({ [name]: values[name] }).toEqual({ [name]: value })
+        }
+      }
+      if (unset.length > 0) {
+        expect(await act('entry.change', one, { set: {}, unset })).toMatchObject({ status: 200 })
+        const { values } = await entry(one)
+        for (const name of unset) expect([undefined, '']).toContain(values[name])
+      }
+      for (const inner of within) await cycle(inner)
+      expect(await act('entry.delete', one)).toMatchObject({ status: 200 })
+      expect((await list(one)).entries.map((found) => found.id)).not.toContain(id)
+    }
+
+    it.each(cases.map((one) => [one.kind, one] as const))(
+      'makes, changes and deletes: %s',
+      (_, one) => cycle(one),
+      60_000,
+    )
+
+    it.each(settings.map((one) => [`${one.kind} ${one.name}`, one] as const))(
+      'changes and puts back: %s',
+      async (_, { kind, name, value }) => {
+        const one = { kind, id: '' }
+        const { digest, values } = await entry(one)
+        const before = values[name]
+        const set = { [name]: value }
+        const input = { set, unset: [], ...(digest && { digest }) }
+        expect(await act('entry.change', one, input)).toMatchObject({ status: 200 })
+        const now = (await entry(one)).values
+        expect(now[name]?.trim()).toBe(value)
+        const others = Object.keys(values).filter(
+          (key) => !['digest', 'time', 'localtime', name].includes(key),
+        )
+        for (const key of others) expect({ [key]: now[key] }).toEqual({ [key]: values[key] })
+        const back = before === undefined ? { set: {}, unset: [name] } : { set: { [name]: before } }
+        expect(await act('entry.change', one, { unset: [], ...back })).toMatchObject({
+          status: 200,
+        })
+        expect((await entry(one)).values[name] ?? '').toBe(before ?? '')
+      },
+      60_000,
+    )
+
+    it('shows a new key once, and never again', async () => {
+      const user = { kind: 'users', id: `${own}@pve` } as const
+      const key = { kind: 'keys', in: user.id, id: 'once' } as const
+      await act('entry.make', user, { set: { userid: user.id } })
+      const { body } = await act('entry.make', key, { set: { tokenid: 'once' } })
+      expect(body).toEqual({ told: expect.stringMatching(/@pve!once=[\da-f-]{36}$/) as string })
+      const { told = '' } = body as { told?: string }
+      const secret = told.slice(told.indexOf('=') + 1)
+      expect(JSON.stringify([await list(key), await entry(key)])).not.toContain(secret)
+      await act('entry.delete', user)
+    })
+
+    it('writes the network down first, and does it only when told to', async () => {
+      const bridge = { kind: 'network', id: 'vmbr77' } as const
+      const set = { iface: 'vmbr77', type: 'bridge', autostart: '1' }
+      expect(await act('entry.make', bridge, { set })).toMatchObject({ status: 200 })
+      expect((await list(bridge)).waiting).toContain('vmbr77')
+      const change = { set: { cidr: '10.78.0.1/24' }, unset: [] }
+      expect(await act('entry.change', bridge, change)).toMatchObject({ status: 200 })
+      expect(
+        await act('entry.change', bridge, { set: { comments: 'Tests' }, unset: [] }),
+      ).toMatchObject({ status: 200 })
+      const { values } = await entry(bridge)
+      expect(values).toMatchObject({ cidr: '10.78.0.1/24', autostart: '1', type: 'bridge' })
+      const forget = () =>
+        owner.confirmed(
+          { action: 'proxmox.changes.forget', object: `proxmox/${node}`, typed: node },
+          ...([
+            'POST',
+            '/api/apps/proxmox/actions/changes.forget',
+            { kind: 'network', node },
+          ] as const),
+        )
+      expect(await forget()).toMatchObject({ status: 200 })
+      const after = await list(bridge)
+      expect(after.waiting).toBeNull()
+      expect(after.entries.map(({ id }) => id)).not.toContain('vmbr77')
+
+      await act('entry.make', bridge, { set })
+      await over(await apply('network', node))
+      expect(await list(bridge)).toMatchObject({ waiting: null })
+      await act('entry.delete', bridge)
+      await over(await apply('network', node))
+      expect((await list(bridge)).entries.map(({ id }) => id)).not.toContain('vmbr77')
+    }, 120_000)
+
+    it('does the same with virtual networks of the whole cluster', async () => {
+      const zone = { kind: 'zones', id: 'suite' } as const
+      const net = { kind: 'nets', id: 'suitenet' } as const
+      const subnet = { kind: 'subnets', in: 'suitenet', id: 'suite-10.77.0.0-24' } as const
+      const made = [
+        [zone, { zone: 'suite', type: 'simple' }],
+        [net, { vnet: 'suitenet', zone: 'suite' }],
+        [subnet, { subnet: '10.77.0.0/24', type: 'subnet', gateway: '10.77.0.1' }],
+      ] as const
+      for (const [one, set] of made) {
+        expect(await act('entry.make', one, { set })).toMatchObject({ status: 200 })
+      }
+      expect((await list(zone)).waiting).toContain('suite')
+      expect((await list(subnet)).entries.map(({ id }) => id)).toEqual([subnet.id])
+      await over(await apply('zones'))
+      expect((await list(zone)).waiting).toBeNull()
+      for (const [one] of [...made].reverse()) {
+        expect(await act('entry.delete', one)).toMatchObject({ status: 200 })
+      }
+      await over(await apply('zones'))
+      expect((await list(zone)).entries).toEqual([])
+    }, 120_000)
+
+    const offered = async (of: HostChoiceKind) =>
+      ((await ask('choices', { of })).body as { choices: HostChoice[] }).choices
+
+    it('offers what the host has', async () => {
+      expect((await offered('targets')).map(({ value }) => value)).toContain('mail-to-root')
+      expect((await offered('privileges')).map(({ value }) => value)).toContain('VM.Audit')
+      expect(await offered('macros')).toContainEqual({
+        ...{ value: 'SSH', name: 'SSH', text: 'Secure shell traffic' },
+      })
+    })
+
+    it.each(['cards', 'usb'] as const)('gives a device a name: %s', async (kind) => {
+      const [device] = await offered(kind)
+      expect(device?.value).toContain(`node=${node}`)
+      const one = { kind, id: own } as const
+      const set = { id: own, map: device?.value ?? '' }
+      expect(await act('entry.make', one, { set })).toMatchObject({ status: 200 })
+      const { entries } = await list(one)
+      const sorted = (value = '') => value.split(',').sort()
+      expect(sorted(entries.find(({ id }) => id === own)?.values.map)).toEqual(sorted(set.map))
+      expect(await act('entry.delete', one)).toMatchObject({ status: 200 })
+    })
+
+    it('puts a rule before or after another', async () => {
+      const rule = (id: string) => ({ kind: 'rules', id }) as const
+      for (const comment of ['third', 'second', 'first']) {
+        const set = { type: 'in', action: 'DROP', enable: '0', comment }
+        // A new one goes to the top.
+        await act('entry.make', rule('0'), { set })
+      }
+      const order = async () =>
+        (await list(rule('0'))).entries.map(({ values }) => values.comment).slice(0, 3)
+      expect(await order()).toEqual(['first', 'second', 'third'])
+      const move = (id: string, moveto: string) =>
+        act('entry.change', rule(id), { set: { moveto }, unset: [] })
+      expect(await move('0', '2')).toMatchObject({ status: 200 })
+      expect(await order()).toEqual(['second', 'first', 'third'])
+      expect(await move('2', '1')).toMatchObject({ status: 200 })
+      expect(await order()).toEqual(['second', 'third', 'first'])
+      for (let left = 3; left > 0; left -= 1) await act('entry.delete', rule('0'))
+    }, 60_000)
+
+    const spare = '/dev/sdb'
+    const disk = async () =>
+      (await list({ kind: 'disks' })).entries.find(({ id }) => id === spare)?.values
+    it.each([
+      ['directories', { name: own, device: spare, filesystem: 'ext4', add_storage: '1' }],
+      ['pools-lvm', { name: own, device: spare, add_storage: '1' }],
+      ['pools-thin', { name: own, device: spare, add_storage: '0' }],
+      ['pools-zfs', { name: own, devices: spare, raidlevel: 'single', add_storage: '1' }],
+    ] as const)(
+      'makes storage of an empty disk, and empties it again: %s',
+      async (kind, set) => {
+        expect((await disk())?.used).toBeUndefined()
+        const one = { kind, id: own }
+        expect(await act('entry.make', one, { set })).toMatchObject({ status: 200 })
+        expect((await list(one)).entries.map(({ id }) => id)).toContain(own)
+        expect((await disk())?.used).toBeDefined()
+        const names = async () => (await list({ kind: 'storages' })).entries.map(({ id }) => id)
+        if (set.add_storage === '1') expect(await names()).toContain(own)
+        expect(await act('entry.delete', one)).toMatchObject({ status: 200 })
+        expect((await list(one)).entries.map(({ id }) => id)).not.toContain(own)
+        expect(await names()).not.toContain(own)
+        expect((await disk())?.used).toBeUndefined()
+      },
+      120_000,
+    )
+
+    it('tells how a disk is, and gives one a new partition table', async () => {
+      const { status, body } = await ask('disk', { node, disk: spare })
+      expect(status).toBe(200)
+      expect(body).toMatchObject({ health: 'OK' })
+      const made = await owner.confirmed(
+        { action: 'proxmox.disk.partition', object: `proxmox/${spare}`, typed: spare },
+        ...(['POST', '/api/apps/proxmox/actions/disk.partition', { node, disk: spare }] as const),
+      )
+      await over(made)
+    }, 60_000)
+
+    it('starts a service again', async () => {
+      const input = { node, service: 'chrony', what: 'restart' }
+      const answer = await owner.confirmed(
+        { action: 'proxmox.service.run', object: 'proxmox/chrony' },
+        ...(['POST', '/api/apps/proxmox/actions/service.run', input] as const),
+      )
+      await over(answer)
+      const { entries } = await list({ kind: 'services' })
+      expect(entries.find(({ id }) => id === 'chrony')?.values.state).toBe('running')
+    }, 60_000)
+
+    it('leaves alone what Let There Be needs for itself', async () => {
+      const { entries } = await list({ kind: 'users' })
+      const user = 'let-there-be@pve'
+      expect(entries.find(({ id }) => id === user)?.ours).toBe(true)
+      const one = { kind: 'users', id: user } as const
+      const refused = { status: 409, body: { code: 'conflict', detail: 'ours' } }
+      expect(await act('entry.delete', one)).toMatchObject(refused)
+      expect(await act('entry.change', one, { set: { enable: '0' }, unset: [] })).toMatchObject(
+        refused,
+      )
+    })
+
+    it('says in the words of the host what is wrong with it', async () => {
+      const one = { kind: 'aliases', id: 'suite' } as const
+      const { status, body } = await act('entry.make', one, {
+        set: { name: 'suite', cidr: 'nowhere' },
+      })
+      expect(status).toBe(502)
+      expect(body).toMatchObject({
+        code: 'refused',
+        detail: expect.stringContaining('cidr') as string,
+      })
+    })
+
+    const apply = (kind: HostListKind, on?: string) =>
+      owner.confirmed(
+        { action: 'proxmox.changes.apply', object: `proxmox/${on ?? 'cluster'}`, typed: on ?? '' },
+        ...(['POST', '/api/apps/proxmox/actions/changes.apply', { kind, node: on }] as const),
+      )
+    const over = async ({ body }: { body: unknown }) => {
+      expect(body).toHaveProperty('task')
+      const { task } = body as { task: string }
+      const states: Task['state'][] = ['done', 'failed', 'undone']
+      const found = await vi.waitFor(
+        async () => {
+          const one = (await owner.get(`/api/tasks/${task}`)).body as TaskDetails
+          if (!states.includes(one.state)) throw new Error(one.state)
+          return one
+        },
+        { timeout: 60_000, interval: 50 },
+      )
+      expect(found).toMatchObject({ state: 'done', problem: null })
+    }
+  })
+}

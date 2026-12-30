@@ -81,7 +81,7 @@ Of these a linked app without a connector has: Connection with its certificate, 
 
 Pages for the machines themselves, in the group Machines:
 
-- **Hosts:** one card per host with CPU, memory, disks, temperature if known, what runs on it, what is still free. "Add host" gives one line to paste in the Proxmox shell; the page waits and shows the host when it answers. Detail pages come from the Proxmox connector.
+- **Hosts:** one card per host with CPU, memory, disks, temperature if known, what runs on it, what is still free. "Add host" gives one line to paste in the Proxmox shell; the page waits and shows the host when it answers. Detail pages come from the Proxmox connector. Its **Administration** holds everything else that a host can be told, with a search (`docs/services/proxmox.md`, "Pages").
 - **Map:** one page that shows how things belong together: internet, gateway, addresses, apps, VMs, hosts, libraries. Built from real data, each box opens its page. Click on an app: only what it depends on stays bright, so that "what breaks if I stop this?" is answered at a glance. A tidy column layout, no floating bubbles.
 - **Libraries:** shared data, its size, which apps read or write it, whether it is backed up.
 - **Backup:** calendar of the last 30 days per app and VM, last proven restore, space left, "Back up now", "Restore".

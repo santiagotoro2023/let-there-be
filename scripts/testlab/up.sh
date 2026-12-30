@@ -15,6 +15,7 @@ docker build -q -t "$image" scripts/testlab >/dev/null
 docker network inspect "$network" >/dev/null 2>&1 ||
   docker network create --subnet "$range.0/24" --gateway "$range.1" "$network" >/dev/null
 
+spare_disks
 if [ ! -f "$lab/base.qcow2" ]; then
   iso="$lab/$iso_name"
   if ! echo "$iso_sum  $iso" | sha256sum -c --status 2>/dev/null; then

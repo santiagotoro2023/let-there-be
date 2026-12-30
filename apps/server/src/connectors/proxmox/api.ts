@@ -11,12 +11,14 @@ export interface Call {
   method?: Method
   path: string
   /** For a question they go into the address, otherwise into the body. */
-  values?: Readonly<Record<string, string | number | boolean | undefined>>
+  values?: Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>
 }
 
 const envelope = z.object({
   data: z.unknown(),
   message: z.string().optional(),
+  /** What it has written down and not done yet. */
+  changes: z.string().nullish(),
   errors: z.record(z.string(), z.unknown()).optional(),
 })
 
@@ -61,11 +63,18 @@ export const keyOf = ({ credentials }: Pick<Context, 'credentials'>): string =>
   `PVEAPIToken=${credentials.token ?? ''}=${credentials.secret ?? ''}`
 
 /** One question, one answer. */
-export async function ask<Answer>(
+export const ask = async <Answer>(
+  context: Context,
+  call: Call,
+  schema: z.ZodType<Answer>,
+): Promise<Answer> => (await askWhole(context, call, schema)).data
+
+/** With what waits to be done. */
+export async function askWhole<Answer>(
   context: Context,
   { method = 'GET', path: to, values = {} }: Call,
   schema: z.ZodType<Answer>,
-): Promise<Answer> {
+): Promise<{ data: Answer; changes: string | null }> {
   const { http, signal } = context
   const given = Object.entries(values).flatMap(([name, value]) =>
     value === undefined
@@ -100,7 +109,7 @@ export async function ask<Answer>(
   }
   const result = whole.success ? schema.safeParse(whole.data.data) : whole
   if (!result.success) throw new Problem('unsupported_version', {}, { cause: result.error })
-  return result.data
+  return { data: result.data, changes: whole.data?.changes ?? null }
 }
 
 export const nothing = z.unknown().transform(() => undefined)

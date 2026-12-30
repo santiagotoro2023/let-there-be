@@ -3,12 +3,14 @@ import { useNavigate } from '@tanstack/react-router'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loaded } from '../../app/Loaded'
+import { useProblems } from '../../app/problems'
 import { Stage } from '../../app/shell'
 import { sizeIn } from '../../i18n/format'
 import {
   Button,
   Card,
   ConfirmDialog,
+  IconButton,
   Meter,
   Menu,
   Section,
@@ -17,13 +19,20 @@ import {
   Table,
   TabPanel,
   Tabs,
+  toast,
 } from '../../ui'
 import { Console } from '../Console'
 import { actConfirmed, useRead } from '../service'
 import { ImageSheet, type ImageKind } from './ImageSheet'
 import { NodeCards } from './Cards'
 import { LoadHistory } from './LoadHistory'
-import { useHosts, useMachineActions, useMachineWords, type MachineActions } from './machines'
+import {
+  useHosts,
+  useMachines,
+  useMachineActions,
+  useMachineWords,
+  type MachineActions,
+} from './machines'
 import styles from './proxmox.module.css'
 import { TaskTable } from './TaskTable'
 
@@ -210,6 +219,56 @@ function Images({ app, nodes, actions }: { app: App; nodes: string[]; actions: M
   )
 }
 
+/** Off and on again, for the computer itself. */
+function HostPower({ app, node }: { app: App; node: string }) {
+  const { t } = useTranslation()
+  const { attempt } = useProblems()
+  const { data } = useMachines(app)
+  const [asked, setAsked] = useState<'restart' | 'shutdown'>()
+  const all = (data?.machines ?? []).filter((one) => one.node === node)
+  const count = all.filter(({ state }) => state === 'running').length
+  const entry = (what: 'restart' | 'shutdown', icon: 'reload' | 'power') => ({
+    ...{ label: t(`hosts.power.${what}`), icon, leads: true, destructive: true },
+    onSelect: () => {
+      setAsked(what)
+    },
+  })
+  return (
+    <>
+      <Menu
+        trigger={<IconButton icon="more-horizontal" label={t('ui.actionsFor', { name: node })} />}
+        groups={[{ entries: [entry('restart', 'reload'), entry('shutdown', 'power')] }]}
+      />
+      {asked && (
+        <ConfirmDialog
+          open
+          destructive
+          onClose={() => {
+            setAsked(undefined)
+          }}
+          title={t(`hosts.power.ask.${asked}`, { name: node })}
+          description={[
+            t(`hosts.power.askText.${asked}`, { count }),
+            all.some(({ own }) => own) && t('hosts.power.own'),
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          typed={{ text: node, label: t('users.typeName', { name: node }) }}
+          confirm={t(`hosts.power.${asked}`)}
+          onConfirm={() => {
+            setAsked(undefined)
+            void attempt(t(`hosts.power.failed.${asked}`, { name: node }), async () => {
+              const deed = { action: `host.${asked}`, object: node, typed: node }
+              await actConfirmed(app, deed, { node })
+              toast.done(t(`hosts.power.done.${asked}`, { name: node }))
+            })
+          }}
+        />
+      )}
+    </>
+  )
+}
+
 const tabs = ['overview', 'storages', 'images', 'tasks', 'shell'] as const
 
 /** The command line of a host. It asks for a user of its own, whatever the key may do. */
@@ -286,6 +345,10 @@ export function HostsPage({ app }: { app: App }) {
                         node.online
                           ? t('hosts.runningFor', { time: uptime(node.uptime) })
                           : t('hosts.offline')
+                      }
+                      action={
+                        node.online &&
+                        actions.can('host.restart') && <HostPower app={app} node={node.name} />
                       }
                     >
                       {node.online && (

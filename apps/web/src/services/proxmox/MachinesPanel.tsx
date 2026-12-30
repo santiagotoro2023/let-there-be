@@ -61,6 +61,13 @@ export function MachinesPanel({ app }: { app: App }) {
           link={<Link to="/a/$app/$" params={{ app: app.id, _splat: 'hosts' }} />}
         />
       )}
+      {hosts && !words && (
+        <PanelCard
+          title={t('entries.title')}
+          lead={<Icon name="sliders" />}
+          link={<Link to="/a/$app/$" params={{ app: app.id, _splat: 'admin' }} />}
+        />
+      )}
       {nodes.map((node) => (
         <PanelGroup key={node} title={node}>
           {found

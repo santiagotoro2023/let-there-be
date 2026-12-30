@@ -187,6 +187,10 @@ export interface HostField {
   parts?: HostField[] | undefined
   /** This part may be written without its name in front. */
   first?: boolean | undefined
+  /** What the host itself calls it. */
+  title?: string | undefined
+  /** Only things of these types have it. Without: all of them. */
+  types?: string[] | undefined
 }
 export const hostField: z.ZodType<HostField> = z.strictObject({
   name: z.string(),
@@ -204,7 +208,127 @@ export const hostField: z.ZodType<HostField> = z.strictObject({
     return z.array(hostField).optional()
   },
   first: z.boolean().optional(),
+  /** What the host itself calls it. */
+  title: z.string().optional(),
+  /** Only things of these types have it. Without: all of them. */
+  types: z.array(z.string()).optional(),
 })
+
+/** Everything a host and its cluster keep besides machines, by the name it has with us. */
+export const hostListKinds = [
+  'network',
+  'dns',
+  'time',
+  'names',
+  'node',
+  'services',
+  'updates',
+  'certificates',
+  'subscription',
+  'disks',
+  'pools-zfs',
+  'pools-lvm',
+  'pools-thin',
+  'directories',
+  'host-firewall',
+  'host-rules',
+  'general',
+  'storages',
+  'pools',
+  'members',
+  'backup-jobs',
+  'replication',
+  'cards',
+  'usb',
+  'folders',
+  'processors',
+  'metrics',
+  'mail',
+  'local-mail',
+  'gotify',
+  'webhooks',
+  'routes',
+  'users',
+  'keys',
+  'groups',
+  'roles',
+  'rights',
+  'realms',
+  'realm-sync',
+  'factors',
+  'firewall',
+  'rules',
+  'rule-groups',
+  'group-rules',
+  'address-sets',
+  'set-addresses',
+  'aliases',
+  'ha-machines',
+  'ha-rules',
+  'acme',
+  'acme-plugins',
+  'zones',
+  'nets',
+  'subnets',
+  'controllers',
+  'address-books',
+  'name-servers',
+] as const
+export type HostListKind = (typeof hostListKinds)[number]
+
+export const hostEntry = z.strictObject({
+  /** Under which the host knows it. The only entry of something that is there once has none. */
+  id: z.string(),
+  /** As the host writes them. Several values stand on lines of their own. */
+  values: z.record(z.string(), z.string()),
+  /** Let There Be works with it, so it is not changed here. */
+  ours: z.boolean(),
+})
+export type HostEntry = z.infer<typeof hostEntry>
+
+export const hostList = z.strictObject({
+  entries: z.array(hostEntry),
+  make: z.array(hostField).nullable(),
+  change: z.array(hostField).nullable(),
+  remove: z.boolean(),
+  /** Which value is the name of a new entry. */
+  named: z.string().nullable(),
+  /** Where the name has to be typed first. */
+  serious: z.strictObject({ make: z.boolean(), remove: z.boolean() }),
+  /** The right in Proxmox that our key lacks for changing it. */
+  lacks: z.string().nullable(),
+  /** Changes that the host has written down, and does only when it is told to. */
+  waiting: z.string().nullable(),
+})
+export type HostList = z.infer<typeof hostList>
+
+/** What a form of a host can offer, where it asks for something that no list has. */
+export const hostChoiceKinds = ['cards', 'usb', 'targets', 'macros', 'privileges'] as const
+export type HostChoiceKind = (typeof hostChoiceKinds)[number]
+export const hostChoice = z.strictObject({
+  /** As the host wants to have it. */
+  value: z.string(),
+  name: z.string(),
+  /** Which one of several that are alike, or what it does. */
+  text: z.string(),
+  /** Where it is, if it is something that one can touch. */
+  node: z.string().optional(),
+})
+export type HostChoice = z.infer<typeof hostChoice>
+
+export const hostDiskName = z.string().regex(/^\/dev\/[\w./-]{1,100}$/)
+export const hostDiskHealth = z.strictObject({
+  /** `PASSED`, `OK`, `FAILED` or `UNKNOWN`. */
+  health: z.string(),
+  text: z.string(),
+  values: z.array(
+    z.strictObject({
+      ...{ name: z.string(), raw: z.string(), value: z.string(), worst: z.string() },
+      ...{ threshold: z.string(), failed: z.boolean() },
+    }),
+  ),
+})
+export type HostDiskHealth = z.infer<typeof hostDiskHealth>
 
 /** What is changed on a machine, in the words of the host. */
 export const machineChange = z.strictObject({

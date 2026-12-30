@@ -409,3 +409,138 @@ test('whoever has no Proxmox is not asked again', async ({ as, empty }) => {
   await expect(title(page)).toHaveText('Apps')
   await expect(page.getByText('Set up Proxmox first')).toHaveCount(0)
 })
+
+test('everything else of a host is found, made, changed and deleted', async ({ as, empty }) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/admin')
+  await expect(title(page)).toHaveText('Administration')
+  await accessible(page)
+  await page.getByRole('searchbox', { name: 'Search for settings' }).fill('backup')
+  await page.getByRole('link', { name: 'Backup jobs' }).click()
+  await expect(title(page)).toHaveText('Backup jobs')
+
+  await page.getByRole('main').getByRole('button', { name: 'Add' }).first().click()
+  const form = page.getByRole('dialog', { name: 'Add: backup job' })
+  // It says where backups go before it lets anybody go on.
+  await expect(form.getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
+  await form.getByRole('combobox', { name: 'Schedule' }).click()
+  await page.getByRole('option', { name: 'Every week' }).click()
+  await form.getByRole('combobox', { name: 'Hour' }).click()
+  await page.getByRole('option', { name: '03' }).click()
+  await form.getByRole('combobox', { name: 'Storage' }).click()
+  await expect(page.getByRole('option', { name: 'local-lvm' })).toBeHidden()
+  await page.getByRole('option', { name: 'local' }).click()
+  await form.getByRole('checkbox', { name: 'media' }).click()
+  await accessible(page)
+  await form.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByText('Added: backup job')).toBeVisible()
+  const row = page.getByRole('row', { name: /Every week, Saturday, 03:00/ })
+  await expect(row).toBeVisible()
+  await expect(form).toBeHidden()
+
+  await row.getByRole('link').click()
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Note' }).fill('Weekly')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('cell', { name: 'Weekly', exact: true })).toBeVisible()
+  await row.getByRole('button', { name: /^Actions/ }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('Nothing here yet')).toBeVisible()
+})
+
+test('a new key is shown once', async ({ as, empty }) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/admin/users')
+  await page.getByRole('link', { name: 'root@pam' }).click()
+  await expect(title(page)).toHaveText('root@pam')
+  await page.getByRole('main').getByRole('button', { name: 'Add' }).first().click()
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill('backup')
+  await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  const told = page.getByRole('dialog', { name: 'Copy this key now' })
+  await expect(told.getByRole('textbox', { name: 'Key' })).toHaveValue(/^root@pam!backup=/)
+  await told.getByRole('button', { name: 'I have it' }).click()
+  await expect(page.getByRole('cell', { name: 'backup', exact: true })).toBeVisible()
+  await expect(page.getByText('11111111-1111')).toBeHidden()
+})
+
+test('an empty disk becomes storage only after its name is typed', async ({ as, empty }) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/admin/pools-zfs')
+  await page.getByRole('main').getByRole('button', { name: 'Add' }).first().click()
+  const form = page.getByRole('dialog', { name: 'Add: ZFS pool' })
+  await form.getByRole('textbox', { name: 'Name' }).fill('tank')
+  // The one that the system is on is not offered.
+  await expect(form.getByRole('checkbox')).toHaveCount(2)
+  for (const disk of ['/dev/sdb', '/dev/sdc']) {
+    await form.getByRole('checkbox', { name: disk }).click()
+  }
+  await form.getByRole('combobox', { name: 'Protection' }).click()
+  await page.getByRole('option', { name: 'Mirror', exact: true }).click()
+  await form.getByRole('button', { name: 'Add', exact: true }).click()
+  const question = page.getByRole('dialog', { name: 'Set up tank?' })
+  await expect(question).toContainText('/dev/sdb,/dev/sdc')
+  await expect(question.getByRole('button', { name: 'Add' })).toBeDisabled()
+  await question.getByRole('textbox').fill('tank')
+  await question.getByRole('button', { name: 'Add' }).click()
+  await expect(page.getByRole('row', { name: /tank/ })).toBeVisible()
+  await page.goto('/a/proxmox/admin/disks/dev/sdb')
+  await expect(page.getByRole('dialog', { name: '/dev/sdb' })).toContainText('ZFS')
+})
+
+test('the network of a host changes only when somebody applies it', async ({ as, empty }) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/admin/network')
+  await page.getByRole('main').getByRole('button', { name: 'Add' }).first().click()
+  const form = page.getByRole('dialog', { name: 'Add: network interface' })
+  await form.getByRole('textbox', { name: 'Interface' }).fill('vmbr1')
+  await form.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByText('Not in use yet')).toBeVisible()
+  await page.getByRole('button', { name: 'Apply' }).click()
+  const question = page.getByRole('dialog', { name: 'Change the network of let-there-be-test?' })
+  await question.getByRole('textbox').fill('let-there-be-test')
+  await question.getByRole('button', { name: 'Apply' }).click()
+  await expect(page.getByText('The changes are in use')).toBeVisible()
+  await expect(page.getByText('Not in use yet')).toBeHidden()
+  await expect(page.getByRole('link', { name: 'vmbr1' })).toBeVisible()
+})
+
+test('with the usual key everything can be looked at, and nothing is offered', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/admin/storages')
+  await expect(page.getByText('You can look at this, but not change it')).toBeVisible()
+  await expect(page.getByRole('row', { name: /local-lvm/ })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Add' })).toHaveCount(0)
+  await accessible(page)
+})
+
+test('a host is restarted only after its name is typed', async ({ as, empty }) => {
+  host.mayAll = true
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/hosts')
+  await page.getByRole('button', { name: 'Actions for let-there-be-test' }).click()
+  await page.getByRole('menuitem', { name: 'Restart host' }).click()
+  const question = page.getByRole('dialog', { name: 'Restart let-there-be-test?' })
+  await expect(question).toContainText('Its 2 running machines stop meanwhile.')
+  await question.getByRole('textbox').fill('let-there-be-test')
+  await question.getByRole('button', { name: 'Restart host' }).click()
+  await expect(page.getByText('let-there-be-test is restarting')).toBeVisible()
+})

@@ -25,21 +25,34 @@ export async function act(app: App, action: string, input: object): Promise<stri
   return task
 }
 
-/** The same after a dialog. `object` is the ID of what it is done to. */
-export async function actConfirmed(
+interface Deed {
+  action: string
+  /** The ID of what it is done to. */
+  object: string
+  typed?: string
+}
+
+/** The same after a dialog. */
+export const actConfirmed = async (app: App, deed: Deed, input: object) =>
+  (await confirmed(app, deed, input)).task
+/** One that answers with something that is shown once and never again. */
+export const actTold = async (app: App, deed: Deed, input: object) =>
+  (await confirmed(app, deed, input)).told
+
+async function confirmed(
   app: App,
-  { action, object, typed }: { action: string; object: string; typed?: string },
+  { action, object, typed }: Deed,
   input: object,
-): Promise<string | undefined> {
+): Promise<{ task?: string; told?: string }> {
   const deed = {
     action: `${app.connector}.${action}` as AppActivity,
     object: `${app.id}/${object}`,
     ...(typed !== undefined && { typed }),
   }
   const path = `/apps/${app.id}/actions/${action}`
-  const { task } = await callConfirmed<{ task?: string }>(deed, 'POST', path, input)
-  await askAgain(`/apps/${app.id}`, ...(task ? ['/tasks'] : []))
-  return task
+  const answer = await callConfirmed<{ task?: string; told?: string }>(deed, 'POST', path, input)
+  await askAgain(`/apps/${app.id}`, ...(answer.task ? ['/tasks'] : []))
+  return answer
 }
 
 /** Waits for a task that somebody watches. It goes on without them too. */

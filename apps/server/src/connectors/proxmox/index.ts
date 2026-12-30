@@ -12,6 +12,13 @@ import {
   machineKinds,
   machineSnapshot,
   hostCard,
+  hostChoice,
+  hostChoiceKinds,
+  hostDiskHealth,
+  hostDiskName,
+  hostEntry,
+  hostList,
+  hostListKinds,
   hostField,
   hostImage,
   hostNetwork,
@@ -27,8 +34,21 @@ import { action, connector, read } from '../contract.ts'
 import * as answers from './answers.ts'
 import { ask, begin, followTask, nodeOf, nothing, path, upid } from './api.ts'
 import { giveCard, holdsDevice, readCards } from './cards.ts'
+import { readChoices } from './choices.ts'
 import { consoles } from './consoles.ts'
+import { partitionDisk, readDiskHealth } from './disks.ts'
 import { followEnd, followRestart, switchOff, switchOn } from './power.ts'
+import {
+  applyList,
+  changeEntry,
+  forgetList,
+  grave,
+  makeEntry,
+  readEntry,
+  readList,
+  removeEntry,
+  takesDisk,
+} from './lists.ts'
 import { machineFields } from './schema.ts'
 import {
   fetchImage,
@@ -67,6 +87,35 @@ const nodeName = z.string().regex(/^[a-zA-Z\d][a-zA-Z\d-]{0,62}$/)
 /** `scsi0`, `mp3`, `rootfs`, `unused1`. */
 const diskName = z.string().regex(/^[a-z]+\d{0,3}$/)
 const flag = z.boolean().default(false)
+const values = z.record(z.string().regex(/^[a-z][\w-]{0,60}$/i), z.string().max(65_536))
+/** One of the lists of a host. `in`: of which user, group or set. */
+const which = {
+  kind: z.enum(hostListKinds),
+  node: nodeName.optional(),
+  in: z.string().min(1).max(200).optional(),
+}
+const entryId = z.string().max(300)
+/** Of an entry: `users/marco@pve`, `group-rules/web/0`. */
+const entryName = ({
+  kind,
+  in: parent,
+  id,
+}: {
+  kind: string
+  in?: string | undefined
+  id: string
+}) => [kind, parent, id].filter(Boolean).join('/')
+const entries = {
+  area: 'host',
+  need: 'manage',
+  object: entryName,
+  name: (_: Context, object: string) =>
+    Promise.resolve(object.includes('/') ? object.slice(object.indexOf('/') + 1) : object),
+} as const
+const gravest = (kinds: readonly string[]) => (_: Context, object: string) =>
+  Promise.resolve(kinds.includes(object.split('/')[0] ?? '') ? (3 as const) : (2 as const))
+/** Without these nobody reaches the host any more, neither do we. */
+const vital = ['pveproxy', 'pvedaemon', 'pve-cluster', 'sshd', 'ssh']
 
 /** What every action on a machine has in common. */
 const about = {
@@ -147,7 +196,12 @@ export const proxmox = connector<Config>({
     {
       id: hosts,
       objects: false,
-      actions: ['image.fetch', 'template.fetch', 'image.delete', 'console.host'],
+      actions: [
+        ...['image.fetch', 'template.fetch', 'image.delete', 'console.host'],
+        ...['entry.make', 'entry.change', 'entry.delete', 'changes.apply', 'changes.forget'],
+        ...['service.run', 'updates.look', 'host.restart', 'host.shutdown'],
+        'disk.partition',
+      ],
     },
   ],
   config,
@@ -229,6 +283,27 @@ export const proxmox = connector<Config>({
       ...{ id: 'cards', area: hosts, query: none },
       reply: z.strictObject({ cards: z.array(hostCard) }),
       run: async (context: Context) => ({ cards: await readCards(context) }),
+    }),
+    read({
+      ...{ id: 'list', area: hosts, query: z.strictObject(which) },
+      reply: hostList,
+      run: (context: Context, query) => readList(context, query),
+    }),
+    read({
+      ...{ id: 'entry', area: hosts, query: z.strictObject({ ...which, id: entryId.default('') }) },
+      reply: hostEntry.extend({ digest: z.string().nullable() }),
+      run: (context: Context, { id, ...query }) => readEntry(context, query, id),
+    }),
+    read({
+      ...{ id: 'choices', area: hosts, query: z.strictObject({ of: z.enum(hostChoiceKinds) }) },
+      reply: z.strictObject({ choices: z.array(hostChoice) }),
+      run: async (context: Context, { of }) => ({ choices: await readChoices(context, of) }),
+    }),
+    read({
+      ...{ id: 'disk', area: hosts },
+      query: z.strictObject({ node: nodeName, disk: hostDiskName }),
+      reply: hostDiskHealth,
+      run: (context: Context, query) => readDiskHealth(context, query),
     }),
     read({
       ...{ id: 'images', area: hosts, query: none },
@@ -605,6 +680,80 @@ export const proxmox = connector<Config>({
         return begin(context, { method: 'DELETE', path: to })
       },
     }),
+    action({
+      ...{ ...entries, id: 'entry.make', level: 2, levelFor: gravest(takesDisk), tells: true },
+      input: z.strictObject({ ...which, id: entryId, set: values }),
+      run: (context: Context, input) => makeEntry(context, input),
+    }),
+    action({
+      ...{ ...entries, id: 'entry.change', level: 2, tells: true },
+      input: z.strictObject({
+        ...{ ...which, id: entryId, set: values },
+        unset: z.array(z.string().max(60)).max(100),
+        digest: z.string().max(100).optional(),
+      }),
+      run: (context: Context, input) => changeEntry(context, input),
+    }),
+    action({
+      ...{ ...entries, id: 'entry.delete', level: 2, levelFor: gravest(grave) },
+      input: z.strictObject({ ...which, id: entryId }),
+      run: (context: Context, input) => removeEntry(context, input),
+    }),
+    action({
+      ...{ ...followed, id: 'changes.apply', area: hosts, need: 'manage', level: 3 },
+      input: z.strictObject({ kind: which.kind, node: nodeName.optional() }),
+      // The network of one host, or the virtual networks of all of them.
+      object: ({ node }) => node ?? 'cluster',
+      levelFor: (_: Context, object) => Promise.resolve(object === 'cluster' ? 2 : 3),
+      run: (context: Context, input) => applyList(context, input),
+    }),
+    action({
+      ...{ id: 'changes.forget', area: hosts, need: 'manage', level: 2 },
+      input: z.strictObject({ kind: which.kind, node: nodeName.optional() }),
+      object: ({ node }) => node ?? 'cluster',
+      run: (context: Context, input) => forgetList(context, input),
+    }),
+    action({
+      ...{ ...followed, id: 'service.run', area: hosts, need: 'manage', level: 2 },
+      input: z.strictObject({
+        node: nodeName,
+        service: z.string().regex(/^[\w@.-]{1,80}$/),
+        what: z.enum(['start', 'stop', 'restart', 'reload']),
+      }),
+      object: ({ service }) => service,
+      levelFor: (_: Context, service) => Promise.resolve(vital.includes(service) ? 3 : 2),
+      run: (context: Context, { node, service, what }) =>
+        begin(context, { path: path`/nodes/${node}/services/${service}/${what}` }),
+    }),
+    action({
+      ...{ ...followed, id: 'updates.look', area: hosts, need: 'manage', level: 1 },
+      input: z.strictObject({ node: nodeName }),
+      object: ({ node }) => node,
+      run: (context: Context, { node }) =>
+        begin(context, { path: path`/nodes/${node}/apt/update` }),
+    }),
+    action({
+      ...{ ...followed, id: 'disk.partition', area: hosts, need: 'manage', level: 3 },
+      input: z.strictObject({ node: nodeName, disk: hostDiskName }),
+      object: ({ disk }) => disk,
+      run: (context: Context, input) => partitionDisk(context, input),
+    }),
+    ...(['restart', 'shutdown'] as const).map((what) =>
+      action({
+        ...{ id: `host.${what}`, area: hosts, need: 'manage', level: 3 as const },
+        input: z.strictObject({ node: nodeName }),
+        object: ({ node }) => node,
+        run: (context: Context, { node }) =>
+          ask(
+            context,
+            {
+              ...{ method: 'POST', path: path`/nodes/${node}/status` },
+              values: { command: what === 'restart' ? 'reboot' : 'shutdown' },
+            },
+            nothing,
+          ),
+      }),
+    ),
   ],
 })
 

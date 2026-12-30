@@ -27,6 +27,14 @@ mine() { docker run --rm -v "$lab:/lab" --entrypoint "$1" "$image" "${@:2}"; }
 fresh_disk() {
   mine rm -f /lab/disk.qcow2
   mine qemu-img create -q -f qcow2 -b base.qcow2 -F qcow2 /lab/disk.qcow2
+  mine rm -f /lab/spare1.qcow2 /lab/spare2.qcow2
+}
+# They take no space until something is written to them.
+spare_disks() {
+  local one
+  for one in spare1 spare2; do
+    [ -f "$lab/$one.qcow2" ] || mine qemu-img create -q -f qcow2 "/lab/$one.qcow2" 8G
+  done
 }
 in_lab() {
   ssh -i "$lab/key" -o UserKnownHostsFile="$lab/known_hosts" -o StrictHostKeyChecking=accept-new \

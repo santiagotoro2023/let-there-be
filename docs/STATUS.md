@@ -71,8 +71,9 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Consoles: screen, text, command line of a host, typing in a text, full screen | done, all three also against the real one: `core/consoles.ts`, `services/Console.tsx`. |
 | Graphics cards: which there are, who has them, give and take away, in the settings of a machine and on the page of the host | done, against the real one with a second card in the lab: `connectors/proxmox/cards.ts`, `services/proxmox/Cards.tsx`. Choosing one while Ollama is installed comes with installing apps (phase 5) |
 | The wizard asks where apps should run (step 5): shows the host it was installed from, or leads into the guide. Step 6 comes with installing apps | done |
-| One command on a bare host: `install-on-proxmox.sh`, `let-there-be add-host`, `scripts/testlab/wipe-host.sh` | written, being tried on the lab |
-| Uploading an image, the host's own settings (network, updates, users, backup jobs), firewall, HA, cluster, coverage list | next |
+| One command on a bare host: `install-on-proxmox.sh`, `let-there-be add-host`, `scripts/testlab/wipe-host.sh` | done, on the lab: about two minutes on a bare host. For everybody else it needs a first release, and that needs the owner's yes |
+| Administration: network, users, storages, backup jobs, firewall, HA, virtual networks and the rest, 57 lists in one form; disks and their health; restarting and shutting down a host | done, against the real one (`pnpm test:real lists`, 41 tests): `connectors/proxmox/lists.ts`, `choices.ts`, `disks.ts`, `services/proxmox/AdminPages.tsx`. HA, replication and Ceph need more than one host and were only looked at |
+| Where updates come from (repositories), own and ordered certificates, uploading an image, firewall of one machine, two nodes, coverage list | next |
 
 **Next step:** the rest of that table, then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.
 

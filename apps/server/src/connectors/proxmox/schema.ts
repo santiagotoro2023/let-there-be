@@ -26,14 +26,35 @@ const described = z.object({
   keyAlias: z.string().optional(),
   pattern: z.string().optional(),
   format_description: z.string().optional(),
+  title: z.string().optional(),
+  /** Of a list: what each value looks like. */
+  items: z.object({ format: z.unknown() }).optional().catch(undefined),
 })
 type Described = z.infer<typeof described>
 
 // One that is described in a way nobody knows yet is still a field, with nothing but its name.
-const call = z.object({
-  parameters: z
-    .object({ properties: z.record(z.string(), described.catch({})).optional() })
-    .optional(),
+const call = z.object({ parameters: z.unknown() })
+/** Most calls have one form. Some have one for each type of thing, `dir` and `nfs` for storages. */
+interface Form {
+  properties?: Record<string, Described> | undefined
+  allOf?: Form[] | undefined
+  oneOf?: Form[] | undefined
+  'instance-type'?: string | undefined
+  /** Which field says of what type it is. */
+  'type-property'?: string | undefined
+  'type-property-schema'?: Described | undefined
+}
+const formOf: z.ZodType<Form> = z.object({
+  properties: z.record(z.string(), described.catch({})).optional(),
+  'instance-type': z.string().optional(),
+  'type-property': z.string().optional(),
+  'type-property-schema': described.optional().catch(undefined),
+  get allOf() {
+    return z.array(formOf).optional()
+  },
+  get oneOf() {
+    return z.array(formOf).optional()
+  },
 })
 interface Place {
   path?: string | undefined
@@ -76,7 +97,9 @@ export function partsIn(typetext: string): HostField[] {
 }
 
 function fieldOf(name: string, one: Described): HostField {
-  const { format, typetext, minimum, maximum } = one
+  const { typetext, minimum, maximum, items } = one
+  const each = z.record(z.string(), z.unknown()).safeParse(items?.format)
+  const format = one.format ?? each.data
   const parts =
     typeof format === 'object'
       ? Object.entries(format).flatMap(([part, value]) => {
@@ -88,13 +111,18 @@ function fieldOf(name: string, one: Described): HostField {
         ? partsIn(typetext)
         : []
   const plain = new Map<string | undefined, HostField['type']>(Object.entries(kinds))
-  const type = one.enum ? 'choice' : parts.length > 0 ? 'parts' : (plain.get(one.type) ?? 'text')
+  const type = one.enum
+    ? 'choice'
+    : parts.length > 0 && one.type !== 'array'
+      ? 'parts'
+      : (plain.get(one.type) ?? 'text')
   const form = one.format_description ?? (parts.length > 0 ? undefined : typetext)
   return {
     ...{ name: name.replace('[n]', ''), type, many: name.endsWith('[n]') },
     text: (one.verbose_description ?? one.description ?? '').trim(),
     needed: !one.optional,
     secret: Boolean(one.sensitive),
+    ...(one.title && { title: one.title }),
     ...(one.enum && { choices: one.enum }),
     ...(minimum !== undefined && { min: minimum }),
     ...(maximum !== undefined && { max: maximum }),
@@ -126,13 +154,34 @@ export function readCalls(script: string): Calls {
 }
 
 export const fieldsOf = (calls: Calls, name: string): HostField[] => {
-  const found = call.safeParse(calls.get(name))
-  if (!found.success) {
+  const about = call.safeParse(calls.get(name))
+  const found = formOf.safeParse(about.data?.parameters ?? {})
+  if (!about.success || !found.success) {
     throw new Problem('unsupported_version', { detail: name }, { cause: found.error })
   }
-  return Object.entries(found.data.parameters?.properties ?? {}).map(([key, one]) =>
-    fieldOf(key, one),
-  )
+  const fields = new Map<string, HostField>()
+  const gather = ({ properties = {}, allOf = [], oneOf = [], ...form }: Form) => {
+    const type = form['instance-type']
+    const decides = form['type-property']
+    if (decides && !fields.has(decides)) {
+      fields.set(decides, fieldOf(decides, form['type-property-schema'] ?? {}))
+    }
+    for (const [key, one] of Object.entries(properties)) {
+      const known = fields.get(key)
+      const types = type === undefined ? undefined : [...(known?.types ?? []), type]
+      // The same field may have fewer choices for one type than for another. The host has the last word.
+      const field = known ?? fieldOf(key, one)
+      const choices = [...new Set([...(known?.choices ?? []), ...(one.enum ?? [])])]
+      fields.set(key, {
+        ...field,
+        ...(choices.length > 0 && { choices }),
+        ...(types && { types }),
+      })
+    }
+    for (const one of [...allOf, ...oneOf]) gather(one)
+  }
+  gather(found.data)
+  return [...fields.values()]
 }
 
 /** Megabytes that only change with a new version. Kept as short as somebody works with them. */

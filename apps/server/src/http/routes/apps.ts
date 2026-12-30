@@ -131,7 +131,7 @@ export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
     access: 'person',
     params: z.strictObject({ ...params.shape, action: name }),
     body: z.record(z.string(), z.unknown()),
-    reply: z.strictObject({ task: z.string().optional() }),
+    reply: z.strictObject({ task: z.string().optional(), told: z.string().optional() }),
     handle: async ({ viewer, params: { id, action }, body, request }) => {
       const { level, deed, isAllowed } = await actions.plan(viewer, id, action, body)
       if (!isAllowed) throw new Problem('forbidden')

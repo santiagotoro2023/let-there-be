@@ -56,7 +56,10 @@ Never ask for the password of `root@pam`. What Proxmox allows only to root is li
 | Hardware | `GET /nodes/{node}/hardware/pci`, `/disks/list`; `GET /cluster/mapping/pci` | Sys.Audit; Mapping.* |
 | Addresses of a guest | `GET .../qemu/{vmid}/agent/network-get-interfaces` | VM.GuestAgent.Audit |
 | Firewall, HA, replication, SDN | `/cluster/firewall`, `/cluster/ha`, `/cluster/replication`, `/cluster/sdn`, and `.../firewall` per guest and node | see schema |
-| Whole host, with the rights for everything | `POST /nodes/{node}/status`, `/apt/update`, `/network`, `/storage`, `/access/*`, `POST /cluster/backup` | Sys.PowerMgmt, Sys.Modify, Datastore.Allocate, User.Modify |
+| Whole host, with the rights for everything | `POST /nodes/{node}/status`, `/apt/update` | Sys.PowerMgmt, Sys.Modify |
+| Everything a host keeps in lists: network, users, storages, backup jobs and 53 more | the table `places` in `connectors/proxmox/lists.ts` has the path and the right of each | see there |
+| What a form can offer | `/hardware/pci`, `/hardware/usb`, `/cluster/notifications/targets`, `/cluster/firewall/macros`, `/access/roles/Administrator` (`choices.ts`) | Sys.Audit |
+| One disk | `GET /nodes/{node}/disks/smart`, `POST /disks/initgpt` | Sys.Audit, Sys.Modify |
 | Console | `POST .../vncproxy` with `websocket=1` (containers: `termproxy`), then WebSocket `GET .../vncwebsocket?port=&vncticket=` | VM.Console |
 
 Most writes answer with a task ID (UPID). An HTTP 200 only means "accepted". Follow the task until its status is `stopped` and read `exitstatus`. Only `OK` is success; warnings are shown as such.
@@ -84,6 +87,8 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 
 **Storage:** all storages with used and free.
 
+**Administration:** everything else, at `/a/<app>/admin`. A search over nine groups, one page for each of the 57 lists, and one form that builds itself from what the host says about its own calls. So a new version of Proxmox brings its new settings along. What we add by hand, in `services/proxmox/lists.ts`, `picks.ts` and `entryWords.ts`: which columns a list shows, which settings come first, names in both languages, and where something is chosen and not typed (machines, hosts, empty disks, devices, privileges, schedules, dates). Without the rights for everything the pages can be looked at, and say which right is missing.
+
 ## Traps
 
 - `shutdown` asks the guest politely and can hang without a guest agent or ACPI. Show the running task. After 60 seconds offer "Stop instead". Never do that automatically.
@@ -104,6 +109,13 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - A locked guest (backup running) refuses actions. Show the lock and the reason.
 - Shortly after a machine was stopped, the next stop can fail with "can't lock file ... got timeout". Proxmox is still busy with it. We say so (`busy`); trying again later works.
 - `tags` on a new machine needs `VM.Config.Options` before the machine lies in the pool, so the call answers 403. Set them afterwards.
+- **The name servers of a host** are replaced as a whole: what is not said again is gone. So all of them are sent each time.
+- **A mapping** (`/cluster/mapping/*`) calls its `map` optional on a change and then fails without it. It is sent each time too.
+- **Lists come back in any order**: `iso,vztmpl` can be `vztmpl,iso` the next time.
+- **A rule moves before the one that is at `moveto` now.** One place up is its place minus 1, one place down its place plus 2.
+- **Network and virtual networks** are only written down until `PUT /nodes/{node}/network` or `PUT /cluster/sdn`. The page shows what waits, and applying the network of a host is level 3: a wrong address locks everybody out.
+- **A storage made of a disk** is deleted with `cleanup-config` and `cleanup-disks`. Otherwise its storage entry stays without a disk, and the disk cannot be used again.
+- **For `root@pam` alone**, whatever rights a key has: ACME accounts, emptying a disk that has something on it, installing updates, joining a cluster. The pages say so and give the command.
 - What a machine can be told differs between versions. The page asks the host itself: `/pve-docs/api-viewer/apidoc.js` describes every field (`schema.ts`).
 
 ## Done when

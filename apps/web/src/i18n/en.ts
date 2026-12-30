@@ -105,6 +105,25 @@ export const en = {
         },
       },
       proxmox: {
+        entry: {
+          make: 'Entry added',
+          change: 'Entry changed',
+          delete: 'Entry deleted',
+        },
+        changes: {
+          apply: 'Network changes applied',
+          forget: 'Network changes discarded',
+        },
+        service: {
+          run: 'Service of a host switched',
+        },
+        updates: {
+          look: 'Looked for updates of a host',
+        },
+        host: {
+          restart: 'Host restarted',
+          shutdown: 'Host shut down',
+        },
         machine: {
           make: 'New machine begun',
           start: 'Machine started',
@@ -127,7 +146,12 @@ export const en = {
           delete: 'Snapshot deleted',
           restore: 'Machine rolled back',
         },
-        disk: { grow: 'Disk made larger', move: 'Move of a disk begun', delete: 'Disk deleted' },
+        disk: {
+          partition: 'New partition table on a disk',
+          grow: 'Disk made larger',
+          move: 'Move of a disk begun',
+          delete: 'Disk deleted',
+        },
         backup: {
           make: 'Backup of a machine begun',
           change: 'Backup of a machine changed',

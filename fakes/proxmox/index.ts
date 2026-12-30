@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { hangUp, serveConsole, type FakeConsole } from './consoles.ts'
+import { keepLists } from './lists.ts'
 
 /**
  * A Proxmox VE without machines that need memory (docs/TESTING.md, "Fakes"). It keeps what is done to
@@ -18,7 +19,7 @@ type Values = Record<string, string | number | boolean | undefined>
 const recorded = (name: string): unknown =>
   JSON.parse(readFileSync(join(import.meta.dirname, 'answers', `${name}.json`), 'utf8'))
 
-/** Of all it describes, only what can be set on a machine. */
+/** Of all it describes, only what we use. */
 const described = `const apiSchema = ${JSON.stringify(recorded('settings'))}\n;\n`
 
 const node = 'let-there-be-test'
@@ -87,6 +88,8 @@ export interface FakeProxmox {
   machines: Map<string, FakeMachine>
   /** Adds one that is there already. */
   add: (machine: Partial<FakeMachine> & Pick<FakeMachine, 'id' | 'name'>) => FakeMachine
+  /** Whether the key may do everything, and not only look after what lies in its pool. */
+  mayAll: boolean
   /** How long each step of a task takes. */
   slowness: number
   /** Everything it was asked so far. */
@@ -138,7 +141,7 @@ export async function startProxmox(): Promise<FakeProxmox> {
       token: 'let-there-be@pve!tests',
       secret: '00000000-0000-4000-8000-000000000000',
     },
-    ...{ machines, slowness: 5, asked: [] },
+    ...{ machines, slowness: 5, mayAll: false, asked: [] },
     add: ({ id, name, type = 'qemu', ...more }) => {
       const machine: FakeMachine = {
         ...{ id, name, type, status: 'running', isPaused: false, pool, lock: undefined },
@@ -586,6 +589,12 @@ export async function startProxmox(): Promise<FakeProxmox> {
     throw new No(501, `Method '${method} /nodes/${node}/${type}/${id}/${rest}' not implemented`)
   }
 
+  const lists = keepLists({
+    ...{ node, begin },
+    refuse: (status, message, errors) => new No(status, message, errors),
+    mayAll: () => fake.mayAll,
+  })
+
   const shown = ({ upid, type, id, starttime, endtime, status }: Task) => ({
     ...{ upid, node, type, id, user: 'let-there-be@pve', tokenid: 'tests', starttime },
     ...(endtime !== undefined && { endtime, status }),
@@ -594,12 +603,8 @@ export async function startProxmox(): Promise<FakeProxmox> {
   const answer = (method: string, path: string, values: Values): unknown => {
     const call = `${method} ${path}`
     switch (call) {
-      case 'GET /cluster/mapping/pci':
-        return recorded('mappings')
       case 'GET /version':
         return recorded('version')
-      case 'GET /pools':
-        return [{ poolid: pool, comment: 'Made by Let There Be' }]
       case 'GET /cluster/nextid':
         for (let id = 100; ; id += 1) if (!machines.has(String(id))) return String(id)
       case 'GET /cluster/status':
@@ -717,13 +722,30 @@ export async function startProxmox(): Promise<FakeProxmox> {
         })
       })
     }
+    const [, service] = /^services\/([^/]+)\/(?:start|stop|restart|reload)$/.exec(inside) ?? []
+    if (
+      service !== undefined ||
+      ['POST apt/update', 'POST status', 'POST disks/initgpt'].includes(`${method} ${inside}`)
+    ) {
+      if (!fake.mayAll) throw new No(403, `Permission check failed (/nodes/${node}, Sys.Modify)\n`)
+      if (inside === 'status') return null
+      return begin(
+        service !== undefined
+          ? 'srvrestart'
+          : inside === 'disks/initgpt'
+            ? 'diskinit'
+            : 'aptupdate',
+        service ?? '',
+        () => undefined,
+      )
+    }
     switch (`${method} ${inside}`) {
       case 'GET status':
         return recorded('node')
+      case 'GET disks/smart':
+        return { health: 'OK', type: 'text', text: 'Current Drive Temperature:     0 C\n\n' }
       case 'GET hardware/pci':
         return recorded('devices')
-      case 'GET network':
-        return recorded('networks')
       case 'GET rrddata':
         return history()
       case 'GET tasks':
@@ -797,7 +819,8 @@ export async function startProxmox(): Promise<FakeProxmox> {
       ...Object.fromEntries(url.searchParams),
       ...(text && (JSON.parse(text) as Values)),
     }
-    const path = decodeURIComponent(url.pathname.replace(/^\/api2\/json/, ''))
+    const raw = url.pathname.replace(/^\/api2\/json/, '')
+    const path = decodeURIComponent(raw)
     fake.asked.push({ method, path, values })
     const { token, secret } = fake.credentials
     if (request.headers.authorization !== `PVEAPIToken=${token}=${secret}`) {
@@ -806,7 +829,8 @@ export async function startProxmox(): Promise<FakeProxmox> {
       return
     }
     try {
-      send(200, { data: answer(method, path, values) ?? null })
+      const kept = lists(method, raw, values)
+      send(200, kept ? { ...kept } : { data: answer(method, path, values) ?? null })
     } catch (error) {
       if (!(error instanceof No)) throw error
       const { status, message, errors } = error

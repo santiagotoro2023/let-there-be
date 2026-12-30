@@ -1,6 +1,7 @@
 import type { HostField } from '@let-there-be/shared'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Disclosure, Select, TextArea, TextField } from '../../ui'
+import { Button, Disclosure, Select, TextArea, TextField } from '../../ui'
 import { readParts, switchValue, writeParts, wrongIn } from './fields'
 import styles from './proxmox.module.css'
 
@@ -94,6 +95,8 @@ interface FieldInputProps {
   label: string
   /** Its name and description stand above it already. */
   alone?: boolean
+  /** Of one of its choices, where the host's own word says too little. */
+  wordOf?: (value: string) => string
 }
 
 function useWrongWords() {
@@ -111,14 +114,76 @@ function useWrongWords() {
 }
 
 /** Any setting of a machine, as the host describes it. Its words are English, whatever we speak. */
-export function FieldInput({ field, value, onChange, label, alone }: FieldInputProps) {
+export function FieldInput(props: FieldInputProps) {
+  const { field, value, onChange, label, alone, wordOf = (word: string) => word } = props
   const { t } = useTranslation()
+  // Nobody has done anything wrong before they have been there.
+  const [wasThere, setWasThere] = useState(value !== '')
   const sayWrong = useWrongWords()
   const { type, choices = [], otherwise, text, form, parts = [], secret } = field
   const help = alone ? undefined : text || undefined
   const standard =
-    otherwise === undefined ? t('ui.automatic') : t('machines.standard', { value: otherwise })
+    otherwise === undefined
+      ? t(field.needed ? 'machines.choose' : 'ui.automatic')
+      : t('machines.standard', { value: wordOf(otherwise) })
 
+  if (type === 'list') {
+    const lines = value === '' ? [] : value.split('\n')
+    if (parts.length === 0) {
+      return (
+        <TextArea
+          {...{ label, value, rows: 3, code: true, autoComplete: 'off', spellCheck: false }}
+          help={[help, t('machines.onePerLine')].filter(Boolean).join(' ')}
+          onChange={({ target }) => {
+            onChange(target.value)
+          }}
+        />
+      )
+    }
+    const one: HostField = { ...field, type: 'parts', text: '', needed: false }
+    const put = (next: readonly string[]) => {
+      onChange(next.join('\n'))
+    }
+    return (
+      <fieldset className={styles.several}>
+        <legend className={styles.legend}>{label}</legend>
+        {help && <p className={styles.explain}>{help}</p>}
+        {(lines.length > 0 ? lines : ['']).map((line, at, all) => (
+          // They have no name of their own, only their place.
+          <div key={at} className={styles.one}>
+            <FieldInput
+              field={one}
+              label={label}
+              value={line}
+              onChange={(next) => {
+                put(all.map((old, place) => (place === at ? next : old)))
+              }}
+            />
+            {all.length > 1 && (
+              <Button
+                size="small"
+                onClick={() => {
+                  put(all.filter((_, place) => place !== at))
+                }}
+              >
+                {t('machines.takeAway')}
+              </Button>
+            )}
+          </div>
+        ))}
+        <Button
+          size="small"
+          icon="plus"
+          disabled={lines.length === 0 || lines.includes('')}
+          onClick={() => {
+            put([...lines, ''])
+          }}
+        >
+          {t('machines.oneMore')}
+        </Button>
+      </fieldset>
+    )
+  }
   if (type === 'parts') {
     const values = readParts(field, value)
     const partTitle = (name: string) => {
@@ -183,20 +248,24 @@ export function FieldInput({ field, value, onChange, label, alone }: FieldInputP
         onChange={onChange}
         options={[
           { value: '', label: standard },
-          ...all.map((choice) => ({ value: choice, label: choice })),
+          ...all.map((choice) => ({ value: choice, label: wordOf(choice) })),
         ]}
       />
     )
   }
   const shared = {
     ...{ label, help, value, autoComplete: 'off', spellCheck: false },
-    error: sayWrong(field, value),
+    error: value === '' && !wasThere ? undefined : sayWrong(field, value),
+    onBlur: () => {
+      setWasThere(true)
+    },
     onChange: ({ target }: { target: { value: string } }) => {
       onChange(target.value)
     },
   }
-  if (['description', 'sshkeys', 'env'].includes(field.name)) {
-    return <TextArea {...shared} code={field.name !== 'description'} rows={5} />
+  if (['description', 'sshkeys', 'env', 'data', 'body'].includes(field.name)) {
+    const rows = field.name === 'data' ? 14 : 5
+    return <TextArea {...shared} code={field.name !== 'description'} rows={rows} />
   }
   return (
     <TextField

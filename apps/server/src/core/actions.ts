@@ -223,7 +223,12 @@ export class Actions {
   }
 
   /** @returns The task, if it is one that takes long. */
-  async run(viewer: Viewer, app: string, id: string, input: unknown): Promise<{ task?: string }> {
+  async run(
+    viewer: Viewer,
+    app: string,
+    id: string,
+    input: unknown,
+  ): Promise<{ task?: string; told?: string }> {
     const { connector, context } = this.#reach(viewer.rights, app)
     const found = actionOf(connector, id)
     if (!found) throw new Problem('not_found')
@@ -236,9 +241,9 @@ export class Actions {
       const task = this.#tasks.begin(this.#long, all, viewer.user.id)
       return { task }
     }
-    await found.run(own, input, nobody)
+    const told = await found.run(own, input, nobody)
     tell(this.#core, app)
-    return {}
+    return found.tells && typeof told === 'string' ? { told } : {}
   }
 
   #reach(rights: Rights, app: string) {
