@@ -25,7 +25,7 @@ import { useProblems } from '../problems'
 import { closeTasks, openTasks, useTasksState } from './open'
 import styles from './tasks.module.css'
 
-type Kind = 'backup.own' | 'host.place' | 'ollama.model.load'
+type Kind = 'backup.own' | 'host.place' | 'host.renew' | 'ollama.model.load'
 type StepId = 'copy' | 'check' | 'tidy' | 'image' | 'number' | 'machine' | 'agent'
 
 const tones: Record<Task['state'], Tone> = {

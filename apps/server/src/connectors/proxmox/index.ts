@@ -42,6 +42,7 @@ import { readGuard, readGuardLog, readHostLog, switchGuard } from './guard.ts'
 import { giveCard, holdsDevice, readCards } from './cards.ts'
 import { findStorages, readChoices } from './choices.ts'
 import { consoles } from './consoles.ts'
+import { inside } from './inside.ts'
 import { partitionDisk, readDiskHealth } from './disks.ts'
 import {
   addSource,
@@ -249,6 +250,7 @@ export const proxmox = connector<Config>({
   ],
   every: () => ({ watched: 10, otherwise: 60 }),
   consoles,
+  inside,
   health: (context) => ask(context, { path: '/version' }, answers.version),
   reads: [
     read({

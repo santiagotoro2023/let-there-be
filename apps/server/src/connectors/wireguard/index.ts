@@ -107,7 +107,7 @@ export const wireguard = connector<Config>({
   health: async (context) => {
     const { version, modules } = await askAgent(context, { path: '/status' }, agentStatus)
     if (!modules.includes('wireguard')) throw new Problem('unsupported_version')
-    return { version }
+    return { version, agent: version }
   },
   reads: [
     read({

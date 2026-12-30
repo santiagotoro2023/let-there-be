@@ -6,6 +6,7 @@ export const ownAlerts = [
   'job_failed',
   'certificate_ends',
   'certificate_failed',
+  'agent_old',
   'silent',
   'certificate',
   'backup_old',

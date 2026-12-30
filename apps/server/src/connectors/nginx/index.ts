@@ -86,7 +86,7 @@ export const nginx = connector<Config>({
   health: async (context) => {
     const { version, modules } = await askAgent(context, { path: '/status' }, agentStatus)
     if (!modules.includes('nginx')) throw new Problem('unsupported_version')
-    return { version, troubles: troublesOf(await certificatesOf(context)) }
+    return { version, agent: version, troubles: troublesOf(await certificatesOf(context)) }
   },
   reads: [
     ...certificateReads,

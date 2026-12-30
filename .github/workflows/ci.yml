@@ -33,6 +33,7 @@ jobs:
       - run: scripts/build-agent.sh
       - run: pnpm check
       - run: scripts/test-agent.sh
+      - run: scripts/test-add-agent.sh
       - run: pnpm check:secrets
       - run: shellcheck deploy/let-there-be deploy/*.sh scripts/test-deploy.sh
       - run: pnpm audit --prod

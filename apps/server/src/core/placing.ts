@@ -190,7 +190,9 @@ export const placeAgent = (
             const row = core.db.query.tasks.findFirst({
               where: (all, { eq }) => eq(all.id, taskId),
             })
-            const app = await hosts.adoptAgent(told, row.sync()?.userId ?? null)
+            const app = await hosts.adoptAgent(told, row.sync()?.userId ?? null, {
+              ...{ host: now.host, id: z.string().parse(context.results.number) },
+            })
             // From here on only the agent is used, and nobody can come in by this way again.
             await shell.run(
               `sudo rm -f ${report} /tmp/let-there-be-agent /tmp/let-there-be-install && rm -f ~/.ssh/authorized_keys`,

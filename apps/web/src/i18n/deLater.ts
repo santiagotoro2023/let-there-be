@@ -151,6 +151,17 @@ export const deLater: Later = {
       protection: 'Geschützte Maschinen',
     },
     certificate: 'Zertifikat',
+    agent: {
+      title: 'Agent auf seiner Maschine',
+      version: 'Version {{version}}',
+      text: 'Über dieses kleine Programm kümmert sich Let There Be um die Maschine.',
+      follows: 'Älter als Let There Be. Er wird in den nächsten Minuten von selbst erneuert.',
+      old: 'Älter als Let There Be. Du hast ihn von Hand installiert, darum erneuerst du ihn auch von Hand.',
+      renew: 'Erneuern',
+      renewTitle: 'Den Agent von {{name}} erneuern',
+      renewText: 'Führe eine Zeile aus wie beim ersten Mal. Alles auf der Maschine bleibt.',
+      renewed: 'Agent erneuert',
+    },
     trusted: 'Allgemein anerkannt',
     confirmed: 'Von dir bestätigt',
     noCertificate: 'Keines, nicht verschlüsselt',
@@ -3200,7 +3211,7 @@ export const deLater: Later = {
     undoText: 'Jeder Schritt wird zurückgenommen, der letzte zuerst.',
     kinds: {
       backup: { own: 'Backup von Let There Be' },
-      host: { place: 'Maschine einrichten' },
+      host: { place: 'Maschine einrichten', renew: 'Agent erneuern' },
       nginx: { certificate: { get: 'Zertifikat holen', renew: 'Zertifikat erneuern' } },
       ollama: {
         model: {
@@ -3291,6 +3302,7 @@ export const deLater: Later = {
       update_new: 'Eine neue Version von Let There Be',
       backup_old: 'Ein Backup fehlt',
       silent: 'Eine App antwortet nicht',
+      agent_old: 'Ein Agent muss von Hand erneuert werden',
       certificate: 'Eine App zeigt ein anderes Zertifikat',
       task_failed: 'Eine Aufgabe hat nicht geklappt',
       job_failed: 'Etwas im Hintergrund klappt immer wieder nicht',

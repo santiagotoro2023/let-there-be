@@ -14,6 +14,8 @@ import { Apps } from '../core/apps.ts'
 import { Helper } from '../core/helper.ts'
 import { Hosts } from '../core/hosts.ts'
 import { placeAgent } from '../core/placing.ts'
+import { renewAgent, renewing } from '../core/renewing.ts'
+import { version as ownVersion } from '../core/version.ts'
 import { Chats } from '../core/chats.ts'
 import { Consoles } from '../core/consoles.ts'
 import { backupTask } from '../core/backup.ts'
@@ -121,6 +123,8 @@ export interface TestServer {
   core: Core
   tasks: Tasks
   apps: Apps
+  /** What renews the agents, once a minute in the real one. */
+  renew: () => void
   chats: Chats
   helper: Helper
   /** What somebody wanted to restore. Here it is only written down. */
@@ -140,6 +144,7 @@ export async function startTestServer({
   connectors = own,
   hostPort,
   place,
+  version = ownVersion,
   at = origin,
   ...options
 }: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> & {
@@ -150,6 +155,8 @@ export async function startTestServer({
   hostPort?: number
   /** How it gets into a machine that it has made. */
   place?: Parameters<typeof placeAgent>[2]
+  /** Which version of Let There Be this is. */
+  version?: string
   /** Where it can be reached. */
   at?: string
 } = {}): Promise<TestServer> {
@@ -172,11 +179,12 @@ export async function startTestServer({
     now: () => new Date((real ? Date.now() : start) + waited),
     allowLocal: !real,
   }
-  const apps = new Apps(core, connectors)
+  const apps = new Apps(core, connectors, version)
   const long = longAction(apps)
   const hosts = new Hosts(core, apps, hostPort)
   const placing = placeAgent(apps, hosts, place)
-  const tasks = new Tasks(core, [backupTask, long, placing, ...taskKinds])
+  const renewal = renewAgent(apps, hosts, place)
+  const tasks = new Tasks(core, [backupTask, long, placing, renewal, ...taskKinds])
   const actions = new Actions(core, apps, tasks, long)
   const helper = new Helper(core, apps, actions)
   const chats = new Chats(core, apps, helper)
@@ -212,6 +220,8 @@ export async function startTestServer({
     app,
     core,
     ...{ tasks, apps, chats, helper, restored },
+    renew: () =>
+      void renewing(apps, tasks, renewal, version).run(core, AbortSignal.timeout(10_000)),
     logged,
     setupCode: () => /setup code: (\w{8})/.exec(logged())?.[1] ?? '',
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {

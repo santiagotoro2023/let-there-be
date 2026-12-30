@@ -112,9 +112,14 @@ export class Hosts {
   }
 
   /** It was made by us a moment ago, for somebody who was allowed to. */
-  async adoptAgent(report: AgentReport, userId: string | null): Promise<string> {
+  async adoptAgent(
+    report: AgentReport,
+    userId: string | null,
+    machine: { host: string; id: string },
+  ): Promise<string> {
     const found = await this.#reach(report, this.#ports.agent)
     const app = await this.#apps.adopt('console', agentApp(report, found))
+    this.#apps.standsOn(app, machine)
     record(this.#core, {
       ...{ userId, kind: 'host.connected', app, thing: report.machine },
       ...{ details: { module: report.module }, from: 'app' },

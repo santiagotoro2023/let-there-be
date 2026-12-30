@@ -3,13 +3,16 @@ import { readFileSync } from 'node:fs'
 import { createServer, get } from 'node:http'
 import { join } from 'node:path'
 import { connect } from 'node:tls'
+import { gzipSync } from 'node:zlib'
 import type {
   App,
+  AppSettings,
   HostCard,
   HostNetwork,
   LanguageModel,
   Machine,
   OllamaServer,
+  Task,
   TaskDetails,
   VpnServer,
   WebCertificates,
@@ -18,6 +21,7 @@ import type {
 } from '@let-there-be/shared'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { lookAtCertificate } from '../core/http.ts'
+import { version } from '../core/version.ts'
 import { setUpOwner, startTestServer, type Browser, type TestServer } from '../testing/server.ts'
 
 // From nothing to a device in the VPN, on the Proxmox of the test lab (scripts/testlab/up.sh). Needs
@@ -90,6 +94,36 @@ async function remove(name: string) {
   if (id) shell(`qm stop ${id}; qm destroy ${id} --purge`)
 }
 
+/** Puts an agent there that says it is from before. */
+async function makeOld(id: string) {
+  const go = 'go build -trimpath -ldflags "-X main.version=0.0.1" -o /tmp/old . && cat /tmp/old'
+  const image = 'golang:1.27.5-trixie'
+  const old = execFileSync(
+    'docker',
+    [
+      ...['run', '--rm', '-v', `${join(root, 'agent')}:/agent:ro`, '-w', '/agent'],
+      ...['-e', 'CGO_ENABLED=0', '-e', 'GOFLAGS=-buildvcs=false', image, 'sh', '-c', go],
+    ],
+    { maxBuffer: 64 * 1024 ** 2 },
+  )
+  const host = server.apps.reach('proxmox')
+  const signal = AbortSignal.timeout(120_000)
+  const inside = host?.connector.inside
+  if (!host || !inside) throw new Error('there is no way in')
+  const run = (line: string) => inside.run(host.context(signal), id, ['/bin/sh', '-c', line])
+  await inside.write(host.context(signal), id, '/run/old.gz', gzipSync(old))
+  await run(
+    'cat /run/old.gz.* | gunzip >/run/old && install -m 755 /run/old /usr/local/bin/let-there-be-agent && rm /run/old* && systemctl restart let-there-be-agent && sleep 2',
+  )
+}
+async function lookAgain() {
+  server.wait({ minutes: 5 })
+  await server.apps.watch.run(server.core, AbortSignal.timeout(20_000))
+  await server.apps.settled()
+}
+const agentOf = async (app: string) =>
+  ((await owner.get(`/api/apps/${app}/settings`)).body as AppSettings).agent
+
 it('makes a machine, and a device reaches it through the VPN', { timeout: 900_000 }, async () => {
   expect(await machine('vpn')).toBeUndefined()
   try {
@@ -120,6 +154,21 @@ it('makes a machine, and a device reaches it through the VPN', { timeout: 900_00
     // Nobody else gets in the way we came.
     const id = (await machine('vpn'))?.id ?? ''
     expect(shell(`qm guest exec ${id} -- ls -A /home/debian/.ssh`)).not.toContain('authorized_keys')
+
+    // An agent from before is renewed by itself, and the VPN stays what it was.
+    const before = (await read('wireguard', 'server')) as VpnServer
+    await makeOld(id)
+    await lookAgain()
+    expect(await agentOf('wireguard')).toEqual({ version: '0.0.1', isOld: true, byItself: true })
+    server.renew()
+    const { tasks } = (await owner.get('/api/tasks')).body as { tasks: Task[] }
+    const renewal = tasks.find(({ kind }) => kind === 'host.renew')
+    const done = await over(renewal?.id ?? '')
+    expect(done, JSON.stringify(done.log.slice(-15))).toMatchObject({ state: 'done' })
+    expect(await agentOf('wireguard')).toEqual({ version, isOld: false, byItself: true })
+    const after = (await read('wireguard', 'server')) as VpnServer
+    expect(after.digest).toBe(before.digest)
+    expect(shell(`qm guest exec ${id} -- ls /run`)).not.toContain('let-there-be-renew')
   } finally {
     await remove('vpn')
   }

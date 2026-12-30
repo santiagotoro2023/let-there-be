@@ -33,6 +33,7 @@ import {
 import { settingsTabs } from '../../services/registry'
 import { NotFoundPage } from '../errors/ErrorPages'
 import { Abilities } from './Abilities'
+import { AgentRow } from './AgentRow'
 import { StateRow } from './AppPage'
 import { AppRights } from './AppRights'
 import styles from './apps.module.css'
@@ -173,7 +174,7 @@ export function AppSettingsPage() {
   return <Loaded from={settings}>{(data) => <Settings key={id} app={app} {...data} />}</Loaded>
 }
 
-function Settings({ app, fingerprint, settings }: { app: App } & AppSettings) {
+function Settings({ app, fingerprint, settings, agent }: { app: App } & AppSettings) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { attempt } = useProblems()
@@ -259,6 +260,7 @@ function Settings({ app, fingerprint, settings }: { app: App } & AppSettings) {
                     : 'appSettings.trusted',
               )}
             />
+            {agent && <AgentRow app={app} agent={agent} />}
           </Card>
           <Card>
             <Row

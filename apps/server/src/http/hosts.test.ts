@@ -3,17 +3,23 @@ import type { AddressInfo } from 'node:net'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { X509Certificate } from 'node:crypto'
+import { createHash, X509Certificate } from 'node:crypto'
+import { gunzipSync } from 'node:zlib'
 import type {
   ActivityEntry,
+  AlertsView,
   App,
+  AppSettings,
   HostCard,
   Machine,
   Pairing,
+  Task,
   TaskDetails,
 } from '@let-there-be/shared'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { credentials } from '../db/schema.ts'
+import { eq } from 'drizzle-orm'
+import { connections, credentials } from '../db/schema.ts'
+import { version } from '../core/version.ts'
 import {
   addConnection,
   setUpOwner,
@@ -35,6 +41,8 @@ let fingerprint: string
 /** What the host was asked with, and what it says to it. */
 let keys: (string | undefined)[]
 let knows: boolean
+/** Which version our agent says it is. */
+let agentVersion: string
 /** The machine that was made, as somebody finds it who goes in. */
 let goIn: Shell['run'] | undefined
 let ways: Parameters<OpenShell>[0][]
@@ -46,7 +54,7 @@ beforeAll(async () => {
   host = createServer(own, (request, answer) => {
     keys.push(request.headers.authorization)
     answer.statusCode = knows ? 200 : 401
-    const status = { version: '0.0.0', modules: ['wireguard', 'ollama'], machine: 'vpn' }
+    const status = { version: agentVersion, modules: ['wireguard', 'ollama'], machine: 'vpn' }
     const proxmox = { data: { version: '9.3.1', release: '9.3' } }
     const known: Record<string, unknown> = {
       '/v1/status': status,
@@ -64,6 +72,7 @@ afterAll(() => {
 beforeEach(async () => {
   keys = []
   knows = true
+  agentVersion = '0.0.0'
   goIn = undefined
   // The real one always listens on 8006, and that may be taken on the machine that tests.
   server = await startTestServer({
@@ -322,6 +331,106 @@ describe('a small machine of its own for the agent', () => {
     await vi.waitFor(async () => {
       expect(await machines()).toEqual([])
     }, 10_000)
+  })
+
+  describe('its agent, after an update of Let There Be', () => {
+    const settings = async () =>
+      ((await owner.get('/api/apps/wireguard/settings')).body as AppSettings).agent
+    const renewed = () =>
+      vi.waitFor(async () => {
+        const { tasks } = (await owner.get('/api/tasks')).body as { tasks: Task[] }
+        const found = tasks.filter(({ kind }) => kind === 'host.renew')
+        if (found.some(({ state }) => state === 'running' || state === 'waiting')) {
+          throw new Error('still running')
+        }
+        return found
+      }, 10_000)
+    const look = async () => {
+      server.wait({ minutes: 5 })
+      await server.apps.watch.run(server.core, AbortSignal.timeout(10_000))
+      await server.apps.settled()
+    }
+    beforeEach(async () => {
+      goIn = (command) =>
+        Promise.resolve(command.startsWith('sudo cat') ? JSON.stringify(said()) : '')
+      expect(await place()).toMatchObject({ state: 'done' })
+      await look()
+    })
+
+    it('is renewed by itself, in our machine and with our program', async () => {
+      const commands: string[] = []
+      proxmox.inside = ({ name }, [, , script = '']) => {
+        expect(name).toBe('vpn')
+        commands.push(script)
+        if (script.includes('uname')) return 'x86_64\n'
+        if (script.startsWith('systemd-run')) agentVersion = version
+        if (script.includes('/ended 2>')) return '0\n'
+        return script.includes('/log;') ? 'Installing the agent\n' : ''
+      }
+      expect(await settings()).toEqual({ version: '0.0.0', isOld: true, byItself: true })
+      server.renew()
+      expect(await renewed()).toMatchObject([{ state: 'done', app: 'wireguard' }])
+      expect(await settings()).toEqual({ version, isOld: false, byItself: true })
+      const file = (name: string) =>
+        gunzipSync(
+          Buffer.concat(
+            [...proxmox.written].filter(([at]) => at.includes(name)).map(([, bytes]) => bytes),
+          ),
+        )
+      const sum = createHash('sha256').update(file('agent.gz')).digest('hex')
+      const script = file('install.gz').toString()
+      expect(script).toContain(`sum_amd64='${sum}'`)
+      expect(script).toContain("renew='yes'")
+      expect(commands.at(-1)).toContain('rm -rf /run/let-there-be-renew')
+      const { entries } = (await owner.get('/api/activity')).body as { entries: ActivityEntry[] }
+      expect(entries[0]).toMatchObject({ kind: 'host.renewed', app: 'wireguard' })
+      // Nothing is left to do.
+      await look()
+      server.renew()
+      expect(await renewed()).toHaveLength(1)
+    })
+
+    it('says so once if it does not work, and does not try for ever', async () => {
+      proxmox.inside = (_machine, [, , script = '']) => {
+        if (script.includes('/ended 2>')) return '1\n'
+        return script.includes('/log;') ? 'The new agent does not start.\n' : 'x86_64\n'
+      }
+      server.renew()
+      expect(await renewed()).toMatchObject([
+        { state: 'failed', problem: { code: 'refused', detail: 'install_failed' } },
+      ])
+      server.renew()
+      expect(await renewed()).toHaveLength(1)
+      const { open } = (await owner.get('/api/alerts')).body as AlertsView
+      expect(open.map(({ kind }) => kind)).toEqual(['task_failed'])
+    })
+
+    it('is left to people where we do not get in', async () => {
+      server.core.db.update(connections).set({ machine: null }).run()
+      await look()
+      expect(await settings()).toEqual({ version: '0.0.0', isOld: true, byItself: false })
+      server.renew()
+      expect(await renewed()).toEqual([])
+      const { open } = (await owner.get('/api/alerts')).body as AlertsView
+      expect(open).toMatchObject([{ kind: 'agent_old', app: 'wireguard' }])
+    })
+
+    it('touches nothing that we have not made', async () => {
+      proxmox.add({ id: '900', name: 'somebody-elses', status: 'running', pool: undefined })
+      server.core.db
+        .update(connections)
+        .set({ machine: { host: 'proxmox', id: '900' } })
+        .where(eq(connections.id, 'wireguard'))
+        .run()
+      proxmox.mayAll = true
+      proxmox.inside = () => {
+        throw new Error('it went in')
+      }
+      server.renew()
+      expect(await renewed()).toMatchObject([
+        { state: 'failed', problem: { code: 'forbidden', detail: 'not_ours' } },
+      ])
+    })
   })
 
   it('does not take an address that somebody has', async () => {
