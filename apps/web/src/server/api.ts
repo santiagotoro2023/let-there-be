@@ -109,6 +109,47 @@ export async function call<Reply>(
 }
 
 /**
+ * A file of any size, which goes on to a service. `fetch` cannot say how far it is, so this is the
+ * older way. The signal stops it.
+ */
+export function sendFile<Reply>(
+  path: string,
+  file: File,
+  { onProgress, signal }: { onProgress: (done: number) => void; signal: AbortSignal },
+): Promise<Reply> {
+  if (listeners.lost?.()) return Promise.reject(new Refused({ code: 'offline' }))
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('POST', `/api${path}`)
+    request.responseType = 'json'
+    for (const [name, value] of Object.entries(ownHeaders())) request.setRequestHeader(name, value)
+    request.setRequestHeader('content-type', 'application/x-passing-through')
+    request.upload.addEventListener('progress', ({ loaded }) => {
+      onProgress(loaded)
+    })
+    request.addEventListener('load', () => {
+      const answer = request.response as unknown
+      if (request.status >= 200 && request.status < 300) resolve(answer as Reply)
+      else {
+        const problem = answer as ApiError | null
+        if (problem?.code === 'signed_out') sayGone()
+        reject(new Refused(problem ?? { code: 'offline' }))
+      }
+    })
+    request.addEventListener('error', () => {
+      reject(new Refused({ code: 'offline' }))
+    })
+    request.addEventListener('abort', () => {
+      reject(new Cancelled())
+    })
+    signal.addEventListener('abort', () => {
+      request.abort()
+    })
+    request.send(file)
+  })
+}
+
+/**
  * For what somebody has just confirmed in a dialog. The server gives a token for exactly this
  * action and object, and does nothing without it (docs/SECURITY.md section 7).
  */

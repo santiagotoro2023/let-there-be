@@ -149,3 +149,16 @@
   width: 100%;
   max-height: 320px;
 }
+
+/* A file on its way from this browser. */
+.sending {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-4);
+  align-items: end;
+  padding-block: var(--row-pad);
+}
+
+.wrong {
+  color: var(--bad);
+}

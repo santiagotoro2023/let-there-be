@@ -1017,6 +1017,7 @@ export const enLater = {
       move: '{{name}} was not moved',
       make: '{{name}} was not made',
       fetch: '{{name}} was not downloaded',
+      send: '{{name}} is not on the host',
       change: '{{name}} was not changed',
       forget: 'The changes still wait',
       keep: 'The backup was not changed',
@@ -1336,14 +1337,23 @@ export const enLater = {
     fetchFirst: 'Download one',
     fetchMore: 'Download another one',
     fetchTitle: {
-      disk: 'Download a ready system',
-      disc: 'Download an installer',
-      template: 'Download a container template',
+      disk: 'Add a ready system',
+      disc: 'Add an installer',
+      template: 'Add a container template',
     },
-    fetchText: 'The host downloads it to the storage {{storage}}.',
+    fetchText: 'It goes to the storage {{storage}} of the host.',
     noImageStorage:
       'No storage on {{node}} takes these files. Allow it in Proxmox under Datacenter, Storage, Content.',
     searchTemplates: 'Search for templates',
+    fromHere: 'From this computer',
+    fromHereText:
+      'Keep this page open until the host has all of it. You can go on working meanwhile.',
+    chooseFile: 'Choose file',
+    badFile: {
+      disk: 'Choose a file that ends in .qcow2, .img, .raw, .vmdk or .ova.',
+      disc: 'Choose a file that ends in .iso.',
+      template: 'Choose a file that ends in .tar.zst, .tar.xz or .tar.gz.',
+    },
     fromAddress: 'From an address',
     imageAddress: {
       disk: 'Of a file that ends in .qcow2, .img, .raw, .vmdk or .ova.',
@@ -2287,6 +2297,10 @@ export const enLater = {
     host: 'Host',
     text: 'The computers that the machines run on.',
     cluster: 'Cluster {{name}}',
+    addImage: 'Add image',
+    checking: 'The host takes it over',
+    stop: 'Stop',
+    stopSending: 'Stop sending {{name}}',
     sources: {
       title: 'Where updates come from',
       add: 'Add source',

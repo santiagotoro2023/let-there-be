@@ -26,6 +26,7 @@ import {
   hostStorageName as storageName,
   hostTemplate,
   newImage,
+  sentImage,
   newMachine,
   snapshotName,
 } from '@let-there-be/shared'
@@ -61,6 +62,8 @@ import {
 import { machineFields } from './schema.ts'
 import {
   fetchImage,
+  mayArrive,
+  takeImage,
   makeMachine,
   nextId,
   poolForNew,
@@ -206,7 +209,7 @@ export const proxmox = connector<Config>({
       id: hosts,
       objects: false,
       actions: [
-        ...['image.fetch', 'template.fetch', 'image.delete', 'console.host'],
+        ...['image.fetch', 'image.upload', 'template.fetch', 'image.delete', 'console.host'],
         ...['entry.make', 'entry.change', 'entry.delete', 'changes.apply', 'changes.forget'],
         ...['service.run', 'updates.look', 'host.restart', 'host.shutdown'],
         ...['disk.partition', 'source.switch', 'source.add', 'source.free'],
@@ -670,6 +673,16 @@ export const proxmox = connector<Config>({
       input: newImage,
       object: ({ name }) => name,
       run: fetchImage,
+    }),
+    action({
+      ...{ ...followed, id: 'image.upload', area: hosts, need: 'manage', level: 1 },
+      input: sentImage,
+      object: ({ name }) => name,
+      check: mayArrive,
+      takes: takeImage,
+      run: () => {
+        throw new Problem('invalid', { detail: 'file' })
+      },
     }),
     action({
       ...{ ...followed, id: 'template.fetch', area: hosts, need: 'manage', level: 1 },

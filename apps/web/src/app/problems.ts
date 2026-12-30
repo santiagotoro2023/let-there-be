@@ -50,6 +50,8 @@ const known = [
   'other_kind',
   'unused',
   'busy',
+  'ours',
+  'file_exists',
 ] as const
 
 /** Turns what went wrong into a sentence, and says it. */

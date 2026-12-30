@@ -85,6 +85,7 @@ const table: Record<string, readonly Who[]> = {
   'GET /api/apps/:id/reads/:read': people,
   'POST /api/apps/:id/reads/:read': people,
   'POST /api/apps/:id/actions/:action': people,
+  'POST /api/apps/:id/files/:action': people,
   // Behind them it is decided the same way (consoles.test.ts).
   'POST /api/apps/:id/consoles/:console': people,
   'GET /api/consoles/:token': people,

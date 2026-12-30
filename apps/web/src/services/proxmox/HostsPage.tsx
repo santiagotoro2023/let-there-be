@@ -11,7 +11,9 @@ import {
   Card,
   ConfirmDialog,
   IconButton,
+  LinkButton,
   Meter,
+  Progress,
   Menu,
   Section,
   Segmented,
@@ -22,6 +24,7 @@ import {
   toast,
 } from '../../ui'
 import { Console } from '../Console'
+import { useSendings } from '../sending'
 import { actConfirmed, useRead } from '../service'
 import { ImageSheet, type ImageKind } from './ImageSheet'
 import { NodeCards } from './Cards'
@@ -98,6 +101,35 @@ function Storages({ storages }: { storages: readonly HostStorage[] }) {
   )
 }
 
+/** What this browser is sending to a host. */
+function OnTheWay({ app }: { app: App }) {
+  const { t } = useTranslation()
+  const { locale } = useMachineWords()
+  const sendings = useSendings(app)
+  if (sendings.length === 0) return null
+  return (
+    <Card>
+      {sendings.map(({ id, name, done, total, stop }) => (
+        <div key={id} className={styles.sending}>
+          <Progress
+            label={name}
+            value={done}
+            max={total}
+            amount={
+              done < total
+                ? t('tasks.progress', { done: sizeIn(locale, done), total: sizeIn(locale, total) })
+                : t('hosts.checking')
+            }
+          />
+          <LinkButton onClick={stop} aria-label={t('hosts.stopSending', { name })}>
+            {t('hosts.stop')}
+          </LinkButton>
+        </div>
+      ))}
+    </Card>
+  )
+}
+
 function Images({ app, nodes, actions }: { app: App; nodes: string[]; actions: MachineActions }) {
   const { t } = useTranslation()
   const { locale } = useMachineWords()
@@ -114,7 +146,7 @@ function Images({ app, nodes, actions }: { app: App; nodes: string[]; actions: M
         actions.can('image.fetch') &&
         first && (
           <Menu
-            trigger={<Button icon="download">{t('machines.fetch')}</Button>}
+            trigger={<Button icon="plus">{t('hosts.addImage')}</Button>}
             groups={nodes.map((node) => ({
               ...(nodes.length > 1 && { label: node }),
               entries: kinds.map((kind) => ({
@@ -128,6 +160,7 @@ function Images({ app, nodes, actions }: { app: App; nodes: string[]; actions: M
         )
       }
     >
+      <OnTheWay app={app} />
       <Loaded from={from}>
         {({ images }) =>
           images.length === 0 ? (

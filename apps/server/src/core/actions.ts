@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { AppActivity } from '@let-there-be/shared'
 import type {
   Action,
+  Arriving,
   ConnectionContext,
   Connector,
   Listener,
@@ -30,6 +31,8 @@ const longInput = z.strictObject({
   ...{ app: z.string(), action: z.string(), input: z.unknown() },
   /** What people call the thing. */
   name: z.string().optional(),
+  /** What the service has begun already, because a file came with it. */
+  begun: z.string().optional(),
   /** Fields of the input that nobody may read, sealed. */
   sealed: z.record(z.string(), z.string()).optional(),
 })
@@ -64,7 +67,13 @@ export const longAction = (apps: Apps): TaskKind<LongInput> => ({
   steps: [
     {
       id: 'run',
-      run: async ({ core, input: { app, action, input, sealed }, signal, ...listener }) => {
+      run: async ({
+        core,
+        input: { app, action, input, sealed, begun: known },
+        signal,
+        ...listener
+      }) => {
+        if (known !== undefined) return known
         const { found, context } = look(apps, app, action)
         const whole = unsealed(core, { app, action, input, sealed })
         const begun = await found.run(context(signal), whole, listener)
@@ -232,6 +241,7 @@ export class Actions {
     const { connector, context } = this.#reach(viewer.rights, app)
     const found = actionOf(connector, id)
     if (!found) throw new Problem('not_found')
+    if (found.takes) throw new Problem('invalid', { detail: 'file' })
     const own = context(AbortSignal.timeout(patienceMs))
     await found.check?.(own, input)
     if (found.long) {
@@ -244,6 +254,22 @@ export class Actions {
     const told = await found.run(own, input, nobody)
     tell(this.#core, app)
     return found.tells && typeof told === 'string' ? { told } : {}
+  }
+
+  /** One that comes with a file. The signal ends when whoever sends it has gone. */
+  async take(
+    viewer: Viewer,
+    app: string,
+    id: string,
+    { input, file, signal }: { input: unknown; file: Arriving; signal: AbortSignal },
+  ): Promise<{ task: string }> {
+    const { connector, context } = this.#reach(viewer.rights, app)
+    const found = actionOf(connector, id)
+    if (!found?.takes) throw new Problem('not_found')
+    await found.check?.(context(AbortSignal.timeout(patienceMs)), input)
+    const begun = await found.takes(context(signal), input, file)
+    const all = { app, action: id, name: found.object(input), input, begun }
+    return { task: this.#tasks.begin(this.#long, all, viewer.user.id) }
   }
 
   #reach(rights: Rights, app: string) {

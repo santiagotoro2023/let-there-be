@@ -1,7 +1,9 @@
+import { randomBytes } from 'node:crypto'
 import type {
   HostChoice,
   HostChoiceKind,
   HostEntry,
+  HostImage,
   HostList,
   HostListKind,
   HostSources,
@@ -501,6 +503,60 @@ export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
         { action: `proxmox.${action}`, object: `proxmox/${object}`, typed: object },
         ...(['POST', `/api/apps/proxmox/actions/${action}`, { node, ...input }] as const),
       )
+
+    const works = async (answer: Promise<{ status: number; body: unknown }>) => {
+      const { body } = await answer
+      expect(body).toHaveProperty('task')
+      const { task } = body as { task: string }
+      const states: Task['state'][] = ['done', 'failed', 'undone']
+      const end = await vi.waitFor(
+        async () => {
+          const found = (await owner.get(`/api/tasks/${task}`)).body as TaskDetails
+          if (!states.includes(found.state)) throw new Error(found.state)
+          return found
+        },
+        { timeout: 50_000, interval: 50 },
+      )
+      expect(end).toMatchObject({ state: 'done', problem: null })
+    }
+    it('takes a file from the browser, but never over another one', async () => {
+      const name = `${own}-sent.raw`
+      const to = { node: 'let-there-be-test', storage: 'local', kind: 'disk', name }
+      const send = (more: object = {}, file = randomBytes(3 * 1024 * 1024)) =>
+        owner.pass(
+          `/api/apps/proxmox/files/image.upload?${new URLSearchParams({ ...to, ...more }).toString()}`,
+          file,
+        )
+      const sent = async () =>
+        ((await ask('images', {})).body as { images: HostImage[] }).images.find(
+          (one) => one.name === name,
+        )
+      const away = (id: string) => {
+        const input = { node: to.node, image: id }
+        return owner.confirmed(
+          { action: 'proxmox.image.delete', object: `proxmox/${id}` },
+          ...(['POST', '/api/apps/proxmox/actions/image.delete', input] as const),
+        )
+      }
+      const old = await sent()
+      if (old) await works(away(old.id))
+
+      await works(send())
+      const found = await sent()
+      expect(found).toMatchObject({ kind: 'disk', storage: 'local', size: 3 * 1024 * 1024 })
+      expect(await send()).toMatchObject({
+        ...{ status: 409, body: { code: 'conflict', detail: 'file_exists' } },
+      })
+      expect(await send({ name: `${own}.txt` })).toMatchObject({
+        ...{ status: 400, body: { code: 'invalid', detail: 'name' } },
+      })
+      // Without a file there is nothing to do.
+      expect(await owner.post('/api/apps/proxmox/actions/image.upload', to)).toMatchObject({
+        status: 400,
+      })
+      await works(away(found?.id ?? ''))
+      expect(await sent()).toBeUndefined()
+    })
 
     // Nothing is lost with it, so nobody is asked.
     const sourced = (what: 'switch' | 'add' | 'free', input: object = {}) =>

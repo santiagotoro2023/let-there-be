@@ -55,6 +55,7 @@ Rules:
 - `levelFor` makes an action more dangerous for one single thing, for example a protected machine. `name` says what people call a thing, for the log and for typing it at level 3.
 - `credentials` names what has to be typed in or handed over. What is typed in is tried out before it is kept.
 - Every write goes through an `Action`. The core checks session, zone, right, level, confirmation token and protection, runs it, and writes the activity entry, also when it fails. A connector cannot skip this because it never sees the raw request.
+- `takes` on a long action: it comes with a file. The file passes through to the service and never lies with us, neither in memory nor on the disk, so its size does not matter. It is level 1, because nobody can be asked in the middle of it; `check` runs before the first byte. The page sends it with `services/sending.ts` to `/api/apps/<app>/files/<action>`.
 - `tells: true` on a short action: its answer is a text that whoever asked sees once, for example a new key. It is neither kept nor logged, and `activity` only says that it happened.
 - A read or an action with the sentence `forModel` is also a tool of the helper (`docs/HELPER.md`). It says in English and in one sentence what it does. The words that people see for it stand in `helper.did` and `helper.deeds` of the texts.
 - `Http` is the core's client with pinned certificates, timeouts, size limits and credential removal. Connectors never create their own, and never use `fetch`.

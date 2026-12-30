@@ -7,6 +7,7 @@ import {
   confirmationHeader,
   newApp,
 } from '@let-there-be/shared'
+import { Readable } from 'node:stream'
 import { z } from 'zod'
 import type { Actions } from '../../core/actions.ts'
 import type { Apps } from '../../core/apps.ts'
@@ -19,9 +20,15 @@ const params = z.strictObject({ id: z.string().max(64) })
 const name = z.string().max(100)
 const done = z.strictObject({})
 
+/** For files of any size: they pass through and are never whole in memory. */
+const passing = 'application/x-passing-through'
+
 /** The connected apps (docs/CONNECTORS.md). */
 export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
   const { core } = routes
+  routes.app.addContentTypeParser(passing, (_request, file, done) => {
+    done(null, file)
+  })
   addRoute(routes, {
     method: 'GET',
     path: '/api/apps',
@@ -120,6 +127,34 @@ export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
     body: z.record(z.string(), z.unknown()),
     reply: z.unknown(),
     handle: ({ viewer, params: { id, read }, body }) => actions.read(viewer, id, read, body),
+  })
+  addRoute(routes, {
+    method: 'POST',
+    path: '/api/apps/:id/files/:action',
+    log: async ({ viewer, params: { id, action }, query }) => {
+      const { deed, name: thing } = await actions.plan(viewer, id, action, query)
+      return { kind: deed.action, app: id, thing }
+    },
+    access: 'person',
+    params: z.strictObject({ ...params.shape, action: name }),
+    query: z.record(z.string(), z.string().max(1000)),
+    body: z.instanceof(Readable),
+    reply: z.strictObject({ task: z.string() }),
+    handle: async ({ viewer, params: { id, action }, query, body, request, reply }) => {
+      const { level, isAllowed } = await actions.plan(viewer, id, action, query)
+      // There is no question with a file.
+      if (!isAllowed || level > 1) throw new Problem('forbidden')
+      const size = Number(request.headers['content-length'])
+      if (!Number.isSafeInteger(size) || size <= 0) throw new Problem('invalid', { detail: 'file' })
+      const gone = new AbortController()
+      reply.raw.once('close', () => {
+        if (!reply.raw.writableFinished) gone.abort()
+      })
+      return actions.take(viewer, id, action, {
+        ...{ input: query, signal: gone.signal },
+        file: { size, stream: body },
+      })
+    },
   })
   addRoute(routes, {
     method: 'POST',

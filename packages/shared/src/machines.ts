@@ -481,3 +481,6 @@ export const newImage = z.strictObject({
     .optional(),
 })
 export type NewImage = z.infer<typeof newImage>
+/** One that somebody brings along. */
+export const sentImage = newImage.pick({ node: true, storage: true, kind: true, name: true })
+export type SentImage = z.infer<typeof sentImage>

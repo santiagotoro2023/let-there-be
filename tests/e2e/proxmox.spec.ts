@@ -241,7 +241,7 @@ test('a new machine begins with a system that the host downloads', async ({ as, 
   await page.goto('/a/proxmox/new')
   await expect(title(page)).toHaveText('New machine')
   await page.getByRole('button', { name: 'Download another one' }).click()
-  const sheet = page.getByRole('dialog', { name: 'Download a ready system' })
+  const sheet = page.getByRole('dialog', { name: 'Add a ready system' })
   await accessible(page)
   await sheet.getByRole('button', { name: 'Download' }).nth(2).click()
   await expect(page.getByText('Ubuntu 26.04 LTS is on the host')).toBeVisible()
@@ -529,6 +529,54 @@ test('with the usual key everything can be looked at, and nothing is offered', a
   await expect(page.getByRole('row', { name: /local-lvm/ })).toBeVisible()
   await expect(page.getByRole('main').getByRole('button', { name: 'Add' })).toHaveCount(0)
   await accessible(page)
+})
+
+test('a file goes from the browser to the host, and can be stopped on its way', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox/hosts')
+  await page.getByRole('tab', { name: 'Images' }).click()
+  const choose = async (name: string, buffer: Buffer) => {
+    await page.getByRole('button', { name: 'Add image' }).click()
+    await page.getByRole('menuitem', { name: 'Installer' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Add an installer' })
+    await sheet
+      .getByLabel('Choose file')
+      .last()
+      .setInputFiles({ name, mimeType: 'application/octet-stream', buffer })
+    return sheet
+  }
+  const wrong = await choose('notes.txt', Buffer.from('x'))
+  await expect(wrong.getByRole('alert')).toHaveText('Choose a file that ends in .iso.')
+  await accessible(page)
+  await page.keyboard.press('Escape')
+
+  await choose('my system.iso', Buffer.alloc(300_000, 1))
+  await expect(page.getByRole('cell', { name: 'my-system.iso', exact: true })).toBeVisible()
+  await choose('my system.iso', Buffer.alloc(300_000, 1))
+  await expect(page.getByText(/^The host already has a file with this name/).first()).toBeVisible()
+
+  // A slow line, so that there is something to see and to stop.
+  const line = await page.context().newCDPSession(page)
+  await line.send('Network.enable')
+  await line.send('Network.emulateNetworkConditions', {
+    ...{ offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: 400_000 },
+  })
+  await choose('large.iso', Buffer.alloc(8_000_000, 1))
+  const bar = page.getByRole('progressbar', { name: 'large.iso' })
+  await expect(bar).toHaveAttribute('aria-valuetext', /MB of 8 MB/)
+  await accessible(page)
+  // It goes on while somebody looks at something else.
+  await page.getByRole('tab', { name: 'Overview' }).click()
+  await page.getByRole('tab', { name: 'Images' }).click()
+  await page.getByRole('button', { name: 'Stop sending large.iso' }).click()
+  await expect(bar).toBeHidden()
+  await expect(page.getByRole('cell', { name: 'my-system.iso', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'large.iso' })).toBeHidden()
 })
 
 test('a host without a subscription gets its updates with one click', async ({ as, empty }) => {

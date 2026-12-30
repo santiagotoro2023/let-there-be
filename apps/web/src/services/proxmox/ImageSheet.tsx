@@ -1,10 +1,11 @@
 import type { App, HostTemplate } from '@let-there-be/shared'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loaded } from '../../app/Loaded'
 import { Button, Card, Disclosure, Row, SearchField, Section, Sheet, TextField } from '../../ui'
+import { sendTo } from '../sending'
 import { act, useRead } from '../service'
-import { fileNameFor, readySystems } from './images'
+import { fileNameFor, fileNameOf, readySystems } from './images'
 import { useHosts, type MachineActions } from './machines'
 import styles from './proxmox.module.css'
 
@@ -14,6 +15,12 @@ const endings = {
   disk: /\.(qcow2|raw|vmdk|ova)$/,
   disc: /\.(iso|img)$/i,
   template: /\.tar\.(gz|xz|zst|bz2)$/,
+}
+/** What the window for choosing a file shows. */
+const accepted = {
+  disk: '.qcow2,.img,.raw,.vmdk,.ova',
+  disc: '.iso,.img',
+  template: '.gz,.xz,.zst,.bz2',
 }
 
 function Templates({
@@ -72,7 +79,7 @@ export function ImageSheet({
   app,
   node,
   kind,
-  actions: { follow },
+  actions: { can, follow },
   onClose,
 }: {
   app: App
@@ -106,6 +113,21 @@ export function ImageSheet({
         ...{ node, storage, kind, url: from, name: as },
         ...(sum && from === url && { checksum: sum }),
       }),
+    )
+  }
+  const input = useRef<HTMLInputElement>(null)
+  const [wrongFile, setWrongFile] = useState(false)
+  const send = async (file: File) => {
+    const as = await fileNameOf(file, kind)
+    if (!storage || !endings[kind].test(as)) {
+      setWrongFile(true)
+      return
+    }
+    onClose()
+    void follow(
+      t('machines.failed.send', { name: as }),
+      t('machines.done.fetch', { name: as }),
+      () => sendTo(app, 'image.upload', file, { node, storage, kind, name: as }),
     )
   }
   const isReady = url !== '' && !isBadAddress && !isBadSum
@@ -191,6 +213,35 @@ export function ImageSheet({
         ) : (
           <Disclosure label={t('machines.fromAddress')}>{own}</Disclosure>
         ))}
+      {storage && can('image.upload') && (
+        <Section title={t('machines.fromHere')} description={t('machines.fromHereText')}>
+          <div className={styles.fields}>
+            {wrongFile && (
+              <p role="alert" className={styles.wrong}>
+                {t(`machines.badFile.${kind}`)}
+              </p>
+            )}
+            <div>
+              <Button icon="upload" onClick={() => input.current?.click()}>
+                {t('machines.chooseFile')}
+              </Button>
+            </div>
+            <input
+              ref={input}
+              type="file"
+              accept={accepted[kind]}
+              hidden
+              aria-label={t('machines.chooseFile')}
+              onChange={(event) => {
+                const [file] = event.target.files ?? []
+                // The same file a second time is a change as well.
+                event.target.value = ''
+                if (file) void send(file)
+              }}
+            />
+          </div>
+        </Section>
+      )}
     </Sheet>
   )
 }

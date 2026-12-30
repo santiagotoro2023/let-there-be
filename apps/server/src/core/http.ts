@@ -1,4 +1,5 @@
 import { createHash, X509Certificate } from 'node:crypto'
+import { Readable } from 'node:stream'
 import { lookup } from 'node:dns'
 import { BlockList, isIP, type LookupFunction } from 'node:net'
 import { connect as connectTls, type TLSSocket } from 'node:tls'
@@ -88,7 +89,8 @@ export interface HttpOptions {
 export interface HttpRequest {
   method?: string
   headers?: Record<string, string>
-  body?: string | Uint8Array
+  /** A stream goes on for as long as it moves. It needs `content-length`. */
+  body?: string | Uint8Array | Readable
   signal?: AbortSignal
 }
 
@@ -336,7 +338,9 @@ export class Http {
 
   async #once(url: URL, request: HttpRequest): Promise<HttpAnswer> {
     const signal = request.signal ?? AbortSignal.timeout(connectTimeout + answerTimeout)
-    const { body, ...answer } = await this.#request(this.#agent, url, { ...request, signal })
+    const isStream = request.body instanceof Readable
+    const agent = isStream ? this.#patient : this.#agent
+    const { body, ...answer } = await this.#request(agent, url, { ...request, signal })
     try {
       return { ...answer, body: Buffer.from(await body.arrayBuffer()) }
     } catch (error) {

@@ -53,10 +53,21 @@ export const userFor = (file: string): string =>
     return file.toLowerCase().includes(word === 'opensuse' ? 'leap' : word.replace('linux', ''))
   })?.user ?? 'admin'
 
+type Kind = 'disk' | 'disc' | 'template'
+const clean = (name: string) => name.replaceAll(/[^\w.-]/g, '-')
+
 /** The end of an address, as a file name that Proxmox takes. */
-export function fileNameFor(url: string, kind: 'disk' | 'disc' | 'template'): string {
+export function fileNameFor(url: string, kind: Kind): string {
   if (!URL.canParse(url)) return ''
   const last = new URL(url).pathname.split('/').at(-1) ?? ''
-  const clean = last.replaceAll('%20', '-').replaceAll(/[^\w.-]/g, '-')
-  return kind === 'disk' ? clean.replace(/\.img$/, '.qcow2') : clean
+  const name = clean(last.replaceAll('%20', '-'))
+  return kind === 'disk' ? name.replace(/\.img$/, '.qcow2') : name
+}
+
+/** The same for a file from here. What a `.img` is, its first bytes say: Proxmox looks at them too. */
+export async function fileNameOf(file: File, kind: Kind): Promise<string> {
+  const name = clean(file.name)
+  if (kind !== 'disk' || !name.endsWith('.img')) return name
+  const first = new TextDecoder('latin1').decode(await file.slice(0, 4).arrayBuffer())
+  return name.replace(/\.img$/, first === 'QFI\u00fb' ? '.qcow2' : '.raw')
 }

@@ -168,7 +168,11 @@ export const en = {
           replace: 'Backup restored over a machine',
           delete: 'Backup of a machine deleted',
         },
-        image: { fetch: 'Download of an image begun', delete: 'Image deleted' },
+        image: {
+          upload: 'Image sent to a host',
+          fetch: 'Download of an image begun',
+          delete: 'Image deleted',
+        },
         template: { fetch: 'Download of a template begun' },
         console: {
           screen: 'Screen of a machine opened',
@@ -591,6 +595,9 @@ export const en = {
         'No storage takes backups. Allow it in Proxmox under Datacenter, Storage, Content.',
       other_kind: 'This backup is of another kind of machine.',
       unused: 'A detached disk is deleted in the list of disks.',
+      ours: 'Let There Be itself works with this. A new line for the Proxmox shell changes it.',
+      file_exists:
+        'The host already has a file with this name. Delete that one first, or rename yours.',
       busy: 'The host is still busy with this machine. Try again in a moment.',
       damaged: 'This backup is damaged. Take another one.',
       key: 'This backup was made with another master key. Put that one back first.',

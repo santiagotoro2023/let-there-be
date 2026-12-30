@@ -177,7 +177,11 @@ export const de: First = {
           replace: 'Backup über eine Maschine zurückgespielt',
           delete: 'Backup einer Maschine gelöscht',
         },
-        image: { fetch: 'Download eines Images begonnen', delete: 'Image gelöscht' },
+        image: {
+          upload: 'Image an einen Host geschickt',
+          fetch: 'Download eines Images begonnen',
+          delete: 'Image gelöscht',
+        },
         template: { fetch: 'Download einer Vorlage begonnen' },
         console: {
           screen: 'Bildschirm einer Maschine geöffnet',
@@ -604,6 +608,9 @@ export const de: First = {
         'Kein Speicherort nimmt Backups an. Erlaube es in Proxmox unter Rechenzentrum, Storage, Inhalt.',
       other_kind: 'Dieses Backup gehört zu einer anderen Art von Maschine.',
       unused: 'Eine abgehängte Festplatte löschst du in der Liste der Festplatten.',
+      ours: 'Damit arbeitet Let There Be selbst. Eine neue Zeile für die Kommandozeile von Proxmox ändert es.',
+      file_exists:
+        'Der Host hat schon eine Datei mit diesem Namen. Lösche zuerst jene, oder benenne deine um.',
       busy: 'Der Host ist mit dieser Maschine noch beschäftigt. Versuche es gleich nochmals.',
       damaged: 'Dieses Backup ist beschädigt. Nimm ein anderes.',
       key: 'Dieses Backup entstand mit einem anderen Hauptschlüssel. Lege zuerst jenen zurück.',

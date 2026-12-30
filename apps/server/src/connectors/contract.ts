@@ -1,5 +1,6 @@
 import type { AnswerFacts, ChatSettings, ConsoleSize, OpenedConsole } from '@let-there-be/shared'
 import type { z } from 'zod'
+import type { Readable } from 'node:stream'
 import type { Channel, Http } from '../core/http.ts'
 
 /** What a connector gets to work with. Never the request of a person: rights are not its business. */
@@ -58,6 +59,13 @@ export interface Listener {
   measure: (progress: { done: number; total: number }) => void
 }
 
+/** A file on its way from a browser to the service. It passes through and is never kept with us. */
+export interface Arriving {
+  /** In bytes. */
+  size: number
+  stream: Readable
+}
+
 /** Something that changes the service. There is no other way to do so. */
 export interface Action<Config, Input = unknown> {
   /** For the address, the rights and the log, for example `model.delete`. */
@@ -94,6 +102,11 @@ export interface Action<Config, Input = unknown> {
    * neither kept nor logged.
    */
   tells?: true
+  /**
+   * For a long one that comes with a file: takes the file, and gives back what the service has begun
+   * with it, in place of `run`. It is always level 1, and needs `follow`.
+   */
+  takes?: (context: ConnectionContext<Config>, input: Input, file: Arriving) => Promise<string>
   /** Fields that nobody may ever read again, such as a password. */
   hidden?: readonly string[]
   /** Asked at once, before a long one becomes a task. Throws what would stop it. */
@@ -237,6 +250,7 @@ export const action = <Config, Input>({
   check,
   prepare,
   undo,
+  takes,
   ...own
 }: Action<Config, Input>): Action<Config> => ({
   ...own,
@@ -245,6 +259,9 @@ export const action = <Config, Input>({
   ...(check && { check: (context, input) => check(context, own.input.parse(input)) }),
   ...(prepare && { prepare: (context, input) => prepare(context, own.input.parse(input)) }),
   ...(undo && { undo: (context, input) => undo(context, own.input.parse(input)) }),
+  ...(takes && {
+    takes: (context, input, file) => takes(context, own.input.parse(input), file),
+  }),
 })
 
 export const console = <Config, Input>(own: Console<Config, Input>): Console<Config> => ({
@@ -262,6 +279,8 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
       !object && !only && rest.areas.some(({ id, objects }) => id === area && objects),
   )
   const loud = actions.find(({ level, forModel }) => level === 3 && forModel !== undefined)
+  const heavy = actions.find(({ takes, follow, level }) => takes && (!follow || level > 1))
+  if (heavy) throw new Error(`${rest.id}: ${heavy.id} comes with a file, and nobody can ask first`)
   if (loud) throw new Error(`${rest.id}: ${loud.id} is nothing for the helper (docs/HELPER.md)`)
   if (open) throw new Error(`${rest.id}: ${open.id} does not say whom it shows what`)
   const web = talk?.web
@@ -299,35 +318,43 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
         name: (context: ConnectionContext<unknown>, object: string) => name(known(context), object),
       }),
     })),
-    actions: actions.map(({ check, name, levelFor, follow, cancel, prepare, undo, ...one }) => ({
-      ...one,
-      run: (context, input, listener) => one.run(known(context), input, listener),
-      ...(check && {
-        check: (context: ConnectionContext<unknown>, input: unknown) =>
-          check(known(context), input),
+    actions: actions.map(
+      ({ check, name, levelFor, follow, cancel, prepare, undo, takes, ...one }) => ({
+        ...one,
+        run: (context, input, listener) => one.run(known(context), input, listener),
+        ...(check && {
+          check: (context: ConnectionContext<unknown>, input: unknown) =>
+            check(known(context), input),
+        }),
+        ...(prepare && {
+          prepare: (context: ConnectionContext<unknown>, input: unknown) =>
+            prepare(known(context), input),
+        }),
+        ...(undo && {
+          undo: (context: ConnectionContext<unknown>, input: unknown) =>
+            undo(known(context), input),
+        }),
+        ...(takes && {
+          takes: (context: ConnectionContext<unknown>, input: unknown, file: Arriving) =>
+            takes(known(context), input, file),
+        }),
+        ...(name && {
+          name: (context: ConnectionContext<unknown>, object: string) =>
+            name(known(context), object),
+        }),
+        ...(levelFor && {
+          levelFor: (context: ConnectionContext<unknown>, object: string) =>
+            levelFor(known(context), object),
+        }),
+        ...(follow && {
+          follow: (context: ConnectionContext<unknown>, begun: string, listener: Listener) =>
+            follow(known(context), begun, listener),
+        }),
+        ...(cancel && {
+          cancel: (context: ConnectionContext<unknown>, begun: string) =>
+            cancel(known(context), begun),
+        }),
       }),
-      ...(prepare && {
-        prepare: (context: ConnectionContext<unknown>, input: unknown) =>
-          prepare(known(context), input),
-      }),
-      ...(undo && {
-        undo: (context: ConnectionContext<unknown>, input: unknown) => undo(known(context), input),
-      }),
-      ...(name && {
-        name: (context: ConnectionContext<unknown>, object: string) => name(known(context), object),
-      }),
-      ...(levelFor && {
-        levelFor: (context: ConnectionContext<unknown>, object: string) =>
-          levelFor(known(context), object),
-      }),
-      ...(follow && {
-        follow: (context: ConnectionContext<unknown>, begun: string, listener: Listener) =>
-          follow(known(context), begun, listener),
-      }),
-      ...(cancel && {
-        cancel: (context: ConnectionContext<unknown>, begun: string) =>
-          cancel(known(context), begun),
-      }),
-    })),
+    ),
   }
 }

@@ -95,6 +95,9 @@ export class Browser {
   /** A file as it is. */
   send = (url: string, file: Buffer) =>
     this.#send('POST', url, file, { 'content-type': 'application/octet-stream' })
+  /** One of any size, which passes through. */
+  pass = (url: string, file: Buffer) =>
+    this.#send('POST', url, file, { 'content-type': 'application/x-passing-through' })
   patch = (url: string, body: object) => this.#send('PATCH', url, body)
   delete = (url: string) => this.#send('DELETE', url)
 

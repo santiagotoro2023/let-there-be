@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto'
+import { Readable } from 'node:stream'
 import { z } from 'zod'
 import { Problem } from '../../problem.ts'
-import type { ConnectionContext, Listener } from '../contract.ts'
+import type { HttpAnswer } from '../../core/http.ts'
+import type { Arriving, ConnectionContext, Listener } from '../contract.ts'
 
 /** How one speaks with Proxmox VE. Every sentence it says here was seen on version 9.3.1. */
 
@@ -92,6 +95,13 @@ export async function askWhole<Answer>(
     },
     ...(!inAddress && { body: JSON.stringify(Object.fromEntries(given)) }),
   })
+  return readAnswer(answer, schema)
+}
+
+function readAnswer<Answer>(
+  answer: HttpAnswer,
+  schema: z.ZodType<Answer>,
+): { data: Answer; changes: string | null } {
   let value: unknown
   try {
     value = JSON.parse(answer.body.toString())
@@ -121,6 +131,41 @@ export const nodeOf = (task: string): string => task.split(':')[1] ?? ''
 /** Begins something that takes a while. HTTP 200 only means that it has begun. */
 export const begin = (context: Context, call: Call): Promise<string> =>
   ask(context, { method: 'POST', ...call }, upid)
+
+/**
+ * The same with a file. Proxmox wants to know its size before it begins, and the values before the
+ * file.
+ */
+export async function beginWithFile(
+  context: Context,
+  to: string,
+  { values, name, file }: { values: Record<string, string>; name: string; file: Arriving },
+): Promise<string> {
+  const { http, signal } = context
+  const boundary = `let-there-be-${randomUUID()}`
+  const part = (about: string) => `--${boundary}\r\nContent-Disposition: form-data; ${about}\r\n`
+  const head = Buffer.from(
+    [
+      ...Object.entries(values).map(([key, value]) => `${part(`name="${key}"`)}\r\n${value}\r\n`),
+      `${part(`name="filename"; filename="${name}"`)}Content-Type: application/octet-stream\r\n\r\n`,
+    ].join(''),
+  )
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`)
+  async function* body() {
+    yield head
+    for await (const bytes of file.stream) yield bytes as Buffer
+    yield tail
+  }
+  const answer = await http.send(urlOf(context, `/api2/json${to}`), {
+    ...{ method: 'POST', signal, body: Readable.from(body()) },
+    headers: {
+      authorization: keyOf(context),
+      'content-type': `multipart/form-data; boundary=${boundary}`,
+      'content-length': String(head.length + file.size + tail.length),
+    },
+  })
+  return readAnswer(answer, upid).data
+}
 
 const taskState = z.object({ status: z.string(), exitstatus: z.string().optional() })
 const taskLog = z.array(z.object({ n: z.coerce.number(), t: z.string() }))

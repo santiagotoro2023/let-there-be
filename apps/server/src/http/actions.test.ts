@@ -32,7 +32,7 @@ const doing =
 const lamps = connector<z.infer<typeof config>>({
   id: 'lamps',
   accounts: ['shared'],
-  areas: [{ id: 'lamp', objects: true, actions: ['on', 'dim', 'wire', 'sell', 'smash'] }],
+  areas: [{ id: 'lamp', objects: true, actions: ['on', 'dim', 'wire', 'sell', 'smash', 'paint'] }],
   config,
   every: () => ({ watched: 10, otherwise: 60 }),
   health: () => Promise.resolve({ version: '1.2.3' }),
@@ -65,6 +65,24 @@ const lamps = connector<z.infer<typeof config>>({
       input,
       object,
       run: doing('sell'),
+    }),
+    action({
+      ...{ id: 'paint', area: 'lamp', need: 'manage', level: 1, long: true, input, object },
+      check: (_context, { lamp }) => {
+        if (lamp === 'painted') throw new Problem('conflict')
+        return Promise.resolve()
+      },
+      takes: async (_context, { lamp }, { size, stream }) => {
+        let got = 0
+        for await (const part of stream) got += (part as Buffer).length
+        done.push(`paint ${lamp} ${String(got)} of ${String(size)}`)
+        return 'drying'
+      },
+      follow: (_context, begun) => {
+        done.push(begun)
+        return Promise.resolve()
+      },
+      run: doing('paint without a picture'),
     }),
     action({
       ...{ id: 'smash', area: 'lamp', need: 'manage', level: 3 },
@@ -307,5 +325,59 @@ describe('what an action leaves behind', () => {
     server.core.db.delete(grants).run()
     expect((await anna.get(path)).body).toMatchObject({ canRepeat: false, canUndo: false })
     expect((await anna.post(`${path}/repeat`)).body).toEqual({ code: 'forbidden' })
+  })
+})
+
+describe('SECURITY 9: a file for an app', () => {
+  const send = (browser: Browser, lamp = 'kitchen', file = Buffer.alloc(2 * 1024 * 1024)) =>
+    browser.pass(`${at}/files/paint?lamp=${lamp}`, file)
+
+  it('passes through, whatever its size, and the service goes on with it', async () => {
+    server.tasks.start()
+    const anna = await person({ action: 'manage' })
+    const { status, body } = await send(anna)
+    expect(status).toBe(200)
+    const { task } = body as { task: string }
+    await vi.waitFor(async () => {
+      expect((await anna.get(`/api/tasks/${task}`)).body).toMatchObject({ state: 'done' })
+    })
+    expect(done).toEqual(['paint kitchen 2097152 of 2097152', 'drying'])
+    expect((await entries())[0]).toMatchObject({
+      ...{ kind: 'lamps.paint', thing: 'kitchen', problem: null },
+    })
+  })
+
+  it('is not taken from those who may not, and nothing of it gets through', async () => {
+    const stranger = await person()
+    expect((await send(stranger)).body).toEqual({ code: 'not_found' })
+    expect((await send(server.browser())).status).toBe(401)
+    expect(done).toEqual([])
+  })
+
+  it('is refused before the first byte if the service could not use it', async () => {
+    const anna = await person({ action: 'manage' })
+    expect((await send(anna, 'painted')).body).toEqual({ code: 'conflict' })
+    expect((await send(anna, 'kitchen', Buffer.alloc(0))).status).toBe(400)
+    expect(done).toEqual([])
+  })
+
+  it('goes only to what takes one, and that does nothing without', async () => {
+    const anna = await person({ action: 'manage' })
+    const file = Buffer.alloc(10)
+    expect((await anna.pass(`${at}/files/on?lamp=kitchen`, file)).body).toEqual({
+      code: 'not_found',
+    })
+    // What needs a question cannot be had without it.
+    expect((await anna.pass(`${at}/files/sell?lamp=kitchen`, file)).body).toEqual({
+      code: 'forbidden',
+    })
+    expect((await run(anna, 'paint')).body).toEqual({ code: 'invalid', detail: 'file' })
+    expect(done).toEqual([])
+  })
+
+  it('needs more than the right to use', async () => {
+    const guest = await person({ action: 'use' })
+    expect((await send(guest)).body).toEqual({ code: 'forbidden' })
+    expect(done).toEqual([])
   })
 })

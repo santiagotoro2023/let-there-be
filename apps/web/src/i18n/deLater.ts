@@ -1038,6 +1038,7 @@ export const deLater: Later = {
       move: '{{name}} wurde nicht verschoben',
       make: '{{name}} wurde nicht erstellt',
       fetch: '{{name}} wurde nicht heruntergeladen',
+      send: '{{name}} ist nicht auf dem Host',
       change: '{{name}} wurde nicht geändert',
       forget: 'Die Änderungen warten weiterhin',
       keep: 'Das Backup wurde nicht geändert',
@@ -1361,14 +1362,23 @@ export const deLater: Later = {
     fetchFirst: 'Eines herunterladen',
     fetchMore: 'Weiteres herunterladen',
     fetchTitle: {
-      disk: 'Fertiges System herunterladen',
-      disc: 'Installer herunterladen',
-      template: 'Container-Vorlage herunterladen',
+      disk: 'Fertiges System hinzufügen',
+      disc: 'Installer hinzufügen',
+      template: 'Container-Vorlage hinzufügen',
     },
-    fetchText: 'Der Host lädt es auf den Speicherort {{storage}}.',
+    fetchText: 'Es kommt auf den Speicherort {{storage}} des Hosts.',
     noImageStorage:
       'Kein Speicherort auf {{node}} nimmt solche Dateien an. Erlaube es in Proxmox unter Rechenzentrum, Storage, Inhalt.',
     searchTemplates: 'Vorlagen suchen',
+    fromHere: 'Von diesem Computer',
+    fromHereText:
+      'Lass diese Seite offen, bis der Host alles hat. Du kannst währenddessen weiterarbeiten.',
+    chooseFile: 'Datei wählen',
+    badFile: {
+      disk: 'Wähle eine Datei, die auf .qcow2, .img, .raw, .vmdk oder .ova endet.',
+      disc: 'Wähle eine Datei, die auf .iso endet.',
+      template: 'Wähle eine Datei, die auf .tar.zst, .tar.xz oder .tar.gz endet.',
+    },
     fromAddress: 'Von einer Adresse',
     imageAddress: {
       disk: 'Einer Datei, die auf .qcow2, .img, .raw, .vmdk oder .ova endet.',
@@ -2318,6 +2328,10 @@ export const deLater: Later = {
     host: 'Host',
     text: 'Die Computer, auf denen die Maschinen laufen.',
     cluster: 'Cluster {{name}}',
+    addImage: 'Image hinzufügen',
+    checking: 'Der Host übernimmt sie',
+    stop: 'Stoppen',
+    stopSending: 'Senden von {{name}} stoppen',
     sources: {
       title: 'Woher Updates kommen',
       add: 'Quelle hinzufügen',

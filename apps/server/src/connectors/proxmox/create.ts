@@ -4,12 +4,13 @@ import type {
   HostTemplate,
   NewImage,
   NewMachine,
+  SentImage,
 } from '@let-there-be/shared'
 import { z } from 'zod'
 import { Problem } from '../../problem.ts'
-import type { Listener } from '../contract.ts'
+import type { Arriving, Listener } from '../contract.ts'
 import { content, machineStatus, pools, tasks } from './answers.ts'
-import { ask, begin, doNow, followTask, path, quiet } from './api.ts'
+import { ask, begin, beginWithFile, doNow, followTask, path, quiet } from './api.ts'
 import { find, ownPool, readHosts, type Context } from './machines.ts'
 
 /** Making new machines, and fetching what they begin with. */
@@ -114,6 +115,34 @@ export const fetchImage = (
         'checksum-algorithm': checksum.length === 64 ? 'sha256' : 'sha512',
       }),
     },
+  })
+
+/** What Proxmox takes for each kind. It looks only once it has the whole file. */
+const endings = {
+  disk: /\.(qcow2|raw|vmdk|ova)$/,
+  disc: /\.(iso|img)$/i,
+  template: /\.tar\.(gz|xz|zst|bz2)$/,
+} as const
+
+/** Proxmox would write over a file with the same name, also while a machine reads from it. */
+export async function mayArrive(
+  context: Context,
+  { node, storage, kind, name }: SentImage,
+): Promise<void> {
+  if (!endings[kind].test(name)) throw new Problem('invalid', { detail: 'name' })
+  const to = path`/nodes/${node}/storage/${storage}/content`
+  const found = await ask(context, { path: to }, content)
+  const isThere = found.some(({ volid }) => volid === `${storage}:${contents[kind]}/${name}`)
+  if (isThere) throw new Problem('conflict', { detail: 'file_exists' })
+}
+
+export const takeImage = (
+  context: Context,
+  { node, storage, kind, name }: SentImage,
+  file: Arriving,
+): Promise<string> =>
+  beginWithFile(context, path`/nodes/${node}/storage/${storage}/upload`, {
+    ...{ values: { content: contents[kind] }, name, file },
   })
 
 /** Under which number a new one is made, and in the place where we may change it. */

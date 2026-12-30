@@ -800,6 +800,27 @@ export async function startProxmox(): Promise<FakeProxmox> {
     throw new No(501, `Method '${method} ${path}' not implemented`)
   }
 
+  /** The values stand before the file. It writes over whatever has the same name. */
+  const arrive = (storage: string, type: string, whole: Buffer) => {
+    const boundary = /boundary=(\S+)$/.exec(type)?.[1] ?? ''
+    const start = whole.indexOf('\r\n\r\n', whole.indexOf('; filename="')) + 4
+    const end = whole.lastIndexOf(`\r\n--${boundary}--`)
+    const head = whole.subarray(0, start).toString()
+    const content = /name="content"\r\n\r\n(.*?)\r\n/.exec(head)?.[1] ?? ''
+    const filename = /name="filename"; filename="([^"]+)"/.exec(head)?.[1] ?? ''
+    if (!boundary || !content || !filename || end < 0) throw new No(500, 'upload failed\n')
+    return begin('imgcopy', '', (say) => {
+      say(`target file: /var/lib/vz/${content}/${filename}`)
+      const volid = `${storage}:${content}/${filename}`
+      const old = volumes.findIndex((one) => one.volid === volid)
+      if (old >= 0) volumes.splice(old, 1)
+      volumes.push({
+        ...{ volid, ctime: seconds(), content, format: filename.split('.').at(-1) ?? '' },
+        size: end - start,
+      })
+    })
+  }
+
   const handle = async (request: IncomingMessage, reply: ServerResponse) => {
     const url = new URL(request.url ?? '/', 'http://proxmox')
     const method = request.method ?? 'GET'
@@ -814,7 +835,18 @@ export async function startProxmox(): Promise<FakeProxmox> {
     }
     const parts: Buffer[] = []
     for await (const part of request) parts.push(part as Buffer)
-    const text = Buffer.concat(parts).toString()
+    const whole = Buffer.concat(parts)
+    const upload = /\/storage\/([^/]+)\/upload$/.exec(url.pathname)?.[1]
+    if (upload !== undefined && method === 'POST') {
+      try {
+        send(200, { data: arrive(upload, String(request.headers['content-type']), whole) })
+      } catch (error) {
+        if (!(error instanceof No)) throw error
+        send(error.status, { data: null, message: error.message })
+      }
+      return
+    }
+    const text = whole.toString()
     const values = {
       ...Object.fromEntries(url.searchParams),
       ...(text && (JSON.parse(text) as Values)),
