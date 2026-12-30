@@ -15,6 +15,9 @@ import (
 	"errors"
 	"io/fs"
 	"math/big"
+	"net"
+	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -104,7 +107,40 @@ func (s *store) enroll() (string, error) {
 	}
 	token := base64.RawURLEncoding.EncodeToString(random)
 	sum := sha256.Sum256([]byte(token))
+	if err := os.Remove(s.path("from")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
 	return token, writeWhole(s.path("token.sha256"), []byte(hex.EncodeToString(sum[:])), 0o600)
+}
+
+// The first one that comes with a new key is Let There Be, right after it was handed over. From then on
+// a stolen key is worth nothing elsewhere. In a home, version 6 changes the second half every day.
+func (s *store) comesFrom(remote string) error {
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		return err
+	}
+	address, err := netip.ParseAddr(host)
+	if err != nil {
+		return err
+	}
+	address = address.Unmap().WithZone("")
+	bits := 32
+	if address.Is6() {
+		bits = 64
+	}
+	now := netip.PrefixFrom(address, bits).Masked().String()
+	kept, err := os.ReadFile(s.path("from"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return writeWhole(s.path("from"), []byte(now), 0o600)
+	}
+	if err != nil {
+		return err
+	}
+	if string(kept) != now {
+		return problem{http.StatusForbidden, "forbidden", "agent_address"}
+	}
+	return nil
 }
 
 func (s *store) opens(token string) bool {

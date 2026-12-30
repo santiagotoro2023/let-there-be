@@ -37,6 +37,10 @@ func (a *agent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(w, nil, problem{http.StatusUnauthorized, "credential_rejected", ""})
 		return
 	}
+	if err := a.store.comesFrom(r.RemoteAddr); err != nil {
+		answer(w, nil, err)
+		return
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	a.mux.ServeHTTP(w, r)
 }

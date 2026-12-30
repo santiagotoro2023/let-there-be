@@ -29,10 +29,11 @@ type wireguard struct {
 	folder  string
 	device  string
 	changes *changes
+	past    past
 }
 
 func newWireguard(folder, device string, changes *changes) *wireguard {
-	return &wireguard{folder, device, changes}
+	return &wireguard{folder: folder, device: device, changes: changes}
 }
 
 func (g *wireguard) name() string { return "wireguard" }
@@ -280,8 +281,26 @@ table inet let_there_be_vpn {
 %[4]s  }
 }
 `, g.device, forward.String(), input.String(), back.String())
-	_, err = command(rules, "nft", "-f", "-")
-	return err
+	if _, err := command(rules, "nft", "-f", "-"); err != nil {
+		return err
+	}
+	return g.throughDocker()
+}
+
+// Docker closes the way through a machine for everybody else, and has one place where that is said.
+func (g *wireguard) throughDocker() error {
+	if _, err := command("", "iptables", "-w", "-S", "DOCKER-USER"); err != nil {
+		return nil
+	}
+	for _, rule := range [][]string{{"-i", g.device, "-j", "ACCEPT"}, {"-o", g.device, "-j", "ACCEPT"}} {
+		if _, err := command("", "iptables", append([]string{"-w", "-C", "DOCKER-USER"}, rule...)...); err == nil {
+			continue
+		}
+		if _, err := command("", "iptables", append([]string{"-w", "-I", "DOCKER-USER"}, rule...)...); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // What a device sees of itself.
@@ -651,6 +670,23 @@ func (g *wireguard) change(s settings) (*shownChange, error) {
 }
 
 func (g *wireguard) routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/wireguard/history/{id}", func(w http.ResponseWriter, r *http.Request) {
+		c, _, err := g.read()
+		if err != nil {
+			answer(w, nil, err)
+			return
+		}
+		// Those that were there before us go by their key.
+		key := r.PathValue("id")
+		if known, err := c.find(key); err == nil {
+			key = known.PublicKey
+		}
+		answer(w, map[string]any{"minutes": g.past.of(key)}, nil)
+	})
+	mux.HandleFunc("POST /v1/wireguard/outside", func(w http.ResponseWriter, _ *http.Request) {
+		found, err := lookOutside(outside)
+		answer(w, found, err)
+	})
 	mux.HandleFunc("GET /v1/wireguard", func(w http.ResponseWriter, _ *http.Request) {
 		shown, err := g.overview()
 		answer(w, shown, err)

@@ -26,3 +26,4 @@ scripts/artwork/originals/
 .vitest/
 # The Proxmox of the test lab, with its key.
 .testlab/
+agent/dist/

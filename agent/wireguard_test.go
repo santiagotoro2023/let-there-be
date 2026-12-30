@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -318,5 +319,65 @@ func TestNobodyGetsInWithoutTheKey(t *testing.T) {
 	fresh, _ := kept.enroll()
 	if try(old) != 401 || try(fresh) != 200 {
 		t.Error("the old key still opens")
+	}
+}
+
+func TestAKeyIsWorthNothingElsewhere(t *testing.T) {
+	kept, err := openStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := kept.enroll(); err != nil {
+		t.Fatal(err)
+	}
+	if kept.comesFrom("192.0.2.5:1000") != nil || kept.comesFrom("192.0.2.5:2000") != nil {
+		t.Error("the first one is not let in")
+	}
+	if kept.comesFrom("192.0.2.6:1000") == nil {
+		t.Error("another one is let in")
+	}
+	_, _ = kept.enroll()
+	if kept.comesFrom("[2001:db8::1]:1000") != nil || kept.comesFrom("[2001:db8::2]:1000") != nil {
+		t.Error("a new address of the same machine is not let in")
+	}
+}
+
+func TestTrafficByTheMinute(t *testing.T) {
+	var p past
+	at := time.Unix(1000, 0)
+	for _, received := range []int64{100, 150, 20} {
+		p.note(at, map[string]sight{"one": {Received: received}})
+	}
+	found := p.of("one")
+	if len(found) != 2 || found[0].Received != 50 || found[1].Received != 20 {
+		t.Errorf("%+v", found)
+	}
+}
+
+func TestTheAddressThatTheInternetSees(t *testing.T) {
+	server, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	go func() {
+		question := make([]byte, 100)
+		for {
+			size, from, err := server.ReadFrom(question)
+			if err != nil {
+				return
+			}
+			if size < 20 {
+				continue
+			}
+			// 192.0.2.1, as RFC 5769 writes it down.
+			reply := append([]byte{1, 1, 0, 12, 0x21, 0x12, 0xa4, 0x42}, question[8:20]...)
+			reply = append(reply, 0, 0x20, 0, 8, 0, 1, 0xa1, 0x47, 0xe1, 0x12, 0xa6, 0x43)
+			_, _ = server.WriteTo(reply, from)
+		}
+	}()
+	found, err := lookOutside(server.LocalAddr().String())
+	if err != nil || found.Address != "192.0.2.1" || found.Shared {
+		t.Errorf("%+v %v", found, err)
 	}
 }

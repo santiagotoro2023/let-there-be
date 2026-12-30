@@ -82,6 +82,7 @@ func serve(store *store) error {
 			fmt.Fprintln(os.Stderr, "wireguard:", err)
 		}
 		vpn.routes(agent.mux)
+		go vpn.watch()
 	}
 	server := &http.Server{
 		Addr:              setting("AGENT_LISTEN", ":9443"),
