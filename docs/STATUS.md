@@ -80,6 +80,8 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Searching for what a storage can be made of: NFS, SMB, iSCSI, NVMe over the network, LVM, LVM-Thin, ZFS | done, each against a real server in the lab (`scripts/testlab/shares.sh`): `findStorages` in `choices.ts`, `FindInput.tsx`. Not for Proxmox Backup Server: the host would write the password into its log |
 | Ordering a certificate (ACME), two nodes, coverage list | open, after WireGuard and NGINX (D75) |
 
+**Versions:** 0.1.0 is out and was installed in the lab with the line of the README. The tag `v0.2.0` has no release: its run found that `wg syncconf` now and then cuts off a device that is just sending (also without any change, 6 of 12 tries under load). The agent now touches only the devices that differ (`sync` in `agent/wireguard.go`). 0.2.1 brings that and the renewal of agents (D79). Still to do for it: the update button from 0.1.0 in the lab.
+
 **Next step:** what the owner finds while testing their own installation (D78), then installing the other apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
 
 New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.

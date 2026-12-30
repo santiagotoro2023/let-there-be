@@ -165,14 +165,94 @@ func (g *wireguard) probe() error {
 	return nil
 }
 
-// Devices come and go without anybody else being cut off.
+// What WireGuard knows about a device, always written the same way so that it can be compared.
+type peer struct {
+	shared, allowed, keepalive, endpoint string
+}
+
+func peersIn(text string) (map[string]peer, error) {
+	// Without our marks a device of ours is a section like any other.
+	lines := slices.DeleteFunc(strings.Split(text, "\n"), func(line string) bool {
+		return strings.HasPrefix(strings.TrimSpace(line), "#")
+	})
+	c, err := parseConfig(strings.Join(lines, "\n"))
+	if err != nil {
+		return nil, err
+	}
+	found := map[string]peer{}
+	for _, one := range c.sections() {
+		if one.name != "peer" {
+			continue
+		}
+		allowed := []string{}
+		for _, from := range one.values("AllowedIPs") {
+			if address, err := netip.ParseAddr(from); err == nil {
+				from = netip.PrefixFrom(address, address.BitLen()).String()
+			}
+			prefix, err := netip.ParsePrefix(from)
+			if err != nil {
+				return nil, err
+			}
+			allowed = append(allowed, prefix.Masked().String())
+		}
+		slices.Sort(allowed)
+		keepalive := one.value("PersistentKeepalive")
+		if keepalive == "" || keepalive == "off" {
+			keepalive = "0"
+		}
+		found[one.value("PublicKey")] = peer{one.value("PresharedKey"), strings.Join(slices.Compact(allowed), ", "), keepalive, one.value("Endpoint")}
+	}
+	return found, nil
+}
+
+// Devices come and go without anybody else being cut off. `wg syncconf` is made for that, but it writes
+// every device again, and now and then one that was just sending gets no more answers. So only what
+// differs is touched.
 func (g *wireguard) sync() error {
 	plain, err := command("", "wg-quick", "strip", g.file())
 	if err != nil {
 		return err
 	}
-	if _, err := command(plain, "wg", "syncconf", g.device, "/dev/stdin"); err != nil {
+	running, err := command("", "wg", "showconf", g.device)
+	if err != nil {
 		return err
+	}
+	wanted, err := peersIn(plain)
+	if err != nil {
+		return err
+	}
+	known, err := peersIn(running)
+	if err != nil {
+		return err
+	}
+	for key, now := range known {
+		// Another shared key is a new beginning, and a missing one could not be said otherwise.
+		if then, ok := wanted[key]; !ok || then.shared != now.shared {
+			if _, err := command("", "wg", "set", g.device, "peer", key, "remove"); err != nil {
+				return err
+			}
+			delete(known, key)
+		}
+	}
+	var changed strings.Builder
+	for key, then := range wanted {
+		now, ok := known[key]
+		// Where a device was seen last is for WireGuard to know.
+		if ok && then.allowed == now.allowed && then.keepalive == now.keepalive {
+			continue
+		}
+		fmt.Fprintf(&changed, "[Peer]\nPublicKey = %s\nAllowedIPs = %s\nPersistentKeepalive = %s\n", key, then.allowed, then.keepalive)
+		if then.shared != "" {
+			fmt.Fprintf(&changed, "PresharedKey = %s\n", then.shared)
+		}
+		if then.endpoint != "" && !ok {
+			fmt.Fprintf(&changed, "Endpoint = %s\n", then.endpoint)
+		}
+	}
+	if changed.Len() > 0 {
+		if _, err := command(changed.String(), "wg", "addconf", g.device, "/dev/stdin"); err != nil {
+			return err
+		}
 	}
 	return g.guard()
 }

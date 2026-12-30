@@ -19,7 +19,7 @@ The device a person is using right now cannot be turned off or deleted by them: 
 Plain WireGuard from Debian in the kernel, on its own small VM or on the gateway, managed by the agent's module `wireguard`. No wg-easy, because its API is declared unstable by the project.
 
 - One file, `/etc/wireguard/wg0.conf`. Handwritten parts stay as they are; our devices stand in marked blocks.
-- Adding and removing a device: `wg syncconf` with the output of `wg-quick strip`, so that others stay connected.
+- Adding, changing and removing a device: only what differs between the file and the running server is touched, with `wg set ... remove` and `wg addconf`, so that others stay connected. Not `wg syncconf`: it writes every device again, and under load it now and then cut off one that was just sending (6 of 12 tries, Linux 6.12, without any change in the file).
 - State from `wg show wg0 dump`: last handshake (more than 180 seconds ago means not connected), traffic, address.
 - Keys with `wg genkey` and an extra pre-shared key per device.
 - Calls: `GET`, `PUT /wireguard` (with the SHA-256 of the state it is based on; answers with the change that waits, or none), `POST /wireguard/devices`, `PUT`, `DELETE /wireguard/devices/{id}`, `POST /wireguard/devices/{id}/key`, `GET /wireguard/history/{id}` (one day by the minute, in memory only), `POST /wireguard/outside`, `POST /changes/{id}/keep` and `/rollback`.
