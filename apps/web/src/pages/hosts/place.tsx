@@ -44,23 +44,28 @@ export function WithHost({
   )
 }
 
-type Where = Pick<NewPlace, 'node' | 'storage' | 'bridge' | 'address' | 'gateway'>
+type Where = Pick<NewPlace, 'name' | 'node' | 'storage' | 'bridge' | 'address' | 'gateway'>
 type Place =
   /** No host is on, or it has nowhere to put a machine. */
   | { isPossible: false }
   | {
       isPossible: true
       node: HostNode
-      /** The question that everybody is asked, and those that have an answer already. */
+      /** The questions that everybody is asked, and those that have an answer already. */
+      name: ReactNode
       address: ReactNode
       more: ReactNode
       /** Once everything is right. */
       where: Where | undefined
     }
 
-/** Where a new machine goes, filled in as far as it can be. */
-export function usePlace({ nodes, storages, networks }: HostWays): Place {
+/** What a machine may be called, as Proxmox and the network take it. The server looks again. */
+const machineName = /^[a-z\d]([a-z\d-]{0,61}[a-z\d])?$/i
+
+/** Where a new machine goes and what it is called, filled in as far as it can be. */
+export function usePlace({ nodes, storages, networks }: HostWays, proposal: string): Place {
   const { t } = useTranslation()
+  const [name, setName] = useState(proposal)
   // The one with the most room first.
   const online = nodes.filter((one) => one.online).sort((one, two) => free(two) - free(one))
   const [chosenNode, setNode] = useState('')
@@ -97,12 +102,27 @@ export function usePlace({ nodes, storages, networks }: HostWays): Place {
   const address = typed.address ?? (proposed?.of === at ? proposed?.address : undefined) ?? ''
   const badAddress = address !== '' && !(isNetwork(address) && !address.includes(':'))
   const badGateway = gateway !== '' && !isAddress(gateway)
-  const isRight = address !== '' && !badAddress && gateway !== '' && !badGateway
+  const badName = name !== '' && !machineName.test(name)
+  const isRight =
+    name !== '' && !badName && address !== '' && !badAddress && gateway !== '' && !badGateway
   return {
     ...{ isPossible: true, node },
     where: isRight
-      ? { node: node.name, storage: storage.name, bridge: bridge.name, address, gateway }
+      ? { name, node: node.name, storage: storage.name, bridge: bridge.name, address, gateway }
       : undefined,
+    name: (
+      <TextField
+        label={t('place.name')}
+        help={t('place.nameHelp')}
+        error={badName ? t('place.badName') : undefined}
+        autoComplete="off"
+        spellCheck={false}
+        value={name}
+        onChange={(event) => {
+          setName(event.target.value.trim())
+        }}
+      />
+    ),
     address: (
       <TextField
         label={t('place.address')}

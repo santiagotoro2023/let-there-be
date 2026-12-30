@@ -76,9 +76,10 @@ test('Ollama gets a machine with a graphics card, a first model, and helps', asy
   await connected(marco)
   state = 'done'
   await expect(title(page)).toHaveText('Which model comes first?')
-  // Only those that run on this machine, from the smallest on.
-  await expect(page.getByRole('radio')).toHaveCount(3)
-  await expect(page.getByRole('radio', { name: /^qwen3\.5:4b/ })).toBeChecked()
+  // A few that suit this machine, from the smallest on, and what speaks for and against each.
+  await expect(page.getByRole('radio', { name: /^qwen3\.5:9b/ })).toBeChecked()
+  await page.getByRole('radio', { name: /^bonsai-2:4b/ }).click()
+  await expect(page.getByText(/stored in half the space/)).toBeVisible()
   await accessible(page)
   await page.getByRole('button', { name: 'Download', exact: true }).click()
   await expect(title(page)).toHaveText('Ollama is ready')
@@ -86,7 +87,7 @@ test('Ollama gets a machine with a graphics card, a first model, and helps', asy
   await page.getByRole('button', { name: 'Let it help here' }).click()
   await expect(page).toHaveURL(/\/a\/ollama$/)
   const { settings } = await marco.client.get<HelperView>('/helper')
-  expect(settings).toMatchObject({ app: 'ollama', model: 'qwen3.5:4b' })
+  expect(settings).toMatchObject({ app: 'ollama', model: 'bonsai-2:4b' })
 })
 
 test('the settings of the server are changed here, after a question', async ({ as, empty }) => {
