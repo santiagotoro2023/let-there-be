@@ -1,5 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import { restOfTexts } from '../i18n'
+import { patiently } from '../ui/patiently'
 
 const waiting: (() => Promise<unknown>)[] = []
 
@@ -13,7 +14,7 @@ export function soon<Load extends () => Promise<unknown>>(load: Load): Load {
 export const withTexts =
   <Part>(load: () => Promise<Part>): (() => Promise<Part>) =>
   async () => {
-    const [part] = await Promise.all([load(), restOfTexts()])
+    const [part] = await Promise.all([patiently(load), restOfTexts()])
     return part
   }
 

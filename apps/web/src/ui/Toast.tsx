@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react'
+import { patiently } from './patiently'
 
 interface Told {
   description?: string
@@ -66,7 +67,7 @@ export function Toasts() {
   const [List, setList] = useState<ComponentType>()
   useEffect(() => {
     show = async () => {
-      const { ToastList } = await import('./ToastList')
+      const { ToastList } = await patiently(() => import('./ToastList'))
       setList(() => ToastList)
     }
     if (waiting.length > 0) startToasts().catch(() => undefined)

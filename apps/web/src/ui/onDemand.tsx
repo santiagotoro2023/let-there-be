@@ -1,9 +1,10 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState, type ComponentType } from 'react'
 import type { ChartProps } from './Chart'
 import type { CodeEditorProps } from './CodeEditor'
 import type { ConfirmProps } from './ConfirmDialog'
 import type { ColumnsProps } from './ColumnsDialog'
 import consoles from './Console.module.css'
+import { patiently } from './patiently'
 import type { RemoteScreenProps } from './RemoteScreen'
 import type { SortingProps } from './Sorting'
 import type { TerminalProps } from './Terminal'
@@ -12,28 +13,21 @@ import { rem } from './scale'
 /* Loaded only by the pages that show them (docs/ARCHITECTURE.md). The room they
    take is kept free meanwhile, so that nothing jumps. */
 
-const LazyChart = lazy(() => import('./Chart').then(({ Chart }) => ({ default: Chart })))
-const LazyEditor = lazy(() =>
-  import('./CodeEditor').then(({ CodeEditor }) => ({ default: CodeEditor })),
-)
+const late = <Props,>(load: () => Promise<ComponentType<Props>>) =>
+  lazy(async () => ({ default: await patiently(load) }))
 
-const LazySorting = lazy(() => import('./Sorting').then(({ Sorting }) => ({ default: Sorting })))
+const LazyChart = late(() => import('./Chart').then(({ Chart }) => Chart))
+const LazyEditor = late(() => import('./CodeEditor').then(({ CodeEditor }) => CodeEditor))
 
-const LazyConfirm = lazy(() =>
-  import('./ConfirmDialog').then(({ ConfirmDialog }) => ({ default: ConfirmDialog })),
-)
+const LazySorting = late(() => import('./Sorting').then(({ Sorting }) => Sorting))
 
-const LazyColumns = lazy(() =>
-  import('./ColumnsDialog').then(({ ColumnsDialog }) => ({ default: ColumnsDialog })),
-)
+const LazyConfirm = late(() => import('./ConfirmDialog').then(({ ConfirmDialog }) => ConfirmDialog))
 
-const LazyTerminal = lazy(() =>
-  import('./Terminal').then(({ Terminal }) => ({ default: Terminal })),
-)
+const LazyColumns = late(() => import('./ColumnsDialog').then(({ ColumnsDialog }) => ColumnsDialog))
 
-const LazyScreen = lazy(() =>
-  import('./RemoteScreen').then(({ RemoteScreen }) => ({ default: RemoteScreen })),
-)
+const LazyTerminal = late(() => import('./Terminal').then(({ Terminal }) => Terminal))
+
+const LazyScreen = late(() => import('./RemoteScreen').then(({ RemoteScreen }) => RemoteScreen))
 
 /** Loaded when somebody first arranges a table. */
 export function ColumnsDialog(props: ColumnsProps) {

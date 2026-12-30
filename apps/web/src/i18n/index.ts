@@ -1,5 +1,6 @@
 import i18next from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { patiently } from '../ui/patiently'
 
 export const languages = ['en', 'de'] as const
 export type Language = (typeof languages)[number]
@@ -29,7 +30,7 @@ interface Tree {
 /** The texts as we wrote them. */
 const loaded: Record<Language, { first?: Tree; later?: Tree }> = { en: {}, de: {} }
 const textsOf = async (language: Language, part: 'first' | 'later'): Promise<Tree> =>
-  (loaded[language][part] ??= await load[language][part]())
+  (loaded[language][part] ??= await patiently(load[language][part]))
 
 /** What the app fills in: `{{name}}`. */
 export const fieldsOf = (text: string): string[] => (text.match(/\{\{\w+\}\}/g) ?? []).sort()
