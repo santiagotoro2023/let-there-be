@@ -27,7 +27,9 @@ beforeAll(async () => {
   host = createServer(own, (request, answer) => {
     keys.push(request.headers.authorization)
     answer.statusCode = knows ? 200 : 401
-    answer.end(JSON.stringify({ data: { version: '9.3.1', release: '9.3' } }))
+    const status = { version: '0.0.0', modules: ['wireguard'], machine: 'vpn' }
+    const proxmox = { data: { version: '9.3.1', release: '9.3' } }
+    answer.end(JSON.stringify(request.url === '/v1/status' ? status : proxmox))
   })
   await new Promise<void>((resolve) => host.listen(0, '127.0.0.1', resolve))
   ;({ port } = host.address() as AddressInfo)
@@ -137,5 +139,37 @@ describe('SECURITY 12: one line connects a host', () => {
     const { apps } = (await owner.get('/api/apps')).body as { apps: App[] }
     expect(apps).toHaveLength(1)
     expect(keys.at(-1)).toContain('second-secret')
+  })
+})
+
+describe('a machine with our agent', () => {
+  const vpn = async () =>
+    (await owner.post('/api/hosts/pairings', { module: 'wireguard' })).body as Pairing
+  const agentReport = () => ({
+    ...{ secret: 'the-secret-of-the-agent', fingerprint, version: '0.0.0' },
+    ...{ module: 'wireguard', machine: 'vpn', addresses: ['127.0.0.1'] },
+  })
+
+  it('gets the script with what the program has to be, and the program', async () => {
+    const pairing = await vpn()
+    expect(pairing.line).toMatch(/^\$\(command -v sudo\) bash -c "\$\(curl/)
+    const url = `/api/hosts/pairings/${codeOf(pairing)}`
+    const { body } = await shell().get(`${url}/script`)
+    expect(String(body)).toMatch(/^#!.*\nmodule='wireguard'\nsum_amd64='[\da-f]{64}'\nsum_arm64='/)
+    for (const [arch, status] of Object.entries({ amd64: 200, arm64: 200, riscv64: 400 })) {
+      expect((await shell().get(`${url}/agent-${arch}`)).status).toBe(status)
+    }
+    expect((await shell().get('/api/hosts/pairings/guessed/agent-amd64')).status).toBe(404)
+  })
+
+  it('becomes an app with the key it has made', async () => {
+    const pairing = await vpn()
+    const url = `/api/hosts/pairings/${codeOf(pairing)}`
+    // Somebody who asked for a VPN does not get a Proxmox.
+    expect((await shell().post(url, report())).body).toMatchObject({ code: 'invalid' })
+    expect((await shell().post(url, agentReport())).status).toBe(200)
+    expect(keys.at(-1)).toBe('Bearer the-secret-of-the-agent')
+    const { apps } = (await owner.get('/api/apps')).body as { apps: App[] }
+    expect(apps).toMatchObject([{ id: 'wireguard', name: 'WireGuard', connector: 'wireguard' }])
   })
 })

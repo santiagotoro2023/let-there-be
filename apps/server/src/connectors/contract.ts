@@ -109,6 +109,8 @@ export interface Action<Config, Input = unknown> {
   takes?: (context: ConnectionContext<Config>, input: Input, file: Arriving) => Promise<string>
   /** Fields that nobody may ever read again, such as a password. */
   hidden?: readonly string[]
+  /** Whether it would take away the way by which whoever asks has come. `from` is their address. */
+  cutsOff?: (context: ConnectionContext<Config>, input: Input, from: string) => Promise<boolean>
   /** Asked at once, before a long one becomes a task. Throws what would stop it. */
   check?: (context: ConnectionContext<Config>, input: Input) => Promise<void>
   /** A long one can be cut off by a restart, and then begins again. */
@@ -248,6 +250,7 @@ export const read = <Config, Query, Reply>({
 })
 export const action = <Config, Input>({
   check,
+  cutsOff,
   prepare,
   undo,
   takes,
@@ -257,6 +260,9 @@ export const action = <Config, Input>({
   object: (input) => own.object(own.input.parse(input)),
   run: (context, input, listener) => own.run(context, own.input.parse(input), listener),
   ...(check && { check: (context, input) => check(context, own.input.parse(input)) }),
+  ...(cutsOff && {
+    cutsOff: (context, input, from) => cutsOff(context, own.input.parse(input), from),
+  }),
   ...(prepare && { prepare: (context, input) => prepare(context, own.input.parse(input)) }),
   ...(undo && { undo: (context, input) => undo(context, own.input.parse(input)) }),
   ...(takes && {
@@ -319,12 +325,16 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
       }),
     })),
     actions: actions.map(
-      ({ check, name, levelFor, follow, cancel, prepare, undo, takes, ...one }) => ({
+      ({ check, cutsOff, name, levelFor, follow, cancel, prepare, undo, takes, ...one }) => ({
         ...one,
         run: (context, input, listener) => one.run(known(context), input, listener),
         ...(check && {
           check: (context: ConnectionContext<unknown>, input: unknown) =>
             check(known(context), input),
+        }),
+        ...(cutsOff && {
+          cutsOff: (context: ConnectionContext<unknown>, input: unknown, from: string) =>
+            cutsOff(known(context), input, from),
         }),
         ...(prepare && {
           prepare: (context: ConnectionContext<unknown>, input: unknown) =>

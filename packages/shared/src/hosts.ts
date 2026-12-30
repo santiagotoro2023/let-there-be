@@ -4,9 +4,17 @@ import { z } from 'zod'
 export const hostScopes = ['own', 'whole'] as const
 export type HostScope = (typeof hostScopes)[number]
 
-export const newPairing = z.strictObject({ scope: z.enum(hostScopes) })
+/** What our own program looks after on a machine (docs/AGENT.md). */
+export const agentModules = ['wireguard'] as const
+export type AgentModule = (typeof agentModules)[number]
 
-/** A line for the shell of a Proxmox host, which connects it. Works once, and not for long. */
+export const newPairing = z.union([
+  z.strictObject({ scope: z.enum(hostScopes) }),
+  z.strictObject({ module: z.enum(agentModules) }),
+])
+export type NewPairing = z.infer<typeof newPairing>
+
+/** A line for the shell of a machine, which connects it. Works once, and not for long. */
 export const pairing = z.strictObject({
   id: z.string(),
   line: z.string(),
@@ -31,3 +39,9 @@ export const hostReport = z.strictObject({
   addresses: z.array(z.union([z.ipv4(), z.ipv6()])).max(50),
 })
 export type HostReport = z.infer<typeof hostReport>
+
+/** What `deploy/add-agent.sh` hands over. */
+export const agentReport = hostReport
+  .pick({ secret: true, fingerprint: true, version: true, addresses: true })
+  .extend({ module: z.enum(agentModules), machine: z.string().max(100) })
+export type AgentReport = z.infer<typeof agentReport>

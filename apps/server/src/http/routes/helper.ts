@@ -90,14 +90,16 @@ export function helperRoutes(
     access: 'person',
     params: step,
     reply: nothing,
-    handle: async ({ viewer, params: { id, step: which }, request }) => {
+    handle: async ({ viewer, params: { id, step: which }, request, visitor }) => {
       const { app, action, input } = chats.proposalOf(viewer, id, which)
       // Everything anew: what they may do can have changed since it was proposed.
       const { level, deed, isAllowed } = await actions.plan(viewer, app, action, input)
       if (!isAllowed || level === 3) throw new Problem('forbidden')
       if (level === 2) useToken(core, viewer, request.headers[confirmationHeader], deed)
       const place = { id, step: which }
-      await chats.decide(viewer, place, () => actions.run(viewer, app, action, input))
+      await chats.decide(viewer, place, () =>
+        actions.run(viewer, app, action, input, visitor.address),
+      )
       return {}
     },
   })

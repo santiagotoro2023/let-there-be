@@ -16,6 +16,7 @@ import { may, mayWithSome, seesApp, type Rights } from './rights.ts'
 import type { Viewer } from './sessions.ts'
 import type { TaskKind, Tasks } from './tasks.ts'
 import { places } from './vault.ts'
+import { plainAddress } from './zones.ts'
 
 /** Longer than any service should need for something that somebody waits for. */
 const patienceMs = 30_000
@@ -233,12 +234,16 @@ export class Actions {
     return { level: now ?? level, name: called ?? object }
   }
 
-  /** @returns The task, if it is one that takes long. */
+  /**
+   * @param from The address that the request came from.
+   * @returns The task, if it is one that takes long.
+   */
   async run(
     viewer: Viewer,
     app: string,
     id: string,
     input: unknown,
+    from: string,
   ): Promise<{ task?: string; told?: string }> {
     const { connector, context } = this.#reach(viewer.rights, app)
     const found = actionOf(connector, id)
@@ -246,6 +251,9 @@ export class Actions {
     if (found.takes) throw new Problem('invalid', { detail: 'file' })
     const own = context(AbortSignal.timeout(patienceMs))
     await found.check?.(own, input)
+    if (await found.cutsOff?.(own, input, plainAddress(from))) {
+      throw new Problem('conflict', { detail: 'own_way' })
+    }
     if (found.long) {
       const { name } = await this.#about(found, context, found.object(input))
       const wanted = seal(this.#core, found, app, (await found.prepare?.(own, input)) ?? input)

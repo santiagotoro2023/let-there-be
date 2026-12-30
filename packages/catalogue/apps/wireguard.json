@@ -7,6 +7,6 @@
     "de": "Bringt dein Handy von überall ins Heimnetz"
   },
   "website": "https://wireguard.com",
-  "level": "tile",
+  "level": "full",
   "install": false
 }

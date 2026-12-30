@@ -167,7 +167,7 @@ export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
     params: z.strictObject({ ...params.shape, action: name }),
     body: z.record(z.string(), z.unknown()),
     reply: z.strictObject({ task: z.string().optional(), told: z.string().optional() }),
-    handle: async ({ viewer, params: { id, action }, body, request }) => {
+    handle: async ({ viewer, params: { id, action }, body, request, visitor }) => {
       const { level, deed, isAllowed } = await actions.plan(viewer, id, action, body)
       if (!isAllowed) throw new Problem('forbidden')
       if (level > 1) {
@@ -178,7 +178,7 @@ export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
         }
         useToken(core, viewer, request.headers[confirmationHeader], deed)
       }
-      return actions.run(viewer, id, action, body)
+      return actions.run(viewer, id, action, body, visitor.address)
     },
   })
 }

@@ -1,11 +1,12 @@
 import { createHash, randomBytes, randomUUIDv7 } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   brand,
+  type AgentReport,
   type HostReport,
-  type HostScope,
   type NewApp,
+  type NewPairing,
   type Pairing,
 } from '@let-there-be/shared'
 import { Problem } from '../problem.ts'
@@ -17,10 +18,13 @@ import { isForbiddenAddress, lookAtCertificate } from './http.ts'
 import { administrates, hashOf, type Viewer } from './sessions.ts'
 import { plainAddress } from './zones.ts'
 
-const script = readFileSync(
-  join(import.meta.dirname, '../../../../deploy/add-proxmox-host.sh'),
-  'utf8',
-)
+const root = join(import.meta.dirname, '../../../..')
+const scriptOf = (name: string) => readFileSync(join(root, 'deploy', name), 'utf8')
+const hostScript = scriptOf('add-proxmox-host.sh')
+const agentScript = scriptOf('add-agent.sh')
+/** `scripts/build-agent.sh` makes them, and so does the build of our image. */
+const agentFile = (arch: string) => join(root, 'agent/dist', `let-there-be-agent-${arch}`)
+const agentPort = 9443
 const minutes = 30
 const over = `#!/usr/bin/env bash
 echo 'This line was used already, or is older than half an hour. Make a new one in ${brand.name}.' >&2
@@ -31,7 +35,7 @@ interface Open {
   id: string
   /** Only what it becomes: whoever reads our memory cannot use it. */
   codeHash: string
-  scope: HostScope
+  wanted: NewPairing
   line: string
   pin: string
   until: Date
@@ -41,23 +45,23 @@ interface Open {
 }
 
 /**
- * Connects a Proxmox host with one line in its shell (docs/SECURITY.md section 12). The code in it is
- * worth as much as the admin who asked for it, for half an hour and once.
+ * Connects a Proxmox host, or a machine with our agent, with one line in its shell (docs/SECURITY.md
+ * section 12). The code in it is worth as much as the admin who asked for it, for half an hour and once.
  */
 export class Hosts {
   readonly #core: Core
   readonly #apps: Apps
-  readonly #port: number
+  readonly #ports: { proxmox: number; agent: number }
   readonly #open = new Map<string, Open>()
 
-  /** @param port Where Proxmox answers. Only in a test it is another one. */
-  constructor(core: Core, apps: Apps, port = 8006) {
+  /** @param port Where they answer. Only in a test it is another one. */
+  constructor(core: Core, apps: Apps, port?: number) {
     this.#core = core
-    this.#port = port
+    this.#ports = { proxmox: port ?? 8006, agent: port ?? agentPort }
     this.#apps = apps
   }
 
-  async begin(scope: HostScope, lookAgain: Open['lookAgain']): Promise<Pairing> {
+  async begin(wanted: NewPairing, lookAgain: Open['lookAgain']): Promise<Pairing> {
     const { origin, now } = this.#core
     for (const [id, { until }] of this.#open) if (until < now()) this.#open.delete(id)
     const code = randomBytes(24).toString('base64url')
@@ -65,10 +69,12 @@ export class Hosts {
     const url = `${origin.origin}/api/hosts/pairings/${code}`
     const check = pin && ` --insecure --pinnedpubkey '${pin}'`
     // Not "curl | bash": the script asks something, and a line that breaks off runs nothing.
-    const line = `bash -c "$(curl -fsS${check} ${url}/script)"`
+    // Proxmox has nobody but root. Elsewhere people are somebody else, and "sudo" does no harm to root.
+    const sudo = 'module' in wanted ? '$(command -v sudo) ' : ''
+    const line = `${sudo}bash -c "$(curl -fsS${check} ${url}/script)"`
     const until = new Date(now().getTime() + minutes * 60_000)
     const id = randomUUIDv7()
-    const open = { id, codeHash: hashOf(code), scope, line, pin, until, lookAgain, app: null }
+    const open = { id, codeHash: hashOf(code), wanted, line, pin, until, lookAgain, app: null }
     this.#open.set(id, open)
     return describe(open)
   }
@@ -84,35 +90,57 @@ export class Hosts {
     const open = this.#find(code)
     // Runs in a shell, where "404" would tell nobody what to do. It says the same of every wrong code.
     if (!open) return over
-    const { scope, pin } = open
+    const { wanted, pin } = open
     const { origin } = this.#core
     // One for each installation, so that connecting again replaces its key and no other one.
     const name = createHash('sha256').update(origin.origin).digest('hex').slice(0, 8)
     const values = {
-      ...{ scope, pin, name },
-      report_to: `${origin.origin}/api/hosts/pairings/${code}`,
+      ...('scope' in wanted
+        ? { scope: wanted.scope }
+        : { module: wanted.module, sum_amd64: sumOf('amd64'), sum_arm64: sumOf('arm64') }),
+      ...{ pin, name, report_to: `${origin.origin}/api/hosts/pairings/${code}` },
     }
+    const script = 'scope' in wanted ? hostScript : agentScript
     const lines = Object.entries(values).map(([key, value]) => `${key}='${value}'`)
     return script.replace('\n', `\n${lines.join('\n')}\n`)
   }
 
+  /** The program itself, for whoever has the line. */
+  agent(code: string, arch: 'amd64' | 'arm64'): Buffer {
+    const { wanted } = this.#byCode(code)
+    if (!('module' in wanted)) throw new Problem('not_found')
+    return readFileSync(agentFile(arch))
+  }
+
   /** The host has answered. It is only believed after we have reached it with what it says. */
-  async join(code: string, report: HostReport, from: string): Promise<void> {
+  async join(code: string, report: HostReport | AgentReport, from: string): Promise<void> {
     const open = this.#byCode(code)
+    const isAgent = 'module' in report
+    // Whoever asked for one was not asked about the other.
+    if (isAgent !== 'module' in open.wanted) throw new Problem('invalid', { detail: 'kind' })
     const viewer = open.lookAgain()
     if (!viewer || !administrates(this.#core, viewer)) throw new Problem('signed_out')
     // Before anything that takes time: the second one of two at once is too late.
     open.codeHash = ''
     try {
-      const { address, fingerprint } = await this.#reach(report, from)
-      open.app = await this.#apps.adopt(viewer, appOf(report, { address, fingerprint }))
+      const found = await this.#reach(
+        report,
+        isAgent ? this.#ports.agent : this.#ports.proxmox,
+        from,
+      )
+      open.app = await this.#apps.adopt(
+        viewer,
+        isAgent ? agentApp(report, found) : appOf(report, found),
+      )
     } catch (error) {
       open.codeHash = hashOf(code)
       throw error
     }
     record(this.#core, {
       ...{ userId: viewer.session.userId, kind: 'host.connected', app: open.app },
-      ...{ thing: report.node, details: { scope: report.scope }, from: viewer.zone, address: from },
+      thing: isAgent ? report.machine : report.node,
+      details: isAgent ? { module: report.module } : { scope: report.scope },
+      ...{ from: viewer.zone, address: from },
     })
     publish(this.#core, ['/hosts'], (other) => administrates(this.#core, other))
   }
@@ -124,7 +152,10 @@ export class Hosts {
    * @param own The machine on that host that this app runs on.
    */
   async joinAtConsole(report: HostReport, own: string | null): Promise<string> {
-    const app = await this.#apps.adopt('console', appOf(report, await this.#reach(report)))
+    const app = await this.#apps.adopt(
+      'console',
+      appOf(report, await this.#reach(report, this.#ports.proxmox)),
+    )
     if (own !== null) this.#apps.change('console', app, { settings: { own } })
     record(this.#core, {
       ...{ userId: null, kind: 'host.connected', app, thing: report.node },
@@ -134,12 +165,16 @@ export class Hosts {
   }
 
   /** The address it called from is the one that surely works. Behind it may stand a router. */
-  async #reach({ addresses, fingerprint }: HostReport, from?: string) {
+  async #reach(
+    { addresses, fingerprint }: Pick<HostReport, 'addresses' | 'fingerprint'>,
+    port: number,
+    from?: string,
+  ) {
     const caller = from === undefined ? undefined : plainAddress(from)
     const all = [...new Set([...addresses.filter((one) => one === caller), ...addresses])]
     for (const one of all) {
       if (!this.#core.allowLocal && isForbiddenAddress(one)) continue
-      const url = new URL(`https://${one.includes(':') ? `[${one}]` : one}:${String(this.#port)}/`)
+      const url = new URL(`https://${one.includes(':') ? `[${one}]` : one}:${String(port)}/`)
       const seen = await lookAtCertificate(url, this.#core.allowLocal).catch(() => undefined)
       if (seen?.fingerprint === fingerprint) return { address: url.href, fingerprint }
     }
@@ -178,6 +213,21 @@ const appOf = (
   ...{ name: 'Proxmox', entry: 'proxmox', category: 'machines', embed: false },
   ...{ ...found, roleIds: [], groupIds: [], credentials: { token, secret } },
 })
+
+const agentApp = (
+  { secret, module }: AgentReport,
+  found: { address: string; fingerprint: string },
+): NewApp => ({
+  ...{ name: names[module], entry: module, category: 'network', embed: false },
+  ...{ ...found, roleIds: [], groupIds: [], credentials: { secret } },
+})
+const names = { wireguard: 'WireGuard' } as const
+
+const sumOf = (arch: string): string => {
+  const path = agentFile(arch)
+  if (!existsSync(path)) throw new Error(`${path} is missing: scripts/build-agent.sh makes it`)
+  return createHash('sha256').update(readFileSync(path)).digest('hex')
+}
 
 const describe = ({ id, line, until, app }: Open): Pairing => ({
   ...{ id, line, app },
