@@ -1,0 +1,80 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+)
+
+type agent struct {
+	store   *store
+	modules map[string]bool
+	mux     *http.ServeMux
+}
+
+// What went wrong, in the words of docs/ARCHITECTURE.md. Detail never holds a secret.
+type problem struct {
+	status int
+	Code   string `json:"code"`
+	Detail string `json:"detail,omitempty"`
+}
+
+func (p problem) Error() string { return p.Code + ": " + p.Detail }
+
+func invalid(detail string) error  { return problem{http.StatusBadRequest, "invalid", detail} }
+func notFound() error              { return problem{http.StatusNotFound, "not_found", ""} }
+func conflict(detail string) error { return problem{http.StatusConflict, "conflict", detail} }
+func refused(detail string) error  { return problem{http.StatusUnprocessableEntity, "refused", detail} }
+
+func (a *agent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !a.store.opens(token) {
+		answer(w, nil, problem{http.StatusUnauthorized, "credential_rejected", ""})
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	a.mux.ServeHTTP(w, r)
+}
+
+func answer(w http.ResponseWriter, value any, err error) {
+	w.Header().Set("Content-Type", "application/json")
+	if err == nil {
+		_ = json.NewEncoder(w).Encode(value)
+		return
+	}
+	var known problem
+	if !errors.As(err, &known) {
+		// Only the log of this machine learns what it was.
+		fmt.Fprintln(os.Stderr, err)
+		known = problem{http.StatusInternalServerError, "internal", ""}
+	}
+	w.WriteHeader(known.status)
+	_ = json.NewEncoder(w).Encode(known)
+}
+
+func read[Input any](r *http.Request) (Input, error) {
+	var input Input
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&input); err != nil {
+		return input, invalid(err.Error())
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return input, invalid("more than one value")
+	}
+	return input, nil
+}
+
+func (a *agent) status(w http.ResponseWriter, _ *http.Request) {
+	modules := []string{}
+	for one := range a.modules {
+		modules = append(modules, one)
+	}
+	name, _ := os.Hostname()
+	answer(w, map[string]any{"version": version, "modules": modules, "machine": name}, nil)
+}
