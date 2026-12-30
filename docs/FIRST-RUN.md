@@ -21,7 +21,7 @@ Form: one centred column of 560px over the artwork, no rail, no panel. At the to
 | 9 | Progress | The installation from `docs/PROVISIONING.md` section 3 in plain words. While it runs: "Look around already" leaves the wizard | |
 | 10 | "Let there be Jellyfin." | The app, working, with "Open Jellyfin". Below: "Show me around" and "I'll find my way" | |
 
-**Until hosts can be connected (phase 3) and apps installed (phase 5)** the wizard ends after step 4 with the tour on Home, whose first button is "Connect an app". Nobody is asked a question whose answer does nothing yet. Texts of the tour say "connect" until then, not "install".
+**Until apps can be installed (phase 5)** the wizard ends after step 5 with the tour on Home, and "Use this machine" is not offered. Steps 6 and 7 come with it, because before that their answers change nothing. The tour begins on Home, whose first button is "Connect an app". Nobody is asked a question whose answer does nothing yet. Texts of the tour say "connect" until then, not "install".
 
 Steps 5 to 7 describe the gateway, certificates and internal DNS as "a proper address for every app" and set them up in the background once a host and a domain are known.
 

@@ -16,7 +16,6 @@ import {
   cx,
   Icon,
   LinkButton,
-  Meter,
   Notice,
   Select,
   Spinner,
@@ -28,6 +27,7 @@ import { NotFoundPage } from '../errors/ErrorPages'
 import { Choices } from '../setup/Choices'
 import { GuideFrame } from '../setup/GuideFrame'
 import frame from '../setup/setup.module.css'
+import { HostMeters } from './HostMeters'
 import styles from './hosts.module.css'
 import { changeGuide, clearGuide, useGuide } from './state'
 
@@ -229,7 +229,7 @@ const nowhere = ''
 function Found({ app, go }: { app: App; go: (step: Step) => void }) {
   const { t } = useTranslation()
   const { attempt } = useProblems()
-  const { amount, percent, kind } = useMachineWords()
+  const { kind } = useMachineWords()
   const hosts = useRead<HostsOverview>(app, 'hosts', {}, { every: 10 })
   const machines = useRead<{ machines: Machine[] }>(app, 'machines')
   const [own, setOwn] = useState(nowhere)
@@ -255,45 +255,7 @@ function Found({ app, go }: { app: App; go: (step: Step) => void }) {
       }}
     >
       <Loaded from={hosts}>
-        {({ nodes, storages }) => (
-          <>
-            {nodes.map((node) => {
-              const mine = storages.filter(
-                (one) => one.node === node.name && one.content.includes('images') && one.available,
-              )
-              const total = mine.reduce((sum, { disk }) => sum + disk.total, 0)
-              const used = mine.reduce((sum, { disk }) => sum + (disk.used ?? 0), 0)
-              return (
-                <section key={node.name} className={frame.meters} aria-label={node.name}>
-                  <h2 className={frame.name}>{node.name}</h2>
-                  <Meter
-                    label={t('machines.processor')}
-                    value={node.processor}
-                    max={1}
-                    amount={t('machines.ofCores', {
-                      used: percent(node.processor),
-                      count: node.cores,
-                    })}
-                  />
-                  <Meter
-                    label={t('machines.memory')}
-                    value={node.memory.used ?? 0}
-                    max={node.memory.total}
-                    amount={amount(node.memory)}
-                  />
-                  {total > 0 && (
-                    <Meter
-                      label={t('hostGuide.host.disks')}
-                      value={used}
-                      max={total}
-                      amount={amount({ used, total })}
-                    />
-                  )}
-                </section>
-              )
-            })}
-          </>
-        )}
+        {({ nodes, storages }) => <HostMeters nodes={nodes} storages={storages} />}
       </Loaded>
       {all.length > 0 && (
         <Select

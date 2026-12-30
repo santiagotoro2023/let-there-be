@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, buttonClass, cx, Icon } from '../../ui'
 import { GuideFrame } from './GuideFrame'
-import { changeSetup, getSetup, setupSteps, useSetup, type SetupStep } from './state'
+import { changeSetup, getSetup, stepsFor, useSetup, type SetupStep } from './state'
 import styles from './setup.module.css'
 
 /** Goes on from a step: to the next one, or into the app. */
@@ -13,8 +13,9 @@ export function useOnward(step: SetupStep): () => void {
     const { mode, reached } = getSetup()
     // The link is used up.
     if (step === 'account') changeSetup({ invitation: undefined })
-    const place = setupSteps.indexOf(step) + 1
-    const next = setupSteps[place]
+    const steps = stepsFor(mode)
+    const place = steps.indexOf(step) + 1
+    const next = steps[place]
     if (mode === 'later' || !next) {
       changeSetup({ mode: 'later' })
       void navigate({ to: '/' })
@@ -29,11 +30,12 @@ function StepLine({ step }: { step: SetupStep }) {
   const { t } = useTranslation()
   const { mode, reached } = useSetup()
   if (mode === 'later') return null
-  const now = setupSteps.indexOf(step)
+  const steps = stepsFor(mode)
+  const now = steps.indexOf(step)
   return (
     <nav aria-label={t('setup.steps')}>
       <ol className={styles.steps}>
-        {setupSteps.map((one, index) => (
+        {steps.map((one, index) => (
           <li key={one}>
             {index <= reached && index !== now ? (
               <Link to="/setup/$step" params={{ step: one }} className={styles.step}>
@@ -76,7 +78,8 @@ export function SetupFrame(props: SetupFrameProps) {
   const { t } = useTranslation()
   const { mode } = useSetup()
   const onward = useOnward(step)
-  const previous = setupSteps[setupSteps.indexOf(step) - 1]
+  const steps = stepsFor(mode)
+  const previous = steps[steps.indexOf(step) - 1]
 
   return (
     <GuideFrame
