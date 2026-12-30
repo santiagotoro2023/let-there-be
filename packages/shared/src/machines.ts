@@ -275,6 +275,25 @@ export const hostListKinds = [
   'name-servers',
 ] as const
 export type HostListKind = (typeof hostListKinds)[number]
+/** The same for the firewall of one machine. It belongs to whoever manages the machine. */
+export const machineListKinds = [
+  'machine-firewall',
+  'machine-rules',
+  'machine-sets',
+  'machine-addresses',
+  'machine-aliases',
+] as const
+export type MachineListKind = (typeof machineListKinds)[number]
+export type AnyListKind = HostListKind | MachineListKind
+
+/** What has to be on before a rule of a machine counts. */
+export const machineGuard = z.strictObject({
+  /** For all hosts together. Null: our key may not see it. */
+  everywhere: z.boolean().nullable(),
+  here: z.boolean(),
+  cards: z.array(z.strictObject({ key: z.string(), guarded: z.boolean() })),
+})
+export type MachineGuard = z.infer<typeof machineGuard>
 
 export const hostEntry = z.strictObject({
   /** Under which the host knows it. The only entry of something that is there once has none. */

@@ -114,6 +114,12 @@ export const en = {
           set: 'Host given a certificate of its own',
           remove: 'Own certificate of a host removed',
         },
+        firewall: {
+          switch: 'Firewall of a machine turned on or off',
+          make: 'Firewall of a machine: entry added',
+          change: 'Firewall of a machine: entry changed',
+          delete: 'Firewall of a machine: entry deleted',
+        },
         entry: {
           make: 'Entry added',
           change: 'Entry changed',

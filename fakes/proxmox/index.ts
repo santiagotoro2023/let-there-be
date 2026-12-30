@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { hangUp, serveConsole, type FakeConsole } from './consoles.ts'
 import { keepLists } from './lists.ts'
@@ -240,6 +241,12 @@ export async function startProxmox(): Promise<FakeProxmox> {
     const wish = diskKeys.test(key) && /^([\w-]+):(\d+)(?:,(.*))?$/.exec(String(value))
     if (/^[\w-]+:cloudinit$/.test(String(value))) return `local-lvm:vm-${id}-cloudinit,media=cdrom`
     if (key === 'cipassword') return '**********'
+    // A card without an address of its own gets one, and keeps it.
+    if (/^net\d+$/.test(key) && /^[a-z\d]+,/.test(String(value))) {
+      const own = Number(id).toString(16).padStart(4, '0').toUpperCase()
+      const address = `BC:24:11:${own.slice(0, 2)}:${own.slice(2)}:0${key.slice(3)}`
+      return String(value).replace(',', `=${address},`)
+    }
     if (!wish) return value
     const [, storage = '', size = '', rest = ''] = wish
     const more = rest.split(',').filter((part) => part && !part.startsWith('import-from='))
@@ -593,6 +600,7 @@ export async function startProxmox(): Promise<FakeProxmox> {
     ...{ node, begin },
     refuse: (status, message, errors) => new No(status, message, errors),
     mayAll: () => fake.mayAll,
+    has: (type, id) => machines.get(id)?.type === type,
   })
 
   const shown = ({ upid, type, id, starttime, endtime, status }: Task) => ({
@@ -825,6 +833,12 @@ export async function startProxmox(): Promise<FakeProxmox> {
     const url = new URL(request.url ?? '/', 'http://proxmox')
     const method = request.method ?? 'GET'
     const send = (status: number, body: Json) => {
+      // The journal comes straight from a program of the host, which packs it without being asked.
+      if (status === 200 && url.pathname.endsWith('/journal')) {
+        const packed = { 'content-type': 'application/json', 'content-encoding': 'gzip' }
+        reply.writeHead(200, packed).end(gzipSync(JSON.stringify(body)))
+        return
+      }
       reply.writeHead(status, { 'content-type': 'application/json;charset=UTF-8' })
       reply.end(JSON.stringify(body))
     }

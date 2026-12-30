@@ -123,6 +123,12 @@ export const de: First = {
           set: 'Host ein eigenes Zertifikat gegeben',
           remove: 'Eigenes Zertifikat eines Hosts entfernt',
         },
+        firewall: {
+          switch: 'Firewall einer Maschine ein- oder ausgeschaltet',
+          make: 'Firewall einer Maschine: Eintrag hinzugefügt',
+          change: 'Firewall einer Maschine: Eintrag geändert',
+          delete: 'Firewall einer Maschine: Eintrag gelöscht',
+        },
         entry: {
           make: 'Eintrag hinzugefügt',
           change: 'Eintrag geändert',

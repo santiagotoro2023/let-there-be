@@ -1,4 +1,4 @@
-import type { HostField, HostListKind } from '@let-there-be/shared'
+import type { AnyListKind, HostField } from '@let-there-be/shared'
 import { useTranslation } from 'react-i18next'
 import { switchValue } from './fields'
 import { meaningOf } from './lists'
@@ -68,6 +68,10 @@ const named = [
     'nf_conntrack_tcp_timeout_established',
     'nf_conntrack_tcp_timeout_syn_recv',
     'nftables',
+    'macfilter',
+    'ipfilter',
+    'radv',
+    'dhcp',
   ] as const),
   ...([
     'nosmurfs',
@@ -271,10 +275,10 @@ export function useEntryWords() {
   return {
     titleOf,
     wordOf,
-    kindName: (kind: HostListKind) => t(`entries.kinds.${kind}.one`),
+    kindName: (kind: AnyListKind) => t(`entries.kinds.${kind}.one`),
     fieldTitle: ({ name, title }: Pick<HostField, 'name' | 'title'>) => titleOf(name, title),
     /** A value as people read it. */
-    say: (kind: HostListKind, name: string, value: string | undefined): string => {
+    say: (kind: AnyListKind, name: string, value: string | undefined): string => {
       if (value === undefined || value === '') return ''
       if (name === 'schedule') return whenWords(value)
       // `/OU=PVE Cluster Node/O=Proxmox Virtual Environment/CN=pve1.home`: the last name is the name.

@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { getCACertificates, setDefaultCACertificates } from 'node:tls'
+import { gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { certificateFor } from '../http/certificate.ts'
 import { Http, isForbiddenAddress, lookAtCertificate, type HttpOptions } from './http.ts'
@@ -31,6 +32,11 @@ const answer: RequestListener = (request, reply) => {
     const part = Buffer.alloc(1024 * 1024)
     for (let count = 0; count < 12; count++) reply.write(part)
     reply.end()
+  } else if (['/packed', '/bomb', '/torn'].includes(request.url ?? '')) {
+    const large = request.url === '/bomb' ? Buffer.alloc(12 * 1024 * 1024) : 'a log'
+    const packed = gzipSync(large)
+    reply.writeHead(200, { 'content-encoding': 'gzip' })
+    reply.end(request.url === '/torn' ? packed.subarray(0, 12) : packed)
   } else if (request.url === '/lines') {
     // Cut in the middle of a line, and of the two bytes of a letter.
     const whole = Buffer.from('{"a":"Tür"}\n\n{"b":2}\n{"c":3}')
@@ -274,5 +280,12 @@ describe('SECURITY 8: answers', () => {
   it('of more than 10 MB are cut off', async () => {
     const base = urlOf(plain, 'http')
     expect(await send({ base }, '/huge')).toEqual({ code: 'unreachable', detail: 'size' })
+  })
+
+  it('that come packed are unpacked, but never to more than that', async () => {
+    const base = urlOf(plain, 'http')
+    expect(await send({ base }, '/packed')).toBe('200 a log')
+    expect(await send({ base }, '/bomb')).toEqual({ code: 'unreachable', detail: 'size' })
+    expect(await send({ base }, '/torn')).toEqual({ code: 'unreachable' })
   })
 })

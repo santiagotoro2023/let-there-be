@@ -3,6 +3,8 @@ import { Readable } from 'node:stream'
 import { lookup } from 'node:dns'
 import { BlockList, isIP, type LookupFunction } from 'node:net'
 import { connect as connectTls, type TLSSocket } from 'node:tls'
+import { promisify } from 'node:util'
+import { gunzip } from 'node:zlib'
 import { Agent, buildConnector, request, WebSocket } from 'undici'
 import { hide, isSecret } from '../log.ts'
 import { Problem } from '../problem.ts'
@@ -13,6 +15,7 @@ const connectTimeout = 5000
 const answerTimeout = 15_000
 const largestAnswer = 10 * 1024 * 1024
 const mostRedirects = 3
+const unpack = promisify(gunzip)
 /** How long a stream may say nothing. Loading a large model from a slow disk takes minutes. */
 const longestSilence = 15 * 60_000
 
@@ -176,7 +179,7 @@ function asProblem(error: unknown): Problem {
     if (/TIMEOUT|ETIMEDOUT/.test(code) || cause.name === 'TimeoutError') {
       return new Problem('timeout')
     }
-    if (code === 'UND_ERR_RES_EXCEEDED_MAX_SIZE')
+    if (code === 'UND_ERR_RES_EXCEEDED_MAX_SIZE' || code === 'ERR_BUFFER_TOO_LARGE')
       return new Problem('unreachable', { detail: 'size' })
   }
   return new Problem('unreachable', {}, { cause: error })
@@ -342,7 +345,13 @@ export class Http {
     const agent = isStream ? this.#patient : this.#agent
     const { body, ...answer } = await this.#request(agent, url, { ...request, signal })
     try {
-      return { ...answer, body: Buffer.from(await body.arrayBuffer()) }
+      const raw = Buffer.from(await body.arrayBuffer())
+      // We never ask for it, but Proxmox sends its journal packed all the same.
+      const isPacked = answer.headers['content-encoding'] === 'gzip' && raw.length > 0
+      return {
+        ...answer,
+        body: isPacked ? await unpack(raw, { maxOutputLength: largestAnswer }) : raw,
+      }
     } catch (error) {
       throw asProblem(error)
     }

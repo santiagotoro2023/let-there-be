@@ -26,6 +26,7 @@ import {
 import { Console } from '../Console'
 import { useSendings } from '../sending'
 import { actConfirmed, useRead } from '../service'
+import { LogTab } from './HostLog'
 import { ImageSheet, type ImageKind } from './ImageSheet'
 import { NodeCards } from './Cards'
 import { LoadHistory } from './LoadHistory'
@@ -302,7 +303,7 @@ function HostPower({ app, node }: { app: App; node: string }) {
   )
 }
 
-const tabs = ['overview', 'storages', 'images', 'tasks', 'shell'] as const
+const tabs = ['overview', 'storages', 'images', 'tasks', 'log', 'shell'] as const
 
 /** The command line of a host. It asks for a user of its own, whatever the key may do. */
 function Shell({ app, nodes }: { app: App; nodes: string[] }) {
@@ -429,6 +430,12 @@ export function HostsPage({ app }: { app: App }) {
                 />
               )}
               {tab === 'tasks' && <Tasks app={app} />}
+              {tab === 'log' && (
+                <LogTab
+                  app={app}
+                  nodes={nodes.filter(({ online }) => online).map(({ name }) => name)}
+                />
+              )}
               {tab === 'shell' && (
                 <Shell
                   app={app}

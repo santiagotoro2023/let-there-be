@@ -75,6 +75,7 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Administration: network, users, storages, backup jobs, firewall, HA, virtual networks and the rest, 57 lists in one form; disks and their health; restarting and shutting down a host | done, against the real one (`pnpm test:real lists`, 41 tests): `connectors/proxmox/lists.ts`, `choices.ts`, `disks.ts`, `services/proxmox/AdminPages.tsx`. HA, replication and Ceph need more than one host and were only looked at |
 | Where updates come from, with one click for a host without a subscription; a certificate of one's own for the host, and we go on trusting it | done, against the real one: `connectors/proxmox/upkeep.ts`, `services/proxmox/Sources.tsx`, `OwnCertificate.tsx` |
 | Sending an image from the browser to a host, of any size, with a bar and a way to stop | done, against the real one: 700 MB passed through with 3 MB more memory. `takes` in `connectors/contract.ts`, `services/sending.ts` |
+| The firewall of each machine: switch, rules, address sets, names, settings, log; and the log of each host | done, against the real one: pings were dropped and written down. `connectors/proxmox/guard.ts`, `FirewallTab.tsx`, `HostLog.tsx` |
 | Ordering a certificate (ACME), firewall of one machine, two nodes, coverage list | next |
 
 **Next step:** the rest of that table, then the rest of the rows marked `next` in `docs/coverage/ollama.md`, WireGuard and NGINX, then the rest of `docs/PHASES.md`.

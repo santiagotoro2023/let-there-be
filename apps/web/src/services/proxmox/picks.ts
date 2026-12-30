@@ -1,4 +1,4 @@
-import type { HostChoiceKind, HostListKind } from '@let-there-be/shared'
+import type { AnyListKind, HostChoiceKind } from '@let-there-be/shared'
 
 /**
  * Where a form asks for something that is known already: a machine, a role, an empty disk. Then it
@@ -7,7 +7,7 @@ import type { HostChoiceKind, HostListKind } from '@let-there-be/shared'
 type Only = 'cards' | 'empty' | 'backups'
 export interface Pick {
   from:
-    | { list: HostListKind; only?: Only | undefined }
+    | { list: AnyListKind; only?: Only | undefined }
     | { ask: HostChoiceKind }
     | 'machines'
     | 'guests'
@@ -21,7 +21,7 @@ export interface Pick {
 }
 
 const several = (from: Pick['from'], between: Pick['between'] = ','): Pick => ({ from, between })
-const list = (kind: HostListKind, only?: Only) => ({ list: kind, only })
+const list = (kind: AnyListKind, only?: Only) => ({ list: kind, only })
 
 /** The same word means the same thing in most forms. */
 const usual: Readonly<Record<string, Pick>> = {
@@ -69,6 +69,7 @@ const special: Readonly<Record<string, Pick | undefined>> = {
   'rules action': { from: 'actions' },
   'host-rules action': { from: 'actions' },
   'group-rules action': { from: 'actions' },
+  'machine-rules action': { from: 'actions' },
   // These are its own name, not that of another one.
   'zones zone': undefined,
   'realms realm': undefined,
@@ -77,7 +78,7 @@ const special: Readonly<Record<string, Pick | undefined>> = {
   'controllers controller': undefined,
 }
 
-export function pickFor(kind: HostListKind, name: string): Pick | undefined {
+export function pickFor(kind: AnyListKind, name: string): Pick | undefined {
   const key = `${kind} ${name}`
   return key in special ? special[key] : usual[name]
 }

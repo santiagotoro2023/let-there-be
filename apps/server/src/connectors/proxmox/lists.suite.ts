@@ -7,6 +7,11 @@ import type {
   HostList,
   HostListKind,
   HostSources,
+  Machine,
+  MachineDetails,
+  MachineGuard,
+  MachineListKind,
+  NewMachine,
   Task,
   TaskDetails,
 } from '@let-there-be/shared'
@@ -414,6 +419,139 @@ export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
       expect((await list(zone)).entries).toEqual([])
     }, 120_000)
 
+    const works = async (answer: Promise<{ status: number; body: unknown }>) => {
+      const { body } = await answer
+      expect(body).toHaveProperty('task')
+      const { task } = body as { task: string }
+      const states: Task['state'][] = ['done', 'failed', 'undone']
+      const end = await vi.waitFor(
+        async () => {
+          const found = (await owner.get(`/api/tasks/${task}`)).body as TaskDetails
+          if (!states.includes(found.state)) throw new Error(found.state)
+          return found
+        },
+        { timeout: 50_000, interval: 50 },
+      )
+      expect(end).toMatchObject({ state: 'done', problem: null })
+    }
+
+    describe('the firewall of a machine', () => {
+      const at = '/api/apps/proxmox'
+      const inAddress = (query: Record<string, string>) => new URLSearchParams(query).toString()
+      const deed = async (
+        id: string,
+        action: 'switch' | 'make' | 'change' | 'delete',
+        input: Record<string, unknown>,
+      ) => {
+        const name = `firewall.${action}`
+        const answer = await owner.confirmed(
+          { action: `proxmox.${name}`, object: `proxmox/${id}` },
+          ...(['POST', `${at}/actions/${name}`, { id, ...input }] as const),
+        )
+        expect(answer).toMatchObject({ status: 200 })
+      }
+      const known = async <Reply>(read: string, query: Record<string, string>) => {
+        const { status, body } = await owner.get(`${at}/reads/${read}?${inAddress(query)}`)
+        expect({ status, body }).toMatchObject({ status: 200 })
+        return body as Reply
+      }
+      const guard = (id: string) => known<MachineGuard>('guard', { id })
+      const listed = async (id: string, kind: MachineListKind, set?: string) =>
+        (await known<HostList>('firewall', { id, kind, ...(set && { in: set }) })).entries
+
+      const name = `${own}-guarded`
+      let id = ''
+      const gone = async () => {
+        const { machines } = await known<{ machines: Machine[] }>('machines', {})
+        for (const old of machines.filter((one) => one.name === name)) {
+          await works(
+            owner.confirmed(
+              { action: 'proxmox.machine.delete', object: `proxmox/${old.id}`, typed: name },
+              ...(['POST', `${at}/actions/machine.delete`, { id: old.id }] as const),
+            ),
+          )
+        }
+      }
+      beforeAll(async () => {
+        await gone()
+        const wish: NewMachine = {
+          ...{ name, node, kind: 'vm', cores: 1, memory: 128, disk: 1, storage: 'local-lvm' },
+          ...{ image: null, always: false, start: false },
+          network: { bridge: 'vmbr0', vlan: null, address: null, gateway: null, dns: null },
+        }
+        await works(owner.post(`${at}/actions/machine.make`, wish))
+        const { machines } = await known<{ machines: Machine[] }>('machines', {})
+        id = machines.find((one) => one.name === name)?.id ?? ''
+      }, 120_000)
+      afterAll(gone, 60_000)
+
+      it('is on once every card asks it', async () => {
+        expect(await guard(id)).toMatchObject({ here: false, cards: [{ guarded: false }] })
+        await deed(id, 'switch', { on: true })
+        expect(await guard(id)).toEqual({
+          ...{ everywhere: false, here: true },
+          cards: [{ key: 'net0', guarded: true }],
+        })
+        const { settings } = await known<MachineDetails>('machine', { id })
+        // The card is still the same one.
+        expect(settings.find(({ key }) => key === 'net0')?.value).toMatch(
+          /^virtio=[\dA-F:]{17},bridge=vmbr0,firewall=1$/,
+        )
+        await deed(id, 'switch', { on: false })
+        expect(await guard(id)).toMatchObject({ here: false })
+      }, 120_000)
+
+      it('has rules, sets, names and settings of its own', async () => {
+        const [rules, sets, names] = ['machine-rules', 'machine-sets', 'machine-aliases'] as const
+        await deed(id, 'make', { kind: names, set: { name: 'home', cidr: '172.30.77.9' } })
+        await deed(id, 'make', { kind: sets, set: { name: 'friends', comment: 'Tests' } })
+        const inSet = { kind: 'machine-addresses', in: 'friends' } as const
+        await deed(id, 'make', { ...inSet, set: { cidr: '172.30.77.0/24' } })
+        const rule = { type: 'in', action: 'ACCEPT', enable: '1' }
+        await deed(id, 'make', { kind: rules, set: { ...rule, macro: 'SSH' } })
+        await deed(id, 'make', { kind: rules, set: { ...rule, source: '+guest/friends' } })
+        expect(
+          (await listed(id, rules)).map(({ values }) => values.macro ?? values.source),
+        ).toEqual(['+guest/friends', 'SSH'])
+        await deed(id, 'change', { kind: rules, entry: '1', set: { moveto: '0' }, unset: [] })
+        expect((await listed(id, rules))[0]?.values.macro).toBe('SSH')
+        const first = { id, kind: rules, entry: '0' }
+        const { digest } = await known<{ digest: string }>('firewall-entry', first)
+        const change = { kind: rules, entry: '0', set: { comment: 'Tests' }, unset: [], digest }
+        await deed(id, 'change', change)
+        expect((await listed(id, rules))[0]?.values).toMatchObject({
+          macro: 'SSH',
+          comment: 'Tests',
+        })
+        expect((await listed(id, 'machine-addresses', 'friends')).map((one) => one.id)).toEqual([
+          '172.30.77.0/24',
+        ])
+        const policy = { kind: 'machine-firewall', entry: '', unset: [] }
+        await deed(id, 'change', { ...policy, set: { policy_in: 'REJECT' } })
+        expect((await listed(id, 'machine-firewall'))[0]?.values).toMatchObject({
+          policy_in: 'REJECT',
+        })
+        await deed(id, 'delete', { kind: rules, entry: '1' })
+        await deed(id, 'delete', { kind: rules, entry: '0' })
+        await deed(id, 'delete', { ...inSet, entry: '172.30.77.0/24' })
+        await deed(id, 'delete', { kind: sets, entry: 'friends' })
+        await deed(id, 'delete', { kind: names, entry: 'home' })
+        for (const kind of [rules, sets, names]) expect(await listed(id, kind)).toEqual([])
+        // The log keeps what an earlier machine with this number has met.
+        const { lines } = await known<{ lines: string[] }>('firewall-log', { id })
+        expect(lines.filter((line) => !line.startsWith(`${id} `))).toEqual([])
+      }, 120_000)
+    })
+
+    it('shows the end of the logs of a host', async () => {
+      const linesOf = async (of: string) =>
+        ((await ask('host-log', { node, of })).body as { lines: string[] }).lines
+      const system = await linesOf('system')
+      expect(system.length).toBeGreaterThan(20)
+      expect(system.every((line) => /^[A-Z][a-z]{2} [ \d]\d /.test(line))).toBe(true)
+      expect((await linesOf('firewall')).at(-1)).toMatch(/ \d+\/[A-Z][a-z]{2}\/20\d\d:/)
+    })
+
     const offered = async (of: HostChoiceKind) =>
       ((await ask('choices', { of })).body as { choices: HostChoice[] }).choices
 
@@ -504,21 +642,6 @@ export function managesProxmox(open: () => Promise<ProxmoxAt>): void {
         ...(['POST', `/api/apps/proxmox/actions/${action}`, { node, ...input }] as const),
       )
 
-    const works = async (answer: Promise<{ status: number; body: unknown }>) => {
-      const { body } = await answer
-      expect(body).toHaveProperty('task')
-      const { task } = body as { task: string }
-      const states: Task['state'][] = ['done', 'failed', 'undone']
-      const end = await vi.waitFor(
-        async () => {
-          const found = (await owner.get(`/api/tasks/${task}`)).body as TaskDetails
-          if (!states.includes(found.state)) throw new Error(found.state)
-          return found
-        },
-        { timeout: 50_000, interval: 50 },
-      )
-      expect(end).toMatchObject({ state: 'done', problem: null })
-    }
     it('takes a file from the browser, but never over another one', async () => {
       const name = `${own}-sent.raw`
       const to = { node: 'let-there-be-test', storage: 'local', kind: 'disk', name }

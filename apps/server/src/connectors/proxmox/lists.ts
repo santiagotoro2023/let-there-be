@@ -1,8 +1,8 @@
-import type { HostEntry, HostField, HostList, HostListKind } from '@let-there-be/shared'
+import type { AnyListKind, HostEntry, HostField, HostList } from '@let-there-be/shared'
 import { z } from 'zod'
 import { Problem } from '../../problem.ts'
 import { ask, askWhole, followTask, nothing, quiet, upid, type Call } from './api.ts'
-import type { Context } from './machines.ts'
+import type { Context, Place as Found } from './machines.ts'
 import { callsOf, fieldsOf, type Calls } from './schema.ts'
 
 /**
@@ -12,7 +12,7 @@ import { callsOf, fieldsOf, type Calls } from './schema.ts'
  * what an entry consists of.
  */
 interface Place {
-  /** As the host's description writes it, with `{node}` and `{in}`. */
+  /** As the host's description writes it, with `{node}`, `{in}` and `{machine}`. */
   path: string
   /** Of one entry. Without: there is only one thing. */
   entry?: string
@@ -49,7 +49,24 @@ const sdn = (what: string, one: string): Place => ({
   apply: '/cluster/sdn',
 })
 
-const places: Readonly<Record<HostListKind, Place>> = {
+/** One of the two kinds of machines, with its number. */
+const guard = `${node}/{type}/{machine}/firewall`
+const onMachine = ['/vms/{machine}', 'VM.Config.Network'] as const
+
+const places: Readonly<Record<AnyListKind, Place>> = {
+  'machine-firewall': { path: `${guard}/options`, right: onMachine },
+  'machine-rules': {
+    ...{ path: `${guard}/rules`, entry: `${guard}/rules/{pos}`, right: onMachine },
+  },
+  'machine-sets': {
+    ...{ path: `${guard}/ipset`, entry: `${guard}/ipset/{name}`, right: onMachine },
+  },
+  'machine-addresses': {
+    ...{ path: `${guard}/ipset/{in}`, entry: `${guard}/ipset/{in}/{cidr}`, right: onMachine },
+  },
+  'machine-aliases': {
+    ...{ path: `${guard}/aliases`, entry: `${guard}/aliases/{name}`, right: onMachine },
+  },
   network: {
     ...{ path: `${node}/network`, entry: `${node}/network/{iface}`, right: onNode },
     apply: `${node}/network`,
@@ -243,29 +260,40 @@ export const grave: readonly string[] = ['storages', 'users', 'realms', ...takes
 
 /** Which list is meant. `in`: of which user, group or set. */
 export interface Which {
-  kind: HostListKind
+  kind: AnyListKind
   node?: string | undefined
+  /** Whose firewall. */
+  machine?: Found | undefined
   in?: string | undefined
 }
 
 /** The path as the host's description has it: there the user of a key is `{userid}`. */
-const inNames: Partial<Record<HostListKind, string>> = {
+const inNames: Partial<Record<AnyListKind, string>> = {
   ...{
     members: 'poolid',
     keys: 'userid',
     'group-rules': 'group',
     'set-addresses': 'name',
+    'machine-addresses': 'name',
     subnets: 'vnet',
   },
 }
-const named = (kind: HostListKind, template: string) =>
-  template.replace('{in}', `{${inNames[kind] ?? 'in'}}`)
+const named = (kind: AnyListKind, template: string) =>
+  template
+    .replace('{in}', `{${inNames[kind] ?? 'in'}}`)
+    // Proxmox describes both kinds of machines, with the same words here.
+    .replace('{type}/{machine}', 'qemu/{vmid}')
 
 const lastName = (template: string) => /\{([^}]+)\}$/.exec(template)?.[1] ?? ''
 
 function fill(template: string, which: Which, id = ''): string {
+  const { machine } = which
+  const known: Readonly<Record<string, string | undefined>> = {
+    ...{ node: machine?.node ?? which.node, in: which.in },
+    ...{ type: machine?.type, machine: machine?.id },
+  }
   return template.replace(/\{([^}]+)\}/g, (_, name: string) => {
-    const value = name === 'node' ? which.node : name === 'in' ? which.in : id
+    const value = name in known ? known[name] : id
     if (!value) throw new Problem('invalid', { detail: name })
     return encodeURIComponent(value)
   })
@@ -337,11 +365,14 @@ interface Ways {
 }
 
 /** What this version of Proxmox lets people do with it. */
-function waysOf(calls: Calls, kind: HostListKind): Ways {
+function waysOf(calls: Calls, kind: AnyListKind): Ways {
   const { fixed, ...place } = places[kind]
   const path = named(kind, place.path)
   const entry = place.entry && named(kind, place.entry)
   const parent = inNames[kind]
+  // What stands in the path already is no question.
+  const isGiven = (name: string) =>
+    ways.includes(name) || name === parent || (name === 'vmid' && path.includes('{vmid}'))
   const own = entry && lastName(entry)
   const first = (names: readonly (string | undefined)[]) =>
     names.find((name) => name !== undefined && calls.has(name))
@@ -367,16 +398,14 @@ function waysOf(calls: Calls, kind: HostListKind): Ways {
       ? {
           call: made,
           at: made.endsWith(path) ? 'list' : 'entry',
-          fields: fieldsOf(calls, made).filter(
-            ({ name }) => !ways.includes(name) && name !== parent,
-          ),
+          fields: fieldsOf(calls, made).filter(({ name }) => !isGiven(name)),
         }
       : undefined,
     change: changed
       ? {
           ...{ call: changed, all },
           // An entry keeps its name. Where the host would take another one, that is a field of its own.
-          fields: all.filter(({ name }) => !ways.includes(name) && name !== parent && name !== own),
+          fields: all.filter(({ name }) => !isGiven(name) && name !== own),
         }
       : undefined,
     remove: removed,
@@ -443,7 +472,7 @@ export async function readEntry(
   const calls = await callsOf(context)
   const isAlone = entry !== undefined && calls.has(`GET ${named(which.kind, entry)}`)
   // Below a user, a group or a set there are lists again, not the thing itself.
-  const isBranch = ['rule-groups', 'address-sets', 'services'].includes(which.kind)
+  const isBranch = ['rule-groups', 'address-sets', 'machine-sets', 'services'].includes(which.kind)
   const { entries } = await listed(context, which)
   const known = entries.find((one) => one.id === id)
   if (!known) throw new Problem('not_found')
@@ -503,10 +532,9 @@ export interface Change extends Which {
 
 export async function makeEntry(
   context: Context,
-  { set, kind, node, in: parent }: Which & { set: Record<string, string> },
+  { set, ...which }: Which & { set: Record<string, string> },
 ): Promise<string | undefined> {
-  const which: Which = { kind, node, in: parent }
-  const { path, entry = '' } = places[kind]
+  const { path, entry = '' } = places[which.kind]
   const { call, at, fields } = must(waysOf(await callsOf(context), which.kind).make)
   const name = lastName(named(which.kind, entry))
   const to = at === 'list' ? fill(path, which) : fill(entry, which, set[name])

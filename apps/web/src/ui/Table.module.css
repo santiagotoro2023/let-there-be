@@ -96,7 +96,11 @@
 
   /* One very long name must not push everything else out of sight. */
   max-width: 36ch;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
+  font: inherit;
   font-weight: 600;
   text-decoration: none;
   text-overflow: ellipsis;

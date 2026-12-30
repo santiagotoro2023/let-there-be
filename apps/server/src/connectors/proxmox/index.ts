@@ -19,6 +19,8 @@ import {
   hostEntry,
   hostList,
   hostListKinds,
+  machineGuard,
+  machineListKinds,
   hostField,
   hostSources,
   hostImage,
@@ -35,6 +37,7 @@ import { Problem } from '../../problem.ts'
 import { action, connector, read } from '../contract.ts'
 import * as answers from './answers.ts'
 import { ask, begin, followTask, nodeOf, nothing, path, upid } from './api.ts'
+import { readGuard, readGuardLog, readHostLog, switchGuard } from './guard.ts'
 import { giveCard, holdsDevice, readCards } from './cards.ts'
 import { readChoices } from './choices.ts'
 import { consoles } from './consoles.ts'
@@ -107,6 +110,16 @@ const which = {
   in: z.string().min(1).max(200).optional(),
 }
 const entryId = z.string().max(300)
+/** One of the lists of a machine's firewall. */
+const guardList = {
+  ...one.shape,
+  kind: z.enum(machineListKinds),
+  in: which.in,
+}
+const listOf = async (
+  context: Context,
+  { id, kind, in: parent }: z.infer<z.ZodObject<typeof guardList>>,
+) => ({ kind, in: parent, machine: await find(context, id) })
 /** Of an entry: `users/marco@pve`, `group-rules/web/0`. */
 const entryName = ({
   kind,
@@ -203,6 +216,7 @@ export const proxmox = connector<Config>({
         ...['disk.grow', 'disk.move', 'disk.delete', 'backup.make', 'backup.change'],
         ...['backup.restore', 'backup.replace', 'backup.delete'],
         ...['console.screen', 'console.text'],
+        ...['firewall.switch', 'firewall.make', 'firewall.change', 'firewall.delete'],
       ],
     },
     {
@@ -287,6 +301,28 @@ export const proxmox = connector<Config>({
       },
     }),
     read({
+      ...{ id: 'guard', area: machines, query: one, object: about.object },
+      reply: machineGuard,
+      run: (context: Context, { id }) => readGuard(context, id),
+    }),
+    read({
+      ...{ id: 'firewall', area: machines, query: z.strictObject(guardList) },
+      ...{ object: about.object, reply: hostList },
+      run: async (context: Context, query) => readList(context, await listOf(context, query)),
+    }),
+    read({
+      ...{ id: 'firewall-entry', area: machines, object: about.object },
+      query: z.strictObject({ ...guardList, entry: entryId.default('') }),
+      reply: hostEntry.extend({ digest: z.string().nullable() }),
+      run: async (context: Context, { entry, ...query }) =>
+        readEntry(context, await listOf(context, query), entry),
+    }),
+    read({
+      ...{ id: 'firewall-log', area: machines, query: one, object: about.object },
+      reply: z.strictObject({ lines: z.array(z.string()) }),
+      run: async (context: Context, { id }) => ({ lines: await readGuardLog(context, id) }),
+    }),
+    read({
       ...{ id: 'hosts', area: hosts, query: none },
       forModel: 'Lists the hosts and their storages: load, memory, free space in bytes.',
       reply: hostsOverview,
@@ -306,6 +342,12 @@ export const proxmox = connector<Config>({
       ...{ id: 'entry', area: hosts, query: z.strictObject({ ...which, id: entryId.default('') }) },
       reply: hostEntry.extend({ digest: z.string().nullable() }),
       run: (context: Context, { id, ...query }) => readEntry(context, query, id),
+    }),
+    read({
+      ...{ id: 'host-log', area: hosts },
+      query: z.strictObject({ node: nodeName, of: z.enum(['system', 'firewall']) }),
+      reply: z.strictObject({ lines: z.array(z.string()) }),
+      run: async (context: Context, query) => ({ lines: await readHostLog(context, query) }),
     }),
     read({
       ...{ id: 'choices', area: hosts, query: z.strictObject({ of: z.enum(hostChoiceKinds) }) },
@@ -444,6 +486,36 @@ export const proxmox = connector<Config>({
           if (task) await followTask(context, task, quiet)
         }
       },
+    }),
+    action({
+      ...{ ...about, id: 'firewall.switch', need: 'manage', level: 2 },
+      input: z.strictObject({ ...one.shape, on: z.boolean() }),
+      run: (context: Context, { id, on }) => switchGuard(context, id, on),
+    }),
+    action({
+      ...{ ...about, id: 'firewall.make', need: 'manage', level: 2 },
+      input: z.strictObject({ ...guardList, set: values }),
+      run: async (context: Context, { set, ...query }) => {
+        await makeEntry(context, { ...(await listOf(context, query)), set })
+      },
+    }),
+    action({
+      ...{ ...about, id: 'firewall.change', need: 'manage', level: 2 },
+      input: z.strictObject({
+        ...{ ...guardList, entry: entryId, set: values },
+        unset: z.array(z.string().max(60)).max(100),
+        digest: z.string().max(100).optional(),
+      }),
+      run: async (context: Context, { entry, set, unset, digest, ...query }) => {
+        const list = await listOf(context, query)
+        await changeEntry(context, { ...list, id: entry, set, unset, digest })
+      },
+    }),
+    action({
+      ...{ ...about, id: 'firewall.delete', need: 'manage', level: 2 },
+      input: z.strictObject({ ...guardList, entry: entryId }),
+      run: async (context: Context, { entry, ...query }) =>
+        removeEntry(context, { ...(await listOf(context, query)), id: entry }),
     }),
     action({
       ...{ ...about, ...followed, id: 'machine.clone', need: 'manage', level: 2 },

@@ -78,7 +78,7 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - Backups: list with date, size, storage, protected or not. "Back up now". "Restore" as a new machine (level 2) or over the old one (level 3).
 - Console: full width, buttons for Ctrl Alt Del, paste text, full screen. Loads noVNC only here.
 - Hardware: CPU, memory, disks (add, grow, move, detach), network cards, passed-through devices, start order, cloud-init. Changes that need a restart are marked as waiting, as Proxmox does.
-- Firewall, permissions, replication, HA: as tabs, shown if used or under "Advanced".
+- Firewall: a switch, rules, address sets, names for addresses, settings and the log. It belongs to whoever manages the machine, not to the host. Permissions, replication and HA are under Administration.
 - Tasks: this guest's tasks, with the log.
 
 **Create machine:** three questions for most people (what for, how large, name), everything else filled in and under "Advanced". Sources: cloud image, ISO, container template, clone, backup.
@@ -117,6 +117,8 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - **A rule moves before the one that is at `moveto` now.** One place up is its place minus 1, one place down its place plus 2.
 - **Network and virtual networks** are only written down until `PUT /nodes/{node}/network` or `PUT /cluster/sdn`. The page shows what waits, and applying the network of a host is level 3: a wrong address locks everybody out.
 - **A storage made of a disk** is deleted with `cleanup-config` and `cleanup-disks`. Otherwise its storage entry stays without a disk, and the disk cannot be used again.
+- **A firewall rule of a machine counts only if three things are on:** the firewall of the cluster, that of the machine, and `firewall=1` on each of its network cards. The page says which one is missing.
+- **`/journal` always answers with gzip,** also to someone who asks for none. Its first and last line are marks for going on, not lines of the log. `/firewall/log` counts from its beginning, and writes "no content" into an empty one.
 - **An upload** needs its size up front and the values before the file. Proxmox keeps the file in `/var/tmp` first, so the system disk needs room for it too. It looks at the ending only after it has everything, and writes over a file with the same name without a word: we look at both before (`mayArrive`).
 - **An image can only be deleted** with the rights for everything (`Datastore.Allocate`), but added with the usual ones.
 - **A new certificate:** for about 6 seconds old and new workers of the host answer beside each other, each with its own certificate. Whoever changes it through us has told us the new one over the old, trusted connection, so for 20 seconds both count (`reissued`), then only the new one. A certificate that changed any other way still has to be confirmed by somebody.

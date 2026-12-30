@@ -41,7 +41,13 @@ const wanted = new Set([
     `/cluster/sdn/${what}`,
     `/cluster/sdn/${what}/{}`,
   ]),
-  ...['/nodes/{}/qemu/{}/config', '/nodes/{}/lxc/{}/config'],
+  ...['qemu', 'lxc'].flatMap((type) => [
+    `/nodes/{}/${type}/{}/config`,
+    ...['options', 'rules', 'rules/{}', 'ipset', 'ipset/{}', 'ipset/{}/{}'].map(
+      (what) => `/nodes/{}/${type}/{}/firewall/${what}`,
+    ),
+    ...['aliases', 'aliases/{}'].map((what) => `/nodes/{}/${type}/{}/firewall/${what}`),
+  ]),
   // What choices.ts offers in forms.
   ...['/cluster/notifications/targets', '/cluster/firewall/macros', '/nodes/{}/hardware/usb'],
 ])

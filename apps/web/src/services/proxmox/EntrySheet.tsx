@@ -1,4 +1,4 @@
-import type { App, HostEntry, HostField, HostList, HostListKind } from '@let-there-be/shared'
+import type { App, HostEntry, HostField, HostList } from '@let-there-be/shared'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProblems } from '../../app/problems'
@@ -31,21 +31,7 @@ import { useHosts } from './machines'
 import { PickInput, ScheduleInput, UntilInput } from './PickInput'
 import { pickFor } from './picks'
 import styles from './proxmox.module.css'
-
-/** Which list, as the server wants to hear it. */
-export interface Which {
-  kind: HostListKind
-  node?: string | undefined
-  in?: string | undefined
-}
-export const queryOf = ({ kind, node, in: parent }: Which): Record<string, string> => ({
-  ...{ kind },
-  ...(node !== undefined && { node }),
-  ...(parent !== undefined && { in: parent }),
-})
-/** For what is confirmed and what stands in the log. */
-export const objectOf = ({ kind, in: parent }: Which, id: string) =>
-  [kind, parent, id].filter(Boolean).join('/')
+import { deedOf, entryOf, queryOf, type Which } from './which'
 
 /** The other half of a new key. It is nowhere else, so nobody closes this by accident. */
 function Told({ secret, onClose }: { secret: string; onClose: () => void }) {
@@ -169,18 +155,19 @@ export function EntrySheet({
   const save = async () => {
     setAsked(false)
     setBusy(true)
-    const action = entry ? 'entry.change' : 'entry.make'
     const input = {
-      ...{ ...queryOf(which), id, set },
+      // What is new has its name among what is set. The host's own lists want to hear it twice.
+      ...(entry || which.machine === undefined ? entryOf(which, id) : queryOf(which)),
+      set,
       ...(entry && { unset, ...(entry.digest && { digest: entry.digest }) }),
     }
     let told: string | undefined
     const worked = await attempt(
       t(entry ? 'entries.failed.change' : 'entries.failed.make', { name }),
       async () => {
-        const object = objectOf(which, id)
+        const deed = deedOf(which, entry ? 'change' : 'make', id)
         const typed = { ...(list.serious.make && !entry && { typed: id }) }
-        told = await actTold(app, { action, object, ...typed }, input)
+        told = await actTold(app, { ...deed, ...typed }, input)
       },
     )
     setBusy(false)

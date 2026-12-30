@@ -42,6 +42,7 @@ import { LoadHistory } from './LoadHistory'
 import { MachineQuestions } from './MachineQuestions'
 import { MachineState } from './MachinesPanel'
 import styles from './proxmox.module.css'
+import { FirewallTab } from './FirewallTab'
 import { SettingsTab } from './SettingsTab'
 import { TaskTable } from './TaskTable'
 
@@ -475,7 +476,7 @@ function Activity({ app, machine: { id } }: PanelProps) {
 
 const panels = {
   ...{ overview: Overview, console: ConsoleTab, snapshots: Snapshots, backups: Backups },
-  ...{ settings: SettingsTab, tasks: Activity },
+  ...{ settings: SettingsTab, firewall: FirewallTab, tasks: Activity },
 }
 type Tab = keyof typeof panels
 const tabs = Object.keys(panels) as Tab[]

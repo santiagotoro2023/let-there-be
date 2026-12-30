@@ -22,6 +22,7 @@ const envelope = z.object({
   message: z.string().optional(),
   /** What it has written down and not done yet. */
   changes: z.string().nullish(),
+  total: z.coerce.number().nullish(),
   errors: z.record(z.string(), z.unknown()).optional(),
 })
 
@@ -72,12 +73,19 @@ export const ask = async <Answer>(
   schema: z.ZodType<Answer>,
 ): Promise<Answer> => (await askWhole(context, call, schema)).data
 
+interface Whole<Answer> {
+  data: Answer
+  changes: string | null
+  /** Of a log: how many lines there are. */
+  total: number | null
+}
+
 /** With what waits to be done. */
 export async function askWhole<Answer>(
   context: Context,
   { method = 'GET', path: to, values = {} }: Call,
   schema: z.ZodType<Answer>,
-): Promise<{ data: Answer; changes: string | null }> {
+): Promise<Whole<Answer>> {
   const { http, signal } = context
   const given = Object.entries(values).flatMap(([name, value]) =>
     value === undefined
@@ -98,10 +106,7 @@ export async function askWhole<Answer>(
   return readAnswer(answer, schema)
 }
 
-function readAnswer<Answer>(
-  answer: HttpAnswer,
-  schema: z.ZodType<Answer>,
-): { data: Answer; changes: string | null } {
+function readAnswer<Answer>(answer: HttpAnswer, schema: z.ZodType<Answer>): Whole<Answer> {
   let value: unknown
   try {
     value = JSON.parse(answer.body.toString())
@@ -119,7 +124,8 @@ function readAnswer<Answer>(
   }
   const result = whole.success ? schema.safeParse(whole.data.data) : whole
   if (!result.success) throw new Problem('unsupported_version', {}, { cause: result.error })
-  return { data: result.data, changes: whole.data?.changes ?? null }
+  const { changes = null, total = null } = whole.data ?? {}
+  return { data: result.data, changes, total }
 }
 
 export const nothing = z.unknown().transform(() => undefined)

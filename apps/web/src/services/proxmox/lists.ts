@@ -1,4 +1,4 @@
-import type { HostEntry, HostField, HostListKind } from '@let-there-be/shared'
+import type { AnyListKind, HostEntry, HostField, HostListKind } from '@let-there-be/shared'
 
 /** How the lists of a host are shown. What is in them, the host says itself. */
 
@@ -18,18 +18,17 @@ export const listGroups = [
 ] as const satisfies readonly (readonly [string, readonly HostListKind[]])[]
 
 /** Lists that belong to one entry of another list. */
-export const within: Partial<Record<HostListKind, HostListKind>> = {
+export const within: Partial<Record<AnyListKind, AnyListKind>> = {
   ...{ users: 'keys', pools: 'members', nets: 'subnets' },
   ...{ 'rule-groups': 'group-rules', 'address-sets': 'set-addresses' },
+  'machine-sets': 'machine-addresses',
 }
 export const listKinds: readonly HostListKind[] = [
   ...listGroups.flatMap(([, kinds]): readonly HostListKind[] => kinds),
-  ...Object.values(within),
+  ...(['keys', 'members', 'subnets', 'group-rules', 'set-addresses'] as const),
 ]
 export const above = (kind: HostListKind): HostListKind | undefined =>
-  (Object.entries(within) as [HostListKind, HostListKind][]).find(
-    ([, inner]) => inner === kind,
-  )?.[0]
+  (Object.entries(within) as [HostListKind, AnyListKind][]).find(([, inner]) => inner === kind)?.[0]
 
 const nodeKinds: readonly HostListKind[] = [
   ...(['network', 'dns', 'time', 'names', 'node', 'services', 'updates'] as const),
@@ -45,12 +44,12 @@ export const isSingle = (kind: HostListKind): boolean =>
     ...['dns', 'time', 'names', 'node', 'subscription', 'general', 'firewall', 'host-firewall'],
   ].includes(kind)
 
-export const isRules = (kind: HostListKind): boolean =>
-  ['rules', 'host-rules', 'group-rules'].includes(kind)
+export const isRules = (kind: AnyListKind): boolean =>
+  ['rules', 'host-rules', 'group-rules', 'machine-rules'].includes(kind)
 
 const rule = ['type', 'action', 'macro', 'source', 'dest', 'proto', 'dport', 'enable', 'comment']
 /** What a list shows of each entry. The first is its name. */
-const columns: Partial<Record<HostListKind, readonly string[]>> = {
+const columns: Partial<Record<AnyListKind, readonly string[]>> = {
   network: ['iface', 'type', 'active', 'cidr', 'gateway', 'bridge_ports', 'comments'],
   services: ['service', 'desc', 'state'],
   updates: ['Package', 'OldVersion', 'Version', 'Title'],
@@ -77,6 +76,10 @@ const columns: Partial<Record<HostListKind, readonly string[]>> = {
   rules: rule,
   'host-rules': rule,
   'group-rules': rule,
+  'machine-rules': rule,
+  'machine-sets': ['name', 'comment'],
+  'machine-addresses': ['cidr', 'nomatch', 'comment'],
+  'machine-aliases': ['name', 'cidr', 'comment'],
   'rule-groups': ['group', 'comment'],
   'address-sets': ['name', 'comment'],
   'set-addresses': ['cidr', 'nomatch', 'comment'],
@@ -101,13 +104,13 @@ const columns: Partial<Record<HostListKind, readonly string[]>> = {
   'acme-plugins': ['plugin', 'type', 'api'],
 }
 /** Without those that nobody has filled in. */
-export function columnsOf(kind: HostListKind, entries: readonly HostEntry[]): string[] {
+export function columnsOf(kind: AnyListKind, entries: readonly HostEntry[]): string[] {
   const [first = 'id', ...rest] = columns[kind] ?? ['id', 'comment']
   return [first, ...rest.filter((name) => entries.some(({ values }) => values[name]))]
 }
 
 /** What most people fill in, besides what the host insists on. The rest waits below. */
-const front: Partial<Record<HostListKind, readonly string[]>> = {
+const front: Partial<Record<AnyListKind, readonly string[]>> = {
   network: ['cidr', 'gateway', 'bridge_ports', 'bridge_vlan_aware', 'autostart', 'comments'],
   storages: [
     ...['path', 'server', 'export', 'share', 'username', 'password', 'datastore', 'pool'],
@@ -134,6 +137,9 @@ const front: Partial<Record<HostListKind, readonly string[]>> = {
   rules: ['macro', 'source', 'dest', 'proto', 'dport', 'enable', 'comment'],
   'host-rules': ['macro', 'source', 'dest', 'proto', 'dport', 'enable', 'comment'],
   'group-rules': ['macro', 'source', 'dest', 'proto', 'dport', 'enable', 'comment'],
+  'machine-rules': ['macro', 'source', 'dest', 'proto', 'dport', 'enable', 'comment'],
+  firewall: ['enable', 'policy_in', 'policy_out', 'policy_forward'],
+  'machine-firewall': ['policy_in', 'policy_out', 'log_level_in', 'log_level_out', 'macfilter'],
   metrics: ['token', 'bucket', 'organization', 'path', 'disable'],
   mail: ['mailto', 'mailto-user', 'port', 'mode', 'username', 'password', 'comment'],
   'local-mail': ['mailto-user', 'mailto', 'comment'],
@@ -152,7 +158,7 @@ const front: Partial<Record<HostListKind, readonly string[]>> = {
 }
 /** In the order in which somebody thinks of them. `rest`: what few people need. */
 export function sortFields(
-  kind: HostListKind,
+  kind: AnyListKind,
   fields: readonly HostField[],
   values: Readonly<Record<string, string>>,
   named: string | null = null,
@@ -183,9 +189,30 @@ export function sortFields(
   }
 }
 
+const policies = { policy_in: 'DROP', policy_out: 'ACCEPT' }
+/** What Proxmox does while nobody has said anything, where its description leaves that out. */
+const standards: Partial<Record<AnyListKind, Readonly<Record<string, string>>>> = {
+  firewall: policies,
+  'machine-firewall': policies,
+}
+export const standardOf = (kind: AnyListKind, { name, otherwise }: HostField) =>
+  otherwise ?? standards[kind]?.[name]
+
+/** Settings in the order in which somebody thinks of them: what is set, what matters, the rest. */
+export function sortSettings(
+  kind: AnyListKind,
+  fields: readonly HostField[],
+  values: Readonly<Record<string, string>>,
+): HostField[] {
+  const wanted = front[kind] ?? []
+  const place = ({ name }: HostField) =>
+    values[name] ? -1 : wanted.includes(name) ? wanted.indexOf(name) : wanted.length
+  return [...fields].sort((one, two) => place(one) - place(two))
+}
+
 /** Fields that say nothing for what somebody has chosen so far. */
 export function isIdle(
-  kind: HostListKind,
+  kind: AnyListKind,
   name: string,
   values: Readonly<Record<string, string>>,
 ): boolean {
@@ -203,16 +230,16 @@ export function isIdle(
   return false
 }
 /** The same thing in an older way. Whoever has it set still sees it. */
-const older: Partial<Record<HostListKind, readonly string[]>> = {
+const older: Partial<Record<AnyListKind, readonly string[]>> = {
   network: ['address', 'netmask', 'address6', 'netmask6'],
   'backup-jobs': ['starttime', 'dow', 'mailto', 'mailnotification', 'remove', 'quiet'],
   general: ['migration_unsecure', 'max_workers'],
 }
-export const isOlder = (kind: HostListKind, name: string): boolean =>
+export const isOlder = (kind: AnyListKind, name: string): boolean =>
   older[kind]?.includes(name) ?? false
 
 /** What is filled in already when something new is made, because it is right for most people. */
-export const startWith: Partial<Record<HostListKind, Readonly<Record<string, string>>>> = {
+export const startWith: Partial<Record<AnyListKind, Readonly<Record<string, string>>>> = {
   'backup-jobs': { schedule: '02:00', all: '1', mode: 'snapshot', enabled: '1' },
   'realm-sync': { schedule: '02:00', enabled: '1' },
   replication: { type: 'local', schedule: '*:00' },
@@ -222,6 +249,7 @@ export const startWith: Partial<Record<HostListKind, Readonly<Record<string, str
   rules: { type: 'in', action: 'ACCEPT', enable: '1' },
   'host-rules': { type: 'in', action: 'ACCEPT', enable: '1' },
   'group-rules': { type: 'in', action: 'ACCEPT', enable: '1' },
+  'machine-rules': { type: 'in', action: 'ACCEPT', enable: '1' },
   subnets: { type: 'subnet' },
   'pools-zfs': { raidlevel: 'single', add_storage: '1' },
   'pools-lvm': { add_storage: '1' },
@@ -232,10 +260,10 @@ export const startWith: Partial<Record<HostListKind, Readonly<Record<string, str
 export const asSwitch = (field: HostField): HostField =>
   field.name === 'enable' && field.type === 'whole' ? { ...field, type: 'switch' } : field
 /** Proxmox does without, but then puts it somewhere that nobody expects. */
-export const isMissed = (kind: HostListKind, name: string): boolean =>
+export const isMissed = (kind: AnyListKind, name: string): boolean =>
   kind === 'backup-jobs' && name === 'storage'
 /** Only for what the host finds by itself. Nobody can make one. */
-export const isFound = (kind: HostListKind, type: string): boolean =>
+export const isFound = (kind: AnyListKind, type: string): boolean =>
   kind === 'network' && ['eth', 'alias', 'fabric', 'vnet', 'unknown'].includes(type)
 
 const bytes = ['size', 'free', 'lv_size', 'metadata_size', 'metadata_used', 'alloc']
@@ -246,7 +274,7 @@ const switches = [
 ]
 /** What kind of value it is, where the host only says that it is a number. */
 export function meaningOf(
-  kind: HostListKind,
+  kind: AnyListKind,
   name: string,
 ): 'bytes' | 'moment' | 'switch' | undefined {
   if (bytes.includes(name) || (kind === 'pools-thin' && name === 'used')) return 'bytes'

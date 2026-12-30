@@ -33,6 +33,8 @@ interface Tools {
   refuse: Refuse
   /** Whether the key may change more than its own machines. */
   mayAll: () => boolean
+  /** Only a machine that is there has a firewall. */
+  has: (type: string, id: string) => boolean
   begin: (type: string, id: string, work: () => void) => string
 }
 
@@ -46,6 +48,7 @@ const text = (value: unknown): string =>
 const branches = [
   ...['/cluster/firewall/groups/{group}', '/cluster/firewall/ipset/{name}'],
   '/cluster/sdn/vnets/{vnet}/subnets',
+  ...['qemu', 'lxc'].map((type) => `/nodes/{node}/${type}/{vmid}/firewall/ipset/{name}`),
 ]
 const named: Record<string, string> = {
   '/cluster/acme/plugins': 'plugin',
@@ -54,9 +57,11 @@ const named: Record<string, string> = {
 const listTypes = (value: unknown) =>
   typeof value === 'string' ? value.split(',').filter(Boolean) : ((value ?? []) as string[])
 
-export function keepLists({ node, refuse, mayAll, begin }: Tools) {
-  // Machines have their own part.
-  const places = (recorded('settings') as Place[]).filter(({ path }) => !path.includes('{vmid}'))
+export function keepLists({ node, refuse, mayAll, has, begin }: Tools) {
+  // Machines have their own part, but for their firewall.
+  const places = (recorded('settings') as Place[]).filter(
+    ({ path }) => !path.includes('{vmid}') || path.includes('/firewall/'),
+  )
   const kept = new Map<string, Json[] | Json>(
     Object.entries(recorded('lists') as Record<string, Json[] | Json>).map(([path, data]) => [
       path.replace('{node}', node),
@@ -319,7 +324,30 @@ export function keepLists({ node, refuse, mayAll, begin }: Tools) {
     method: string,
     raw: string,
     values: Values,
-  ): { data: unknown; changes?: string } | undefined => {
+  ): { data: unknown; changes?: string; total?: number } | undefined => {
+    const [, type = '', machine = ''] =
+      /^\/nodes\/[^/]+\/(qemu|lxc)\/(\d+)\/firewall\//.exec(raw) ?? []
+    if (machine && !has(type, machine)) {
+      throw refuse(
+        500,
+        `Configuration file 'nodes/${node}/${type}/${machine}.conf' does not exist\n`,
+      )
+    }
+    if (raw.endsWith('/firewall/log')) {
+      const all = (recorded('logs') as { firewall: string[] }).firewall.filter(
+        (line) => !machine || line.startsWith(`${machine} `),
+      )
+      const lines = (all.length > 0 ? all : ['no content']).map((t, i) => ({ n: i + 1, t }))
+      const start = Number(values.start ?? 0)
+      return {
+        data: lines.slice(start, start + Number(values.limit ?? 50)),
+        total: lines.length,
+      }
+    }
+    if (raw === `/nodes/${node}/journal`) {
+      const all = (recorded('logs') as { system: string[] }).system
+      return { data: ['s=0a1b;i=1', ...all.slice(-Number(values.lastentries)), 's=0a1b;i=9'] }
+    }
     if (raw === '/access/permissions') {
       const seen = ['Datastore.Audit', 'Sys.Audit', 'Pool.Audit', 'Mapping.Audit', 'VM.Audit']
       const more = [
@@ -328,6 +356,8 @@ export function keepLists({ node, refuse, mayAll, begin }: Tools) {
         ...['Permissions.Modify', 'VM.Replicate'],
       ]
       const all = [...seen, ...(mayAll() ? more : [])]
+      // What it may do with its machines, it may do with any key.
+      if (String(values.path).startsWith('/vms/')) all.push('VM.Config.Network')
       return { data: { [String(values.path)]: Object.fromEntries(all.map((one) => [one, 1])) } }
     }
     const special = {
@@ -367,7 +397,7 @@ export function keepLists({ node, refuse, mayAll, begin }: Tools) {
           data: { ...inside, ...one, ...(!isNetwork && { digest: digestOf(listAt(above)) }) },
         }
       }
-      const all = kept.get(raw) ?? []
+      const all = kept.get(raw) ?? (raw.endsWith('/options') ? { digest: digestOf({}) } : [])
       // Only bridges are asked for when a machine gets its network.
       const data =
         raw === network && values.type === 'any_bridge'
@@ -385,7 +415,7 @@ export function keepLists({ node, refuse, mayAll, begin }: Tools) {
       return { data }
     }
 
-    if (!mayAll()) {
+    if (!machine && !mayAll()) {
       const right = raw.startsWith('/access/groups') ? 'Group.Allocate' : 'Sys.Modify'
       const at = raw.startsWith('/access/groups') ? '/access/groups' : '/'
       throw refuse(403, `Permission check failed (${at}, ${right})\n`)
@@ -463,7 +493,7 @@ export function keepLists({ node, refuse, mayAll, begin }: Tools) {
     if (method === 'DELETE') {
       if (!list || !one) {
         // Aliases and the like do not mind.
-        if (raw.startsWith('/cluster/firewall')) return { data: null }
+        if (raw.startsWith('/cluster/firewall') || machine) return { data: null }
         throw refuse(500, `no such ${idName} ('${id}')\n`)
       }
       if (isSdn(raw) && one.state === undefined) one.state = 'deleted'

@@ -531,6 +531,64 @@ test('with the usual key everything can be looked at, and nothing is offered', a
   await accessible(page)
 })
 
+test('a machine gets a firewall with rules of its own', async ({ as, empty }) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/proxmox')
+  await page.getByRole('link', { name: 'cloud' }).first().click()
+  await page.getByRole('tab', { name: 'Firewall' }).click()
+  const own = page.getByRole('switch', { name: 'Firewall of this machine' })
+  await expect(own).not.toBeChecked()
+
+  await page.getByRole('button', { name: 'Add rule' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add: rule' })
+  await sheet.getByRole('textbox', { name: 'From' }).fill('192.168.1.0/24')
+  await accessible(page)
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+  const rules = page.getByRole('table', { name: 'Rules' })
+  await expect(rules.getByRole('cell', { name: '192.168.1.0/24' })).toBeVisible()
+
+  await own.click()
+  const question = page.getByRole('dialog', { name: /^Turn on the firewall of cloud/ })
+  await question.getByRole('button', { name: 'Turn on' }).click()
+  await expect(own).toBeChecked()
+  // On for the machine is not enough, and the page says so.
+  await expect(page.getByText('The rules do not count yet')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add address set' }).click()
+  const set = page.getByRole('dialog', { name: 'Add: address set' })
+  await set.getByRole('textbox', { name: 'Name' }).fill('friends')
+  await set.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'friends', exact: true }).click()
+  await page.getByRole('button', { name: 'Add address', exact: true }).click()
+  const address = page.getByRole('dialog', { name: 'Add: address' })
+  await address.getByRole('textbox', { name: 'Address' }).fill('192.168.1.20')
+  await address.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByRole('table', { name: 'Addresses' })).toContainText('192.168.1.20')
+  await page.getByRole('button', { name: 'Address sets' }).click()
+  await expect(page.getByRole('table', { name: 'Address sets' })).toContainText('friends')
+
+  // The first cell opens the rule, by keyboard too.
+  await rules.getByRole('button').first().press('Enter')
+  const change = page.getByRole('dialog').getByRole('textbox', { name: 'Note' })
+  await change.fill('Only from home')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(rules).toContainText('Only from home')
+  await rules.getByRole('button', { name: /^Actions for/ }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(rules).toBeHidden()
+  await accessible(page)
+
+  await page.goto('/a/proxmox/hosts')
+  await page.getByRole('tab', { name: 'Log' }).click()
+  await expect(page.getByText(/systemd/).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Firewall' }).click()
+  await expect(page.getByText(/DROP: IN=fwbr100i0/).first()).toBeVisible()
+  await accessible(page)
+})
+
 test('a file goes from the browser to the host, and can be stopped on its way', async ({
   as,
   empty,
