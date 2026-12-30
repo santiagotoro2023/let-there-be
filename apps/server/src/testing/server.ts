@@ -13,6 +13,7 @@ import { Actions, longAction } from '../core/actions.ts'
 import { Apps } from '../core/apps.ts'
 import { Helper } from '../core/helper.ts'
 import { Hosts } from '../core/hosts.ts'
+import { placeAgent } from '../core/placing.ts'
 import { Chats } from '../core/chats.ts'
 import { Consoles } from '../core/consoles.ts'
 import { backupTask } from '../core/backup.ts'
@@ -138,6 +139,7 @@ export async function startTestServer({
   taskKinds = [],
   connectors = own,
   hostPort,
+  place,
   at = origin,
   ...options
 }: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> & {
@@ -146,6 +148,8 @@ export async function startTestServer({
   connectors?: readonly Connector[]
   /** Where a host answers that connects itself. */
   hostPort?: number
+  /** How it gets into a machine that it has made. */
+  place?: Parameters<typeof placeAgent>[2]
   /** Where it can be reached. */
   at?: string
 } = {}): Promise<TestServer> {
@@ -170,7 +174,9 @@ export async function startTestServer({
   }
   const apps = new Apps(core, connectors)
   const long = longAction(apps)
-  const tasks = new Tasks(core, [backupTask, long, ...taskKinds])
+  const hosts = new Hosts(core, apps, hostPort)
+  const placing = placeAgent(apps, hosts, place)
+  const tasks = new Tasks(core, [backupTask, long, placing, ...taskKinds])
   const actions = new Actions(core, apps, tasks, long)
   const helper = new Helper(core, apps, actions)
   const chats = new Chats(core, apps, helper)
@@ -192,7 +198,8 @@ export async function startTestServer({
       chats,
       consoles,
       helper,
-      hosts: new Hosts(core, apps, hostPort),
+      hosts,
+      placing,
       restorer,
       updates: new Updates(core),
       trustedProxies: [],

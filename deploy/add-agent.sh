@@ -3,11 +3,13 @@
 # agent makes a key of its own, and this script hands it over.
 #
 # The line for the shell comes from Let There Be, which puts these before the script:
-#   report_to   where to hand it over, with a code that works once
+#   report_to   where to hand it over, with a code that works once. Or a file, if somebody fetches it
 #   pin         the public key of the certificate there, if no known authority vouches for it
 #   module      what the agent looks after here: wireguard
 #   sum_amd64, sum_arm64   what the program has to be, byte for byte
 #   asked       yes: somebody has said yes already
+#   program     the agent, if it is here already
+#   own         yes: the machine was made for this and has nobody else to look after it
 set -euo pipefail
 
 : "${report_to:?This script needs the line that Let There Be shows. Open it there: Add app.}"
@@ -15,6 +17,7 @@ pin=${pin:-}
 module=${module:-wireguard}
 sum_amd64=${sum_amd64:-}
 sum_arm64=${sum_arm64:-}
+program=${program:-}
 
 fail() {
   echo
@@ -56,6 +59,15 @@ apt-get -o DPkg::Lock::Timeout=300 update -qq
 apt-get -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends \
   wireguard-tools nftables iproute2 curl ca-certificates >/dev/null
 
+if [ "${own:-}" = yes ]; then
+  apt-get -o DPkg::Lock::Timeout=300 install -y -qq --no-install-recommends \
+    unattended-upgrades qemu-guest-agent >/dev/null
+  # The package leaves it to a question that nobody is asked here.
+  printf 'APT::Periodic::%s "1";\n' Update-Package-Lists Unattended-Upgrade \
+    >/etc/apt/apt.conf.d/20auto-upgrades
+  systemctl start qemu-guest-agent || true
+fi
+
 # In a container the kernel is the one of its host.
 if ! ip link add let-there-be-t type wireguard 2>/dev/null; then
   modprobe wireguard 2>/dev/null || true
@@ -69,7 +81,11 @@ check=()
 [ -z "$pin" ] || check=(--insecure --pinnedpubkey "$pin")
 folder=$(mktemp -d)
 trap 'rm -rf "$folder"' EXIT
-curl -fsS "${check[@]}" -o "$folder/agent" "$report_to/agent-$arch"
+if [ -n "$program" ]; then
+  cp "$program" "$folder/agent"
+else
+  curl -fsS "${check[@]}" -o "$folder/agent" "$report_to/agent-$arch"
+fi
 echo "$sum  $folder/agent" | sha256sum --check --quiet || fail "The program did not arrive as it should."
 install -m 755 "$folder/agent" /usr/local/bin/let-there-be-agent
 install -d -m 700 /etc/wireguard
@@ -144,7 +160,7 @@ key=$(STATE_DIRECTORY=/var/lib/let-there-be-agent let-there-be-agent enroll)
 systemctl daemon-reload
 systemctl enable --quiet --now let-there-be-agent
 
-if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
+if command -v ufw >/dev/null && grep -q "Status: active" <<<"$(ufw status)"; then
   port=$(sed -nE 's/^ *ListenPort *= *([0-9]+).*/\1/p' /etc/wireguard/wg0.conf | head -1)
   ufw allow 9443/tcp >/dev/null
   ufw allow "${port:-51820}/udp" >/dev/null
@@ -160,16 +176,23 @@ for try in 1 2 3 4 5 6 7 8 9 10; do
   sleep 1
 done
 
+report=$(
+  cat <<EOF
+{"secret":"$(part token)","fingerprint":"$(part fingerprint)","version":"$(let-there-be-agent version)",
+"module":"$module","machine":"$(hostname | tr -cd 'A-Za-z0-9.-')","addresses":[$addresses]}
+EOF
+)
+if [[ $report_to == /* ]]; then
+  (umask 077 && echo "$report" >"$report_to")
+  exit 0
+fi
+
 echo "Telling Let There Be"
 origin=$(sed -E 's|^(https?://[^/]+).*|\1|' <<<"$report_to")
 # On standard input, so that no list of programs shows the key.
 status=$(curl -sS --max-time 60 "${check[@]}" -o "$folder/answer" -w '%{http_code}' \
   -H 'content-type: application/json' -H 'x-requested-with: let-there-be' -H "origin: $origin" \
-  --data-binary @- "$report_to" <<EOF
-{"secret":"$(part token)","fingerprint":"$(part fingerprint)","version":"$(let-there-be-agent version)",
-"module":"$module","machine":"$(hostname | tr -cd 'A-Za-z0-9.-')","addresses":[$addresses]}
-EOF
-) || fail "Let There Be does not answer. Run the same line again in a moment."
+  --data-binary @- "$report_to" <<<"$report") || fail "Let There Be does not answer. Run the same line again in a moment."
 [ "$status" = 200 ] || fail "Let There Be could not connect: $(cat "$folder/answer")
 It has to reach this machine on port 9443. Run the same line again once that works."
 echo

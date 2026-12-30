@@ -30,7 +30,9 @@ function EntryPage({ entry }: { entry: CatalogueEntry }) {
   const { apps } = useApps()
   const [connecting, setConnecting] = useState(false)
   const { name, summary, level, website, category } = entry
-  const isHost = entry.id === 'proxmox'
+  // They introduce themselves. Typing an address and a key is the longer way, and part of it.
+  const guide =
+    entry.id === 'proxmox' ? 'hostGuide' : entry.id === 'wireguard' ? 'vpnGuide' : undefined
   const here = apps.find((app) => app.entry === entry.id)
   return (
     <Stage
@@ -38,14 +40,15 @@ function EntryPage({ entry }: { entry: CatalogueEntry }) {
       description={summary[i18n.language as Language]}
       actions={
         <>
-          {/* It introduces itself. Typing an address and a key is the longer way, and part of it. */}
-          {isHost ? (
+          {guide ? (
             <Link
-              to="/guide/proxmox/$step"
-              params={{ step: 'rights' }}
+              to={guide === 'hostGuide' ? '/guide/proxmox/$step' : '/guide/wireguard/$step'}
+              params={{ step: guide === 'hostGuide' ? 'rights' : 'where' }}
               className={buttonClass({ look: here ? 'secondary' : 'primary' })}
             >
-              {t(here ? 'apps.another' : 'hostGuide.begin')}
+              {here
+                ? t('apps.another')
+                : t(guide === 'hostGuide' ? 'hostGuide.begin' : 'vpnGuide.begin')}
             </Link>
           ) : (
             <Button
@@ -69,7 +72,7 @@ function EntryPage({ entry }: { entry: CatalogueEntry }) {
         </>
       }
     >
-      {!here && !isHost && (
+      {!here && !guide && (
         <Notice title={t('apps.notInstallable')} text={t('apps.notInstallableText', { name })} />
       )}
       <Section title={t('apps.can')}>

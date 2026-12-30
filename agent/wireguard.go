@@ -361,6 +361,30 @@ type overview struct {
 	Waiting    *shownChange  `json:"waiting"`
 	// Lines that run commands. Somebody has written them, and they stay.
 	Commands []string `json:"commands"`
+	// The networks that this machine stands in, and who leads out of them. Good to propose.
+	Networks []string `json:"networks"`
+	// Who turns names into addresses for this machine, and so could do it for its devices.
+	Resolvers []string `json:"resolvers"`
+}
+
+func (g *wireguard) surroundings() (networks []string, resolvers []string) {
+	gateway := ""
+	networks = []string{}
+	routes, err := command("", "ip", "-4", "route", "show", "table", "main")
+	if err != nil {
+		return networks, resolversOr("")
+	}
+	for _, line := range strings.Split(routes, "\n") {
+		word := strings.Fields(line)
+		if len(word) > 2 && word[0] == "default" && word[1] == "via" && gateway == "" {
+			gateway = word[2]
+		} else if len(word) > 0 && strings.Contains(line, "scope link") && !strings.Contains(line, "dev "+g.device) {
+			if network, err := netip.ParsePrefix(word[0]); err == nil {
+				networks = append(networks, network.String())
+			}
+		}
+	}
+	return networks, resolversOr(gateway)
 }
 
 func (g *wireguard) overview() (*overview, error) {
@@ -385,6 +409,7 @@ func (g *wireguard) overview() (*overview, error) {
 		Digest: digest, PublicKey: key, Addresses: server.values("Address"),
 		Advice: c.advice, Devices: []shownDevice{}, Commands: []string{},
 	}
+	shown.Networks, shown.Resolvers = g.surroundings()
 	shown.Port, _ = strconv.Atoi(server.value("ListenPort"))
 	shown.MTU, _ = strconv.Atoi(server.value("MTU"))
 	for _, name := range []string{"PreUp", "PostUp", "PreDown", "PostDown"} {
@@ -503,7 +528,7 @@ func (c *config) clash(d *device) error {
 	}
 	for _, own := range slices.Concat(d.Addresses, d.Networks) {
 		if slices.Contains(taken, own) {
-			return conflict("address")
+			return conflict("address_clash")
 		}
 	}
 	return nil
@@ -515,7 +540,7 @@ func (g *wireguard) edit(do func(*config) error) error {
 	defer g.changes.Unlock()
 	// Going back would take it away again.
 	if g.changes.waiting != nil {
-		return conflict("pending")
+		return conflict("change_waiting")
 	}
 	before, err := os.ReadFile(g.file())
 	if err != nil {
@@ -632,7 +657,8 @@ func (s settings) check() error {
 	return nil
 }
 
-// Of the server itself. It goes back by itself if nobody says that they are still there.
+// Of the server itself. It goes back by itself if nobody says that they are still there. Nil: nobody was
+// cut off by it, so nobody has to say anything.
 func (g *wireguard) change(s settings) (*shownChange, error) {
 	if err := s.check(); err != nil {
 		return nil, err
@@ -649,7 +675,7 @@ func (g *wireguard) change(s settings) (*shownChange, error) {
 		return nil, err
 	}
 	if digest != s.Digest {
-		return nil, conflict("changed")
+		return nil, conflict("file_changed")
 	}
 	values := map[string]string{"Address": strings.Join(s.Addresses, ", "), "ListenPort": strconv.Itoa(s.Port), "MTU": ""}
 	if s.MTU != 0 {
@@ -660,8 +686,17 @@ func (g *wireguard) change(s settings) (*shownChange, error) {
 			return nil, err
 		}
 	}
-	c.set(values)
+	server := c.server()
+	same := !s.NewKey && slices.Equal(server.values("Address"), s.Addresses) &&
+		server.value("ListenPort") == values["ListenPort"] && server.value("MTU") == values["MTU"]
 	c.advice = s.Advice
+	if same {
+		if g.changes.waiting != nil {
+			return nil, conflict("change_waiting")
+		}
+		return nil, errors.Join(writeWhole(g.file(), []byte(c.text()), 0o600), g.guard())
+	}
+	c.set(values)
 	now, err := g.changes.begin(g, map[string][]byte{g.file(): []byte(c.text())})
 	if err != nil {
 		return nil, err
@@ -698,7 +733,7 @@ func (g *wireguard) routes(mux *http.ServeMux) {
 			return
 		}
 		now, err := g.change(s)
-		answer(w, now, err)
+		answer(w, map[string]any{"waiting": now}, err)
 	})
 	mux.HandleFunc("POST /v1/changes/{id}/{answer}", func(w http.ResponseWriter, r *http.Request) {
 		said := r.PathValue("answer")
@@ -775,4 +810,38 @@ func (g *wireguard) routes(mux *http.ServeMux) {
 			return nil
 		}))
 	})
+}
+
+// resolversOr names those that this machine asks itself. A small home has them on its router.
+func resolversOr(gateway string) []string {
+	// Where systemd stands in between, /etc/resolv.conf leads only to itself.
+	for _, file := range []string{"/run/systemd/resolve/resolv.conf", "/etc/resolv.conf"} {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		if found := resolversIn(string(text)); len(found) > 0 {
+			return found
+		}
+	}
+	if gateway == "" {
+		return []string{}
+	}
+	return []string{gateway}
+}
+
+func resolversIn(text string) []string {
+	found := []string{}
+	for _, line := range strings.Split(text, "\n") {
+		word := strings.Fields(line)
+		if len(word) < 2 || word[0] != "nameserver" || len(found) == 3 {
+			continue
+		}
+		at, err := netip.ParseAddr(word[1])
+		// Nobody else reaches one that only this machine or this cable knows.
+		if err == nil && !at.IsLoopback() && !at.IsLinkLocalUnicast() {
+			found = append(found, at.String())
+		}
+	}
+	return found
 }

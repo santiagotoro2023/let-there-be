@@ -25,8 +25,8 @@ import { useProblems } from '../problems'
 import { closeTasks, openTasks, useTasksState } from './open'
 import styles from './tasks.module.css'
 
-type Kind = 'backup.own' | 'ollama.model.load'
-type StepId = 'copy' | 'check' | 'tidy'
+type Kind = 'backup.own' | 'host.place' | 'ollama.model.load'
+type StepId = 'copy' | 'check' | 'tidy' | 'image' | 'number' | 'machine' | 'agent'
 
 const tones: Record<Task['state'], Tone> = {
   waiting: 'idle',
@@ -58,7 +58,7 @@ function useTaskWords() {
 }
 
 /** One task: its steps, what went wrong, and what somebody can do about it. */
-function Details({ task }: { task: TaskDetails }) {
+export function TaskSteps({ task }: { task: TaskDetails }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { attempt, say } = useProblems()
@@ -196,7 +196,7 @@ function OneTask({ id }: { id: string }) {
         </Button>
       </div>
       <Loaded from={useServer<TaskDetails>(`/tasks/${id}`)}>
-        {(task) => <Details task={task} />}
+        {(task) => <TaskSteps task={task} />}
       </Loaded>
     </>
   )

@@ -1,6 +1,6 @@
 # Status
 
-**Active phase:** 3 (Proxmox VE with its guide, branch `phase-3-proxmox`). Before it came the first half of phase 6 (Ollama and the helper, D72). Phase 2 is finished.
+**Active phase:** 4 (agent, WireGuard, NGINX; branch `phase-4-agent`), brought forward before the rest of phase 3 (D75). Before it came the first half of phase 6 (Ollama and the helper, D72). Phase 2 is finished.
 
 **Done:** phase 0. Machine check passed, all six reference images present and seen, all documents read, contradictions between them fixed (see Surprises).
 
@@ -130,6 +130,18 @@ Not in the prototype on purpose: size of the interface and choice of fonts (`doc
 
 Run single browser tests with `pnpm exec playwright test <name>`.
 
+**Phase 4: the agent, WireGuard, NGINX** (branch `phase-4-agent`):
+
+| Part | State |
+|---|---|
+| The agent: pairing with one line, change procedure that undoes itself, WireGuard | done: `agent/`, tested with a real WireGuard (`scripts/test-agent.sh`, `scripts/test-agent-real.sh`) |
+| WireGuard here: devices with code and file, limits, traffic, server, "Can I be reached?" | done: `connectors/wireguard/`, `services/wireguard/`, `tests/e2e/wireguard.spec.ts`, `docs/coverage/wireguard.md` |
+| The guide, with a small machine made on the connected Proxmox | done: `pages/hosts/VpnGuide.tsx`, `core/placing.ts` |
+| Updating agents, Settings → Agents | open |
+| NGINX, certificates, DNS | next |
+
+The server needs `agent/dist`: run `scripts/build-agent.sh` after a fresh checkout. The image builds it itself.
+
 ## Phase log
 
 | Phase | Started | Finished | Notes |
@@ -137,7 +149,8 @@ Run single browser tests with `pnpm exec playwright test <name>`.
 | 0 | 29.12.2026 | 29.12.2026 | Pushed on 29.12.2026 |
 | 1 | 29.12.2026 | 29.12.2026 | Approved by the owner (D63) |
 | 2 | 29.12.2026 | 29.12.2026 | Browser tests green in Chromium, Firefox and WebKit. Not published: a first release needs the owner's yes |
-| 3 | 30.12.2026 | | Under way |
+| 3 | 30.12.2026 | | Mostly done. The rest comes after NGINX and installing apps (D75) |
+| 4 | 30.12.2026 | | Under way |
 
 ## Waiting for the owner
 

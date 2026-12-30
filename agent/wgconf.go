@@ -280,7 +280,7 @@ func (c *config) free() ([]string, error) {
 		}
 		// The last one of a network with version 4 is for all of them together.
 		if !network.Contains(next) || (next.Is4() && !network.Contains(next.Next())) {
-			return nil, conflict("full")
+			return nil, conflict("vpn_full")
 		}
 		found = append(found, netip.PrefixFrom(next, next.BitLen()).String())
 	}

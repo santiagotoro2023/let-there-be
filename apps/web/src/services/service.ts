@@ -25,6 +25,14 @@ export async function act(app: App, action: string, input: object): Promise<stri
   return task
 }
 
+/** A harmless one that answers with something that is shown once and never again. */
+export async function tell(app: App, action: string, input: object): Promise<string> {
+  const path = `/apps/${app.id}/actions/${action}`
+  const { told = '' } = await call<{ told?: string }>('POST', path, input)
+  await askAgain(`/apps/${app.id}`)
+  return told
+}
+
 interface Deed {
   action: string
   /** The ID of what it is done to. */

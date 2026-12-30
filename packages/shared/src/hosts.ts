@@ -45,3 +45,24 @@ export const agentReport = hostReport
   .pick({ secret: true, fingerprint: true, version: true, addresses: true })
   .extend({ module: z.enum(agentModules), machine: z.string().max(100) })
 export type AgentReport = z.infer<typeof agentReport>
+
+/** A small machine of its own for something our agent looks after, made on a connected host. */
+export const newPlace = z.strictObject({
+  /** The app that the host is here. */
+  host: z.string().max(64),
+  module: z.enum(agentModules),
+  name: z
+    .string()
+    .regex(/^[a-z\d]([a-z\d-]{0,61}[a-z\d])?$/i)
+    .max(63),
+  node: z.string().min(1).max(100),
+  storage: z.string().min(1).max(100),
+  bridge: z.string().min(1).max(40),
+  /** With its length. It has to stay the same, because the router leads there. */
+  address: z.cidrv4(),
+  gateway: z.ipv4(),
+})
+export type NewPlace = z.infer<typeof newPlace>
+
+export const addressWish = z.strictObject({ network: z.cidrv4(), gateway: z.ipv4() })
+export const freeAddress = z.strictObject({ address: z.string().nullable() })

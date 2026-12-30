@@ -1,14 +1,14 @@
 # VPN: WireGuard, OpenVPN, Tailscale
 
-Phase 9. Group Network. Headline on Home: "{n} connected". All three can be installed and connected (D29), also side by side. None runs today. The wizard recommends WireGuard: the simplest that depends on nobody.
+WireGuard: phase 4 (D72). OpenVPN and Tailscale: phase 9. Group Network. Headline on Home: "{n} connected". All three can be installed and connected (D29), also side by side. None runs today. The wizard recommends WireGuard: the simplest that depends on nobody.
 
 ## Same pages for all three
 
 - **List panel:** servers, then devices with name, person, connected or last contact.
 - **Device:** address, last contact, traffic with chart, what it may reach (whole network, only the internet, only chosen apps), rename, on or off, new key, delete (level 3).
 - **New device:** name and person, one click, then the QR code and the file at once, with three sentences for each system on how to use it.
-- **Server:** state, address, port, network, DNS for devices, log. Changes run through the change procedure with countdown (`docs/AGENT.md`).
-- **"Can I be reached?"** One page that tests it and explains the result: public address, shared address of the provider (CGNAT), port open or closed, and what to enter in the router. If the connection is behind CGNAT, say that WireGuard and OpenVPN will not work from outside without a rented server, and that Tailscale will.
+- **Server:** state, address, port, network, DNS for devices. A log only for OpenVPN and Tailscale: WireGuard writes none. Changes run through the change procedure with countdown (`docs/AGENT.md`).
+- **"Can I be reached?"** It asks for the public address, whether the provider shares it (CGNAT), whether the name leads there, and says what to enter in the router. Whether the port is open cannot be asked from inside: WireGuard answers nobody without a key, on purpose. The proof is a device that has connected from outside, and the page says whether there was one. The check sends one question (STUN) to `stun.cloudflare.com`, only after a click. If the connection is behind CGNAT, say that WireGuard and OpenVPN will not work from outside without a rented server, and that Tailscale will.
 
 A device's configuration contains a private key. It is made on the server, shown once after a click, never stored or logged, and sent with `Cache-Control: no-store`. Losing it means making a new key.
 
@@ -22,7 +22,10 @@ Plain WireGuard from Debian in the kernel, on its own small VM or on the gateway
 - Adding and removing a device: `wg syncconf` with the output of `wg-quick strip`, so that others stay connected.
 - State from `wg show wg0 dump`: last handshake (more than 180 seconds ago means not connected), traffic, address.
 - Keys with `wg genkey` and an extra pre-shared key per device.
-- Calls: `GET /wireguard`, `GET`, `POST`, `PATCH`, `DELETE /wireguard/peers/{key}`, `GET /wireguard/log`.
+- Calls: `GET`, `PUT /wireguard` (with the SHA-256 of the state it is based on; answers with the change that waits, or none), `POST /wireguard/devices`, `PUT`, `DELETE /wireguard/devices/{id}`, `POST /wireguard/devices/{id}/key`, `GET /wireguard/history/{id}` (one day by the minute, in memory only), `POST /wireguard/outside`, `POST /changes/{id}/keep` and `/rollback`.
+- What a device may reach is a table of its own in nftables, `let_there_be_vpn`. Docker's own rules on the same machine are left alone.
+- **The guide** (`/guide/wireguard/where`): a small machine on the connected Proxmox (1 core, 512 MB, 4 GB, `core/placing.ts`) or a machine that exists, then the address from outside, then the first device with its code.
+- Who comes through the VPN comes from the address of its machine, so nobody can tell which device they use. Therefore no connected device that reaches home can be turned off, limited, given a new key or deleted from there (`cutsOff` in the connector).
 - An existing wg-easy can be connected through its HTTP API under `/api` with basic authentication. That does not work for accounts with a second factor. Pin the tested version.
 
 ## OpenVPN

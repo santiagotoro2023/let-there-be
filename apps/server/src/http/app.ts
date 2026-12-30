@@ -20,8 +20,9 @@ import type { Chats } from '../core/chats.ts'
 import type { Consoles } from '../core/consoles.ts'
 import type { Helper } from '../core/helper.ts'
 import type { Hosts } from '../core/hosts.ts'
+import type { PlaceInput } from '../core/placing.ts'
 import type { Core } from '../core/core.ts'
-import type { Tasks } from '../core/tasks.ts'
+import type { TaskKind, Tasks } from '../core/tasks.ts'
 import type { Updates } from '../core/updates.ts'
 import type { Certificate } from './certificate.ts'
 import { activityRoutes } from './routes/activity.ts'
@@ -58,6 +59,7 @@ export interface AppOptions {
   consoles: Consoles
   helper: Helper
   hosts: Hosts
+  placing: TaskKind<PlaceInput>
   restorer: Restorer
   updates: Updates
   trustedProxies: readonly string[]
@@ -88,6 +90,7 @@ export async function createApp({
   consoles,
   helper,
   hosts,
+  placing,
   restorer,
   updates,
   trustedProxies,
@@ -186,7 +189,7 @@ export async function createApp({
   appRoutes(routes, apps, actions)
   chatRoutes(routes, chats)
   helperRoutes(routes, { helper, chats, actions })
-  hostRoutes(routes, hosts)
+  hostRoutes(routes, { core, hosts, placing, tasks })
   consoleRoutes(routes, consoles)
 
   if (web) {

@@ -17,6 +17,8 @@ export const overview = z.object({
   mtu: z.number(),
   advice: z.object({ endpoint: z.string(), dns: list, routes: list }),
   commands: list,
+  networks: list,
+  resolvers: z.array(z.string()),
   waiting: z.object({ id: z.string(), until: z.string() }).nullable(),
   devices: z.array(
     z.object({

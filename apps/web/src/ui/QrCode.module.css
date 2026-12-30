@@ -1,0 +1,5 @@
+/* Cameras need dark on light. */
+.qr {
+  border-radius: var(--corner-control);
+  background-color: var(--paper);
+}

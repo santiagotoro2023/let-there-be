@@ -1,4 +1,5 @@
 import {
+  vpnAdvice,
   vpnDeviceChange,
   vpnDeviceOnly,
   vpnDeviceWish,
@@ -6,6 +7,7 @@ import {
   vpnOutside,
   vpnServer,
   vpnServerWish,
+  type VpnDevice,
   type VpnDeviceWish,
 } from '@let-there-be/shared'
 import { resolve4, resolve6 } from 'node:dns/promises'
@@ -23,7 +25,7 @@ type Context = ConnectionContext<Config>
 const none = z.strictObject({})
 const vpn = 'vpn'
 const server = 'server'
-const change = z.strictObject({ id: z.string().regex(/^[\w.]{1,64}$/) })
+const waiting = z.strictObject({ id: z.string().regex(/^[\w.]{1,64}$/) })
 const deviceAt = (id: string) => `/wireguard/devices/${encodeURIComponent(id)}`
 
 const readServer = async (context: Context) => {
@@ -49,10 +51,17 @@ async function settingsNow(context: Context) {
   return { digest, addresses, port, mtu, advice }
 }
 
-const isOurs = async (context: Context, id: string): Promise<void> => {
+/** The digest says on which state it is based. The agent refuses it if the file is another one by now. */
+async function change(context: Context, wanted: object): Promise<void> {
+  const body = { newKey: false, ...(await settingsNow(context)), ...wanted }
+  await askAgent(context, { method: 'PUT', path: '/wireguard', body }, nothing)
+}
+
+const oursOf = async (context: Context, id: string): Promise<VpnDevice> => {
   const found = (await readServer(context)).devices.find((one) => one.id === id)
   if (!found) throw new Problem('not_found')
   if (found.isForeign) throw new Problem('conflict', { detail: 'by_hand' })
+  return found
 }
 
 /**
@@ -61,15 +70,14 @@ const isOurs = async (context: Context, id: string): Promise<void> => {
  */
 async function cutsOff(
   context: Context,
-  input: { id: string } | ({ id: string } & VpnDeviceWish),
+  input: { id: string } | ({ id: string } & Omit<VpnDeviceWish, 'on'>),
   from: string,
 ): Promise<boolean> {
   if (isIP(context.address.hostname) ? context.address.hostname !== from : true) return false
   const found = (await readServer(context)).devices.find(({ id }) => id === input.id)
   if (!found?.isConnected) return false
   const stays =
-    'on' in input &&
-    input.on &&
+    'reach' in input &&
     input.reach.kind === found.reach.kind &&
     input.reach.places.join() === found.reach.places.join() &&
     (input.addresses.length === 0 || input.addresses.join() === found.addresses.join())
@@ -84,12 +92,12 @@ export const wireguard = connector<Config>({
     {
       id: vpn,
       objects: false,
-      actions: ['device.add', 'device.change', 'device.key', 'device.delete'],
+      actions: ['add', 'change', 'on', 'off', 'key', 'delete'].map((one) => `device.${one}`),
     },
     {
       id: server,
       objects: false,
-      actions: ['server.change', 'server.key', 'server.keep', 'server.back'],
+      actions: ['server.advice', 'server.change', 'server.key', 'server.keep', 'server.back'],
     },
   ],
   config,
@@ -149,11 +157,25 @@ export const wireguard = connector<Config>({
       name: deviceName,
       cutsOff,
       run: async (context: Context, { id, ...wish }) => {
-        await isOurs(context, id)
-        const body = wishOf(wish)
+        const { on } = await oursOf(context, id)
+        const body = wishOf({ ...wish, on })
         await askAgent(context, { method: 'PUT', path: deviceAt(id), body }, nothing)
       },
     }),
+    ...([true, false] as const).map((on) =>
+      action({
+        ...{ id: on ? 'device.on' : 'device.off', area: vpn, need: 'manage', level: on ? 1 : 2 },
+        input: vpnDeviceOnly,
+        object: ({ id }) => id,
+        name: deviceName,
+        ...(!on && { cutsOff }),
+        run: async (context: Context, { id }) => {
+          const { name, person, reach, networks, keepalive, addresses } = await oursOf(context, id)
+          const body = wishOf({ name, person, reach, networks, keepalive, addresses, on })
+          await askAgent(context, { method: 'PUT', path: deviceAt(id), body }, nothing)
+        },
+      }),
+    ),
     action({
       ...{ id: 'device.key', area: vpn, need: 'manage', level: 2, tells: true },
       input: vpnDeviceOnly,
@@ -161,7 +183,7 @@ export const wireguard = connector<Config>({
       name: deviceName,
       cutsOff,
       run: async (context: Context, { id }) => {
-        await isOurs(context, id)
+        await oursOf(context, id)
         const path = `${deviceAt(id)}/key`
         return (await askAgent(context, { method: 'POST', path }, made)).config
       },
@@ -173,33 +195,35 @@ export const wireguard = connector<Config>({
       name: deviceName,
       cutsOff,
       run: async (context: Context, { id }) => {
-        await isOurs(context, id)
+        await oursOf(context, id)
         await askAgent(context, { method: 'DELETE', path: deviceAt(id) }, nothing)
+      },
+    }),
+    action({
+      ...{ id: 'server.advice', area: server, need: 'manage', level: 1 },
+      input: vpnAdvice,
+      object: () => 'server',
+      run: async (context: Context, { digest, ...advice }) => {
+        await change(context, { digest, advice })
       },
     }),
     action({
       ...{ id: 'server.change', area: server, need: 'manage', level: 2 },
       input: vpnServerWish,
       object: () => 'server',
-      run: async (context: Context, { endpoint, dns, routes, ...rest }) => {
-        const body = { ...rest, advice: { endpoint, dns, routes }, newKey: false }
-        await askAgent(context, { method: 'PUT', path: '/wireguard', body }, nothing)
-      },
+      run: change,
     }),
     action({
       ...{ id: 'server.key', area: server, need: 'manage', level: 3 },
       ...{ input: none, object: () => 'server' },
       // Typed by whoever does it, since every device needs a new file afterwards.
       name: async (context: Context) => (await readServer(context)).machine,
-      run: async (context: Context) => {
-        const body = { ...(await settingsNow(context)), newKey: true }
-        await askAgent(context, { method: 'PUT', path: '/wireguard', body }, nothing)
-      },
+      run: (context: Context) => change(context, { newKey: true }),
     }),
     ...(['keep', 'back'] as const).map((answer) =>
       action({
         ...{ id: `server.${answer}`, area: server, need: 'manage', level: 1 },
-        input: change,
+        input: waiting,
         object: () => 'server',
         run: async (context: Context, { id }) => {
           const path = `/changes/${id}/${answer === 'keep' ? 'keep' : 'rollback'}`

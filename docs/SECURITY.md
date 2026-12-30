@@ -147,6 +147,7 @@ The helper acts only through the gate in `docs/HELPER.md`: it proposes, the pers
 - The user, key, roles and pool that Let There Be uses in Proxmox can be seen in its administration, but not changed there: that would lock us out. A new line for the shell changes them.
 - Restarting or shutting down a host, its network, a storage made of a whole disk, deleting a storage, a user or a realm, and the services that carry the host's own pages are level 3.
 - The machine that Let There Be runs on, and those marked as protected, are level 3 to stop. The first cannot be deleted from here.
+- A machine that we make gets an SSH key of its own for its first minutes. Afterwards it is taken off the machine and deleted here, and password sign-in was never on. The first key of the machine is believed, because nobody has another one to compare it with.
 - The agent in an app VM controls Docker there, which means root in that VM. That is why apps from the internet get their own VM, and why the agent accepts only the calls in `docs/AGENT.md`, never a free command.
 - App VMs may talk to: their DNS server, the internet for images and updates, and apps they are linked with. Not to the Proxmox host, not to this app's administration, not to other VMs. Set with Proxmox's firewall on the VM and tested from inside a VM.
 - Recipes cannot ask for more than `docs/RECIPES.md` allows. The checker runs when a recipe is built **and** again before each installation.

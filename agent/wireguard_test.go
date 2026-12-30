@@ -114,8 +114,10 @@ func (w *world) settings(change func(*settings)) settings {
 
 func (w *world) set(change func(*settings)) {
 	w.t.Helper()
-	id := w.ask("PUT", "/wireguard", w.settings(change), 200)["id"].(string)
-	w.ask("POST", "/changes/"+id+"/keep", nil, 200)
+	// What only the devices are told waits for nobody.
+	if w.ask("PUT", "/wireguard", w.settings(change), 200)["waiting"] != nil {
+		w.t.Fatal("it asks whether somebody is still there")
+	}
 }
 
 // The phone takes the file as it is, as a person would.
@@ -244,7 +246,7 @@ func TestTheServerGoesBackWithoutAnAnswer(t *testing.T) {
 	}
 	// Two at once would not know what to go back to.
 	device := map[string]any{"name": "Phone", "on": true, "reach": map[string]any{"kind": "everything"}}
-	if found := w.ask("POST", "/wireguard/devices", device, 409); found["detail"] != "pending" {
+	if found := w.ask("POST", "/wireguard/devices", device, 409); found["detail"] != "change_waiting" {
 		t.Error(found)
 	}
 	time.Sleep(2500 * time.Millisecond)
@@ -257,7 +259,7 @@ func TestTheServerGoesBackWithoutAnAnswer(t *testing.T) {
 	if err := os.WriteFile(w.vpn.file(), append(after, "# by hand\n"...), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if found := w.ask("PUT", "/wireguard", old, 409); found["detail"] != "changed" {
+	if found := w.ask("PUT", "/wireguard", old, 409); found["detail"] != "file_changed" {
 		t.Error(found)
 	}
 }
@@ -379,5 +381,12 @@ func TestTheAddressThatTheInternetSees(t *testing.T) {
 	found, err := lookOutside(server.LocalAddr().String())
 	if err != nil || found.Address != "192.0.2.1" || found.Shared {
 		t.Errorf("%+v %v", found, err)
+	}
+}
+
+func TestResolversThatDevicesCanUse(t *testing.T) {
+	text := "# by hand\nsearch home\nnameserver 127.0.0.53\nnameserver 192.168.1.1\nnameserver fe80::1%eth0\nnameserver 2606:4700:4700::1111\n"
+	if got := strings.Join(resolversIn(text), " "); got != "192.168.1.1 2606:4700:4700::1111" {
+		t.Fatalf("got %q", got)
 	}
 }

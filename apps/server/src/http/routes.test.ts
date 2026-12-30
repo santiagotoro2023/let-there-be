@@ -107,9 +107,13 @@ const table: Record<string, readonly Who[]> = {
   'GET /api/helper': admins,
   'PATCH /api/helper': admins,
   'POST /api/hosts/pairings': admins,
+  'POST /api/hosts/places': admins,
+  'POST /api/hosts/free-address': admins,
   'GET /api/hosts/pairings/:id': admins,
   // Called by a host that has nothing but the code in the address (hosts.test.ts).
   'GET /api/hosts/pairings/:id/script': everyone,
+  // As with the script, the code in the line is the key. The program holds no secret.
+  'GET /api/hosts/pairings/:id/agent-:arch': everyone,
   'POST /api/hosts/pairings/:id': everyone,
   'POST /api/helper/trials': admins,
   'PATCH /api/apps/:id': admins,
@@ -166,6 +170,7 @@ const fresh = new Set([
   'DELETE /api/me/links/:id',
   'POST /api/identity-providers',
   'POST /api/hosts/pairings',
+  'POST /api/hosts/places',
   'PATCH /api/identity-providers/:id',
   'DELETE /api/identity-providers/:id',
   'DELETE /api/apps/:id',

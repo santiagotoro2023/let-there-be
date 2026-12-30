@@ -55,16 +55,16 @@ export function speaksWithWireguard(
       owner.headers = {}
       return done
     }
-    const settings = async (more: Partial<VpnServerWish>): Promise<VpnServerWish> => {
-      const { digest, addresses, port, mtu, endpoint, dns, routes } = await now()
-      return { digest, addresses, port, mtu, endpoint, dns, routes, ...more } as VpnServerWish
+    const settings = async (more: Partial<VpnServerWish>) => {
+      const { digest, addresses, port, mtu } = await now()
+      return { digest, addresses, port, mtu, ...more }
     }
     const set = async (more: Partial<VpnServerWish>) =>
       sure('server.change', 'server', await settings(more))
     const keep = async (answer: 'keep' | 'back') =>
       run(`server.${answer}`, { id: (await now()).waiting?.id })
     const wish = (more: object = {}) => ({
-      ...{ name: 'Phone', person: 'Marco', on: true, networks: [], keepalive: 0, addresses: [] },
+      ...{ name: 'Phone', person: 'Marco', networks: [], keepalive: 0, addresses: [] },
       ...{ reach: { kind: 'everything', places: [] }, ...more },
     })
     const device = async (name: string): Promise<VpnDevice> => {
@@ -80,23 +80,32 @@ export function speaksWithWireguard(
       const during = await now()
       expect(during.port).toBe(51999)
       expect(during.waiting?.secondsLeft).toBeGreaterThan(50)
-      expect((await run('device.add', wish())).body).toMatchObject({
-        ...{ code: 'conflict', detail: 'pending' },
+      expect((await run('device.add', { ...wish(), on: true })).body).toMatchObject({
+        ...{ code: 'conflict', detail: 'change_waiting' },
       })
       expect((await keep('back')).status).toBe(200)
       expect(await now()).toMatchObject({ port: before.port, waiting: null })
-      await set({ endpoint: 'home.example.com', dns: ['10.94.17.1'] })
-      await keep('keep')
-      expect(await now()).toMatchObject({ endpoint: 'home.example.com', dns: ['10.94.17.1'] })
+    })
+
+    it('tells devices something else without cutting anybody off', async () => {
+      const { digest, networks, resolvers } = await now()
+      expect({ networks, resolvers }).toEqual({
+        networks: [expect.stringMatching(/^[\d.]+\/\d+$/)],
+        resolvers: expect.arrayContaining([expect.stringMatching(/^[\d.]+$/)]) as string[],
+      })
+      const advice = { digest, endpoint: 'home.example.com', dns: ['10.94.17.1'], routes: [] }
+      expect((await run('server.advice', advice)).status).toBe(200)
+      expect(await now()).toMatchObject({ endpoint: 'home.example.com', waiting: null })
+      expect((await run('server.advice', advice)).body).toMatchObject({ detail: 'file_changed' })
     })
 
     it('refuses a change that is based on an older file', async () => {
       const answer = await set({ digest: 'older', port: 51821 })
-      expect(answer.body).toMatchObject({ code: 'conflict', detail: 'changed' })
+      expect(answer.body).toMatchObject({ code: 'conflict', detail: 'file_changed' })
     })
 
     it('makes a device, tells its secret once, and writes it down nowhere', async () => {
-      const { told } = (await run('device.add', wish())).body as { told: string }
+      const { told } = (await run('device.add', { ...wish(), on: true })).body as { told: string }
       expect(told).toMatch(/^\[Interface\]\nPrivateKey = .{43}=\nAddress = [\d.]+\/32\nDNS = /)
       expect(told).toContain('Endpoint = home.example.com:51820\n')
       const secret = /PrivateKey = (.*)/.exec(told)?.[1] ?? '?'
@@ -104,18 +113,25 @@ export function speaksWithWireguard(
       expect(await device('Phone')).toMatchObject({
         ...{ person: 'Marco', on: true, isConnected: false, lastSeen: null, isForeign: false },
       })
-      const again = await run('device.add', wish({ addresses: (await device('Phone')).addresses }))
-      expect(again.body).toMatchObject({ code: 'conflict', detail: 'address' })
+      const again = await run('device.add', {
+        ...wish({ addresses: (await device('Phone')).addresses }),
+        on: true,
+      })
+      expect(again.body).toMatchObject({ code: 'conflict', detail: 'address_clash' })
     })
 
     it('changes a device, gives it a new key, and deletes it', async () => {
       const { id, publicKey } = await device('Phone')
       const reach = { kind: 'chosen', places: ['192.0.2.7'] }
-      const changed = await run('device.change', {
-        ...wish({ name: 'Tablet', on: false, reach }),
-        id,
-      })
-      expect(changed.status).toBe(200)
+      expect((await sure('device.off', id, { id })).status).toBe(200)
+      expect(
+        (
+          await run('device.change', {
+            ...wish({ name: 'Tablet', reach }),
+            id,
+          })
+        ).status,
+      ).toBe(200)
       expect(await device('Tablet')).toMatchObject({
         ...{ id, on: false, reach: { kind: 'chosen', places: ['192.0.2.7/32'] } },
       })

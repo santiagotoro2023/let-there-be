@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   brand,
+  type AgentModule,
   type AgentReport,
   type HostReport,
   type NewApp,
@@ -101,8 +102,25 @@ export class Hosts {
       ...{ pin, name, report_to: `${origin.origin}/api/hosts/pairings/${code}` },
     }
     const script = 'scope' in wanted ? hostScript : agentScript
-    const lines = Object.entries(values).map(([key, value]) => `${key}='${value}'`)
-    return script.replace('\n', `\n${lines.join('\n')}\n`)
+    return filled(script, values)
+  }
+
+  /** Everything that a machine needs which we can get into ourselves (`placing.ts`). */
+  agentFor(module: AgentModule, arch: 'amd64' | 'arm64', values: Record<string, string>) {
+    const all = { module, sum_amd64: sumOf('amd64'), sum_arm64: sumOf('arm64'), ...values }
+    return { program: readFileSync(agentFile(arch)), script: filled(agentScript, all) }
+  }
+
+  /** It was made by us a moment ago, for somebody who was allowed to. */
+  async adoptAgent(report: AgentReport, userId: string | null): Promise<string> {
+    const found = await this.#reach(report, this.#ports.agent)
+    const app = await this.#apps.adopt('console', agentApp(report, found))
+    record(this.#core, {
+      ...{ userId, kind: 'host.connected', app, thing: report.machine },
+      ...{ details: { module: report.module }, from: 'app' },
+    })
+    publish(this.#core, ['/apps'], (other) => administrates(this.#core, other))
+    return app
   }
 
   /** The program itself, for whoever has the line. */
@@ -222,6 +240,12 @@ const agentApp = (
   ...{ ...found, roleIds: [], groupIds: [], credentials: { secret } },
 })
 const names = { wireguard: 'WireGuard' } as const
+
+/** Puts what a script has to know below its first line. */
+function filled(script: string, values: Record<string, string>): string {
+  const lines = Object.entries(values).map(([key, value]) => `${key}='${value}'`)
+  return script.replace('\n', `\n${lines.join('\n')}\n`)
+}
 
 const sumOf = (arch: string): string => {
   const path = agentFile(arch)

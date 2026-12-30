@@ -57,7 +57,7 @@ class Refusal extends Error {
 }
 const key = () => randomBytes(32).toString('base64')
 
-export async function startWireguard({ port = 0 } = {}): Promise<FakeWireguard> {
+export async function startWireguard({ port = 0, at = '127.0.0.1' } = {}): Promise<FakeWireguard> {
   const secret = 'the-secret-of-the-agent'
   let publicKey = key()
   let waiting: { id: string; until: Date; back: () => void; timer: NodeJS.Timeout } | undefined
@@ -72,7 +72,7 @@ export async function startWireguard({ port = 0 } = {}): Promise<FakeWireguard> 
       const one = `${base}.${String(last)}/32`
       if (!fake.devices.some(({ addresses }) => addresses.includes(one))) return [one]
     }
-    throw new Refusal(409, 'conflict', 'full')
+    throw new Refusal(409, 'conflict', 'vpn_full')
   }
   const introduce = (device: Device) => {
     const { advice, port: at } = fake.settings
@@ -106,12 +106,13 @@ export async function startWireguard({ port = 0 } = {}): Promise<FakeWireguard> 
     const whole = (all: string[]) => all.map((one) => (one.includes('/') ? one : `${one}/32`))
     const wanted = addresses.length > 0 ? whole(addresses) : device.addresses
     const taken = fake.devices.filter((one) => one !== device).flatMap((one) => one.addresses)
-    if (wanted.some((one) => taken.includes(one))) throw new Refusal(409, 'conflict', 'address')
+    if (wanted.some((one) => taken.includes(one)))
+      throw new Refusal(409, 'conflict', 'address_clash')
     const reach = { ...wish.reach, places: whole(wish.reach.places) }
     Object.assign(device, wish, { reach, addresses: wanted.length > 0 ? wanted : free() })
   }
   const nothingWaits = () => {
-    if (waiting) throw new Refusal(409, 'conflict', 'pending')
+    if (waiting) throw new Refusal(409, 'conflict', 'change_waiting')
   }
 
   const answer = (method: string, path: string, body: unknown): unknown => {
@@ -126,6 +127,7 @@ export async function startWireguard({ port = 0 } = {}): Promise<FakeWireguard> 
         return {
           ...{ running: true, forwarding: true, digest: digest(), publicKey, ...fake.settings },
           ...{ commands: [], devices: fake.devices },
+          ...{ networks: ['192.168.1.0/24'], resolvers: ['192.168.1.1'] },
           waiting: waiting ? { id: waiting.id, until: waiting.until.toISOString() } : null,
         }
       case 'PUT wireguard': {
@@ -137,8 +139,14 @@ export async function startWireguard({ port = 0 } = {}): Promise<FakeWireguard> 
           digest: string
           newKey: boolean
         }
-        if (base !== digest()) throw new Refusal(409, 'conflict', 'changed')
+        if (base !== digest()) throw new Refusal(409, 'conflict', 'file_changed')
         nothingWaits()
+        const { addresses, port, mtu } = fake.settings
+        const now = [wanted.addresses, wanted.port, wanted.mtu]
+        if (!newKey && JSON.stringify([addresses, port, mtu]) === JSON.stringify(now)) {
+          fake.settings = wanted
+          return { waiting: null }
+        }
         const before = [fake.settings, publicKey] as const
         fake.settings = wanted
         if (newKey) publicKey = key()
@@ -153,7 +161,7 @@ export async function startWireguard({ port = 0 } = {}): Promise<FakeWireguard> 
           },
           ...{ back, timer: setTimeout(back, fake.countdownMs) },
         }
-        return { id: waiting.id, until: waiting.until.toISOString() }
+        return { waiting: { id: waiting.id, until: waiting.until.toISOString() } }
       }
       case 'POST changes/keep':
       case 'POST changes/rollback':
@@ -222,9 +230,9 @@ export async function startWireguard({ port = 0 } = {}): Promise<FakeWireguard> 
       }
     })
   })
-  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) => server.listen(port, at, resolve))
   const fake: FakeWireguard = {
-    address: new URL(`http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`),
+    address: new URL(`http://${at}:${String((server.address() as AddressInfo).port)}/`),
     ...{ secret, devices: [], countdownMs: 60_000 },
     settings: {
       ...{ addresses: ['10.94.17.1/24'], port: 51820, mtu: 0 },

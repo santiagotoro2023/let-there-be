@@ -89,7 +89,11 @@ export const en = {
       updates: { changed: 'Looking for updates changed' },
       defaults: { changed: 'Defaults for everyone changed' },
       helper: { changed: 'Helper changed' },
-      host: { pairing: 'Line to connect a host made', connected: 'Host connected' },
+      host: {
+        pairing: 'Line to connect a host made',
+        connected: 'Host connected',
+        placed: 'New machine for an app begun',
+      },
       app: { added: 'App connected', changed: 'App changed', removed: 'App disconnected' },
       task: { repeated: 'Task tried again', undone: 'Task undone' },
       alert: { muted: 'Alert muted', unmuted: 'Alert no longer muted' },
@@ -102,6 +106,23 @@ export const en = {
           copy: 'Model copied',
           create: 'New model begun',
           delete: 'Model deleted',
+        },
+      },
+      wireguard: {
+        device: {
+          add: 'Device added to the VPN',
+          change: 'Device of the VPN changed',
+          on: 'Device of the VPN turned on',
+          off: 'Device of the VPN turned off',
+          key: 'Device of the VPN given a new key',
+          delete: 'Device of the VPN deleted',
+        },
+        server: {
+          advice: 'What devices of the VPN are told changed',
+          change: 'Network of the VPN changed',
+          key: 'VPN given a new key',
+          keep: 'Change of the VPN kept',
+          back: 'Change of the VPN taken back',
         },
       },
       proxmox: {
@@ -603,6 +624,27 @@ export const en = {
       other_kind: 'This backup is of another kind of machine.',
       unused: 'A detached disk is deleted in the list of disks.',
       ours: 'Let There Be itself works with this. A new line for the Proxmox shell changes it.',
+      no_image_storage:
+        'No storage takes images of systems. Allow "Import" in Proxmox under Datacenter, Storage, Content.',
+      address_used: 'Another device in your network has this address. Choose another one.',
+      address_clash: 'Another device of the VPN has this address.',
+      own_way:
+        'You came in through this VPN, and this could be the device you are using. Do this at home, or from another device.',
+      change_waiting:
+        'A change of the server still waits for your answer. Keep it or undo it first.',
+      file_changed: 'Somebody has changed the VPN meanwhile. Look at it again, then change it.',
+      vpn_full: 'The network of the VPN has no free address left.',
+      no_network: 'The server has no address of its own in the VPN yet.',
+      no_endpoint:
+        'Devices do not know yet where to find your home. Set that on the page of the server.',
+      by_hand: 'This device was written into the file by hand. It is changed there.',
+      agent_address:
+        'The agent there only answers the address that Let There Be had before. Run a new line on that machine.',
+      agent_failed:
+        'The agent there could not do it. Its log on that machine says why: journalctl -u let-there-be-agent',
+      install_failed:
+        'The installation on the new machine stopped. The log says where. Try again, or undo it.',
+      no_outside: 'Nobody outside answered. Check whether that machine reaches the internet.',
       nobody_there: 'Nobody answers there. Check the address, and whether the other machine is on.',
       file_exists:
         'The host already has a file with this name. Delete that one first, or rename yours.',

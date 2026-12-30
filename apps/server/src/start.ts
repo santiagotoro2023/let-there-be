@@ -14,6 +14,7 @@ import { Actions, longAction } from './core/actions.ts'
 import { Apps } from './core/apps.ts'
 import { Helper } from './core/helper.ts'
 import { Hosts } from './core/hosts.ts'
+import { placeAgent } from './core/placing.ts'
 import { Chats } from './core/chats.ts'
 import { Consoles } from './core/consoles.ts'
 import { changeKey, openKeys } from './core/keys.ts'
@@ -328,19 +329,20 @@ export async function start(
   const { db } = core
   const apps = new Apps(core, connectors)
   const long = longAction(apps)
-  const tasks = new Tasks(core, [...taskKinds, long])
+  const hosts = new Hosts(core, apps)
+  const placing = placeAgent(apps, hosts)
+  const tasks = new Tasks(core, [...taskKinds, long, placing])
   const actions = new Actions(core, apps, tasks, long)
   const helper = new Helper(core, apps, actions)
   const chats = new Chats(core, apps, helper)
   const consoles = new Consoles(core, apps)
-  const hosts = new Hosts(core, apps)
   const updates = new Updates(core, update)
   const schedule = new Schedule(core, [...jobs, nightlyBackup(tasks), updates.watch, apps.watch])
   try {
     const tls = join(config.dataDir, 'tls')
     const app = await createApp({
       core,
-      ...{ tasks, apps, actions, chats, consoles, helper, hosts, updates },
+      ...{ tasks, apps, actions, chats, consoles, helper, hosts, placing, updates },
       restorer: { prepare: (wish) => prepareRestore(config, log, wish), restart },
       trustedProxies: config.trustedProxies,
       strict: !secure,

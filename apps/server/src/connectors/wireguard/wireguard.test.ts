@@ -33,24 +33,30 @@ describe('whoever comes through the VPN', () => {
   it('cannot turn off what could be their own device', async () => {
     const { browser } = await setUpOwner(server)
     const wish = {
-      ...{ name: 'Phone', person: '', on: true, networks: [], keepalive: 0, addresses: [] },
+      ...{ name: 'Phone', person: '', networks: [], keepalive: 0, addresses: [] },
       reach: { kind: 'everything', places: [] },
     }
     const run = (action: string, body: object) =>
       browser.post(`/api/apps/wireguard/actions/${action}`, body)
-    await run('device.add', wish)
+    await run('device.add', { ...wish, on: true })
     const read = await browser.get('/api/apps/wireguard/reads/server')
     const id = (read.body as VpnServer).devices[0]?.id
-    const off = { ...wish, id, on: false }
+    const off = () =>
+      browser.confirmed(
+        { action: 'wireguard.device.off', object: `wireguard/${id ?? ''}` },
+        'POST',
+        '/api/apps/wireguard/actions/device.off',
+        { id },
+      )
     agent.connect('Phone')
     // All of a VPN's devices come from the address of its machine.
     browser.address = '127.0.0.1'
-    expect((await run('device.change', off)).body).toMatchObject({
+    expect((await off()).body).toMatchObject({
       ...{ code: 'conflict', detail: 'own_way' },
     })
     // A new name takes nothing away.
     expect((await run('device.change', { ...wish, id, name: 'My phone' })).status).toBe(200)
     browser.address = '192.168.1.20'
-    expect((await run('device.change', off)).status).toBe(200)
+    expect((await off()).status).toBe(200)
   })
 })

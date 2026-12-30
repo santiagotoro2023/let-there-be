@@ -1,9 +1,8 @@
 import { brand } from '@let-there-be/shared'
-import { encodeQR } from 'qr'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { call } from '../../server/api'
-import { Button, Checkbox, copyText, SkeletonRows, TextField, toast } from '../../ui'
+import { Button, Checkbox, copyText, QrCode, SkeletonRows, TextField, toast } from '../../ui'
 import { useProblems } from '../problems'
 import styles from './account.module.css'
 
@@ -32,31 +31,6 @@ function useOnce<Value>(ask: () => Promise<Value>, onProblem: (error: unknown) =
   return value
 }
 
-/** Drawn into the page: the rules of docs/SECURITY.md section 9 allow no pictures out of text. */
-function QrCode({ text }: { text: string }) {
-  const { t } = useTranslation()
-  const rows = encodeQR(text, 'raw', { border: 2 })
-  const path = rows
-    .flatMap((row, y) =>
-      row.flatMap((dark, x) => (dark ? `M${String(x)} ${String(y)}h1v1h-1z` : [])),
-    )
-    .join('')
-  const size = String(rows.length)
-  return (
-    <svg
-      className={styles.qr}
-      viewBox={`0 0 ${size} ${size}`}
-      width={168}
-      height={168}
-      role="img"
-      aria-label={t('setup.factor.qr')}
-      shapeRendering="crispEdges"
-    >
-      <path d={path} />
-    </svg>
-  )
-}
-
 /** The QR code and the first code from the app. `onRight` once the server has accepted it. */
 export function AuthenticatorApp({ onRight }: { onRight: () => void }) {
   const { t } = useTranslation()
@@ -72,7 +46,7 @@ export function AuthenticatorApp({ onRight }: { onRight: () => void }) {
   if (!app) return <SkeletonRows rows={2} />
   return (
     <div className={styles.app}>
-      <QrCode text={app.address} />
+      <QrCode text={app.address} label={t('setup.factor.qr')} />
       <div className={styles.fields}>
         <TextField
           label={t('setup.factor.key')}

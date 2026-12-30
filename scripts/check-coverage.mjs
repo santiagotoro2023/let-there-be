@@ -12,6 +12,8 @@ const headings = {
   chat: 'What a chat can be told',
   create: 'What a new model can be told',
   environment: 'Settings of the server',
+  interface: 'The server',
+  peer: 'A device',
 }
 const faults = []
 

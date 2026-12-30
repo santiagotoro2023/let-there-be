@@ -1,12 +1,61 @@
-import { agentReport, hostReport, newPairing, pairing } from '@let-there-be/shared'
+import {
+  addressWish,
+  agentReport,
+  freeAddress,
+  hostReport,
+  newPairing,
+  newPlace,
+  pairing,
+} from '@let-there-be/shared'
 import { z } from 'zod'
+import type { Core } from '../../core/core.ts'
 import type { Hosts } from '../../core/hosts.ts'
+import { findFree } from '../../core/neighbours.ts'
+import { placeInput, type PlaceInput } from '../../core/placing.ts'
+import { may } from '../../core/rights.ts'
+import type { TaskKind, Tasks } from '../../core/tasks.ts'
+import { Problem } from '../../problem.ts'
 import { addRoute, type Routes } from '../route.ts'
 
 const params = z.strictObject({ id: z.string().max(64) })
 
 /** Connecting a Proxmox host, or a machine with our agent, with one line in its shell. */
-export function hostRoutes(routes: Routes, hosts: Hosts): void {
+export function hostRoutes(
+  routes: Routes,
+  {
+    core,
+    hosts,
+    placing,
+    tasks,
+  }: { core: Core; hosts: Hosts; placing: TaskKind<PlaceInput>; tasks: Tasks },
+): void {
+  addRoute(routes, {
+    method: 'POST',
+    path: '/api/hosts/places',
+    log: ({ body }) => ({ kind: 'host.placed', app: body.host, thing: body.name }),
+    access: 'admin',
+    fresh: true,
+    body: newPlace,
+    reply: z.strictObject({ task: z.string() }),
+    handle: ({ viewer, body }) => {
+      const { host: app, name } = body
+      // The same as by hand, because it does the same.
+      const what = { app, area: 'machines', need: 'manage', action: 'machine.make' } as const
+      if (!may(viewer.rights, { ...what, objects: [`new/${name}`] })) throw new Problem('forbidden')
+      return { task: tasks.begin(placing, placeInput(core, body), viewer.user.id) }
+    },
+  })
+  addRoute(routes, {
+    method: 'POST',
+    path: '/api/hosts/free-address',
+    log: false,
+    access: 'admin',
+    body: addressWish,
+    reply: freeAddress,
+    handle: async ({ body: { network, gateway } }) => ({
+      address: (await findFree(network, [gateway])) ?? null,
+    }),
+  })
   addRoute(routes, {
     method: 'POST',
     path: '/api/hosts/pairings',

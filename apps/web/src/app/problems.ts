@@ -53,6 +53,20 @@ const known = [
   'ours',
   'file_exists',
   'nobody_there',
+  'no_image_storage',
+  'address_used',
+  'address_clash',
+  'own_way',
+  'change_waiting',
+  'file_changed',
+  'vpn_full',
+  'no_network',
+  'no_endpoint',
+  'by_hand',
+  'agent_address',
+  'agent_failed',
+  'no_outside',
+  'install_failed',
 ] as const
 
 /** Turns what went wrong into a sentence, and says it. */

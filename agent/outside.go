@@ -25,7 +25,7 @@ type outsideView struct {
 const magic = 0x2112A442
 
 func lookOutside(server string) (*outsideView, error) {
-	unreachable := problem{http.StatusBadGateway, "unreachable", "outside"}
+	unreachable := problem{http.StatusBadGateway, "unreachable", "no_outside"}
 	to, err := net.ResolveUDPAddr("udp4", server)
 	if err != nil {
 		return nil, unreachable

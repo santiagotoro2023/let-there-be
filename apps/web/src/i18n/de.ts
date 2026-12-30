@@ -98,7 +98,11 @@ export const de: First = {
       updates: { changed: 'Suche nach Updates geändert' },
       defaults: { changed: 'Standard für alle geändert' },
       helper: { changed: 'Helfer geändert' },
-      host: { pairing: 'Zeile zum Verbinden eines Hosts erstellt', connected: 'Host verbunden' },
+      host: {
+        pairing: 'Zeile zum Verbinden eines Hosts erstellt',
+        connected: 'Host verbunden',
+        placed: 'Neue Maschine für eine App begonnen',
+      },
       app: { added: 'App verbunden', changed: 'App geändert', removed: 'App getrennt' },
       task: { repeated: 'Aufgabe erneut versucht', undone: 'Aufgabe rückgängig gemacht' },
       alert: { muted: 'Meldung stummgeschaltet', unmuted: 'Meldung nicht mehr stumm' },
@@ -111,6 +115,23 @@ export const de: First = {
           copy: 'Modell kopiert',
           create: 'Neues Modell begonnen',
           delete: 'Modell gelöscht',
+        },
+      },
+      wireguard: {
+        device: {
+          add: 'Gerät zum VPN hinzugefügt',
+          change: 'Gerät im VPN geändert',
+          on: 'Gerät im VPN eingeschaltet',
+          off: 'Gerät im VPN ausgeschaltet',
+          key: 'Neuer Schlüssel für ein Gerät im VPN',
+          delete: 'Gerät aus dem VPN gelöscht',
+        },
+        server: {
+          advice: 'Angaben für Geräte im VPN geändert',
+          change: 'Netz des VPN geändert',
+          key: 'Neuer Schlüssel für das VPN',
+          keep: 'Änderung am VPN behalten',
+          back: 'Änderung am VPN zurückgenommen',
         },
       },
       proxmox: {
@@ -616,6 +637,28 @@ export const de: First = {
       other_kind: 'Dieses Backup gehört zu einer anderen Art von Maschine.',
       unused: 'Eine abgehängte Festplatte löschst du in der Liste der Festplatten.',
       ours: 'Damit arbeitet Let There Be selbst. Eine neue Zeile für die Kommandozeile von Proxmox ändert es.',
+      no_image_storage:
+        'Kein Speicher nimmt Abbilder von Systemen. Erlaube «Import» in Proxmox unter Rechenzentrum, Speicher, Inhalt.',
+      address_used: 'Ein anderes Gerät in deinem Netz hat diese Adresse. Wähle eine andere.',
+      address_clash: 'Ein anderes Gerät im VPN hat diese Adresse.',
+      own_way:
+        'Du bist über dieses VPN hier, und das könnte das Gerät sein, das du gerade benutzt. Mach das zu Hause oder von einem anderen Gerät aus.',
+      change_waiting:
+        'Eine Änderung am Server wartet noch auf deine Antwort. Behalte sie zuerst, oder nimm sie zurück.',
+      file_changed:
+        'Jemand hat das VPN inzwischen geändert. Schau es noch einmal an, und ändere es dann.',
+      vpn_full: 'Im Netz des VPN ist keine Adresse mehr frei.',
+      no_network: 'Der Server hat im VPN noch keine eigene Adresse.',
+      no_endpoint:
+        'Die Geräte wissen noch nicht, wo sie dein Zuhause finden. Das stellst du auf der Seite des Servers ein.',
+      by_hand: 'Dieses Gerät wurde von Hand in die Datei geschrieben. Geändert wird es dort.',
+      agent_address:
+        'Der Agent dort antwortet nur der Adresse, die Let There Be vorher hatte. Führe auf jener Maschine eine neue Zeile aus.',
+      agent_failed:
+        'Der Agent dort konnte das nicht. Warum, steht auf jener Maschine in seinem Protokoll: journalctl -u let-there-be-agent',
+      install_failed:
+        'Die Installation auf der neuen Maschine brach ab. Wo, steht im Protokoll. Versuche es nochmals, oder nimm es zurück.',
+      no_outside: 'Draussen hat niemand geantwortet. Prüfe, ob jene Maschine ins Internet kommt.',
       nobody_there: 'Dort antwortet niemand. Prüfe die Adresse und ob die andere Maschine läuft.',
       file_exists:
         'Der Host hat schon eine Datei mit diesem Namen. Lösche zuerst jene, oder benenne deine um.',

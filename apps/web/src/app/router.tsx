@@ -139,6 +139,14 @@ const hostGuide = createRoute({
   path: '/guide/proxmox/$step',
   component: forAdmins(lazily(() => import('../pages/hosts/HostGuide'), 'HostGuide')),
 })
+const vpnGuide = createRoute({
+  getParentRoute: () => root,
+  path: '/guide/wireguard/$step',
+  component: forAdmins(lazily(() => import('../pages/hosts/VpnGuide'), 'VpnGuide')),
+  // Whoever comes from an app that is there already.
+  validateSearch: ({ app }: Record<string, unknown>): { app?: string } =>
+    typeof app === 'string' ? { app } : {},
+})
 
 // Only for building the app. A production build does not contain them.
 const gallery = createRoute({
@@ -175,6 +183,7 @@ export const router = createRouter({
     invitation,
     setup,
     hostGuide,
+    vpnGuide,
     ...(import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? [gallery, firstTwin, twins] : []),
   ]),
   scrollRestoration: true,

@@ -77,7 +77,7 @@ func copyName(at int) string { return fmt.Sprintf("file-%d", at) }
 // Writes, tests, loads and asks. Whatever fails, everything is as before. The lock is held by the caller.
 func (c *changes) begin(to target, files map[string][]byte) (*pending, error) {
 	if c.waiting != nil {
-		return nil, conflict("pending")
+		return nil, conflict("change_waiting")
 	}
 	one := journal{ID: time.Now().UTC().Format("20060102T150405.000000000"), Target: to.name(), At: time.Now(), State: "open"}
 	if err := os.Mkdir(filepath.Join(c.folder, one.ID), 0o700); err != nil {

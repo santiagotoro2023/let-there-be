@@ -13,15 +13,17 @@ One program, six modules, switched on one by one: `docker`, `bridges`, `nginx`, 
 
 In the Docker case the configuration **folder** must be mounted, not single files. The agent replaces files by renaming, and a single mounted file would keep pointing at the old one. The installer checks this and stops with an explanation.
 
-**Installing on a machine that already exists.** The app builds the command: Settings, Agents, "Add agent" shows one line to run on that machine. It downloads the binary from this app, not from the internet, checks its SHA-256, asks which modules to switch on, writes the systemd unit and prints the pairing code. `let-there-be-agent uninstall` removes everything except the configuration. The owner runs this command; you never do, except on test machines made for it.
+**Installing on a machine that already exists.** The app builds the command: Settings, Agents, "Add agent" shows one line to run on that machine. The guide of an app that needs it ("Set up WireGuard") shows the line, with a code that works once and for 15 minutes. It runs `deploy/add-agent.sh`, which says what it will do and asks, downloads the binary from this app and not from the internet, checks its SHA-256, writes the systemd unit and hands address, fingerprint and key over. `let-there-be-agent-remove` removes everything except the configuration. The owner runs this command; you never do, except on test machines made for it.
 
 ## Building it
 
 Go 1.27.5, standard library only, one static binary for amd64 and arm64, folder `agent/`. Build and test in the image `golang:1.27.5-trixie`; Go is not installed on the build machine.
 
-**Pairing.** On first start it creates its own TLS certificate and prints a one-time code (valid 15 minutes, once) and the certificate's fingerprint. An admin enters address and code and compares the fingerprint. The app gets a 256-bit token; the agent keeps only its hash.
+**Pairing.** `let-there-be-agent enroll` creates its own TLS certificate and a 256-bit token, prints both once and keeps only the hash of the token. The installer hands them to this app over a connection whose certificate stands in the pasted line, together with the code. So nobody types or compares anything.
 
-**Network.** Port 9443, TLS, only from the app's address, only with the token.
+**On a machine that we made** (`core/placing.ts`): a key for SSH is made for this one machine, sealed in the task, used once, taken off the machine, and then thrown away here too. The same installer runs, with the program and the report as files (`own=yes` also switches on security updates by themselves).
+
+**Network.** Port 9443, TLS, only with the token, and only from one address: the first that comes with a new token (for IPv6 its /64). If this app moves, the agent answers `agent_address`, and a new line on that machine connects it again.
 
 **Rights.** Controlling Docker is root on that machine, and writing NGINX configuration is practically root, because the master process runs as root and follows the files. Say this plainly in the app and in the README.
 
@@ -46,7 +48,7 @@ JSON over HTTPS, prefix `/v1`.
 | `GET /changes` | The last 100 with diffs |
 | `GET /logs/{access or error}` | Stream with filter, only inside the log folder |
 | `GET`, `POST`, `DELETE /certificates` | List with names, issuer, expiry, file, used by. Issue, renew, import, delete |
-| `/wireguard/...`, `/openvpn/...` | See `docs/services/vpn.md` |
+| `/wireguard...`, `/openvpn/...` | See `docs/services/vpn.md` |
 | `/docker/...`, `/bridges/...` | See below |
 
 ## Docker module

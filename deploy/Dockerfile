@@ -44,12 +44,14 @@ RUN version=$(sed -nE 's/^  "version": "([^"]+)".*/\1/p' /package.json) \
   done
 
 FROM base
-# For the certificate of port 8443.
+# For the certificate of port 8443, and to set up a machine that we have made.
 RUN apt-get update \
-  && apt-get install --yes --no-install-recommends openssl \
+  && apt-get install --yes --no-install-recommends openssl openssh-client \
   && rm -rf /var/lib/apt/lists/* \
   # Neither is needed to run it, and what is not there cannot be used against it.
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+  # ssh wants to know who runs it.
+  && useradd --uid 10001 --user-group --no-create-home --home-dir /tmp --shell /usr/sbin/nologin let-there-be \
   && mkdir -m 700 /data /backup /updates \
   && chown 10001:10001 /data /backup
 COPY LICENSE THIRD-PARTY-LICENSES package.json ./

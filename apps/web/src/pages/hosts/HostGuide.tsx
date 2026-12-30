@@ -1,26 +1,15 @@
 import type { App, HostScope, HostsOverview, Machine, Pairing } from '@let-there-be/shared'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApps } from '../../app/apps'
 import { Loaded } from '../../app/Loaded'
 import { useProblems } from '../../app/problems'
 import { call } from '../../server/api'
-import { askAgain, useServer } from '../../server/queries'
+import { askAgain } from '../../server/queries'
 import { useMachineWords } from '../../services/proxmox/machines'
 import { useRead } from '../../services/service'
-import {
-  Button,
-  buttonClass,
-  copyText,
-  cx,
-  Icon,
-  LinkButton,
-  Notice,
-  Select,
-  Spinner,
-  toast,
-} from '../../ui'
+import { buttonClass, cx, Icon, LinkButton, Select } from '../../ui'
 import { ConnectSheet } from '../apps/ConnectSheet'
 import { useCatalogue } from '../../server/queries'
 import { NotFoundPage } from '../errors/ErrorPages'
@@ -29,6 +18,7 @@ import { GuideFrame } from '../setup/GuideFrame'
 import frame from '../setup/setup.module.css'
 import { HostMeters } from './HostMeters'
 import styles from './hosts.module.css'
+import { PairingLine } from './PairingLine'
 import { changeGuide, clearGuide, useGuide } from './state'
 
 const steps = ['rights', 'line', 'host', 'done'] as const
@@ -118,30 +108,13 @@ function RightsStep({ go }: { go: (step: Step) => void }) {
 
 function LineStep({ go }: { go: (step: Step) => void }) {
   const { t } = useTranslation()
-  const { attempt } = useProblems()
   const { pairing = '', scope } = useGuide()
-  const from = useServer<Pairing>(`/hosts/pairings/${pairing}`, { every: 2 })
   const proxmox = useCatalogue().data?.apps.find(({ id }) => id === 'proxmox')
   const [byHand, setByHand] = useState(false)
-  const [renewing, setRenewing] = useState(false)
-  const app = from.data?.app ?? undefined
-  useEffect(() => {
-    if (!app) return
+  const [joined] = useState(() => (app: string) => {
     changeGuide({ app })
-    void askAgain('/apps').then(() => {
-      go('host')
-    })
-  }, [app, go])
-  const renew = async () => {
-    setRenewing(true)
-    await attempt(t('hostGuide.noLine'), async () => {
-      const made = await call<Pairing>('POST', '/hosts/pairings', { scope })
-      changeGuide({ pairing: made.id })
-    })
-    setRenewing(false)
-  }
-  // It is gone half an hour later, or after a restart of ours.
-  const isOver = from.isError
+    go('host')
+  })
   return (
     <GuideFrame
       step="line"
@@ -150,54 +123,18 @@ function LineStep({ go }: { go: (step: Step) => void }) {
       why={t('hostGuide.line.why')}
       back={<Back to="rights" />}
     >
-      {isOver ? (
-        <Notice
-          title={t('hostGuide.line.over')}
-          text={t('hostGuide.line.overText')}
-          actions={
-            <Button size="small" busy={renewing} onClick={() => void renew()}>
-              {t('hostGuide.line.renew')}
-            </Button>
-          }
-        />
-      ) : (
-        <Loaded from={from} rows={2}>
-          {({ line }) => (
-            <>
-              <ol className={styles.how}>
-                {(['open', 'shell', 'paste', 'yes'] as const).map((one) => (
-                  <li key={one}>{t(`hostGuide.line.how.${one}`)}</li>
-                ))}
-              </ol>
-              <div className={styles.line}>
-                <code tabIndex={0} aria-label={t('hostGuide.line.label')}>
-                  {line}
-                </code>
-                <Button
-                  look="primary"
-                  icon="copy"
-                  onClick={() => {
-                    copyText(line).then(
-                      () => {
-                        toast.done(t('hostGuide.line.copied'))
-                      },
-                      () => {
-                        toast.failed(t('ui.notCopied'), t('ui.notCopiedText'))
-                      },
-                    )
-                  }}
-                >
-                  {t('hostGuide.line.copy')}
-                </Button>
-              </div>
-              <p className={styles.waiting} role="status">
-                <Spinner />
-                {t('hostGuide.line.waiting')}
-              </p>
-            </>
-          )}
-        </Loaded>
-      )}
+      <PairingLine
+        id={pairing}
+        wanted={{ scope }}
+        how={(['open', 'shell', 'paste', 'yes'] as const).map((one) =>
+          t(`hostGuide.line.how.${one}`),
+        )}
+        waiting={t('hostGuide.line.waiting')}
+        onRenew={(id) => {
+          changeGuide({ pairing: id })
+        }}
+        onJoined={joined}
+      />
       <p>
         <LinkButton
           onClick={() => {

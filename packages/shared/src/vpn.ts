@@ -35,7 +35,8 @@ export const vpnDeviceWish = z.strictObject({
   addresses: z.array(vpnPlace).max(4),
 })
 export type VpnDeviceWish = z.infer<typeof vpnDeviceWish>
-export const vpnDeviceChange = vpnDeviceWish.extend({ id: deviceId })
+/** Whether it may connect is changed on its own, because that is a bigger step. */
+export const vpnDeviceChange = vpnDeviceWish.omit({ on: true }).extend({ id: deviceId })
 export const vpnDeviceOnly = z.strictObject({ id: deviceId })
 
 export const vpnDevice = vpnDeviceWish.extend({
@@ -65,6 +66,11 @@ export const vpnServerWish = z.strictObject({
   port: z.int().min(1).max(65_535),
   /** 0: WireGuard decides. */
   mtu: z.union([z.literal(0), z.int().min(1280).max(9000)]),
+})
+export type VpnServerWish = z.infer<typeof vpnServerWish>
+
+/** What devices are told. Those that have their file already do not hear of it. */
+export const vpnAdvice = vpnServerWish.pick({ digest: true }).extend({
   /** Under which name or address devices find it from outside. */
   endpoint: z.union([
     z.literal(''),
@@ -79,7 +85,7 @@ export const vpnServerWish = z.strictObject({
   /** What devices send through the VPN. Empty: everything. */
   routes: z.array(network).max(50),
 })
-export type VpnServerWish = z.infer<typeof vpnServerWish>
+export type VpnAdvice = z.infer<typeof vpnAdvice>
 
 export const vpnServer = z.strictObject({
   machine: z.string(),
@@ -96,6 +102,10 @@ export const vpnServer = z.strictObject({
   routes: z.array(z.string()),
   /** Commands that somebody has written into the file. */
   commands: z.array(z.string()),
+  /** Where the machine stands, to propose something. */
+  networks: z.array(z.string()),
+  /** Who turns names into addresses for it. */
+  resolvers: z.array(z.string()),
   /** A change that goes back by itself if nobody says that they are still there. */
   waiting: z.strictObject({ id: z.string(), secondsLeft: z.number() }).nullable(),
   devices: z.array(vpnDevice),
