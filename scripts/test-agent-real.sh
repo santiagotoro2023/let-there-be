@@ -10,7 +10,7 @@ docker run -d --rm --name "$name" --cap-add NET_ADMIN --sysctl net.ipv4.ip_forwa
   -p 127.0.0.1::9443 let-there-be-agent-test sleep infinity >/dev/null
 trap 'docker stop -t 1 "$name" >/dev/null' EXIT
 program=/dist/let-there-be-agent-$(dpkg --print-architecture)
-key=$(docker exec "$name" "$program" enroll)
+key=$(docker exec "$name" "$program" enroll wireguard)
 docker exec -d "$name" sh -c "$program serve >/proc/1/fd/1 2>&1"
 part() { sed -nE "s/.*\"$1\":\"([^\"]+)\".*/\1/p" <<<"$key"; }
 sleep 2

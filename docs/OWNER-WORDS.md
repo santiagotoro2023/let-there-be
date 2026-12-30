@@ -143,3 +143,4 @@ New sentences from here on, with date.
 | W91 | 30.12.2026: "if there is yknow a graphics card installed on the proxmox it should be available to pass to the ollama instance so that if need be i can run more powerful models and stuff" | D74, `docs/PROVISIONING.md` section 4, `docs/services/ollama.md` | open |
 | W92 | 30.12.2026: "build and test as much as you possibly can", "If you have questions you really cannot get around you can ask me them tomorrow, do everything you can do on your own now" | `CLAUDE.md`, "When to go ahead and when to stop" | always |
 | W93 | 30.12.2026: "If you can get it done quicker, do so please, do testing yes but dont drag things out artificially" | D75 | always |
+| W94 | 30.12.2026: "ollama nginx wireguard openvpn all need to be managed by let there be", "ollama and nginx and wireguard and everything should all be able to be deployed automatically by let there be" | D76 | open |

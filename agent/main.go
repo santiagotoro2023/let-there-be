@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -18,7 +19,7 @@ import (
 var version = "0.0.0"
 
 const usage = `let-there-be-agent serve      answers Let There Be
-let-there-be-agent enroll     makes a new key for it and prints it once, as JSON
+let-there-be-agent enroll <what>   makes a new key for wireguard or nginx and prints it once, as JSON
 let-there-be-agent version`
 
 func main() {
@@ -36,7 +37,7 @@ func setting(name, otherwise string) string {
 }
 
 func run(args []string) error {
-	if len(args) != 1 {
+	if len(args) == 0 || len(args) > 2 || (len(args) == 2) != (args[0] == "enroll") {
 		return errors.New(usage)
 	}
 	store, err := openStore(setting("STATE_DIRECTORY", "/var/lib/let-there-be-agent"))
@@ -48,7 +49,10 @@ func run(args []string) error {
 		fmt.Println(version)
 		return nil
 	case "enroll":
-		token, err := store.enroll()
+		if !slices.Contains(modules, args[1]) {
+			return errors.New(usage)
+		}
+		token, err := store.enroll(args[1])
 		if err != nil {
 			return err
 		}
@@ -62,20 +66,21 @@ func run(args []string) error {
 }
 
 func serve(store *store) error {
-	modules := map[string]bool{}
+	running := map[string]bool{}
 	for _, one := range strings.Fields(setting("AGENT_MODULES", "")) {
-		modules[one] = true
+		running[one] = true
 	}
-	agent := &agent{store: store, modules: modules, mux: http.NewServeMux()}
+	agent := &agent{store: store, modules: running, mux: http.NewServeMux()}
 	changes, err := openChanges(store.path("changes"))
 	if err != nil {
 		return err
 	}
 	agent.mux.HandleFunc("GET /v1/status", agent.status)
-	if modules["wireguard"] {
+	changes.routes(agent.mux)
+	if running["wireguard"] {
 		vpn := newWireguard(setting("WIREGUARD_DIRECTORY", "/etc/wireguard"), "wg0", changes)
 		// Before anything else: what a power cut left half done goes back (docs/AGENT.md, step 14).
-		if err := changes.recover(vpn); err != nil {
+		if _, err := changes.recover(vpn); err != nil {
 			return err
 		}
 		if err := vpn.begin(); err != nil {
@@ -83,6 +88,23 @@ func serve(store *store) error {
 		}
 		vpn.routes(agent.mux)
 		go vpn.watch()
+	}
+	if running["nginx"] {
+		web, err := newNginx(setting("NGINX_CONTAINER", ""), store.path("certificates"), changes)
+		if err != nil {
+			return fmt.Errorf("nginx: %w", err)
+		}
+		wentBack, err := changes.recover(web)
+		if err != nil {
+			return err
+		}
+		if wentBack && web.master() != 0 {
+			// It may run with what was taken back.
+			if err := web.load(); err != nil {
+				fmt.Fprintln(os.Stderr, "nginx:", err)
+			}
+		}
+		web.routes(agent.mux)
 	}
 	server := &http.Server{
 		Addr:              setting("AGENT_LISTEN", ":9443"),

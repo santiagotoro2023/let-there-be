@@ -1,14 +1,27 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 )
+
+// Everything that it can look after.
+var modules = []string{"wireguard", "nginx"}
+
+type moduleKey struct{}
+
+// The one whose key came with the request.
+func moduleOf(r *http.Request) string {
+	module, _ := r.Context().Value(moduleKey{}).(string)
+	return module
+}
 
 type agent struct {
 	store   *store
@@ -33,7 +46,8 @@ func refused(detail string) error  { return problem{http.StatusUnprocessableEnti
 func (a *agent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !a.store.opens(token) {
+	module := a.store.opens(token)
+	if module == "" {
 		answer(w, nil, problem{http.StatusUnauthorized, "credential_rejected", ""})
 		return
 	}
@@ -41,8 +55,12 @@ func (a *agent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(w, nil, err)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	a.mux.ServeHTTP(w, r)
+	if place := strings.Split(r.URL.Path+"//", "/")[2]; slices.Contains(modules, place) && place != module {
+		answer(w, nil, problem{http.StatusForbidden, "forbidden", ""})
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
+	a.mux.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), moduleKey{}, module)))
 }
 
 func answer(w http.ResponseWriter, value any, err error) {
@@ -75,10 +93,10 @@ func read[Input any](r *http.Request) (Input, error) {
 }
 
 func (a *agent) status(w http.ResponseWriter, _ *http.Request) {
-	modules := []string{}
+	running := []string{}
 	for one := range a.modules {
-		modules = append(modules, one)
+		running = append(running, one)
 	}
 	name, _ := os.Hostname()
-	answer(w, map[string]any{"version": version, "modules": modules, "machine": name}, nil)
+	answer(w, map[string]any{"version": version, "modules": running, "machine": name}, nil)
 }

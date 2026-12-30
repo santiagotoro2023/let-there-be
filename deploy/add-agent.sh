@@ -156,7 +156,7 @@ chmod 755 /usr/local/bin/let-there-be-agent-remove
 systemctl disable wg-quick@wg0 >/dev/null 2>&1 || true
 # It holds the old key otherwise.
 systemctl stop let-there-be-agent 2>/dev/null || true
-key=$(STATE_DIRECTORY=/var/lib/let-there-be-agent let-there-be-agent enroll)
+key=$(STATE_DIRECTORY=/var/lib/let-there-be-agent let-there-be-agent enroll "$module")
 systemctl daemon-reload
 systemctl enable --quiet --now let-there-be-agent
 

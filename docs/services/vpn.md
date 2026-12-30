@@ -1,6 +1,6 @@
 # VPN: WireGuard, OpenVPN, Tailscale
 
-WireGuard: phase 4 (D72). OpenVPN and Tailscale: phase 9. Group Network. Headline on Home: "{n} connected". All three can be installed and connected (D29), also side by side. None runs today. The wizard recommends WireGuard: the simplest that depends on nobody.
+WireGuard: phase 4 (D72). OpenVPN: phase 4 too, after NGINX (D76). Tailscale: phase 9. Group Network. Headline on Home: "{n} connected". All three can be installed and connected (D29), also side by side. None runs today. The wizard recommends WireGuard: the simplest that depends on nobody.
 
 ## Same pages for all three
 

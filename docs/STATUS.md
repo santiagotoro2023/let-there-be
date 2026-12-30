@@ -80,7 +80,7 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Searching for what a storage can be made of: NFS, SMB, iSCSI, NVMe over the network, LVM, LVM-Thin, ZFS | done, each against a real server in the lab (`scripts/testlab/shares.sh`): `findStorages` in `choices.ts`, `FindInput.tsx`. Not for Proxmox Backup Server: the host would write the password into its log |
 | Ordering a certificate (ACME), two nodes, coverage list | open, after WireGuard and NGINX (D75) |
 
-**Next step:** WireGuard, then NGINX (D75), then installing apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
+**Next step:** installing Ollama on Proxmox from here, with a graphics card if there is one, then the rest of NGINX, then OpenVPN (D76), then installing the other apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
 
 New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
@@ -138,7 +138,10 @@ Run single browser tests with `pnpm exec playwright test <name>`.
 | WireGuard here: devices with code and file, limits, traffic, server, "Can I be reached?" | done: `connectors/wireguard/`, `services/wireguard/`, `tests/e2e/wireguard.spec.ts`, `docs/coverage/wireguard.md` |
 | The guide, with a small machine made on the connected Proxmox | done: `pages/hosts/VpnGuide.tsx`, `core/placing.ts` |
 | Updating agents, Settings → Agents | open |
-| NGINX, certificates, DNS | next |
+| Installing Ollama on a machine of its own | next (D76) |
+| NGINX: the half in the agent, tried on Debian's, stable and mainline, also killed after every step | done |
+| NGINX: certificates, DNS, connector, pages, guide | open, after Ollama |
+| OpenVPN: module, connector, pages, guide | open, after NGINX (D76) |
 
 The server needs `agent/dist`: run `scripts/build-agent.sh` after a fresh checkout. The image builds it itself.
 

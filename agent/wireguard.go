@@ -37,6 +37,10 @@ func newWireguard(folder, device string, changes *changes) *wireguard {
 }
 
 func (g *wireguard) name() string { return "wireguard" }
+
+// `probe` asks the interface itself, which says enough.
+func (g *wireguard) look() {}
+
 func (g *wireguard) file() string { return filepath.Join(g.folder, g.device+".conf") }
 
 // Fixed programs with fixed lists of arguments, never a shell.
@@ -343,10 +347,6 @@ type shownDevice struct {
 	sight
 	// It stood in the file before us. We show it and leave it alone.
 	Foreign bool `json:"foreign"`
-}
-type shownChange struct {
-	ID    string    `json:"id"`
-	Until time.Time `json:"until"`
 }
 type overview struct {
 	Running    bool          `json:"running"`
@@ -697,7 +697,7 @@ func (g *wireguard) change(s settings) (*shownChange, error) {
 		return nil, errors.Join(writeWhole(g.file(), []byte(c.text()), 0o600), g.guard())
 	}
 	c.set(values)
-	now, err := g.changes.begin(g, map[string][]byte{g.file(): []byte(c.text())})
+	now, err := g.changes.begin(g, map[string]*content{g.file(): {Text: []byte(c.text())}}, 0o600)
 	if err != nil {
 		return nil, err
 	}
@@ -734,14 +734,6 @@ func (g *wireguard) routes(mux *http.ServeMux) {
 		}
 		now, err := g.change(s)
 		answer(w, map[string]any{"waiting": now}, err)
-	})
-	mux.HandleFunc("POST /v1/changes/{id}/{answer}", func(w http.ResponseWriter, r *http.Request) {
-		said := r.PathValue("answer")
-		if said != "keep" && said != "rollback" {
-			answer(w, nil, notFound())
-			return
-		}
-		answer(w, struct{}{}, g.changes.answer(r.PathValue("id"), said == "keep"))
 	})
 	mux.HandleFunc("POST /v1/wireguard/devices", func(w http.ResponseWriter, r *http.Request) {
 		wanted, err := read[wish](r)

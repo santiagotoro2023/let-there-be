@@ -2,7 +2,7 @@
 
 `let-there-be-agent` is one small program that runs on every machine where Let There Be has to do something: in app VMs beside Docker, on the gateway beside NGINX, on the VPN. Plain NGINX, WireGuard and OpenVPN have no management API, and Docker's must not be opened to the network. A mistake here can cut off every service, so this file is stricter than the others.
 
-One program, six modules, switched on one by one: `docker`, `bridges`, `nginx`, `certificates`, `wireguard`, `openvpn`. Agents in VMs made by Let There Be are installed and paired by themselves (`docs/PROVISIONING.md` section 5). Several agents run in one lab.
+Each module has a key of its own, which opens only that module (`enroll <module>`), so one machine can serve two apps. One program, six modules, switched on one by one: `docker`, `bridges`, `nginx`, `certificates`, `wireguard`, `openvpn`. Agents in VMs made by Let There Be are installed and paired by themselves (`docs/PROVISIONING.md` section 5). Several agents run in one lab.
 
 ## Where it runs (D28)
 

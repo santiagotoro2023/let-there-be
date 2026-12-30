@@ -99,8 +99,9 @@ func (s *store) fingerprint() string {
 	return strings.Join(parts, ":")
 }
 
-// A new key ends the one before.
-func (s *store) enroll() (string, error) {
+// One key for each thing that is looked after here, so that each opens only that. A new one ends the one
+// before.
+func (s *store) enroll(module string) (string, error) {
 	random := make([]byte, 32)
 	if _, err := rand.Read(random); err != nil {
 		return "", err
@@ -110,7 +111,7 @@ func (s *store) enroll() (string, error) {
 	if err := os.Remove(s.path("from")); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return "", err
 	}
-	return token, writeWhole(s.path("token.sha256"), []byte(hex.EncodeToString(sum[:])), 0o600)
+	return token, writeWhole(s.path(module+".sha256"), []byte(hex.EncodeToString(sum[:])), 0o600)
 }
 
 // The first one that comes with a new key is Let There Be, right after it was handed over. From then on
@@ -143,13 +144,16 @@ func (s *store) comesFrom(remote string) error {
 	return nil
 }
 
-func (s *store) opens(token string) bool {
-	kept, err := os.ReadFile(s.path("token.sha256"))
-	if err != nil || token == "" {
-		return false
-	}
+// Which of the modules this key opens. None: nobody knows it.
+func (s *store) opens(token string) string {
 	sum := sha256.Sum256([]byte(token))
-	return subtle.ConstantTimeCompare(kept, []byte(hex.EncodeToString(sum[:]))) == 1
+	for _, module := range modules {
+		kept, err := os.ReadFile(s.path(module + ".sha256"))
+		if err == nil && token != "" && subtle.ConstantTimeCompare(kept, []byte(hex.EncodeToString(sum[:]))) == 1 {
+			return module
+		}
+	}
+	return ""
 }
 
 // Either the old file or the whole new one, also after a power cut.

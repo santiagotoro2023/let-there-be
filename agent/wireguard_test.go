@@ -66,7 +66,7 @@ func (w *world) start(folder string) {
 		w.t.Fatal(err)
 	}
 	if w.token == "" {
-		if w.token, err = kept.enroll(); err != nil {
+		if w.token, err = kept.enroll("wireguard"); err != nil {
 			w.t.Fatal(err)
 		}
 	}
@@ -75,7 +75,7 @@ func (w *world) start(folder string) {
 		w.t.Fatal(err)
 	}
 	w.vpn = newWireguard(folder, "wg0", all)
-	if err := all.recover(w.vpn); err != nil {
+	if _, err := all.recover(w.vpn); err != nil {
 		w.t.Fatal(err)
 	}
 	if err := w.vpn.begin(); err != nil {
@@ -83,6 +83,7 @@ func (w *world) start(folder string) {
 	}
 	mux := http.NewServeMux()
 	w.vpn.routes(mux)
+	all.routes(mux)
 	w.agent = &agent{store: kept, mux: mux}
 }
 
@@ -285,7 +286,7 @@ func TestABrokenChangeIsNeverLoaded(t *testing.T) {
 	w := newWorld(t)
 	before, _ := os.ReadFile(w.vpn.file())
 	w.vpn.changes.Lock()
-	_, err := w.vpn.changes.begin(w.vpn, map[string][]byte{w.vpn.file(): []byte("[Interface]\nListenPort = none\n")})
+	_, err := w.vpn.changes.begin(w.vpn, map[string]*content{w.vpn.file(): {Text: []byte("[Interface]\nListenPort = none\n")}}, 0o600)
 	w.vpn.changes.Unlock()
 	if err == nil {
 		t.Fatal("taken")
@@ -314,11 +315,11 @@ func TestNobodyGetsInWithoutTheKey(t *testing.T) {
 	if try("") != 401 || try("x") != 401 {
 		t.Error("open before anybody had a key")
 	}
-	old, _ := kept.enroll()
+	old, _ := kept.enroll("wireguard")
 	if try(old) != 200 {
 		t.Error("the key does not open")
 	}
-	fresh, _ := kept.enroll()
+	fresh, _ := kept.enroll("wireguard")
 	if try(old) != 401 || try(fresh) != 200 {
 		t.Error("the old key still opens")
 	}
@@ -329,7 +330,7 @@ func TestAKeyIsWorthNothingElsewhere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := kept.enroll(); err != nil {
+	if _, err := kept.enroll("wireguard"); err != nil {
 		t.Fatal(err)
 	}
 	if kept.comesFrom("192.0.2.5:1000") != nil || kept.comesFrom("192.0.2.5:2000") != nil {
@@ -338,7 +339,7 @@ func TestAKeyIsWorthNothingElsewhere(t *testing.T) {
 	if kept.comesFrom("192.0.2.6:1000") == nil {
 		t.Error("another one is let in")
 	}
-	_, _ = kept.enroll()
+	_, _ = kept.enroll("wireguard")
 	if kept.comesFrom("[2001:db8::1]:1000") != nil || kept.comesFrom("[2001:db8::2]:1000") != nil {
 		t.Error("a new address of the same machine is not let in")
 	}
