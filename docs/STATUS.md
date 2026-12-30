@@ -35,7 +35,7 @@ Points 7 and 8: every page seen in both languages, at three widths and densities
 | 6 Connectors, tiles, catalogue, connecting, embedding | tiles, catalogue (102 apps, each with its logo), connecting, embedding, settings per app: done, on the server and in the browser. 70 apps have their usual port, read in the project's own files. `detect` comes with each app's recipe (`docs/CATALOGUE.md`). The gate for actions and protected things comes with the first connector that has an action (phase 3) |
 | 7 Customising | done: settings per person on the server, defaults for everyone with fixed ones, undo of the last change, export and import, the tour once per person. The sidebar: own groups, names, icons, pins, hiding (`apps/web/src/app/sidebar/`, Settings, Sidebar). Home: more pages with tabs, settings per widget, note, bookmarks, chosen favourites and quick actions (`apps/web/src/pages/home/`, `widgets/`). Look: interface size, fonts, strength of cards and lines, a picture that changes daily, own pictures as background and as icons of apps (`core/uploads.ts`), own looks with a name, as a file or offered to everyone, start page, keys of one's own for every shortcut (`app/keys.ts`), and what the bell speaks of: per app and per kind, at once, later or never, with quiet hours (`app/hearing.ts`). Lists keep columns, order, widths, sorting and named filters (`app/lists.ts`; give a `Table` the `arrangement` of `useList('<name>')`). Pages of `app/pages.ts` can be pinned, groups unfold in the sidebar with names, and the search has favourites (`Ctrl D`). The app's own texts can be changed one by one (Appearance, Expert; `i18n/index.ts` puts them over ours). Section 2 of `docs/CUSTOMISING.md` is built. Of section 6, only "everything by keyboard alone" is not gone through yet; the extremes are in `tests/e2e/extremes.spec.ts`. Start page, tabs and refresh interval per app come with the first connector that has pages (phase 3) |
 | 8 | done: image, installer, command on the machine, backup, restore, update with its way back, pages for both |
-| 9 | done: `ci.yml` (check, browser tests, image and `test-deploy.sh` on amd64 and arm64) and `release.yml`. Green on both processors. `release.yml` has never run, so its signature is untried; publishing the first release needs the owner's yes |
+| 9 | done: `ci.yml` (check, browser tests, image and `test-deploy.sh` on amd64 and arm64) and `release.yml`. Green on both processors. `release.yml` has never run, so its signature is untried; the first version is 0.1.0 (D78) |
 | 10 Sample data | done, brought forward: mixing real and made-up apps would have been wasted work |
 
 Passkeys are tested in Chromium with its virtual authenticator, not yet with a real fingerprint reader. The commands `reset-access <name>` and `new-key` exist in `main.ts`; their place in the image follows in point 8.
@@ -71,7 +71,7 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Consoles: screen, text, command line of a host, typing in a text, full screen | done, all three also against the real one: `core/consoles.ts`, `services/Console.tsx`. |
 | Graphics cards: which there are, who has them, give and take away, in the settings of a machine and on the page of the host | done, against the real one with a second card in the lab: `connectors/proxmox/cards.ts`, `services/proxmox/Cards.tsx`. Choosing one while Ollama is installed comes with installing apps (phase 5) |
 | The wizard asks where apps should run (step 5): shows the host it was installed from, or leads into the guide. Step 6 comes with installing apps | done |
-| One command on a bare host: `install-on-proxmox.sh`, `let-there-be add-host`, `scripts/testlab/wipe-host.sh` | done, on the lab: about two minutes on a bare host. For everybody else it needs a first release, and that needs the owner's yes |
+| One command on a bare host: `install-on-proxmox.sh`, `let-there-be add-host`, `scripts/testlab/wipe-host.sh` | done, on the lab: about two minutes on a bare host. For everybody else with the first version (D78), `docs/SETUP.md` |
 | Administration: network, users, storages, backup jobs, firewall, HA, virtual networks and the rest, 57 lists in one form; disks and their health; restarting and shutting down a host | done, against the real one (`pnpm test:real lists`, 41 tests): `connectors/proxmox/lists.ts`, `choices.ts`, `disks.ts`, `services/proxmox/AdminPages.tsx`. HA, replication and Ceph need more than one host and were only looked at |
 | Where updates come from, with one click for a host without a subscription; a certificate of one's own for the host, and we go on trusting it | done, against the real one: `connectors/proxmox/upkeep.ts`, `services/proxmox/Sources.tsx`, `OwnCertificate.tsx` |
 | Sending an image from the browser to a host, of any size, with a bar and a way to stop | done, against the real one: 700 MB passed through with 3 MB more memory. `takes` in `connectors/contract.ts`, `services/sending.ts` |
@@ -80,7 +80,7 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Searching for what a storage can be made of: NFS, SMB, iSCSI, NVMe over the network, LVM, LVM-Thin, ZFS | done, each against a real server in the lab (`scripts/testlab/shares.sh`): `findStorages` in `choices.ts`, `FindInput.tsx`. Not for Proxmox Backup Server: the host would write the password into its log |
 | Ordering a certificate (ACME), two nodes, coverage list | open, after WireGuard and NGINX (D75) |
 
-**Next step:** what the owner finds while testing NGINX, then installing the other apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
+**Next step:** the agents on the machines of WireGuard, NGINX and Ollama have to be renewed with an update of Let There Be (today they stay as they were set up), then what the owner finds while testing their own installation (D78), then installing the other apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
 
 New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
@@ -155,7 +155,7 @@ The server needs `agent/dist`: run `scripts/build-agent.sh` after a fresh checko
 |---|---|---|---|
 | 0 | 29.12.2026 | 29.12.2026 | Pushed on 29.12.2026 |
 | 1 | 29.12.2026 | 29.12.2026 | Approved by the owner (D63) |
-| 2 | 29.12.2026 | 29.12.2026 | Browser tests green in Chromium, Firefox and WebKit. Not published: a first release needs the owner's yes |
+| 2 | 29.12.2026 | 29.12.2026 | Browser tests green in Chromium, Firefox and WebKit. Published later as part of 0.1.0 |
 | 3 | 30.12.2026 | | Mostly done. The rest comes after NGINX and installing apps (D75) |
 | 4 | 30.12.2026 | | Under way |
 

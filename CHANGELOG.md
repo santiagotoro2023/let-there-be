@@ -1,0 +1,15 @@
+# What is new
+
+## 0.1.0
+
+The first version that can be installed. It is early: try it on a host where nothing is lost.
+
+- **Installing:** one line in the shell of a Proxmox host makes a machine with Let There Be and connects the two (`docs/SETUP.md`).
+- **Updating:** with a click, after a backup, and back by itself if the new version does not start.
+- **Proxmox VE:** machines, consoles, storage, networks, firewall, backups, users and the rest of its administration.
+- **Ollama:** set up on a machine of its own, also with a graphics card. Models, chats and every setting of the server.
+- **WireGuard:** set up on a machine of its own. Devices connect with a QR code.
+- **NGINX:** set up on a machine of its own. Sites, files, logs and history, and certificates over the DNS or port 80 that renew themselves.
+- **The helper:** uses your own Ollama, answers questions about your apps and proposes what could be done.
+
+Not there yet: installing other apps, OpenVPN, and renewing the small program on the machines of WireGuard, NGINX and Ollama with an update.
