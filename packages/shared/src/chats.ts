@@ -23,6 +23,8 @@ export const chatSettings = z.strictObject({
   truncate: z.boolean().optional(),
   /** Goes on writing when its memory is full, and forgets the beginning. */
   shift: z.boolean().optional(),
+  /** May look things up on the web. What it searches for leaves the house. */
+  web: z.boolean().optional(),
 })
 export type ChatSettings = z.infer<typeof chatSettings>
 
@@ -49,7 +51,7 @@ export const chatStep = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('read'),
     id: z.string(),
-    /** `alerts`, or for something of an app its connector and what was read: `ollama.models`. */
+    /** `alerts`, `web_search`, or for something of an app its connector and what was read: `ollama.models`. */
     tool: z.string(),
     app: z.string().nullable(),
     /** The one thing it is about, or nothing. */

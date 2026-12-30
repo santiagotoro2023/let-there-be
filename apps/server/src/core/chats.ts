@@ -22,10 +22,11 @@ import type { Apps } from './apps.ts'
 import type { Core } from './core.ts'
 import { publish } from './events.ts'
 import { helperFor, type Helper } from './helper.ts'
-import { may, seesApp } from './rights.ts'
+import { may, seesApp, mayWithSome } from './rights.ts'
 import { administrates, type Viewer } from './sessions.ts'
-import { foreign, type Toolbox } from './toolbox.ts'
+import { foreign, type Tools } from './toolbox.ts'
 import { ownUploads, pictureForModel } from './uploads.ts'
+import { WebTools, webIntroduction } from './web.ts'
 
 type Row = typeof chats.$inferSelect
 type Listener = (news: AnswerNews) => void
@@ -52,6 +53,7 @@ const mostWritten = 1_000_000
 const mostAtOnce = 4
 /** So often the helper may use tools for one question. Then it has to answer with what it knows. */
 const mostTurns = 8
+const webMs = 30_000
 const endOfThoughts = '</think>'
 const titleLength = 60
 /** Around the words that somebody looked for. */
@@ -61,14 +63,15 @@ const around = 40
 const shutdown = Symbol('shutdown')
 const tooLong = Symbol('too long')
 
-/** What the helper needs for one question. */
+/** What a model needs that may use tools, for one question. */
 interface Help {
   introduction: string
-  toolbox: Toolbox
+  toolbox: Tools
   /** What it is told about the page, as if it had looked there. */
   page: string | undefined
-  context: number
-  think: boolean | string | null
+  /** Without them it is as the chat has it. */
+  context?: number
+  think?: boolean | string | null
 }
 
 const nothingYet: AnswerFacts = {
@@ -216,7 +219,8 @@ export class Chats {
   ): string {
     this.#mayAsk(viewer, app, model)
     this.#mayShow(viewer, pictures)
-    return this.#begin(viewer, { kind: 'chat', app, model, settings }, { text, pictures })
+    const help = this.#webFor(viewer, app, settings, [text])
+    return this.#begin(viewer, { kind: 'chat', app, model, settings }, { text, pictures }, help)
   }
 
   /** With the helper. An admin has chosen which model that is, and for whom. */
@@ -279,7 +283,31 @@ export class Chats {
       if (!isSame) this.#say(id, { text, pictures: old.pictures })
     } else if (text !== undefined) this.#say(id, { text, pictures })
     db.update(chats).set({ app, model, changedAt: this.#now() }).where(eq(chats.id, id)).run()
-    this.#answer({ ...row, app, model }, help)
+    const said = this.#messagesOf(id).flatMap(({ role, text: own }) => (role === 'user' ? own : []))
+    const web = isHelp ? undefined : this.#webFor(viewer, app, row.settings, said)
+    this.#answer({ ...row, app, model }, help ?? web)
+  }
+
+  /** Nothing, unless it is switched on for the chat, there is a way to do it, and they may. */
+  #webFor(
+    { rights }: Viewer,
+    app: string,
+    settings: Row['settings'],
+    said: readonly string[],
+  ): Help | undefined {
+    const found = this.#talkOf(app)
+    const web = found?.talk.web
+    if (!settings.web || !web) return undefined
+    if (!mayWithSome(rights, { app, area: web.area, need: 'use' })) return undefined
+    const context = () => found.context(AbortSignal.timeout(webMs))
+    const toolbox = new WebTools(
+      {
+        search: (query) => web.search(context(), query),
+        open: (url) => web.open(context(), url),
+      },
+      said,
+    )
+    return { introduction: webIntroduction(this.#core.now()), toolbox, page: undefined }
   }
 
   async stop(viewer: Viewer, id: string): Promise<void> {
@@ -543,6 +571,9 @@ export class Chats {
       for (const one of before) messages.push(...(await this.#toldAgain(one)))
       const { model } = chat
       const settings = help ? this.#settingsFor(chat, help) : chat.settings
+      if (help && chat.kind === 'chat' && !(await found.talk.look(context, model)).usesTools) {
+        throw new Problem('invalid', { detail: 'no_tools' })
+      }
       if (help?.page) {
         const name = 'look_at_page'
         messages.push(
@@ -657,7 +688,7 @@ export class Chats {
 
   /** Uses one tool. Whoever watches sees that it does, and how it went. */
   async #use(
-    toolbox: Toolbox,
+    toolbox: Tools,
     call: ToolCall,
     writing: Writing,
     say: (news: AnswerNews) => void,
@@ -667,7 +698,7 @@ export class Chats {
       writing.steps = [...others, step]
       say(soFar(writing))
     }
-    const { text, step } = await toolbox.run(call, put)
+    const { text, step, stop } = await toolbox.run(call, put)
     // The same thing twice is one card.
     const isThere =
       step?.type === 'proposal' &&
@@ -678,17 +709,18 @@ export class Chats {
           JSON.stringify([one.app, one.input]) === JSON.stringify([step.app, step.input]),
       )
     if (step && !isThere) put(step)
+    if (stop) throw stop
     return { role: 'tool', name: call.name, text }
   }
 
   /** What somebody has set for this chat stays. The house rules come before it. */
-  #settingsFor({ settings }: Row, { introduction, context, think }: Help): Row['settings'] {
+  #settingsFor({ settings }: Row, { introduction, context, think = null }: Help): Row['settings'] {
     const { system, parameters } = settings
     return {
       ...(think !== null && { think }),
       ...settings,
       system: [introduction, system].filter(Boolean).join('\n\n'),
-      parameters: { num_ctx: context, ...parameters },
+      parameters: { ...(context !== undefined && { num_ctx: context }), ...parameters },
     }
   }
 

@@ -523,6 +523,9 @@ export const de: First = {
       restarted: 'Let There Be wurde mittendrin neu gestartet. Frag noch einmal.',
       writing: 'Die Antwort davor ist noch nicht fertig.',
       answers: 'Es werden schon vier Antworten geschrieben. Warte auf eine oder stoppe eine.',
+      no_account:
+        'Dieses Ollama ist nicht bei ollama.com angemeldet. Das geht in seinen Einstellungen unter Cloud.',
+      no_cloud: 'Die Cloud dieses Ollama ist ausgeschaltet.',
       no_vision: 'Dieses Modell kann keine Bilder sehen. Wähle eines, das es kann.',
       no_tools: 'Dieses Modell kann keine Werkzeuge benutzen. Wähle ein anderes.',
       no_helper: 'Für dich gibt es im Moment keinen Helfer. Ein Admin kann das ändern.',

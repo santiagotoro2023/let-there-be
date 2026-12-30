@@ -28,6 +28,8 @@ import {
   usage,
   useOf,
   version,
+  webPage,
+  webResults,
 } from './answers.ts'
 
 const config = z.strictObject({})
@@ -114,6 +116,20 @@ export const ollama = connector<Config>({
   health: (context) => ask(context, { path: '/api/version' }, version),
   talk: {
     area: models,
+    web: {
+      area: account,
+      search: async (context, query) => {
+        const path = '/api/experimental/web_search'
+        const body = { query, max_results: 5 }
+        const { results } = await ask(context, { method: 'POST', path, body }, webResults)
+        return results.map(({ title, url, content }) => ({ title, url, text: content }))
+      },
+      open: async (context, url) => {
+        const path = '/api/experimental/web_fetch'
+        const found = await ask(context, { method: 'POST', path, body: { url } }, webPage)
+        return { title: found.title, text: found.content }
+      },
+    },
     object: full,
     look: async (context, model) => {
       const found = (await listModels(context)).find(({ name }) => name === full(model))

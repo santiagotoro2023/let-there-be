@@ -24,8 +24,8 @@ Version 0.40.26. The names come from Ollama's own source (`node scripts/coverage
 | `POST /api/embed` | Turns text into numbers for searching | Model page, "Try it" of such models | next |
 | `POST /api/embeddings` | The older form of `/api/embed` | `POST /api/embed` | same |
 | `GET /api/experimental/model-recommendations` | Models that Ollama suggests | "Download model" | done |
-| `POST /api/experimental/web_search` | Searches the web through ollama.com | Chat, "Search the web" | next |
-| `POST /api/experimental/web_fetch` | Reads a web page through ollama.com | Chat, "Search the web" | next |
+| `POST /api/experimental/web_search` | Searches the web through ollama.com | Chat, "Search the web" (built, waits for an account to be tried with) | next |
+| `POST /api/experimental/web_fetch` | Reads a web page through ollama.com | Chat, "Search the web" (built, waits for an account to be tried with) | next |
 | `POST /api/me` | Who is signed in at ollama.com | Settings, Cloud (built, waits for an account to be tried with) | next |
 | `POST /api/signout` | Signs out there | Settings, Cloud (built, waits for an account to be tried with) | next |
 | `DELETE /api/user/keys/:encodedKey` | The older form of signing out | `POST /api/signout` | same |
@@ -87,7 +87,7 @@ Each can be set for one chat, and saved in a model of one's own. Common ones fir
 | `runner` | Which build of a model is used | Model page, when there are several | next |
 | `logprobs` | How sure it was of each word | Chat, Advanced | next |
 | `top_logprobs` | Which words it nearly took | Chat, Advanced | next |
-| `stream` | Word by word or all at once | Chat, Advanced | next |
+| `stream` | Word by word or all at once | Always word by word; `messages` | same |
 | `_debug_render_only` | Shows the text the model really gets | Model page, template, "Preview" | next |
 
 ## What a new model can be told

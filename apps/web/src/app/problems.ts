@@ -33,6 +33,8 @@ const known = [
   'answers',
   'no_tools',
   'no_vision',
+  'no_account',
+  'no_cloud',
   'no_helper',
 ] as const
 

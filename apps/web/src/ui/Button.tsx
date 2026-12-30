@@ -85,6 +85,8 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
   icon: IconName
   /** What it does. Read out, and shown as tooltip. */
   label: string
+  /** Shown instead of the label, if there is more to say than what it is called. */
+  tip?: string | undefined
   keys?: readonly string[] | undefined
   /** `panel` is for the buttons beside the title of the list panel. */
   look?: 'secondary' | 'quiet' | 'panel'
@@ -95,6 +97,7 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
 export function IconButton({
   icon,
   label,
+  tip,
   keys,
   look = 'quiet',
   size = 'normal',
@@ -103,7 +106,7 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   return (
-    <Tooltip text={label} {...(keys && { keys })}>
+    <Tooltip text={tip ?? label} {...(keys && { keys })}>
       <button
         type="button"
         aria-label={label}

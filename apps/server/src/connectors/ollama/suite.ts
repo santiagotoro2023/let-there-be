@@ -200,7 +200,9 @@ export function speaksWithOllama(
           signIn: expect.stringMatching(/^https:\/\/ollama\.com\/connect\?/) as string,
         },
       })
-      expect((await get('use?range=7d')).body).toMatchObject({ code: 'credential_rejected' })
+      expect((await get('use?range=7d')).body).toEqual({
+        ...{ code: 'conflict', detail: 'no_account' },
+      })
     })
 
     it('suggests models', async () => {

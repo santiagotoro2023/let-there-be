@@ -110,6 +110,17 @@ export type Piece =
   | { calls: readonly ToolCall[] }
   | { facts: AnswerFacts }
 
+export interface WebResult {
+  title: string
+  url: string
+  /** A part of the page. */
+  text: string
+}
+export interface WebPage {
+  title: string
+  text: string
+}
+
 /** A service with models that somebody can talk to. */
 export interface Talk<Config> {
   /** The area whose things are the models. Talking to one needs `use`. */
@@ -124,6 +135,12 @@ export interface Talk<Config> {
     context: ConnectionContext<Config>,
     model: string,
   ) => Promise<{ usesTools: boolean; away: string | null }>
+  /** If it can also search the web for them. Whoever wants that needs `use` in this area. */
+  web?: {
+    area: string
+    search: (context: ConnectionContext<Config>, query: string) => Promise<WebResult[]>
+    open: (context: ConnectionContext<Config>, url: string) => Promise<WebPage>
+  }
   /** Ends when the answer does. The core stops it through the signal. */
   answer: (context: ConnectionContext<Config>, question: Question) => AsyncIterable<Piece>
 }
@@ -177,6 +194,7 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
   const loud = actions.find(({ level, forModel }) => level === 3 && forModel !== undefined)
   if (loud) throw new Error(`${rest.id}: ${loud.id} is nothing for the helper (docs/HELPER.md)`)
   if (open) throw new Error(`${rest.id}: ${open.id} does not say whom it shows what`)
+  const web = talk?.web
   const known = (context: ConnectionContext<unknown>): ConnectionContext<Config> => ({
     ...context,
     config: config.parse(context.config),
@@ -188,9 +206,16 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
     health: (context) => health(known(context)),
     ...(talk && {
       talk: {
-        ...talk,
+        ...{ area: talk.area, object: talk.object },
         look: (context, model) => talk.look(known(context), model),
         answer: (context, question) => talk.answer(known(context), question),
+        ...(web && {
+          web: {
+            ...web,
+            search: (context, query) => web.search(known(context), query),
+            open: (context, url) => web.open(known(context), url),
+          },
+        }),
       },
     }),
     reads: reads.map((one) => ({

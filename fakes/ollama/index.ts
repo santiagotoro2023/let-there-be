@@ -400,6 +400,16 @@ export async function startOllama({
         if (state.account !== 'in') wrong(401, 'invalid credentials')
         else json(call.endsWith('balance') ? balance : usage(call.includes('24h') ? 25 : 8))
         return
+      case 'POST /api/experimental/web_search':
+      case 'POST /api/experimental/web_fetch':
+        if (state.account !== 'in') wrong(401, 'Unauthorized')
+        else if (call.endsWith('fetch')) {
+          json({ title: 'Tomatoes', content: 'Water them in the morning.', links: null })
+        } else {
+          const url = 'https://garden.example.org/tomatoes'
+          json({ results: [{ title: 'Tomatoes', url, content: 'All about tomatoes.' }] })
+        }
+        return
       case 'DELETE /api/delete':
         if (!models.delete(name)) wrong(404, `model '${String(body.model)}' not found`)
         else {

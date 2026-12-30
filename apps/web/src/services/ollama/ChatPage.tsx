@@ -105,6 +105,35 @@ function ModelMenu({
   )
 }
 
+/** On for this chat, until somebody switches it off. */
+function WebButton({
+  on,
+  cannot,
+  onChange,
+}: {
+  on: boolean
+  cannot: string | undefined
+  onChange: (on: boolean) => void
+}) {
+  const { t } = useTranslation()
+  // It can still be switched off when the model has changed.
+  const isStuck = cannot !== undefined && !on
+  return (
+    <IconButton
+      icon="globe"
+      look="quiet"
+      label={(isStuck && cannot) || t('chat.web')}
+      tip={(isStuck && cannot) || t(on ? 'chat.webOn' : 'chat.webOff')}
+      aria-pressed={on}
+      aria-disabled={isStuck || undefined}
+      data-disabled={isStuck ? '' : undefined}
+      onClick={() => {
+        if (!isStuck) onChange(!on)
+      }}
+    />
+  )
+}
+
 interface FrameProps {
   app: App
   title: string
@@ -181,7 +210,24 @@ function Frame(props: FrameProps) {
             above: pictures.ids.length > 0 && (
               <Pictures ids={pictures.ids} onRemove={pictures.remove} />
             ),
-            start: isHere && <AttachButton pictures={pictures} cannot={cannot} />,
+            start: isHere && (
+              <>
+                <AttachButton pictures={pictures} cannot={cannot} />
+                {app.actions.includes('web') && (
+                  <WebButton
+                    on={told.settings.web === true}
+                    cannot={
+                      now.abilities.includes('tools')
+                        ? undefined
+                        : t('chat.cannotSearch', { model: told.model })
+                    }
+                    onChange={(on) => {
+                      void onChange({ settings: { ...told.settings, web: on } })
+                    }}
+                  />
+                )}
+              </>
+            ),
             end: (
               <ModelMenu
                 app={app}

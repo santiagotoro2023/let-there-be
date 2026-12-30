@@ -116,6 +116,11 @@ export const usage = z.object({
   totals: spent.extend({ groups: z.array(spent.extend({ model: z.string() })).default([]) }),
   buckets: z.array(spent.extend({ from: z.string() })),
 })
+export const webResults = z.object({
+  results: z.array(z.object({ title: z.string(), url: z.string(), content: z.string() })),
+})
+export const webPage = z.object({ title: z.string(), content: z.string() })
+
 const remaining = z.object({ remaining_percent: z.number(), resets_at: z.string() })
 export const balance = z.object({
   included: z.union([
@@ -201,6 +206,13 @@ function refusal(status: number, text: string): Problem {
   }
   // Without a sentence it was not Ollama that answered.
   if (status === 404 && detail) return new Problem('not_found', { detail: 'no_model' })
+  // Not the address of the Ollama is wrong, but the account it has there.
+  if (status === 401 && /unauthorized|invalid credentials|not currently signed in/i.test(detail)) {
+    return new Problem('conflict', { detail: 'no_account' })
+  }
+  if (detail.startsWith('ollama cloud is disabled')) {
+    return new Problem('conflict', { detail: 'no_cloud' })
+  }
   if (status === 401 || status === 403) return new Problem('credential_rejected', { detail })
   // Its own words say more than any of ours, for example how much memory is missing.
   if (detail) return new Problem('refused', { detail })

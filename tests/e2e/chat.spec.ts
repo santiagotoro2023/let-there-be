@@ -275,3 +275,31 @@ test('a model without eyes says so before anything is sent', async ({ as, empty 
   await attach.focus()
   await expect(attach).toBeFocused()
 })
+
+test('a chat searches the web, but only once somebody has switched that on', async ({
+  as,
+  empty,
+}) => {
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/ollama')
+  const web = page.getByRole('button', { name: 'Search the web' })
+  await expect(web).toHaveAttribute('aria-pressed', 'false')
+  await web.click()
+  await expect(web).toHaveAttribute('aria-pressed', 'true')
+  await ask(page, 'Use the tool web_search with {"query":"tomatoes"}')
+  await finished(page)
+  // Nobody is signed in there yet, and that is said.
+  await expect(page.getByText(/not signed in at ollama\.com/)).toBeVisible()
+  ollama.account = 'in'
+  await page.getByRole('button', { name: 'Answer again' }).click()
+  await expect(page.getByText('Searched the web for “tomatoes”')).toBeVisible()
+  await expect(answers(page).last()).toContainText('All about tomatoes.')
+  await accessible(page)
+  await web.click()
+  await expect(web).toHaveAttribute('aria-pressed', 'false')
+  await ask(page, 'And now?')
+  await expect(answers(page).last()).toContainText('You said: And now?')
+  expect(questions().at(-1)?.body.tools).toBeUndefined()
+})

@@ -85,6 +85,7 @@
 }
 
 .quiet:active,
+.quiet[aria-pressed='true'],
 .quiet[data-popup-open] {
   background-color: var(--fill-selected);
   color: var(--ink);

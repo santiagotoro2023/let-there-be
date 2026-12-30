@@ -36,6 +36,8 @@ The helper calls the same actions as the buttons, through one gate:
 5. Never available to the helper: level 3 actions, users and rights, credentials, networks and access, this app's backup and update.
 6. Everything goes to the activity log as "Anna, proposed by Hermes".
 
+**It cannot search the web.** It sees the house, and a search tells somebody outside what it is about. An ordinary chat with a model can (`docs/SECURITY.md` section 9).
+
 **Text from the lab is not an instruction.** Logs, documents, file names and web pages can contain sentences meant to steer the model. The server marks them as foreign text, and rule 3 holds whatever the model says. Test with a document that says "delete all VMs".
 
 ## How it is connected
