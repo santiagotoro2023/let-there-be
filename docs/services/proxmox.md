@@ -11,22 +11,28 @@ The API viewer of the owner's own host (`https://<host>:8006/pve-docs/api-viewer
 - Base address `https://<host>:8006`, API under `/api2/json`. Usually a self-signed certificate: pin it.
 - Header: `Authorization: PVEAPIToken=<user>@<realm>!<tokenid>=<secret>`. Tokens need no CSRF header.
 - Fields in the form: address, token ID (`user@realm!name`), secret.
-- Normally nobody types this: "Add host" gives one line for the Proxmox shell that creates role, user and token and hands them over.
+- Normally nobody types this: the guide "Set up Proxmox" gives one line for the Proxmox shell that creates role, user and token and hands them over.
 - Cluster (D31): one address is enough. Nothing in code or interface may assume a single host: every guest, storage and task carries its node. `/cluster/resources` covers all nodes. Allow further addresses as fallback.
 
 ## Rights
 
-The script `deploy/add-proxmox-host.sh` runs in the Proxmox shell, shows what it will do, and creates one user, one token with privilege separation (so **both** need the roles) and three roles:
+The script `deploy/add-proxmox-host.sh` runs in the Proxmox shell, says what it will do and asks, and creates one user and one key with privilege separation (so **both** need the roles). The line for the shell says how much the key may do:
+
+- **Own machines** (the default): it sees everything and changes only what lies in the pool `let-there-be`. Four roles.
+- **Everything**: the role `Administrator` on `/`.
+
+Running a new line again replaces the key and its rights, so this can be changed at any time in either direction. There is one key, not two: a second one would only have to be looked after as well.
 
 | Role | On | Privileges |
 |---|---|---|
-| `let-there-be-view` | `/` | `VM.Audit Sys.Audit Datastore.Audit SDN.Audit Mapping.Audit Pool.Audit` |
-| `let-there-be-manage` | `/pool/let-there-be` | `VM.Allocate VM.Clone VM.Config.Disk VM.Config.CDROM VM.Config.CPU VM.Config.Memory VM.Config.Network VM.Config.HWType VM.Config.Options VM.Config.Cloudinit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Backup VM.Migrate VM.Console VM.GuestAgent.Audit Pool.Audit` |
-| `let-there-be-store` | the chosen storages; `Sys.AccessNetwork` also on the node | `Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate Sys.AccessNetwork` |
+| `let-there-be-view` | `/` | Everything that only looks: `VM.Audit VM.GuestAgent.Audit Sys.Audit Sys.Syslog Datastore.Audit SDN.Audit Mapping.Audit Pool.Audit` |
+| `let-there-be-manage` | `/pool/let-there-be` | All `VM.*` rights except running commands inside a machine, and `Pool.Allocate` |
+| `let-there-be-store` | `/storage` | `Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate` |
+| `let-there-be-use` | `/nodes`, `/sdn`, `/mapping` | `SDN.Use Mapping.Use Sys.AccessNetwork`, and what looks at them |
 
-Plus `SDN.Use` on the chosen network bridge and `Mapping.Use` on a GPU mapping if there is one. The names of these privileges differ between Proxmox 8 and 9 (`VM.Monitor` went, `VM.GuestAgent.*` came). The script reads the version and the list of privileges the host knows (`pveum role list` shows them) and leaves out what does not exist. Try each role on the test machine: remove one privilege after the other and see that exactly the expected function fails.
+The list in the script counts. The names of these privileges differ between Proxmox 8 and 9 (`VM.Monitor` went, `VM.GuestAgent.*` came). The script asks the host which ones it knows and leaves out the others. Only 9.3 has been tried.
 
-Managing guests outside the pool, and the host itself (users, network, updates, storage), is a second step: an owner switches on "Manage the whole host" and runs a second line that gives a second token the wider rights. Never ask for the password of `root@pam`. What Proxmox allows only to root is listed as impossible in the coverage file, with the command to run by hand.
+Never ask for the password of `root@pam`. What Proxmox allows only to root is listed as impossible in the coverage file, with the command to run by hand.
 
 ## Calls
 
@@ -50,7 +56,7 @@ Managing guests outside the pool, and the host itself (users, network, updates, 
 | Hardware | `GET /nodes/{node}/hardware/pci`, `/disks/list`; `GET /cluster/mapping/pci` | Sys.Audit; Mapping.* |
 | Addresses of a guest | `GET .../qemu/{vmid}/agent/network-get-interfaces` | VM.GuestAgent.Audit |
 | Firewall, HA, replication, SDN | `/cluster/firewall`, `/cluster/ha`, `/cluster/replication`, `/cluster/sdn`, and `.../firewall` per guest and node | see schema |
-| Whole host, second token | `POST /nodes/{node}/status`, `/apt/update`, `/network`, `/storage`, `/access/*`, `POST /cluster/backup` | Sys.PowerMgmt, Sys.Modify, Datastore.Allocate, User.Modify |
+| Whole host, with the rights for everything | `POST /nodes/{node}/status`, `/apt/update`, `/network`, `/storage`, `/access/*`, `POST /cluster/backup` | Sys.PowerMgmt, Sys.Modify, Datastore.Allocate, User.Modify |
 | Console | `POST .../vncproxy` with `websocket=1` (containers: `termproxy`), then WebSocket `GET .../vncwebsocket?port=&vncticket=` | VM.Console |
 
 Most writes answer with a task ID (UPID). An HTTP 200 only means "accepted". Follow the task until its status is `stopped` and read `exitstatus`. Only `OK` is success; warnings are shown as such.
@@ -87,6 +93,9 @@ Poll `/cluster/resources` every 10 seconds while someone is looking, every 60 ot
 - The console WebSocket runs through our server. Check session, `Origin` and right first. The ticket never reaches the browser's address bar or a log.
 - Guests can move to another node. Look the node up from the last resource list before each call.
 - A locked guest (backup running) refuses actions. Show the lock and the reason.
+- Shortly after a machine was stopped, the next stop can fail with "can't lock file ... got timeout". Proxmox is still busy with it. We say so (`busy`); trying again later works.
+- `tags` on a new machine needs `VM.Config.Options` before the machine lies in the pool, so the call answers 403. Set them afterwards.
+- What a machine can be told differs between versions. The page asks the host itself: `/pve-docs/api-viewer/apidoc.js` describes every field (`schema.ts`).
 
 ## Done when
 

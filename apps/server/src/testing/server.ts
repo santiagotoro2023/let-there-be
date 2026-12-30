@@ -11,6 +11,7 @@ import { connectors as own } from '../connectors/index.ts'
 import { Actions, longAction } from '../core/actions.ts'
 import { Apps } from '../core/apps.ts'
 import { Helper } from '../core/helper.ts'
+import { Hosts } from '../core/hosts.ts'
 import { Chats } from '../core/chats.ts'
 import { backupTask } from '../core/backup.ts'
 import type { Core } from '../core/core.ts'
@@ -39,12 +40,15 @@ export class Browser {
   readonly cookies = new Map<string, string>()
   readonly #app: FastifyInstance
   address: string
+  /** Where it has opened the page. */
+  readonly origin: string
   /** Comes through this one, which says for whom: the only way in from the internet. */
   proxy: string | undefined
   /** Extra headers. */
   headers: Record<string, string> = {}
 
-  constructor(app: FastifyInstance, address = '10.0.0.20') {
+  constructor(app: FastifyInstance, address = '10.0.0.20', at = origin) {
+    this.origin = at
     this.#app = app
     this.address = address
   }
@@ -60,8 +64,8 @@ export class Browser {
       url,
       remoteAddress: this.proxy ?? this.address,
       headers: {
-        host: new URL(origin).host,
-        origin,
+        host: new URL(this.origin).host,
+        origin: this.origin,
         'x-requested-with': brand.id,
         'user-agent': 'Test browser',
         ...(this.proxy && { 'x-forwarded-for': this.address }),
@@ -128,11 +132,17 @@ export async function startTestServer({
   real = false,
   taskKinds = [],
   connectors = own,
+  hostPort,
+  at = origin,
   ...options
 }: Partial<Pick<AppOptions, 'trustedProxies' | 'web'>> & {
   real?: boolean
   taskKinds?: readonly TaskKind<unknown>[]
   connectors?: readonly Connector[]
+  /** Where a host answers that connects itself. */
+  hostPort?: number
+  /** Where it can be reached. */
+  at?: string
 } = {}): Promise<TestServer> {
   const dir = mkdtempSync(join(tmpdir(), 'let-there-be-test-'))
   const start = Date.parse('2026-12-29T10:00:00.000Z')
@@ -147,7 +157,7 @@ export async function startTestServer({
     db,
     vault: openKeys(db, [randomBytes(32)]).vault,
     log: createLog({ write: (line) => void lines.push(line) }, 'debug'),
-    origin: new URL(origin),
+    origin: new URL(at),
     uploadsDir: join(dir, 'uploads'),
     backupDir: join(dir, 'backup'),
     now: () => new Date((real ? Date.now() : start) + waited),
@@ -175,6 +185,7 @@ export async function startTestServer({
       actions,
       chats,
       helper,
+      hosts: new Hosts(core, apps, hostPort),
       restorer,
       updates: new Updates(core),
       trustedProxies: [],
@@ -192,7 +203,7 @@ export async function startTestServer({
     wait: ({ seconds = 0, minutes = 0, hours = 0, days = 0 }) => {
       waited += (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000
     },
-    browser: (address) => new Browser(app, address),
+    browser: (address) => new Browser(app, address, at),
     close: async () => {
       await Promise.all([app.close(), tasks.stop(), apps.stop(), chats.close()])
       db.$client.close()

@@ -137,7 +137,9 @@ The helper acts only through the gate in `docs/HELPER.md`: it proposes, the pers
 
 ## 12. What the app may do on hosts
 
-- The Proxmox token has the rights listed in `docs/services/proxmox.md`, limited to the pool `let-there-be`, the chosen storages and networks. Full administration of a host, for example its users or its network, is a second token that an owner adds on purpose.
+- The Proxmox key has the rights listed in `docs/services/proxmox.md`: it sees everything and changes only what lies in the pool `let-there-be`. Whoever wants to manage the whole host here chooses that in the guide on purpose. There is one key; a new line replaces it and its rights.
+- The line for the Proxmox shell is worth as much as the admin who asked for it. Making one needs a sign-in fresher than 10 minutes. It works once and for half an hour, only while that admin is still signed in and still an admin, and we keep only what its code becomes when hashed. The host is believed only after we have reached it ourselves, with the certificate it named and with the key it handed over. If our own certificate is one that nobody vouches for, the line pins its public key.
+- The machine that Let There Be runs on, and those marked as protected, are level 3 to stop. The first cannot be deleted from here.
 - The agent in an app VM controls Docker there, which means root in that VM. That is why apps from the internet get their own VM, and why the agent accepts only the calls in `docs/AGENT.md`, never a free command.
 - App VMs may talk to: their DNS server, the internet for images and updates, and apps they are linked with. Not to the Proxmox host, not to this app's administration, not to other VMs. Set with Proxmox's firewall on the VM and tested from inside a VM.
 - Recipes cannot ask for more than `docs/RECIPES.md` allows. The checker runs when a recipe is built **and** again before each installation.
