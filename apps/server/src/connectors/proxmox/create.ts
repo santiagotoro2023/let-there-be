@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { Problem } from '../../problem.ts'
 import type { Listener } from '../contract.ts'
 import { content, machineStatus, pools, tasks } from './answers.ts'
-import { ask, begin, doNow, followTask, nothing, path } from './api.ts'
+import { ask, begin, doNow, followTask, path } from './api.ts'
 import { find, ownPool, readHosts, type Context } from './machines.ts'
 
 /** Making new machines, and fetching what they begin with. */
@@ -235,7 +235,11 @@ export async function makeMachine(
   listener.say(`${name} (${id}) is ready`)
 }
 
-/** Takes back a machine that was only half made. */
+/**
+ * Takes back a machine that was only half made. What Proxmox has begun is not stopped but awaited:
+ * it kills what has not tidied up within five seconds, and then a locked rest stays behind that only
+ * root on the host can delete.
+ */
 export async function unmakeMachine(
   context: Context,
   { id = '', name }: NewMachine,
@@ -247,11 +251,11 @@ export async function unmakeMachine(
   if (!place) return
   const running = await runningOn(context, place.node, id)
   if (running) {
-    const to = path`/nodes/${place.node}/tasks/${running}`
-    await ask(context, { method: 'DELETE', path: to }, nothing)
-    await followTask(context, running, quiet).catch(() => undefined)
+    await followTask(context, running, quiet).catch((error: unknown) => {
+      if (context.signal.aborted) throw error
+    })
   }
-  // It has cleaned up after itself, or somebody else has got the number meanwhile.
+  // One that failed has tidied up itself, and somebody else may have got the number meanwhile.
   const still = await find(context, id).catch(() => undefined)
   if (!still || (still.name !== name && !/^(VM|CT) ?\d+$/.test(still.name))) return
   const status = await ask(context, { path: `${still.base}/status/current` }, machineStatus)
