@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { startProxmox } from '../fakes/proxmox/index.ts'
 import type { NewApp } from '../packages/shared/src/index.ts'
 import { openNeighbour } from './neighbour.ts'
 
@@ -246,19 +247,21 @@ export async function openFamily(web?: string) {
   const luca = await house.add(marco, 'Luca', { roleId: 'admin', app: true })
   const anna = await house.add(marco, 'Anna', { groupIds: [family] })
   const nina = await house.add(marco, 'Nina', { roleId: 'guest' })
-  const neighbour = await openNeighbour()
+  const [neighbour, proxmox] = await Promise.all([openNeighbour(), startProxmox()])
+  const { address, credentials } = proxmox
   const apps: [string, string, NewApp['category'], Partial<NewApp>][] = [
-    ['proxmox', 'Proxmox', 'machines', {}],
+    ['proxmox', 'Proxmox', 'machines', { address: address.href, credentials }],
     ['nginx', 'NGINX', 'sites', {}],
     ['paperless', 'Paperless-ngx', 'documents', { groupIds: [family] }],
     ['jellyfin', 'Jellyfin', 'media', { roleIds: ['member', 'guest'] }],
   ]
-  for (const [entry, name, category, holders] of apps) {
-    await connect(marco, { entry, name, category, address: neighbour.at(entry), ...holders })
+  for (const [entry, name, category, own] of apps) {
+    await connect(marco, { entry, name, category, address: neighbour.at(entry), ...own })
   }
   const close = async () => {
     await house.close()
     neighbour.close()
+    await proxmox.close()
   }
   return { ...house, close, family, marco, luca, anna, nina, neighbour }
 }
