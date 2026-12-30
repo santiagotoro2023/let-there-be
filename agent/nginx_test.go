@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -399,4 +400,108 @@ func TestLogsAndNothingElse(t *testing.T) {
 	}
 	// The key of one thing opens only that one.
 	h.ask("GET", "/wireguard", nil, 403)
+}
+
+// One that says back what it hears, over TCP and UDP on the same port.
+func echoes(t *testing.T) string {
+	t.Helper()
+	door, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { door.Close() })
+	go func() {
+		for {
+			link, err := door.Accept()
+			if err != nil {
+				return
+			}
+			go func() { defer link.Close(); _, _ = io.Copy(link, link) }()
+		}
+	}()
+	ear, err := net.ListenPacket("udp", door.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ear.Close() })
+	go func() {
+		heard := make([]byte, 100)
+		for {
+			size, from, err := ear.ReadFrom(heard)
+			if err != nil {
+				return
+			}
+			_, _ = ear.WriteTo(heard[:size], from)
+		}
+	}()
+	return door.Addr().String()
+}
+
+func echo(network, address string) string {
+	link, err := net.DialTimeout(network, address, time.Second)
+	if err != nil {
+		return ""
+	}
+	defer link.Close()
+	_ = link.SetDeadline(time.Now().Add(2 * time.Second))
+	_, _ = io.WriteString(link, "hello")
+	heard := make([]byte, 5)
+	_, _ = io.ReadFull(link, heard)
+	return strings.TrimRight(string(heard), "\x00")
+}
+
+func TestAPortGoesOnToAnotherMachine(t *testing.T) {
+	h := newHouse(t)
+	target := echoes(t)
+	conf := must(t, "cat", folder+"nginx.conf")
+	t.Cleanup(func() { h.put("nginx.conf", conf) })
+	if h.ask("GET", "/nginx", nil, 200)["canStream"] != true {
+		// Debian brings it as a module of its own, which this image leaves out.
+		if h.web.streams || !strings.Contains(must(t, "cat", "/etc/os-release"), "Debian") {
+			t.Fatal("nginx.org builds it in")
+		}
+		t.Skip("this NGINX cannot do it, and says so")
+	}
+	whole := conf + "\nstream {\n    include " + folder + "ports;\n}\n"
+	ports := "upstream one { server " + target + "; }\n" +
+		"server { listen 3390; proxy_pass one; }\nserver { listen 3390 udp; proxy_pass " + target + "; }\n"
+	both := draft{[]draftFile{
+		{Path: folder + "ports", Digest: h.digest("ports"), Text: &ports},
+		{Path: folder + "nginx.conf", Digest: h.digest("nginx.conf"), Text: &whole},
+	}}
+	waiting := h.ask("PUT", "/nginx", both, 200)["waiting"].(map[string]any)
+	for _, network := range []string{"tcp", "udp"} {
+		if got := echo(network, "127.0.0.1:3390"); got != "hello" {
+			t.Errorf("%s: %q", network, got)
+		}
+	}
+	shown := h.ask("GET", "/nginx", nil, 200)
+	text, _ := json.Marshal(shown["streams"])
+	for _, wanted := range []string{`["3390 udp"]`, `["tcp://` + target + `"]`, `["udp://` + target + `"]`, folder + "ports"} {
+		if !strings.Contains(string(text), wanted) {
+			t.Errorf("%s is missing in %s", wanted, text)
+		}
+	}
+	if len(shown["sites"].([]any)) != 1 {
+		t.Error("a port is no site:", shown["sites"])
+	}
+	replies, _ := json.Marshal(h.ask("GET", "/nginx/replies", nil, 200))
+	if !strings.Contains(string(replies), `"target":"tcp://`+target+`","works":true`) || strings.Contains(string(replies), "udp://") {
+		t.Error(string(replies))
+	}
+	h.ask("POST", "/changes/"+waiting["id"].(string)+"/rollback", nil, 200)
+	if got := echo("tcp", "127.0.0.1:3390"); got != "" {
+		t.Error("it is still open")
+	}
+	h.wellAndWithout("ports")
+
+	// Somebody else has that port already: nothing changes, and it is said why.
+	taken := strings.ReplaceAll(ports, "3390", target[strings.LastIndex(target, ":")+1:])
+	both.Files[0].Text = &taken
+	said, _ := h.ask("PUT", "/nginx", both, 422)["detail"].(string)
+	// The images for Docker have no log that can be read.
+	if !strings.Contains(said, "in use") && !strings.Contains(said, "did not take over") {
+		t.Error(said)
+	}
+	h.wellAndWithout("ports")
 }
