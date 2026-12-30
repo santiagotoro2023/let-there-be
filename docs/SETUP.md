@@ -67,7 +67,7 @@ Let There Be looks for a new version once a day and tells you. "Look now" under 
 3. starts the new version, which brings the database up to date by itself,
 4. goes back to the old version, with all its data, if the new one does not start.
 
-It takes about a minute. Your apps keep running. After that, the small programs (agents) on the machines of WireGuard, NGINX and Ollama are renewed by themselves, if Let There Be has made these machines. If you installed one by hand, an alert tells you, and "Renew" in the settings of the app shows the line to run. The same by hand, on the machine: `sudo let-there-be update 0.2.1`.
+It takes about a minute. Your apps keep running. After that, the small programs (agents) on the machines of WireGuard, NGINX and Ollama are renewed by themselves, if Let There Be has made these machines. If you installed one by hand, an alert tells you, and "Renew" in the settings of the app shows the line to run. The same by hand, on the machine: `sudo let-there-be update 0.2.2`.
 
 ## On the machine itself
 

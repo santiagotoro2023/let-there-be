@@ -1,5 +1,9 @@
 # What is new
 
+## 0.2.2
+
+- **Installing, corrected:** the lines that the installer shows at the end, for the master key and for getting back in, work at once. Before, they said "QEMU guest agent is not running" until the machine was started again. If you have installed 0.1.0 or 0.2.1, restart its machine once in Proxmox.
+
 ## 0.2.1
 
 - **Agents follow by themselves:** after an update of Let There Be, the small programs on the machines of WireGuard, NGINX and Ollama are renewed too, one after the other. If a new one does not start, the one from before comes back. For an agent that you installed by hand, an alert says so and shows the line to run.
