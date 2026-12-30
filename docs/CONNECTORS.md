@@ -4,7 +4,7 @@ A connector is everything the app knows about one kind of service. Adding a serv
 
 ## Contract
 
-`apps/server/src/connectors/<id>/index.ts` exports one object. What exists is in `apps/server/src/connectors/contract.ts`, and that file counts: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise), `health` (also gives the version), `reads`, `actions` and `talk` (a model that somebody can talk to; the core keeps the chats, see below). The rest of this first sketch follows with the first connector that needs it:
+`apps/server/src/connectors/<id>/index.ts` exports one object. What exists is in `apps/server/src/connectors/contract.ts`, and that file counts: `id`, `accounts`, `areas`, `config`, `every` (how often it is asked, while somebody watches and otherwise), `health` (also gives the version, and that of our agent), `reads`, `actions`, `inside` (work inside of a machine that we made; only `core/renewing.ts` uses it) and `talk` (a model that somebody can talk to; the core keeps the chats, see below). The rest of this first sketch follows with the first connector that needs it:
 
 ```ts
 export interface Connector<Config, Client> {

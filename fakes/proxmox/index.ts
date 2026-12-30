@@ -97,6 +97,10 @@ export interface FakeProxmox {
   mayAll: boolean
   /** How long each step of a task takes. */
   slowness: number
+  /** What runs inside of a machine, as root. Gives back what it says. Without it, nothing answers there. */
+  inside: ((machine: FakeMachine, command: readonly string[]) => string) | undefined
+  /** What was written into machines. */
+  written: Map<string, Buffer>
   /** Everything it was asked so far. */
   asked: { method: string; path: string; values: Values }[]
   close: () => Promise<void>
@@ -137,6 +141,7 @@ export async function startProxmox(): Promise<FakeProxmox> {
     },
   ]
   const consoles: FakeConsole[] = []
+  const ran: Json[] = []
   let count = 0
   let disks = 0
 
@@ -147,6 +152,7 @@ export async function startProxmox(): Promise<FakeProxmox> {
       secret: '00000000-0000-4000-8000-000000000000',
     },
     ...{ machines, slowness: 5, mayAll: false, asked: [] },
+    ...{ inside: undefined, written: new Map<string, Buffer>() },
     add: ({ id, name, type = 'qemu', ...more }) => {
       const machine: FakeMachine = {
         ...{ id, name, type, status: 'running', isPaused: false, pool, lock: undefined },
@@ -429,6 +435,13 @@ export async function startProxmox(): Promise<FakeProxmox> {
               ...(isOn(config.agent) && { agent: 1 }),
             }),
           }
+        case 'agent/exec-status': {
+          // Whoever may not begin anything may not look at it either.
+          changeable(id, 'VM.GuestAgent.Unrestricted', type)
+          const said = ran[Number(values.pid)]
+          if (!said) throw new No(500, `Agent error: PID ${String(values.pid)} does not exist\n`)
+          return said
+        }
         case 'agent/get-fsinfo':
         case 'agent/get-osinfo':
         case 'agent/network-get-interfaces':
@@ -455,6 +468,28 @@ export async function startProxmox(): Promise<FakeProxmox> {
       }
     }
     switch (call) {
+      case 'POST agent/exec': {
+        const machine = may('VM.GuestAgent.Unrestricted')
+        if (!fake.inside) throw new No(500, 'QEMU guest agent is not running\n')
+        const command = values.command as unknown as string[]
+        try {
+          ran.push({ exited: 1, exitcode: 0, 'out-data': fake.inside(machine, command) })
+        } catch (error) {
+          ran.push({ exited: 1, exitcode: 1, 'err-data': String(error) })
+        }
+        return { pid: ran.length - 1 }
+      }
+      case 'POST agent/file-write': {
+        may('VM.GuestAgent.Unrestricted')
+        const content = String(values.content)
+        if (content.length > 60 * 1024) {
+          throw new No(400, 'Parameter verification failed.', {
+            content: 'value may only be 61440 characters long',
+          })
+        }
+        fake.written.set(`${id}:${String(values.file)}`, Buffer.from(content, 'base64'))
+        return null
+      }
       case 'POST status/start':
         may('VM.PowerMgmt')
         return begin(`${word}start`, id, () => {

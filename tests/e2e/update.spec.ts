@@ -13,17 +13,17 @@ test('a new version rings the bell, is asked for, and brings its own pages', asy
   await accessible(page)
   await page.screenshot({ path: info.outputPath('newest.png') })
 
-  empty.machine.release('0.2.0')
+  empty.machine.release('99.0.0')
   await page.getByRole('button', { name: 'Look now' }).click()
-  await expect(page.getByText('Version 0.2.0 is ready')).toBeVisible()
+  await expect(page.getByText('Version 99.0.0 is ready')).toBeVisible()
   await expect(page.getByRole('link', { name: 'What is new' })).toHaveAttribute(
     'href',
-    /releases\/tag\/v0\.2\.0$/,
+    /releases\/tag\/v99\.0\.0$/,
   )
   await accessible(page)
   await page.screenshot({ path: info.outputPath('ready.png') })
   await page.goto('/alerts')
-  await expect(page.getByText('Version 0.2.0 of Let There Be is ready.')).toBeVisible()
+  await expect(page.getByText('Version 99.0.0 of Let There Be is ready.')).toBeVisible()
   await page.getByRole('main').getByRole('link', { name: 'Update Let There Be' }).click()
 
   const begin = async () => {
@@ -32,23 +32,23 @@ test('a new version rings the bell, is asked for, and brings its own pages', asy
     await expect(go).toBeVisible()
     await accessible(page, '[role=dialog]')
     await go.click()
-    await expect(page.getByText('Version 0.2.0 is being installed')).toBeVisible()
+    await expect(page.getByText('Version 99.0.0 is being installed')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    expect(empty.machine.takeRequest()).toBe('0.2.0')
+    expect(empty.machine.takeRequest()).toBe('99.0.0')
   }
   await begin()
-  empty.machine.says('running', '0.2.0')
+  empty.machine.says('running', '99.0.0')
   await expect(page.getByText('Running', { exact: true })).toBeVisible()
   await page.screenshot({ path: info.outputPath('running.png') })
-  empty.machine.says('failed', '0.2.0', 'signature')
-  await expect(page.getByText('Version 0.2.0 was not installed')).toBeVisible()
+  empty.machine.says('failed', '99.0.0', 'signature')
+  await expect(page.getByText('Version 99.0.0 was not installed')).toBeVisible()
   await expect(page.getByText(/not signed by the project/)).toBeVisible()
   await accessible(page)
   await page.screenshot({ path: info.outputPath('failed.png') })
 
   // The second time it works: the server is gone for a moment, and then it is another version.
   await begin()
-  empty.machine.says('running', '0.2.0')
+  empty.machine.says('running', '99.0.0')
   await empty.stop()
   let loaded = 0
   page.on('load', () => (loaded += 1))
@@ -57,7 +57,7 @@ test('a new version rings the bell, is asked for, and brings its own pages', asy
     await back.promise
     await route.fulfill({
       contentType: 'text/event-stream',
-      body: 'data: {"type":"hello","version":"0.2.0"}\n\n',
+      body: 'data: {"type":"hello","version":"99.0.0"}\n\n',
     })
   })
   await empty.startAgain()
@@ -74,7 +74,7 @@ test('without a machine that listens there is a command, and admins wait for an 
 }) => {
   const zoe = await empty.setUp('Zoe')
   const tim = await empty.add(zoe, 'Tim', { roleId: 'admin', app: true })
-  empty.machine.release('0.2.0')
+  empty.machine.release('99.0.0')
   await zoe.client.post('/updates/look')
   const page = await as(tim)
   await page.goto('/settings/update')

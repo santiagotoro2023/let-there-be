@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MigrationError, openDatabase } from './open.ts'
-import { recoveryCodes, settings } from './schema.ts'
+import { connections, recoveryCodes, settings } from './schema.ts'
 
 const real = join(import.meta.dirname, '../../migrations')
 let dir: string
@@ -56,6 +56,49 @@ describe('the database', () => {
     expect(db.$client.pragma('journal_mode', { simple: true })).toBe('wal')
     db.$client.close()
     expect(readdirSync(dir)).not.toContain('backup')
+  })
+
+  it('remembers on which machine an app stands that was set up before 0.2.0', async () => {
+    const journalPath = join(migrations, 'meta/_journal.json')
+    const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { idx: number }[] }
+    const older = { ...journal, entries: journal.entries.filter(({ idx }) => idx < 10) }
+    writeFileSync(journalPath, JSON.stringify(older))
+    const before = await open()
+    const at = '2026-12-30T10:00:00.000Z'
+    for (const id of ['nginx', 'home']) {
+      before.$client
+        .prepare(
+          `insert into connections (id, connector, name, address, accounts, settings, created_at)
+          values (?, 'nginx', ?, 'https://192.168.1.30:9443/', 'shared', '{}', ?)`,
+        )
+        .run(id, id, at)
+    }
+    before.$client
+      .prepare(
+        `insert into tasks (id, kind, input, thing, state, created_at)
+        values ('t1', 'host.place', '{"host":"proxmox"}', 'gateway', 'done', ?)`,
+      )
+      .run(at)
+    for (const [position, id, result] of [
+      [0, 'number', '"101"'],
+      [1, 'agent', '"nginx"'],
+    ]) {
+      before.$client
+        .prepare(
+          `insert into task_steps (task_id, position, id, state, begun, result)
+          values ('t1', ?, ?, 'done', 1, ?)`,
+        )
+        .run(position, id, result)
+    }
+    before.$client.close()
+    writeFileSync(journalPath, JSON.stringify(journal))
+    const after = await open()
+    const found = after.select().from(connections).orderBy(connections.id).all()
+    expect(found.map(({ id, machine }) => [id, machine])).toEqual([
+      ['home', null],
+      ['nginx', { host: 'proxmox', id: '101' }],
+    ])
+    after.$client.close()
   })
 
   it('refuses rows that refer to nothing', async () => {

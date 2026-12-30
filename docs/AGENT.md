@@ -23,7 +23,12 @@ Go 1.27.5, standard library only, one static binary for amd64 and arm64, folder 
 
 **On a machine that we made** (`core/placing.ts`): a key for SSH is made for this one machine, sealed in the task, used once, taken off the machine, and then thrown away here too. The same installer runs, with the program and the report as files (`own=yes` also switches on security updates by themselves).
 
-**Renewing it** (next, `docs/STATUS.md`): on a machine that we made, through Proxmox: `agent/exec` of the guest agent runs there the same line that somebody would run by hand. On any other machine, a new line. The agent itself never takes a program from anybody, because its key would then open more than its module.
+**Renewing it** (`core/renewing.ts`, D79). Each answer of `GET /status` says which version the agent is. If that is older than Let There Be:
+
+- **On a machine that we made**, a task renews it by itself, one machine after the other, once for each version. Through Proxmox (`agent/file-write` in parts of 60 KiB, then `agent/exec`), the program and the same installer go into `/run/let-there-be-renew`. The installer runs there with `renew=yes` as a service of its own, because it may renew the guest agent as well. It keeps the key and all settings, and if the new agent does not answer within ten seconds, the one from before comes back. Then we ask the agent itself for its version. If anything fails, the task stays in the list with "Try again", and an alert says so. Which machine it is stands in `connections.machine`. `connectors/proxmox/inside.ts` goes only into virtual machines in our pool, also if the key may do everything.
+- **On any other machine** we do not get in. An alert and the settings of the app say so, and "Renew" there shows a new line.
+
+The agent itself never takes a program from anybody, because its key would then open more than its module.
 
 **Network.** Port 9443, TLS, only with the token, and only from one address: the first that comes with a new token (for IPv6 its /64). If this app moves, the agent answers `agent_address`, and a new line on that machine connects it again.
 

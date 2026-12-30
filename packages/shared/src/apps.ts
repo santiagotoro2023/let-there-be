@@ -101,6 +101,15 @@ export const appSettings = z.strictObject({
   credentials: z.array(
     z.strictObject({ field: z.string(), secret: z.boolean(), changedAt: z.string().nullable() }),
   ),
+  /** Our agent beside it, once it has answered. */
+  agent: z
+    .strictObject({
+      version: z.string(),
+      isOld: z.boolean(),
+      /** We get into its machine, so nobody has to do anything. */
+      byItself: z.boolean(),
+    })
+    .nullable(),
 })
 export type AppSettings = z.infer<typeof appSettings>
 

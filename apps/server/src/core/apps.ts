@@ -1,5 +1,13 @@
 import { randomUUIDv7 } from 'node:crypto'
-import type { App, AppChange, AppSettings, CheckedAddress, NewApp } from '@let-there-be/shared'
+import {
+  agentModules,
+  type AgentModule,
+  type App,
+  type AppChange,
+  type AppSettings,
+  type CheckedAddress,
+  type NewApp,
+} from '@let-there-be/shared'
 import { eq } from 'drizzle-orm'
 import type { ConnectionContext, Connector } from '../connectors/contract.ts'
 import { alertMutes, connections, credentials, grants } from '../db/schema.ts'
@@ -12,6 +20,8 @@ import { Http, lookAtCertificate, type HttpAnswer } from './http.ts'
 import { may, mayGive, mayWithSome, seesApp, type Grant, type Rights } from './rights.ts'
 import { pause, type Job } from './schedule.ts'
 import type { Viewer } from './sessions.ts'
+import { isNewer } from './updates.ts'
+import { version as own } from './version.ts'
 
 type Row = typeof connections.$inferSelect
 
@@ -22,6 +32,8 @@ interface Known {
   problem: App['problem']
   /** What it says about itself. */
   version: string | null
+  /** The version of our agent there. */
+  agent: string | null
   failures: number
   /** In milliseconds. */
   nextAt: number
@@ -75,8 +87,11 @@ export class Apps {
   readonly #known = new Map<string, Known>()
   readonly #former = new Map<string, { fingerprint: string; until: number }>()
 
-  constructor(core: Core, connectors: readonly Connector[]) {
+  readonly #version: string
+
+  constructor(core: Core, connectors: readonly Connector[], version = own) {
     this.#core = core
+    this.#version = version
     this.#connectors = new Map(connectors.map((connector) => [connector.id, connector]))
     this.#moveUp()
   }
@@ -150,14 +165,18 @@ export class Apps {
   }
 
   settingsOf(viewer: Viewer, id: string): AppSettings {
-    const { connector, fingerprint, settings } = this.#manageable(viewer, id)
+    const row = this.#manageable(viewer, id)
+    const { connector, fingerprint, settings } = row
+    const byItself = this.#placeOf(row) !== null
     const kept = describeCredentials(this.#core, { connectionId: id, userId: null })
     const credentials = (this.#connectors.get(connector)?.credentials ?? [])
       .map((one) => ({ ...one, at: kept.find(({ field }) => field === one.id)?.changedAt ?? null }))
       // One that nobody can type in is not missing either.
       .filter(({ optional = false, at }) => !optional || at !== null)
       .map(({ id: field, secret, at: changedAt }) => ({ field, secret, changedAt }))
-    return { connector, fingerprint, settings: withoutEmbed(settings), credentials }
+    const { agent: version } = this.#knownOf(row)
+    const agent = version === null ? null : { version, isOld: this.#isOld(version), byItself }
+    return { connector, fingerprint, settings: withoutEmbed(settings), credentials, agent }
   }
 
   /** What speaks with an app, if there is one with this ID. For whoever has checked who asks. */
@@ -255,6 +274,45 @@ export class Apps {
     let id = wish
     for (let count = 2; this.#find(id); count += 1) id = `${wish}-${String(count)}`
     return id
+  }
+
+  /** The machine that an app runs on was made by us. */
+  standsOn(id: string, machine: Row['machine']): void {
+    this.#core.db.update(connections).set({ machine }).where(eq(connections.id, id)).run()
+  }
+
+  /** Those whose agent is from before, on machines that we get into. */
+  oldAgents(): { app: string; name: string; module: AgentModule; host: string; machine: string }[] {
+    return this.#core.db
+      .select()
+      .from(connections)
+      .all()
+      .flatMap((row) => {
+        const module = agentModules.find((one) => one === row.connector)
+        const place = this.#placeOf(row)
+        if (!module || !place || !this.#isOld(this.#knownOf(row).agent)) return []
+        return [{ app: row.id, name: row.name, module, host: place.host, machine: place.id }]
+      })
+  }
+
+  /** Which version of our agent answers there right now. */
+  async askAgent(id: string, signal: AbortSignal): Promise<string | undefined> {
+    const reached = this.reach(id)
+    const { agent } = (await reached?.connector.health(reached.context(signal))) ?? {}
+    const known = this.#known.get(id)
+    // So that nobody hears of the old one any more.
+    if (known) Object.assign(known, { agent: agent ?? null, nextAt: 0 })
+    return agent
+  }
+
+  #isOld(agent: string | null): boolean {
+    return agent !== null && isNewer(this.#version, agent)
+  }
+
+  /** Where its machine is, if we still get to that. */
+  #placeOf({ machine }: Row): Row['machine'] {
+    const host = machine && this.#find(machine.host)
+    return host && this.#connectors.get(host.connector)?.inside ? machine : null
   }
 
   /**
@@ -428,7 +486,7 @@ export class Apps {
     })
     const fresh: Known = {
       ...{ state: 'waiting', since: null, problem: null, version: null, failures: 0, nextAt: 0 },
-      ...{ asking: undefined, http },
+      ...{ asking: undefined, agent: null, http },
     }
     this.#known.set(id, fresh)
     return fresh
@@ -480,7 +538,13 @@ export class Apps {
     try {
       const health = await asking
       version = health?.version ?? null
-      this.#troubled(row, health?.troubles ?? [])
+      known.agent = health?.agent ?? null
+      // Where we get in ourselves, it is renewed without anybody (`renewing.ts`).
+      const isLeft = this.#isOld(known.agent) && !this.#placeOf(row)
+      this.#troubled(row, [
+        ...(health?.troubles ?? []),
+        ...(isLeft ? [{ kind: 'agent_old', thing: row.name }] : []),
+      ])
     } catch (error) {
       if (error instanceof Problem) problem = error.body.code
       else {

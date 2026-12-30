@@ -217,8 +217,30 @@ export interface Talk<Config> {
   answer: (context: ConnectionContext<Config>, question: Question) => AsyncIterable<Piece>
 }
 
+/**
+ * Work inside of a machine that we have made on this host, as root. Neither a person nor the helper can
+ * begin it: only `core/renewing.ts` uses it.
+ */
+export interface Inside<Config> {
+  /** Waits for the end, and gives back what it has said. */
+  run: (
+    context: ConnectionContext<Config>,
+    machine: string,
+    command: readonly string[],
+  ) => Promise<string>
+  /** A large file arrives in parts. Gives back their names, in order. */
+  write: (
+    context: ConnectionContext<Config>,
+    machine: string,
+    file: string,
+    bytes: Buffer,
+  ) => Promise<string[]>
+}
+
 export interface Health {
   version?: string
+  /** The version of our agent beside it, if there is one. */
+  agent?: string
   troubles?: readonly { kind: 'certificate_ends' | 'certificate_failed'; thing: string }[]
 }
 
@@ -253,6 +275,7 @@ export interface Connector<Config = unknown> {
   actions?: readonly Action<Config>[]
   consoles?: readonly Console<Config>[]
   talk?: Talk<Config>
+  inside?: Inside<Config>
 }
 
 /** Keep what they know about their own input until it has been checked. */
@@ -296,7 +319,17 @@ export const console = <Config, Input>(own: Console<Config, Input>): Console<Con
 
 /** For the list of all: from here on nobody has to know what each one wants to know. */
 export const connector = <Config>(own: Connector<Config>): Connector => {
-  const { config, every, health, reads = [], actions = [], consoles = [], talk, ...rest } = own
+  const {
+    config,
+    every,
+    health,
+    reads = [],
+    actions = [],
+    consoles = [],
+    talk,
+    inside,
+    ...rest
+  } = own
   // Forgetting it would show everything to everybody, and nobody would notice.
   const open = reads.find(
     ({ area, object, only }) =>
@@ -329,6 +362,13 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
             open: (context, url) => web.open(known(context), url),
           },
         }),
+      },
+    }),
+    ...(inside && {
+      inside: {
+        run: (context, machine, command) => inside.run(known(context), machine, command),
+        write: (context, machine, file, bytes) =>
+          inside.write(known(context), machine, file, bytes),
       },
     }),
     reads: reads.map((one) => ({

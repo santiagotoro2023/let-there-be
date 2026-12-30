@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import about from '../../package.json' with { type: 'json' }
 
 /**
  * An Ollama without models of gigabytes (docs/TESTING.md, "Fakes"). It keeps what is done to it.
@@ -166,7 +167,7 @@ export async function startOllama({
     const said = (value: unknown, status = 200) => ({ status, value })
     switch (call) {
       case 'GET /v1/status':
-        return said({ version: '0.0.0', modules: ['ollama'], machine: 'ollama' })
+        return said({ version: about.version, modules: ['ollama'], machine: 'ollama' })
       case 'GET /v1/ollama':
         return said({
           ...{ machine: 'ollama', running: true, digest, settings },

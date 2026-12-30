@@ -10,9 +10,12 @@
 #   asked       yes: somebody has said yes already
 #   program     the agent, if it is here already
 #   own         yes: the machine was made for this and has nobody else to look after it
+#   renew       yes: the agent is here and connected already. It is only replaced, and keeps its key
 set -euo pipefail
 
-: "${report_to:?This script needs the line that Let There Be shows. Open it there: Add app.}"
+renew=${renew:-}
+[ "$renew" = yes ] ||
+  : "${report_to:?This script needs the line that Let There Be shows. Open it there: Add app.}"
 pin=${pin:-}
 module=${module:-wireguard}
 sum_amd64=${sum_amd64:-}
@@ -32,6 +35,8 @@ case $(uname -m) in
   aarch64) arch=arm64 sum=$sum_arm64 ;;
   *) fail "There is no agent for this kind of processor: $(uname -m)." ;;
 esac
+unit=/etc/systemd/system/let-there-be-agent.service
+[ "$renew" != yes ] || [ -e "$unit" ] || fail "There is no agent on this machine that could be renewed."
 
 case $module in
   wireguard)
@@ -240,10 +245,14 @@ else
   curl -fsS "${check[@]}" -o "$folder/agent" "$report_to/agent-$arch"
 fi
 echo "$sum  $folder/agent" | sha256sum --check --quiet || fail "The program did not arrive as it should."
+
+if [ "$renew" = yes ]; then
+  cp -p /usr/local/bin/let-there-be-agent "$folder/agent.before"
+  cp -p "$unit" "$folder/unit.before"
+fi
 install -m 755 "$folder/agent" /usr/local/bin/let-there-be-agent
 
 # What it looks after here already goes on. Every module adds only what it needs.
-unit=/etc/systemd/system/let-there-be-agent.service
 modules=$module
 if [ -e "$unit" ]; then
   already=$(sed -nE 's/^Environment="?AGENT_MODULES=([a-z ]*)"?$/\1/p' "$unit")
@@ -341,6 +350,28 @@ rm -f /usr/local/bin/let-there-be-agent-remove
 EOF
 chmod 755 /usr/local/bin/let-there-be-agent-remove
 
+answers() {
+  local try
+  for try in 1 2 3 4 5 6 7 8 9 10; do
+    if curl -ksS -o /dev/null https://127.0.0.1:9443/ 2>/dev/null; then return 0; fi
+    [ "$try" -eq 10 ] || sleep 1
+  done
+  return 1
+}
+if [ "$renew" = yes ]; then
+  systemctl daemon-reload
+  systemctl restart let-there-be-agent || true
+  if ! answers; then
+    install -m 755 "$folder/agent.before" /usr/local/bin/let-there-be-agent
+    cp -p "$folder/unit.before" "$unit"
+    systemctl daemon-reload
+    systemctl restart let-there-be-agent || true
+    fail "The new agent does not start. The one from before runs again."
+  fi
+  echo "The agent is version $(let-there-be-agent version) now."
+  exit 0
+fi
+
 # The agent starts the VPN itself, so that what devices may reach is there from the first moment.
 [ "$module" != wireguard ] || systemctl disable wg-quick@wg0 >/dev/null 2>&1 || true
 # It holds the old key otherwise.
@@ -367,11 +398,7 @@ fi
 
 part() { sed -nE "s/.*\"$1\":\"([^\"]+)\".*/\1/p" <<<"$key"; }
 addresses=$(ip -o address show scope global | awk '$2 != "wg0" { sub("/.*", "", $4); printf "%s\"%s\"", sep, $4; sep="," }')
-for try in 1 2 3 4 5 6 7 8 9 10; do
-  if curl -ksS -o /dev/null https://127.0.0.1:9443/ 2>/dev/null; then break; fi
-  [ "$try" -lt 10 ] || fail "The agent does not start. See: journalctl -u let-there-be-agent"
-  sleep 1
-done
+answers || fail "The agent does not start. See: journalctl -u let-there-be-agent"
 
 report=$(
   cat <<EOF

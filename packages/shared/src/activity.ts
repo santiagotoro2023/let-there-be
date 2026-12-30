@@ -53,6 +53,7 @@ export const ownActivities = [
   'host.pairing',
   'host.connected',
   'host.placed',
+  'host.renewed',
   'app.changed',
   'app.removed',
   'task.repeated',

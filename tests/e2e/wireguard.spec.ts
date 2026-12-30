@@ -1,3 +1,4 @@
+import about from '../../package.json' with { type: 'json' }
 import { startProxmox, type FakeProxmox } from '../../fakes/proxmox/index.ts'
 import { startWireguard, type FakeWireguard } from '../../fakes/wireguard/index.ts'
 import { connect, type Resident } from '../house.ts'
@@ -216,4 +217,34 @@ test('a change of the server waits for an answer on every page', async ({ as, em
   await page.getByRole('button', { name: 'Keep' }).click()
   await expect(page.getByText('Does everything still work?')).toBeHidden()
   expect(vpn.settings.port).toBe(51822)
+})
+
+test('an agent that somebody has installed is renewed by hand after an update', async ({
+  as,
+  empty,
+}) => {
+  vpn.version = '0.0.1'
+  const marco = await empty.setUp()
+  await connected(marco)
+  const page = await as(marco)
+  await page.goto('/a/wireguard/settings')
+  await expect(page.getByText('Version 0.0.1')).toBeVisible()
+  await expect(page.getByText(/^Older than Let There Be\. You installed it by hand/)).toBeVisible()
+  await accessible(page)
+  await page.goto('/alerts')
+  await expect(page.getByText(/^The agent of WireGuard is older than/)).toBeVisible()
+  await page.getByRole('main').getByRole('link', { name: 'See why' }).click()
+  await page.getByRole('button', { name: 'Renew', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'Renew the agent of WireGuard' })
+  await expect(sheet.getByLabel('Line for the shell')).toContainText('curl ')
+  await accessible(page)
+  // What the machine does with the line is tested in places.real.ts.
+  vpn.version = about.version
+  await page.route('**/api/hosts/pairings/*', async (route) => {
+    const answer = await route.fetch()
+    const json = { ...((await answer.json()) as object), app: 'wireguard' }
+    await route.fulfill({ response: answer, json })
+  })
+  await expect(sheet).toBeHidden()
+  await expect(page.getByText('Agent renewed')).toBeVisible()
 })

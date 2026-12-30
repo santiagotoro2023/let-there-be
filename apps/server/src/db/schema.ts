@@ -279,6 +279,8 @@ export const connections = sqliteTable('connections', {
   accounts: text({ enum: ['shared', 'perPerson'] }).notNull(),
   /** What the connector wants to know, without anything secret. */
   settings: text({ mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  /** The machine it runs on, if we have made that: on which connected host, and its number there. */
+  machine: text({ mode: 'json' }).$type<{ host: string; id: string }>(),
   createdAt: text().notNull(),
 })
 

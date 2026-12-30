@@ -2,6 +2,7 @@ import { createHash, randomUUID, X509Certificate } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { posix } from 'node:path'
+import app from '../../package.json' with { type: 'json' }
 
 /**
  * Our agent on a machine with NGINX, without an NGINX (docs/AGENT.md). It answers as agent/nginx.go does.
@@ -344,7 +345,7 @@ export async function startNginx({ asDebian = false } = {}): Promise<FakeNginx> 
     const place = own ? path.replace(own, '*') : path
     switch (`${method} ${place}`) {
       case 'GET status':
-        return { version: '0.0.0', modules: ['nginx'], machine: 'gateway' }
+        return { version: app.version, modules: ['nginx'], machine: 'gateway' }
       case 'GET nginx': {
         const { active, sites, sayings } = read()
         return {

@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import about from '../../package.json' with { type: 'json' }
 
 /**
  * Our agent on a machine with WireGuard, without a network (docs/AGENT.md). It answers as
@@ -34,6 +35,8 @@ interface Settings {
 
 export interface FakeWireguard {
   address: URL
+  /** Of the agent. */
+  version: string
   secret: string
   devices: Device[]
   settings: Settings
@@ -122,7 +125,7 @@ export async function startWireguard({ port = 0, at = '127.0.0.1' } = {}): Promi
     const own = decodeURIComponent(id)
     switch (`${method} ${place || path.replace('/v1/', '')}${deed && '/'}${deed}`) {
       case 'GET status':
-        return { version: '0.0.0', modules: ['wireguard'], machine: 'vpn' }
+        return { version: fake.version, modules: ['wireguard'], machine: 'vpn' }
       case 'GET wireguard':
         return {
           ...{ running: true, forwarding: true, digest: digest(), publicKey, ...fake.settings },
@@ -233,7 +236,7 @@ export async function startWireguard({ port = 0, at = '127.0.0.1' } = {}): Promi
   await new Promise<void>((resolve) => server.listen(port, at, resolve))
   const fake: FakeWireguard = {
     address: new URL(`http://${at}:${String((server.address() as AddressInfo).port)}/`),
-    ...{ secret, devices: [], countdownMs: 60_000 },
+    ...{ version: about.version, secret, devices: [], countdownMs: 60_000 },
     settings: {
       ...{ addresses: ['10.94.17.1/24'], port: 51820, mtu: 0 },
       advice: { endpoint: '', dns: [], routes: [] },

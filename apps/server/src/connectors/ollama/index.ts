@@ -17,7 +17,7 @@ import {
 } from '@let-there-be/shared'
 import { z } from 'zod'
 import { Problem } from '../../problem.ts'
-import { askAgent } from '../agent.ts'
+import { agentStatus, askAgent } from '../agent.ts'
 import { action, connector, read, type ConnectionContext } from '../contract.ts'
 import {
   alike,
@@ -130,7 +130,13 @@ export const ollama = connector<Config>({
   config,
   credentials: [{ id: 'secret', secret: true, optional: true }],
   every: () => ({ watched: 10, otherwise: 60 }),
-  health: (context) => ask(context, { path: '/api/version' }, version),
+  health: async (context) => {
+    const own = await ask(context, { path: '/api/version' }, version)
+    if (!isOurs(context)) return own
+    // It answers without its agent too, and then nobody has to hear of it.
+    const beside = await askAgent(context, { path: '/status' }, agentStatus).catch(() => undefined)
+    return { ...own, ...(beside && { agent: beside.version }) }
+  },
   talk: {
     area: models,
     web: {
