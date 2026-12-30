@@ -59,7 +59,7 @@ step() {
 finish() {
   [ -n "$begun" ] || return 0
   hush
-  [ -z "$accent" ] || printf '\r\e[K  %s%s%s %s %s%s s%s\n' "$green" "${1:-$tick}" "$plain" "$begun" "$dim" "$SECONDS" "$plain"
+  [ -z "$accent" ] || printf '\r\e[K  %s%s%s %s %s%s s%s\n' "$green" "$tick" "$plain" "$begun" "$dim" "$SECONDS" "$plain"
   begun=
 }
 hush() {
