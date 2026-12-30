@@ -628,6 +628,7 @@ export const en = {
       providers: 'Single sign-on',
       networks: 'Networks and access',
       defaults: 'Defaults for everyone',
+      helper: 'Helper',
       backup: 'Backup',
       about: 'About',
     },

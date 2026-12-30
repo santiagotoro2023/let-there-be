@@ -152,7 +152,7 @@ export function speaksWithOllama(
     it('helps with tools, and knows which models can', async () => {
       const model = 'qwen3:0.6b'
       const text = 'Use the tool list_apps, then name the apps.'
-      const trial = { app: 'ollama', model, context: 8192, text }
+      const trial = { app: 'ollama', model, context: 8192, think: null, text }
       const { status, body } = await owner.post('/api/helper/trials', trial)
       expect(status, JSON.stringify(body)).toBe(200)
       const { id } = body as { id: string }

@@ -643,6 +643,7 @@ export const de: First = {
       providers: 'Andere Anmeldedienste',
       networks: 'Netze und Zugriff',
       defaults: 'Standard für alle',
+      helper: 'Helfer',
       backup: 'Backup',
       about: 'Über die App',
     },

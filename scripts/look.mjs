@@ -33,6 +33,15 @@ const { id: chat } = await chats.post('/apps/ollama/chats', {
 })
 while ((await chats.get(`/chats/${chat}`)).isWriting) await setTimeout(100)
 await chats.post(`/chats/${chat}/messages`, { text: 'markdown' })
+await chats.patch('/helper', {
+  ...(await chats.get('/helper')).settings,
+  ...{ app: 'ollama', model: 'qwen3:0.6b', everyone: false, roleIds: ['member'] },
+})
+/** What the helper has said, so that every view shows the same. */
+const { id: helped } = await chats.post('/helper/chats', {
+  text: 'Use the tool ollama__model_delete with {"name":"qwen3:0.6b"}',
+})
+while ((await chats.get(`/chats/${helped}`)).isWriting) await setTimeout(100)
 const all = [
   '/',
   '/apps',
@@ -45,6 +54,9 @@ const all = [
   '/a/ollama/chat/one',
   '/a/ollama/models',
   '/a/ollama/models/qwen3:0.6b',
+  // The same page with the helper beside it.
+  '/a/ollama/models?helper=new',
+  '/a/ollama/models?helper=earlier',
   '/alerts',
   '/activity',
   '/settings/account',
@@ -57,6 +69,7 @@ const all = [
   '/settings/providers',
   '/settings/networks',
   '/settings/defaults',
+  '/settings/helper',
   '/settings/backup',
   '/settings/update',
   '/settings/about',
@@ -119,7 +132,12 @@ const wanted = process.argv.slice(2)
 const pages = wanted.length > 0 ? wanted : all
 const system = '/usr/bin/chromium'
 const browser = await chromium.launch(existsSync(system) ? { executablePath: system } : {})
-const nameOf = (path) => path.replace(/\?.*/, '').replace(/^\//, '').replaceAll('/', '-') || 'home'
+const nameOf = (path) =>
+  path
+    .replace(/\?helper=/, '-helper-')
+    .replace(/\?.*/, '')
+    .replace(/^\//, '')
+    .replaceAll('/', '-') || 'home'
 const found = []
 
 async function look({ name, width, height, look: chosen }) {
@@ -164,6 +182,16 @@ async function look({ name, width, height, look: chosen }) {
           .replace('/chat/one', `/chat/${chat}`),
     )
     await page.locator('h1').first().waitFor()
+    const helper = /\?helper=(\w+)/.exec(path)?.[1]
+    if (helper) {
+      await page.keyboard.press('Control+j')
+      await page.locator('aside textarea').waitFor()
+      if (helper === 'earlier') {
+        await page.locator('aside:has(textarea) [aria-haspopup=menu]').click()
+        await page.getByRole('menuitem').first().click()
+        await page.locator('aside:has(textarea) ol').waitFor()
+      }
+    }
     await page.waitForTimeout(350)
     await page.screenshot({ path: `.review/look/${nameOf(path)}/${name}.png` })
     for (const problem of await page.evaluate(measure)) found.push([path, name, problem])

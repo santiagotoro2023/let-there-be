@@ -76,9 +76,13 @@ interface OneOf<Value extends string> {
 }
 
 export function RadioGroup<Value extends string>(
-  props: OneOf<Value> & { options: readonly (Option<Value> & { hint?: string })[] },
+  props: OneOf<Value> & {
+    /** The label is read out but not shown, below a title that says the same. */
+    hideLabel?: boolean
+    options: readonly (Option<Value> & { hint?: string })[]
+  },
 ) {
-  const { label, value, onChange, options } = props
+  const { label, hideLabel, value, onChange, options } = props
   const id = useId()
   return (
     <BaseRadioGroup
@@ -87,7 +91,7 @@ export function RadioGroup<Value extends string>(
       value={value}
       onValueChange={onChange}
     >
-      <span id={id} className={styles.legend}>
+      <span id={id} className={hideLabel ? 'visuallyHidden' : styles.legend}>
         {label}
       </span>
       {options.map((option) => (

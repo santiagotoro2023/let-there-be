@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { shortAddress, useApps } from '../apps'
 import { categories } from '../categories'
 import { openShortcuts } from '../help/open'
+import { changeHelper } from '../helper/open'
 import { shownKeys, useKeys } from '../keys'
 import { usePages } from '../pages'
 import { useViewer } from '../session'
@@ -20,7 +21,8 @@ export interface Source {
 export function useSources(): readonly Source[] {
   const { t } = useTranslation()
   const { apps } = useApps()
-  const { admin } = useViewer()
+  const { admin, me } = useViewer()
+  const { helper } = me
   const { keyFor } = useKeys()
 
   const pages = usePages().map((page): Entry => ({
@@ -30,6 +32,19 @@ export function useSources(): readonly Source[] {
   const actions: Entry[] = [
     ...(admin
       ? [{ id: 'action:add', title: t('apps.add'), icon: 'plus' as const, to: '/add' }]
+      : []),
+    ...(helper
+      ? [
+          {
+            id: 'action:helper',
+            title: t('help.keys.helper'),
+            icon: 'robot' as const,
+            keys: shownKeys(keyFor('helper')),
+            run: () => {
+              changeHelper({ open: true })
+            },
+          },
+        ]
       : []),
     {
       id: 'action:shortcuts',

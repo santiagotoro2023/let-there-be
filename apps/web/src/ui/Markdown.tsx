@@ -1,5 +1,5 @@
 import { Lexer, type MarkedToken, type Token, type Tokens } from 'marked'
-import { memo, useMemo, type ReactNode } from 'react'
+import { createContext, memo, use, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from './Button'
 import { linkClass } from './Card'
@@ -22,8 +22,32 @@ const plain = (text: string): string =>
 
 const isSafe = (href: string): boolean => /^(?:https?:\/\/|mailto:)/i.test(href)
 
+/**
+ * Says how to get to a page of ours, if there is one at this path. Without it such a link stays text.
+ */
+export const LeadContext = createContext<(path: string) => (() => void) | undefined>(
+  () => undefined,
+)
+
 /** Checks and opens. Whatever else it calls itself stays text. */
 function Outside({ href, children }: { href: string; children: ReactNode }) {
+  const lead = use(LeadContext)(href)
+  if (lead) {
+    return (
+      <a
+        className={linkClass}
+        href={href}
+        onClick={(event) => {
+          // In a new tab, if they want that.
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return
+          event.preventDefault()
+          lead()
+        }}
+      >
+        {children}
+      </a>
+    )
+  }
   if (!isSafe(href)) return children
   return (
     <a className={linkClass} href={href} target="_blank" rel="noopener noreferrer">

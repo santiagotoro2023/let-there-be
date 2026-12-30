@@ -21,6 +21,7 @@ import { openSearch } from './search/open'
 import { Search } from './search/Search'
 import { Tour } from './tour/Tour'
 import { accentOf, usePreferences, usePreferenceState } from './preferences'
+import { forgetHelper, toggleHelper, useHelperPanel } from './helper/open'
 import { Rail, Shell, StatusChip, type RailEntry } from './shell'
 import { useShortcut } from './shortcuts'
 import type { Asked } from './sidebar/asked'
@@ -34,6 +35,8 @@ const SidebarDialogs = laterOn(() =>
 )
 
 const TasksSheet = laterOn(() => import('./tasks/TasksSheet').then((all) => all.TasksSheet))
+
+const HelperPanel = laterOn(() => import('./helper/HelperPanel').then((all) => all.HelperPanel))
 
 /** Keys that somebody can change. */
 function Shortcut({ keys, run }: { keys: string | undefined; run: () => void }) {
@@ -109,7 +112,15 @@ function Frame() {
   useEffect(() => {
     rememberPlace(path)
   }, [path])
-  useEffect(() => forgetPlaces, [])
+  useEffect(
+    () => () => {
+      forgetPlaces()
+      forgetHelper()
+    },
+    [],
+  )
+  const { helper } = me
+  const isHelping = useHelperPanel()?.open === true && helper !== null
   const { keyOf, keyFor } = useKeys()
   const { entries } = useSidebar()
   const [asked, setAsked] = useState<Asked>()
@@ -213,6 +224,7 @@ function Frame() {
         <Shortcut keys={keyFor('home')} run={home.open} />
         <Shortcut keys={keyFor('settings')} run={openSettings} />
         <Shortcut keys={keyFor('pageSearch')} run={searchHere} />
+        {helper && <Shortcut keys={keyFor('helper')} run={toggleHelper} />}
         {places.map(({ id, shortcut, open }) => (
           <Shortcut key={id} keys={shortcut} run={open} />
         ))}
@@ -222,6 +234,13 @@ function Frame() {
           size={size}
           accent={accentOf(accent).fill}
           names={railNames}
+          side={
+            isHelping && (
+              <Suspense>
+                <HelperPanel helper={helper} />
+              </Suspense>
+            )
+          }
           rail={
             <Rail
               names={railNames}
@@ -237,6 +256,26 @@ function Frame() {
                   render: <button type="button" data-tour="search" onClick={openSearch} />,
                   open: openSearch,
                 },
+                // Without a model there is no trace of it (docs/HELPER.md).
+                ...(helper
+                  ? [
+                      {
+                        id: 'helper',
+                        label: t('help.keys.helper'),
+                        icon: 'robot' as const,
+                        keys: shownKeys(keyFor('helper')),
+                        render: (
+                          <button
+                            type="button"
+                            data-helper=""
+                            aria-expanded={isHelping}
+                            onClick={toggleHelper}
+                          />
+                        ),
+                        open: toggleHelper,
+                      },
+                    ]
+                  : []),
                 {
                   id: 'alerts',
                   label: t('alerts.title'),

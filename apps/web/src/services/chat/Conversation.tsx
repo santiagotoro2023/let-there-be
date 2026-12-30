@@ -1,22 +1,28 @@
-import type { AnswerFacts, ChatMessage } from '@let-there-be/shared'
+import type { AnswerFacts, Chat, ChatMessage } from '@let-there-be/shared'
+import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProblems } from '../../app/problems'
 import { useLocale } from '../../i18n/format'
 import { Refused } from '../../server/api'
 import { Button, copyText, cx, Disclosure, IconButton, Spinner, TextArea, toast } from '../../ui'
-import { Markdown } from '../../ui/Markdown'
+import { LeadContext, Markdown } from '../../ui/Markdown'
 import type { Writing } from './chats'
+import { isPage } from './isPage'
+import { Looks, Proposals } from './Steps'
 import styles from './chat.module.css'
 
 /** Whoever scrolls up by more than this wants to stay there. */
 const nearEnd = 40
 
 export interface ConversationProps {
+  chat: Pick<Chat, 'id' | 'kind'>
   messages: readonly ChatMessage[]
   writing: Writing | undefined
   /** Asks a question again, with other words if there are any. Without it, nothing can be changed. */
   onAgain?: ((message: string, text?: string) => Promise<boolean>) | undefined
+  /** Beside a page, where there is less room. */
+  narrow?: boolean
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -130,11 +136,13 @@ function useFacts() {
 }
 
 function Answer({
+  chat,
   message,
   writing,
   isLast,
   onAgain,
 }: {
+  chat: string
   message: ChatMessage
   writing: Writing | undefined
   isLast: boolean
@@ -144,12 +152,12 @@ function Answer({
   const { say } = useProblems()
   const factsOf = useFacts()
   const { state, problem, model, facts } = message
-  const { text, thinking } = writing ?? message
+  const { text, thinking, steps } = writing ?? message
   const isWriting = state === 'writing'
   const ended = [
     state === 'stopped' && t('chat.stopped'),
     facts?.isCut && t('chat.cut'),
-    state === 'done' && !text && t('chat.nothing'),
+    state === 'done' && !text && steps.length === 0 && t('chat.nothing'),
   ].filter((part) => typeof part === 'string')
   return (
     <>
@@ -160,7 +168,9 @@ function Answer({
           </div>
         </Disclosure>
       )}
+      <Looks steps={steps} />
       {text && <Markdown text={text} />}
+      <Proposals chat={chat} steps={steps} waits={isWriting} />
       {isWriting && !text && (
         <p className={styles.quiet}>
           <Spinner />
@@ -197,8 +207,14 @@ function Answer({
 }
 
 /** The messages. Follows the newest one until somebody scrolls up. */
-export function Conversation({ messages, writing, onAgain }: ConversationProps) {
+export function Conversation({ chat, messages, writing, onAgain, narrow }: ConversationProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  /** Only the helper knows the pages of this app. */
+  const leadTo = (path: string) => {
+    if (chat.kind === 'chat' || !isPage(path)) return undefined
+    return () => void navigate({ href: path })
+  }
   const holder = useRef<HTMLDivElement>(null)
   const following = useRef(true)
   const count = messages.length
@@ -222,32 +238,35 @@ export function Conversation({ messages, writing, onAgain }: ConversationProps) 
         following.current = scrollHeight - scrollTop - clientHeight < nearEnd
       }}
     >
-      <ol className={styles.messages}>
-        {messages.map((message, place) => {
-          const { id, role } = message
-          const question = messages[place - 1]
-          return (
-            <li key={id} className={cx(styles.message, role === 'user' && styles.mine)}>
-              <span className="visuallyHidden">{t(`chat.from.${role}`)}</span>
-              {role === 'user' ? (
-                <Question message={message} onAgain={onAgain} />
-              ) : (
-                <Answer
-                  message={message}
-                  writing={writing?.message === id ? writing : undefined}
-                  isLast={message === last}
-                  onAgain={
-                    // Further up it would take away everything that was said since.
-                    onAgain && message === last && question?.role === 'user'
-                      ? () => void onAgain(question.id)
-                      : undefined
-                  }
-                />
-              )}
-            </li>
-          )
-        })}
-      </ol>
+      <LeadContext value={leadTo}>
+        <ol className={cx(styles.messages, narrow && styles.narrow)}>
+          {messages.map((message, place) => {
+            const { id, role } = message
+            const question = messages[place - 1]
+            return (
+              <li key={id} className={cx(styles.message, role === 'user' && styles.mine)}>
+                <span className="visuallyHidden">{t(`chat.from.${role}`)}</span>
+                {role === 'user' ? (
+                  <Question message={message} onAgain={onAgain} />
+                ) : (
+                  <Answer
+                    chat={chat.id}
+                    message={message}
+                    writing={writing?.message === id ? writing : undefined}
+                    isLast={message === last}
+                    onAgain={
+                      // Further up it would take away everything that was said since.
+                      onAgain && message === last && question?.role === 'user'
+                        ? () => void onAgain(question.id)
+                        : undefined
+                    }
+                  />
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </LeadContext>
       {/* Not every word: whoever listens to the page hears when it is worth reading. */}
       <p className="visuallyHidden" role="status">
         {last?.role === 'assistant' &&

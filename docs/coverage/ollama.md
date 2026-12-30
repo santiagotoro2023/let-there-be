@@ -50,40 +50,40 @@ Each can be set for one chat, and saved in a model of one's own. Common ones fir
 
 | Name | What it does | Place here | State |
 |---|---|---|---|
-| `temperature` | How freely it answers | Common | next |
-| `num_ctx` | How much it keeps in mind | Common | next |
-| `num_predict` | How long an answer may get | Common | next |
-| `stop` | Words at which it stops | Common | next |
-| `seed` | The same question gives the same answer | Common | next |
-| `top_k` | From how many words it chooses | Advanced | next |
-| `top_p` | From how likely words it chooses | Advanced | next |
-| `min_p` | How likely a word must be at least | Advanced | next |
-| `repeat_penalty` | How strongly it avoids repeating itself | Advanced | next |
-| `repeat_last_n` | How far back it looks for that | Advanced | next |
-| `presence_penalty` | Avoids words that were there already | Advanced | next |
-| `frequency_penalty` | Avoids words that were there often | Advanced | next |
-| `num_keep` | What stays when the memory is full | Advanced | next |
-| `num_gpu` | How many layers lie on the graphics card | Advanced | next |
-| `main_gpu` | Which card does the main work | Advanced | next |
-| `num_thread` | How many processor threads it uses | Advanced | next |
-| `num_batch` | How much it reads at once | Advanced | next |
-| `use_mmap` | Reads the model from the disk as needed | Advanced | next |
-| `draft_num_predict` | How far a draft model runs ahead | Advanced | next |
+| `temperature` | How freely it answers | Common | done |
+| `num_ctx` | How much it keeps in mind | Common | done |
+| `num_predict` | How long an answer may get | Common | done |
+| `stop` | Words at which it stops | Common | done |
+| `seed` | The same question gives the same answer | Common | done |
+| `top_k` | From how many words it chooses | Advanced | done |
+| `top_p` | From how likely words it chooses | Advanced | done |
+| `min_p` | How likely a word must be at least | Advanced | done |
+| `repeat_penalty` | How strongly it avoids repeating itself | Advanced | done |
+| `repeat_last_n` | How far back it looks for that | Advanced | done |
+| `presence_penalty` | Avoids words that were there already | Advanced | done |
+| `frequency_penalty` | Avoids words that were there often | Advanced | done |
+| `num_keep` | What stays when the memory is full | Advanced | done |
+| `num_gpu` | How many layers lie on the graphics card | Advanced | done |
+| `main_gpu` | Which card does the main work | Advanced | done |
+| `num_thread` | How many processor threads it uses | Advanced | done |
+| `num_batch` | How much it reads at once | Advanced | done |
+| `use_mmap` | Reads the model from the disk as needed | Advanced | done |
+| `draft_num_predict` | How far a draft model runs ahead | Advanced | done |
 | `typical_p` | An older way to choose words | Ollama refuses it in a model and only warns in a request (`api/types.go`) | impossible |
 
 ## What a chat can be told
 
 | Name | What it does | Place here | State |
 |---|---|---|---|
-| `model` | Which model answers | Chat, choice at the bottom | next |
+| `model` | Which model answers | Chat, choice at the bottom | done |
 | `messages` | The conversation, with pictures | Chat | next |
-| `options` | The parameters above | Chat, "Settings of this chat" | next |
-| `think` | Whether and how much it thinks first | Chat, "Thinking" | next |
-| `keep_alive` | How long the model stays loaded | Chat and model page | next |
-| `format` | Answer as JSON, also after a given form | Chat, "Settings of this chat", Advanced | next |
-| `tools` | What it may use | Helper, "Search the web" | next |
-| `truncate` | Cuts old messages when it gets too long | Chat, Advanced | next |
-| `shift` | Moves on when the memory is full | Chat, Advanced | next |
+| `options` | The parameters above | Chat, "Settings of this chat" | done |
+| `think` | Whether and how much it thinks first | Chat, "Thinking" | done |
+| `keep_alive` | How long the model stays loaded | Chat and model page | done |
+| `format` | Answer as JSON, also after a given form | Chat, "Settings of this chat", Advanced | done |
+| `tools` | What it may use | Helper | done |
+| `truncate` | Cuts old messages when it gets too long | Chat, Advanced | done |
+| `shift` | Moves on when the memory is full | Chat, Advanced | done |
 | `runner` | Which build of a model is used | Model page, when there are several | next |
 | `logprobs` | How sure it was of each word | Chat, Advanced | next |
 | `top_logprobs` | Which words it nearly took | Chat, Advanced | next |
@@ -94,21 +94,21 @@ Each can be set for one chat, and saved in a model of one's own. Common ones fir
 
 | Name | What it does | Place here | State |
 |---|---|---|---|
-| `model` | Its name | "Save as new model" | next |
-| `from` | On which one it is based | "Save as new model" | next |
-| `system` | What it always knows about its task | Model page | next |
-| `template` | How the conversation is written for it | Model page, Advanced | next |
-| `parameters` | The parameters above | Model page | next |
-| `messages` | Example conversation | Model page | next |
-| `license` | Its licence | Model page | next |
+| `model` | Its name | "Save as new model" | done |
+| `from` | On which one it is based | "Save as new model" | done |
+| `system` | What it always knows about its task | Model page | done |
+| `template` | How the conversation is written for it | Model page, Advanced | done |
+| `parameters` | The parameters above | Model page | done |
+| `messages` | Example conversation | Model page | done |
+| `license` | Its licence | Model page | done |
 | `quantize` | Makes it smaller and less exact | "From a file" | next |
 | `files` | The files it is made of | "From a file" | next |
 | `adapters` | Additions trained for it | "From a file" | next |
 | `draft_files` | A small model that runs ahead | "From a file", Advanced | next |
 | `draft_quantize` | Makes that one smaller | "From a file", Advanced | next |
-| `renderer` | A built-in way to write the conversation | Model page, Advanced | next |
-| `parser` | A built-in way to read its answer | Model page, Advanced | next |
-| `requires` | The oldest Ollama that can run it | Model page, Advanced | next |
+| `renderer` | A built-in way to write the conversation | Model page, Advanced | done |
+| `parser` | A built-in way to read its answer | Model page, Advanced | done |
+| `requires` | The oldest Ollama that can run it | Model page, Advanced | done |
 | `capabilities` | What it can do besides | Model page, Advanced | next |
 | `info` | Details about its build | Model page, Advanced | next |
 | `list` | Several builds under one name | Model page, Advanced | next |

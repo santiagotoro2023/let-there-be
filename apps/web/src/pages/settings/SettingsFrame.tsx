@@ -11,6 +11,7 @@ import { AlertsSettingsPage } from './AlertsSettingsPage'
 import { AppearancePage } from './AppearancePage'
 import { BackupPage } from './BackupPage'
 import { DefaultsPage } from './DefaultsPage'
+import { HelperPage } from './HelperPage'
 import { NetworksPage } from './NetworksPage'
 import { ProvidersPage } from './ProvidersPage'
 import { quietPages, settingsGroups, settingsIcons, type SettingsPage } from './pages'
@@ -35,6 +36,7 @@ const pages: Record<SettingsPage, ComponentType> = {
   providers: ProvidersPage,
   networks: NetworksPage,
   defaults: DefaultsPage,
+  helper: HelperPage,
   backup: BackupPage,
   update: UpdatePage,
   about: AboutPage,

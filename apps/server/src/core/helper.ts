@@ -92,11 +92,9 @@ export class Helper {
   }
 
   view(): HelperView {
-    const { app, model, context, instructions, everyone, roleIds, groupIds } = getSetting(
-      this.#core,
-      helperSetting,
-    )
-    const settings = { app, model, context, instructions, everyone, roleIds, groupIds }
+    const all = getSetting(this.#core, helperSetting)
+    const { app, model, context, think, instructions, everyone, roleIds, groupIds } = all
+    const settings = { app, model, context, think, instructions, everyone, roleIds, groupIds }
     return { settings, tried: getSetting(this.#core, helperTried) }
   }
 
@@ -147,7 +145,9 @@ export class Helper {
     }
   }
 
-  get context(): number {
-    return getSetting(this.#core, helperSetting).context
+  /** How the model is run, whoever asks. */
+  get running(): Pick<HelperSettings, 'context' | 'think'> {
+    const { context, think } = getSetting(this.#core, helperSetting)
+    return { context, think }
   }
 }

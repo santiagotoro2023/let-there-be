@@ -4,25 +4,26 @@ import type {
   ChatSettings,
   LanguageModel,
   LanguageModelDetails,
+  NewMessage,
 } from '@let-there-be/shared'
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { usePlaces } from '../../app/helper/useAsking'
 import { Loaded } from '../../app/Loaded'
 import { NameDialog } from '../../app/NameDialog'
+import { useViewer } from '../../app/session'
 import { BarStage } from '../../app/shell'
 import { refusal } from '../../server/api'
 import { Button, Composer, EmptyState, IconButton, Menu, type MenuGroups } from '../../ui'
-import { useChat, useChatActions, useChats, useWriting } from '../chat/chats'
+import { chatsOf, useChat, useChatActions, useChats, useWriting } from '../chat/chats'
 import styles from '../chat/chat.module.css'
 import { Conversation } from '../chat/Conversation'
 import { useRead } from '../service'
 import { ChatSettingsSheet } from './ChatSettingsSheet'
-import { useModels } from './models'
+import { useModels, useThinkWords } from './models'
 
 const canWrite = ({ abilities }: LanguageModel) => abilities.includes('completion')
-/** How much a model thinks first has names of ours only for these. Others stay as the model says. */
-const known = ['low', 'medium', 'high', 'max'] as const
 
 interface Told {
   model: string
@@ -51,12 +52,7 @@ function ModelMenu({
     { off: !isHere },
   )
   const { think, ...rest } = settings
-  const word = (value: boolean | string | undefined): string => {
-    if (value === undefined) return t('ui.automatic')
-    if (typeof value === 'boolean') return t(value ? 'chat.think.on' : 'chat.think.off')
-    const own = known.find((one) => one === value)
-    return own ? t(`chat.think.${own}`) : value
-  }
+  const word = useThinkWords()
   const values = details.data?.thinking?.values ?? []
   const groups: MenuGroups = [
     {
@@ -117,13 +113,16 @@ interface FrameProps {
   onSend: (text: string) => Promise<boolean>
   onStop?: (() => void) | undefined
   draft: string
+  /** With the helper. An admin has chosen its model, for everybody and every chat. */
+  isHelper?: boolean
   /** What can be done with a chat that exists. */
   groups?: MenuGroups
   children: ReactNode
 }
 
 function Frame(props: FrameProps) {
-  const { app, title, told, models, onChange, onSend, onStop, draft, groups, children } = props
+  const { app, title, told, models, onChange, onSend, onStop, draft, isHelper, groups, children } =
+    props
   const { t } = useTranslation()
   const [setting, setSetting] = useState(false)
   const isHere = models.some(({ name }) => name === told.model)
@@ -133,7 +132,7 @@ function Frame(props: FrameProps) {
       bar={
         <>
           <h1 className={styles.title}>{title}</h1>
-          {isHere && (
+          {isHere && !isHelper && (
             <IconButton
               icon="sliders"
               label={t('chat.settings')}
@@ -160,17 +159,19 @@ function Frame(props: FrameProps) {
           placeholder={t('chat.placeholder')}
           sendLabel={t('chat.send')}
           draft={draft}
-          disabled={!isHere}
+          disabled={!isHere && !isHelper}
           onSend={onSend}
           {...(onStop && { stop: { label: t('chat.stop'), onStop } })}
-          end={
-            <ModelMenu
-              app={app}
-              models={models}
-              told={told}
-              onChange={(next) => void onChange(next)}
-            />
-          }
+          {...(!isHelper && {
+            end: (
+              <ModelMenu
+                app={app}
+                models={models}
+                told={told}
+                onChange={(next) => void onChange(next)}
+              />
+            ),
+          })}
         />
       </div>
       {setting && (
@@ -200,11 +201,15 @@ function OneChat({
   onOpen: (id?: string) => void
 }) {
   const { t } = useTranslation()
-  const { ask, stop, change, remove } = useChatActions(app)
+  const { ask, stop, change, remove } = useChatActions(chatsOf(app))
   const [renaming, setRenaming] = useState(false)
+  const places = usePlaces()
+  const { helper } = useViewer().me
   const writing = useWriting(chat)
-  const { id, title, model, settings, messages, isWriting } = chat
-  const isHere = models.some(({ name }) => name === model)
+  const { id, kind, title, model, settings, messages, isWriting } = chat
+  const isHelper = kind === 'helper'
+  const isHere = isHelper ? helper !== null : models.some(({ name }) => name === model)
+  const send = (body: NewMessage) => ask(id, { ...body, ...(isHelper && { places }) })
   return (
     <Frame
       app={app}
@@ -212,8 +217,9 @@ function OneChat({
       told={{ model, settings }}
       models={models}
       draft={id}
+      isHelper={isHelper}
       onChange={(next) => change(id, next)}
-      onSend={(text) => ask(id, { text })}
+      onSend={(text) => send({ text })}
       onStop={isWriting ? () => void stop(id) : undefined}
       groups={[
         {
@@ -244,12 +250,13 @@ function OneChat({
       ]}
     >
       <Conversation
+        chat={chat}
         messages={messages}
         writing={writing}
         onAgain={
           isWriting || !isHere
             ? undefined
-            : (instead, text) => ask(id, { instead, ...(text !== undefined && { text }) })
+            : (instead, text) => send({ instead, ...(text !== undefined && { text }) })
         }
       />
       {renaming && (
@@ -279,8 +286,8 @@ function NewChat({
   onOpen: (id?: string) => void
 }) {
   const { t } = useTranslation()
-  const { begin } = useChatActions(app)
-  const last = useChats(app, '', 100).data?.chats[0]?.model
+  const { begin } = useChatActions(chatsOf(app))
+  const last = useChats(chatsOf(app), '', 100).data?.chats[0]?.model
   const [chosen, setChosen] = useState<Partial<Told>>({})
   const able = models.filter(canWrite)
   // The one of the last chat, then one that can answer at once.

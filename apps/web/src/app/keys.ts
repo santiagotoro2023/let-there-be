@@ -3,6 +3,7 @@ import { usePreferences, type Preferences } from './preferences'
 /** What a shortcut can do everywhere, and its keys until somebody chooses others. */
 export const actionKeys = {
   search: 'ctrl k',
+  helper: 'ctrl j',
   panel: 'ctrl b',
   pageSearch: '/',
   shortcuts: '?',

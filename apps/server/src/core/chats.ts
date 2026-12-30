@@ -51,6 +51,7 @@ const mostWritten = 1_000_000
 const mostAtOnce = 4
 /** So often the helper may use tools for one question. Then it has to answer with what it knows. */
 const mostTurns = 8
+const endOfThoughts = '</think>'
 const titleLength = 60
 /** Around the words that somebody looked for. */
 const around = 40
@@ -66,6 +67,7 @@ interface Help {
   /** What it is told about the page, as if it had looked there. */
   page: string | undefined
   context: number
+  think: boolean | string | null
 }
 
 const nothingYet: AnswerFacts = {
@@ -241,9 +243,9 @@ export class Chats {
   }
 
   /** The same with a model that is not chosen yet. */
-  beginTrial(viewer: Viewer, { app, model, context, text }: HelperTry): string {
+  beginTrial(viewer: Viewer, { app, model, context, think, text }: HelperTry): string {
     this.#mayWriteMore(viewer)
-    const help = { ...this.#helpFor(viewer, {}), context }
+    const help = { ...this.#helpFor(viewer, {}), context, think }
     return this.#begin(viewer, { kind: 'trial', app, model, settings: {} }, text, help)
   }
 
@@ -452,7 +454,7 @@ export class Chats {
   #helpFor(viewer: Viewer, question: HelperQuestion): Help {
     const { page, ...rest } = this.#helper.prepare(viewer, question)
     return {
-      ...{ ...rest, context: this.#helper.context },
+      ...{ ...rest, ...this.#helper.running },
       page: page && foreign(`the page "${page.name}" (${page.path})`, page.facts),
     }
   }
@@ -573,6 +575,15 @@ export class Chats {
               writing[part] += more[part]
             }
             say({ type: 'more', ...more })
+            // Some models think although nobody wants it, and only mark where it ends.
+            const end = writing.text.indexOf(endOfThoughts, before)
+            if (end >= 0) {
+              const thought = writing.text.slice(before, end).replace('<think>', '').trim()
+              writing.thinking = [writing.thinking, thought].filter(Boolean).join('\n\n')
+              const answer = writing.text.slice(end + endOfThoughts.length).trimStart()
+              writing.text = writing.text.slice(0, before) + answer
+              say(soFar(writing))
+            }
             if (writing.text.length + writing.thinking.length > mostWritten) {
               writing.controller.abort(tooLong)
             }
@@ -644,9 +655,10 @@ export class Chats {
   }
 
   /** What somebody has set for this chat stays. The house rules come before it. */
-  #settingsFor({ settings }: Row, { introduction, context }: Help): Row['settings'] {
+  #settingsFor({ settings }: Row, { introduction, context, think }: Help): Row['settings'] {
     const { system, parameters } = settings
     return {
+      ...(think !== null && { think }),
       ...settings,
       system: [introduction, system].filter(Boolean).join('\n\n'),
       parameters: { num_ctx: context, ...parameters },

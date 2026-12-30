@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { agoIn, minutesSince, useLocale } from '../../i18n/format'
 import { Button, IconButton, PanelCard, SearchField } from '../../ui'
-import { useChats } from '../chat/chats'
+import { chatsOf, useChats } from '../chat/chats'
 import { ServicePanel } from '../ServicePanel'
 import styles from './ollama.module.css'
 
@@ -17,7 +17,7 @@ export function OllamaPanel({ app }: { app: App }) {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [count, setCount] = useState(atOnce)
-  const { data } = useChats(app, search, count)
+  const { data } = useChats(chatsOf(app), search, count)
   const mayTalk = app.actions.includes('talk')
   const isEmpty = data?.chats.length === 0
   return (

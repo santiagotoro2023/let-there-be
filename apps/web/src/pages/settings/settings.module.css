@@ -120,6 +120,11 @@
   gap: var(--space-4);
 }
 
+/* In a card, where it stands instead of rows. */
+.form {
+  padding-block: var(--space-4);
+}
+
 .groups {
   display: flex;
   flex-wrap: wrap;

@@ -171,7 +171,7 @@ SQLite in WAL mode, foreign keys on. Times are UTC in ISO 8601. IDs are UUIDv7.
 | `jobs` | when what happens daily last worked |
 | `alerts`, `alert_mutes` | see `docs/SCREENS.md` section 7. Past ones 90 days. Mutes per person and cause |
 | `activity` | append-only, triggers block update; deletion only by the retention job (D43) |
-| `chats`, `chat_messages` | Ollama chats only. Hermes keeps its own |
+| `chats`, `chat_messages` | Chats with a model in Ollama and with the helper, with what it looked up and proposed (`steps`). Hermes keeps its own |
 
 A backup is a folder in `LET_THERE_BE_BACKUP_DIR`, named by its time: `let-there-be.db` (made with SQLite's backup function while the app runs), `uploads/`, and `backup.json` with version, reason and a SHA-256 of every file. It is written under a name that begins with `.partial-`, read again and compared, then renamed, so half a backup never looks like one (`core/backup.ts`).
 

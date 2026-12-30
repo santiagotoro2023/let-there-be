@@ -249,7 +249,7 @@ describe('which model helps', () => {
   })
 
   it('is tried with a real question before anybody relies on it', async () => {
-    const trial = { app: 'ai', model, context: 8192, text: 'Which apps are here?' }
+    const trial = { app: 'ai', model, context: 8192, think: false, text: 'Which apps are here?' }
     const run = async (...next: Turn[]) => {
       turns = next
       const { id } = (await owner.post('/api/helper/trials', trial)).body as { id: string }
@@ -259,7 +259,7 @@ describe('which model helps', () => {
     const good = await run(uses('list_apps'), says('Two.'))
     expect(good.chat).toMatchObject({ kind: 'trial' })
     expect(good.view.tried).toMatchObject({ app: 'ai', model, worked: true })
-    expect(asked[0]?.settings.parameters).toMatchObject({ num_ctx: 8192 })
+    expect(asked[0]?.settings).toMatchObject({ think: false, parameters: { num_ctx: 8192 } })
     // It has made something up.
     expect((await run(says('Five.'))).view.tried).toMatchObject({ worked: false })
     // Trying chooses nothing, and stands in no list.
@@ -551,7 +551,7 @@ describe('SECURITY 9: the helper', () => {
   it('is chosen by admins only', async () => {
     expect((await anna.get('/api/helper')).status).toBe(403)
     expect((await choose({}, anna)).status).toBe(403)
-    const trial = { app: 'ai', model, context: 8192, text: 'x' }
+    const trial = { app: 'ai', model, context: 8192, think: null, text: 'x' }
     expect((await anna.post('/api/helper/trials', trial)).status).toBe(403)
   })
 })

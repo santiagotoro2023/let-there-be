@@ -32,6 +32,20 @@ export function useModelWords() {
   }
 }
 
+/** How much a model thinks first has names of ours only for these. Others stay as the model says. */
+const known = ['low', 'medium', 'high', 'max'] as const
+
+/** Whether a model thinks first, in words. Without a value it is as the model does by itself. */
+export function useThinkWords() {
+  const { t } = useTranslation()
+  return (value: boolean | string | null | undefined): string => {
+    if (value === undefined || value === null) return t('ui.automatic')
+    if (typeof value === 'boolean') return t(value ? 'chat.think.on' : 'chat.think.off')
+    const own = known.find((one) => one === value)
+    return own ? t(`chat.think.${own}`) : value
+  }
+}
+
 /** What can be done with a model, wherever it is shown. */
 export function useModelActions(app: App) {
   const { t } = useTranslation()

@@ -42,11 +42,24 @@ Passkeys are tested in Chromium with its virtual authenticator, not yet with a r
 
 All apps of the catalogue have their pixel logo (D65). The ecosystem is planned in `docs/TOGETHER.md` (D67).
 
-**Next step:** **Ollama and the helper** (D72) on the branch `phase-6-ollama`, which has begun: `docs/coverage/ollama.md` lists every call and setting of Ollama 0.40.26 (`scripts/check-coverage.mjs` guards it), and `Http.stream` reads answers line by line. Next there: actions and reads in `connectors/contract.ts` with one door in the core that checks right, level, confirmation and log; the Ollama connector with a fake; chat (design under the tag `prototype`, `services/chat/`), models, Settings → Helper. A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory 4g --cpus 2 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26`, model `qwen3:0.6b`.
+**Phase 6, first half: Ollama and the helper** (branch `phase-6-ollama`, D72 to D74):
 
-New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. The first page is 246 KB of 250. Texts that it does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
+| Part | State |
+|---|---|
+| Every call and setting of Ollama 0.40.26 listed | done: `docs/coverage/ollama.md`, guarded by `scripts/check-coverage.mjs`. That file says what is still `next` |
+| Gate for reads and actions of connectors | done: `core/actions.ts`, right, level, confirmation, log, long ones as tasks |
+| Models: list, download, load, page with all parameters, save as new, copy, delete | done, also against a real Ollama |
+| Chats: ask, stop, ask again, edit, search, settings per chat | done, also against a real Ollama. Missing: pictures, web search, reading aloud |
+| Helper | done: Settings → Helper, the panel (`Ctrl J`), five tools of our own and those of Ollama, proposals with a card. `core/helper.ts`, `core/toolbox.ts`, `core/chats.ts`, `app/helper/`, `services/chat/Steps.tsx` |
+| Server settings of Ollama, account and cloud, trying a model, models from files | next |
 
-**What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10), `app/helper/`. Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
+A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory 8g --memory-swap 8g --cpus 3.5 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26`, model `qwen3:0.6b`, then `pnpm test:real ollama`.
+
+**Next step:** the rows marked `next` in `docs/coverage/ollama.md`: pictures in chats, "Try it" on the model page, account and cloud, the page with the server settings and why they cannot be changed yet, the reading on Home, `detect`. Then `packages/catalogue/apps/ollama.json` from `tile` to `full`. Then Proxmox VE with its guide (D72), WireGuard and NGINX, then the rest of `docs/PHASES.md`.
+
+New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
+
+**What is still made up:** nothing. Pages of later phases are gone until their phase. To bring one back: `git show prototype:<path>`, for example `apps/web/src/services/proxmox/`, `pages/apps/InstallSheet.tsx`, `pages/setup/LabSteps.tsx` (wizard steps 5 to 10). Their texts are in `i18n/en.ts` and `de.ts` of the same tag; a test refuses texts that no page uses. The wizard ends after step 4 with the tour on Home.
 
 **Found by Firefox and WebKit at the end of phase 2:** our own security policy blocked the styles of the code editor and of dragging in every browser, also Chromium (now a number per page, `ui/nonce.ts`, and every browser test fails when the policy blocks something). Dragged widgets swapped back while the pointer rested. Safari lets no keyboard into its field for colours (a field for the code stands beside it). Passkeys are untested in Firefox and Safari: only Chromium can pretend to have a reader.
 

@@ -12,6 +12,8 @@ export const helperSettings = z.strictObject({
    * services give a model by themselves.
    */
   context: z.int().min(4096).max(1_048_576),
+  /** Whether it thinks first, or how much, in the words of the model. Nothing: as the model does. */
+  think: z.union([z.boolean(), z.string().min(1).max(20)]).nullable(),
   /** What it should always know, in the words of an admin. */
   instructions: z.string().max(20_000),
   /** Otherwise only those below, and owners. */
@@ -22,7 +24,7 @@ export const helperSettings = z.strictObject({
 export type HelperSettings = z.infer<typeof helperSettings>
 
 export const defaultHelper: HelperSettings = {
-  ...{ app: null, model: null, context: 16_384, instructions: '' },
+  ...{ app: null, model: null, context: 16_384, think: null, instructions: '' },
   ...{ everyone: true, roleIds: [], groupIds: [] },
 }
 
@@ -75,6 +77,7 @@ export const helperTry = z.strictObject({
   app: z.string().max(64),
   model: modelName,
   context: helperSettings.shape.context,
+  think: helperSettings.shape.think,
   text: z.string().trim().min(1).max(500),
 })
 export type HelperTry = z.infer<typeof helperTry>

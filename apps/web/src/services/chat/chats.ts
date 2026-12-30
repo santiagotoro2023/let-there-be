@@ -4,29 +4,33 @@ import type {
   Chat,
   ChatChange,
   ChatMessage,
-  ChatSettings,
   ChatSummary,
+  NewChat,
+  NewHelperChat,
   NewMessage,
 } from '@let-there-be/shared'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProblems } from '../../app/problems'
 import { call } from '../../server/api'
-import { askAgain, useServer } from '../../server/queries'
+import { askAgain, useServer, type Asking } from '../../server/queries'
 import { streamOf } from '../../server/stream'
 import { toast } from '../../ui'
 
-/** The chats of this person with one app, the newest first. */
-export const useChats = (app: App, search: string, count: number) =>
+/** Where the chats with an app are. The helper has a list of its own. */
+export const chatsOf = ({ id }: Pick<App, 'id'>): string => `/apps/${id}/chats`
+
+/** The chats of this person in one of the lists, the newest first. */
+export const useChats = (list: string, search: string, count: number) =>
   useServer<{ chats: ChatSummary[]; more: boolean }>(
-    `/apps/${app.id}/chats?${new URLSearchParams({ count: String(count), ...(search && { search }) }).toString()}`,
+    `${list}?${new URLSearchParams({ count: String(count), ...(search && { search }) }).toString()}`,
     { keep: true },
   )
 
-export const useChat = (id: string) => useServer<Chat>(`/chats/${id}`)
+export const useChat = (id: string, options?: Asking) => useServer<Chat>(`/chats/${id}`, options)
 
 /** What is being written right now. */
-export type Writing = Pick<ChatMessage, 'thinking' | 'text'> & {
+export type Writing = Pick<ChatMessage, 'thinking' | 'text' | 'steps'> & {
   message: string
   isLoading: boolean
 }
@@ -78,15 +82,11 @@ export function useWriting({ id, isWriting }: Pick<Chat, 'id' | 'isWriting'>): W
 }
 
 /** Everything that can be done with chats. Each gives back whether it worked. */
-export function useChatActions(app: App) {
+export function useChatActions(list: string) {
   const { t } = useTranslation()
   const { attempt } = useProblems()
-  const list = `/apps/${app.id}/chats`
   return {
-    begin: async (
-      body: { model: string; text: string; settings: ChatSettings },
-      then: (id: string) => void,
-    ) =>
+    begin: async (body: NewChat | NewHelperChat, then: (id: string) => void) =>
       attempt(t('chat.notSent'), async () => {
         const { id } = await call<{ id: string }>('POST', list, body)
         void askAgain(list)

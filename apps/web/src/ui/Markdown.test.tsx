@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { Markdown } from './Markdown'
+import { LeadContext, Markdown } from './Markdown'
 
 const draw = (text: string) =>
   renderToStaticMarkup(<Markdown text={text} />)
@@ -54,5 +54,16 @@ describe('Markdown', () => {
       '## Title\n\n```sh\nls -la\n```\n\n| a | b |\n|---|---|\n| 1 | [x](https://a.example) |'
     for (let end = 0; end <= whole.length; end++)
       expect(() => draw(whole.slice(0, end))).not.toThrow()
+  })
+
+  it('leads to pages of ours only where somebody knows them', () => {
+    const text = 'See [Alerts](/alerts) and [more](/made-up)'
+    expect(draw(text)).toBe('<p>See Alerts and more</p>')
+    const known = (
+      <LeadContext value={(path) => (path === '/alerts' ? () => undefined : undefined)}>
+        <Markdown text={text} />
+      </LeadContext>
+    )
+    expect(renderToStaticMarkup(known)).toMatch(/<a [^>]*href="\/alerts">Alerts<\/a> and more</)
   })
 })

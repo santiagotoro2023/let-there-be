@@ -52,6 +52,7 @@ Rules:
 - A read says what it answers, and nothing else gets out. In an area where rights are given for single things it says which one it is about (`object`) or what is left of the answer for somebody who may see only some (`only`). Without either the server does not start.
 - An action with `long` becomes a task: it goes on without a browser, and its lines are the log of the task.
 - Every write goes through an `Action`. The core checks session, zone, right, level, confirmation token and protection, runs it, and writes the activity entry, also when it fails. A connector cannot skip this because it never sees the raw request.
+- A read or an action with the sentence `forModel` is also a tool of the helper (`docs/HELPER.md`). It says in English and in one sentence what it does. The words that people see for it stand in `helper.did` and `helper.deeds` of the texts.
 - `Http` is the core's client with pinned certificates, timeouts, size limits and credential removal. Connectors never create their own, and never use `fetch`.
 - `health` is one cheap call. It ends without an error if the app is alive, and throws a `Problem` if not. The core (`core/apps.ts`) makes the state of it: `waiting`, `online`, `unreachable`, with the time and the reason. It asks again sooner after a failure. Three missed answers in a row make it `unreachable` and raise the alert `silent`, both at the same moment; another certificate does so at once, as `certificate`. One missed answer shows nowhere.
 - An app that moves to another origin loses its confirmed certificate and its credentials: they were typed in for the old address.
@@ -62,7 +63,7 @@ Rules:
 
 ## Chats
 
-A connector with `talk` only turns a question into the pieces of an answer. Everything else is in `core/chats.ts`, the same for every service: chats are kept in our database, belong to one person alone, and are never in the activity log. Admins do not see them either, not even while they look through somebody's eyes. The server writes the answer, not the page, so it goes on without a browser. `GET /api/chats/<id>/live` says what is written, beginning with everything so far. Talking to a model needs `use` for that model. Chats stay when their app is removed, and are there again when it comes back under the same ID.
+A connector with `talk` only turns a question into the pieces of an answer. Everything else is in `core/chats.ts`, the same for every service: chats are kept in our database, belong to one person alone, and are never in the activity log. Admins do not see them either, not even while they look through somebody's eyes. The server writes the answer, not the page, so it goes on without a browser. `GET /api/chats/<id>/live` says what is written, beginning with everything so far. Talking to a model needs `use` for that model. Its `look` says whether a model can use tools and whether it runs somewhere else. Chats stay when their app is removed, and are there again when it comes back under the same ID.
 
 ## Tile
 

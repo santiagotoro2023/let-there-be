@@ -61,7 +61,7 @@ export interface FakeOllama {
 }
 
 interface Question {
-  messages?: { role: string; content: string }[]
+  messages?: { role: string; content: string; tool_name?: string }[]
   tools?: { function: { name: string } }[]
   options?: { num_predict?: number; num_ctx?: number }
   think?: boolean | string
@@ -187,18 +187,22 @@ export async function startOllama({ port = 0, stepMs = 5 } = {}): Promise<FakeOl
           think = true,
           tools = [],
         } = body as unknown as Question
-        const { role, content: last = '' } = messages.at(-1) ?? {}
+        const asked = messages.findLastIndex(({ role }) => role === 'user')
+        const last = messages[asked]?.content ?? ''
+        /** What it has looked up since. The page that somebody asks from comes by itself. */
+        const found = messages
+          .slice(asked + 1)
+          .findLast(({ role, tool_name: name }) => role === 'tool' && name !== 'look_at_page')
         /** "Use the tool alerts", or "Use the tool x with {"name":"y"}". */
-        const wish = /use the tool ([\w-]+)(?: with (\{.*\}))?/i.exec(role === 'user' ? last : '')
+        const wish = found ? null : /use the tool ([\w-]+)(?: with (\{.*\}))?/i.exec(last)
         const tool = tools.find((one) => one.function.name === wish?.[1])
         const { num_predict: most = -1, num_ctx = 4096 } = options
         const minutes = Number.parseInt(typeof body.keep_alive === 'string' ? body.keep_alive : '5')
         const expires_at = new Date(Date.now() + minutes * 60_000).toISOString()
         loaded.set(name, { expires_at, context_length: num_ctx })
-        const said =
-          role === 'tool'
-            ? `It says: ${last.slice(0, 1500)}`
-            : (answers[last] ?? `You said: ${last}`)
+        const said = found
+          ? `It says: ${found.content.slice(0, 1500)}`
+          : (answers[last] ?? `You said: ${last}`)
         const written = tool ? [] : said.split(/(?<= )/)
         const cut = most >= 0 && written.length > most
         const line = (message: Json, more: Json = { done: false }) => ({

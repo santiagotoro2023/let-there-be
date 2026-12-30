@@ -125,6 +125,19 @@ const facts = {
 }
 
 describe('chats', () => {
+  it('puts thoughts where they belong, also those of a model that thinks aloud', async () => {
+    const id = await begin('How many?')
+    talker.say(
+      { text: '<think>One, ' },
+      { text: 'two.\n</thi' },
+      { text: 'nk>\n\nTwo' },
+      { text: '.' },
+    )
+    talker.finish()
+    const [, answer] = (await over(id)).messages
+    expect(answer).toMatchObject({ thinking: 'One, two.', text: 'Two.' })
+  })
+
   it('keeps what was said, with who answered and how it went', async () => {
     const id = await begin('What is a VM?\nIn one sentence.')
     talker.say({ thinking: 'Hm. ' }, { text: 'A computer ' }, { text: 'in a computer.' }, { facts })

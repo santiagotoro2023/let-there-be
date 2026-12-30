@@ -154,10 +154,15 @@ export class Toolbox {
         },
         ({ app }) => app,
       ),
-      read('alerts', 'Lists the open alerts and those that ended last.', none, () => {
-        const { open, resolved } = readAlerts(core, viewer)
-        return { open, resolved: resolved.slice(0, 10) }
-      }),
+      read(
+        'alerts',
+        'Lists what needs attention: the open alerts, and those that ended last.',
+        none,
+        () => {
+          const { open, resolved } = readAlerts(core, viewer)
+          return { open, resolved: resolved.slice(0, 10) }
+        },
+      ),
       read(
         'activity',
         'Lists who did what lately, the newest first, also what failed.',
