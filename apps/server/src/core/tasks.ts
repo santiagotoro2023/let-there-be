@@ -52,6 +52,8 @@ export interface TaskKind<Input> {
   isFor?(viewer: Viewer, input: Input): boolean
   /** Once it is done there is nothing to take back. Until then it can be stopped. */
   lasting?: boolean
+  /** People see one thing that is being done, not its steps. */
+  whole?: boolean
   /** Tasks with the same one wait for each other. */
   lock?(input: Input): string
   steps: readonly Step<Input>[]
@@ -176,7 +178,7 @@ export class Tasks {
       .all()
     return {
       ...this.#describe(row),
-      steps: this.#stepsOf(id).map((step) => ({
+      steps: this.#shownOf(row).map((step) => ({
         ...{ id: step.id, state: step.state, startedAt: step.startedAt, endedAt: step.endedAt },
       })),
       log: lines.reverse(),
@@ -223,6 +225,15 @@ export class Tasks {
     return this.#core.db.select().from(taskSteps).where(own).orderBy(asc(taskSteps.position)).all()
   }
 
+  #shownOf({ id, kind }: Row): Pick<StepRow, 'id' | 'state' | 'startedAt' | 'endedAt'>[] {
+    const steps = this.#stepsOf(id)
+    const [first] = steps
+    if (!first || !this.#kinds.get(kind)?.whole) return steps
+    const { state, endedAt } = steps.findLast((step) => step.state !== 'waiting') ?? first
+    const isOver = state !== 'done' || steps.every((step) => step.state === 'done')
+    return [{ ...first, state: isOver ? state : 'running', endedAt: isOver ? endedAt : null }]
+  }
+
   #describe(row: Row): TaskView {
     const { id, app, thing, createdAt, endedAt, problem } = row
     const kind = this.#kinds.get(row.kind)?.called?.(row.input) ?? row.kind
@@ -246,10 +257,15 @@ export class Tasks {
     publish(this.#core, ['/tasks', `/tasks/${id}`], maySee(this.#core, row))
   }
 
-  #restart({ id }: Row, state: 'running' | 'undoing'): void {
+  #restart({ id, kind }: Row, state: 'running' | 'undoing'): void {
     const { db } = this.#core
+    // What is one thing for people is also begun again as one.
+    const isNew = state === 'running' && this.#kinds.get(kind)?.whole
     db.update(tasks).set({ state, problem: null, endedAt: null }).where(eq(tasks.id, id)).run()
-    db.update(taskSteps).set({ begun: 0 }).where(eq(taskSteps.taskId, id)).run()
+    db.update(taskSteps)
+      .set({ begun: 0, ...(isNew && { state: 'waiting', result: null }) })
+      .where(eq(taskSteps.taskId, id))
+      .run()
     resolve(this.#core, `task:${id}`)
     this.#tell(id)
     this.#wake()

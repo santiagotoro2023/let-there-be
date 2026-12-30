@@ -82,15 +82,10 @@ export function helperRoutes(
   addRoute(routes, {
     method: 'POST',
     path: '/api/chats/:id/proposals/:step/run',
-    log: ({ viewer, params: { id, step: which } }) => {
+    log: async ({ viewer, params: { id, step: which } }) => {
       const { app, action, input, by } = chats.proposalOf(viewer, id, which)
-      const { deed, object } = actions.plan(viewer, app, action, input)
-      return {
-        kind: deed.action,
-        app,
-        thing: object,
-        proposedBy: by,
-      }
+      const { deed, name: thing } = await actions.plan(viewer, app, action, input)
+      return { kind: deed.action, app, thing, proposedBy: by }
     },
     access: 'person',
     params: step,
@@ -98,7 +93,7 @@ export function helperRoutes(
     handle: async ({ viewer, params: { id, step: which }, request }) => {
       const { app, action, input } = chats.proposalOf(viewer, id, which)
       // Everything anew: what they may do can have changed since it was proposed.
-      const { level, deed, isAllowed } = actions.plan(viewer, app, action, input)
+      const { level, deed, isAllowed } = await actions.plan(viewer, app, action, input)
       if (!isAllowed || level === 3) throw new Problem('forbidden')
       if (level === 2) useToken(core, viewer, request.headers[confirmationHeader], deed)
       const place = { id, step: which }

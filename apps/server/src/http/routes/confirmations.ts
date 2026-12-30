@@ -17,10 +17,10 @@ export function confirmationRoutes(routes: Routes, actions: Actions): void {
     access: 'person',
     body: confirmation,
     reply: z.strictObject({ token: z.string() }),
-    handle: ({ viewer, request, body: { action, object, typed = '' } }) => {
-      const ofApp = actions.toConfirm(viewer, { action, object })
+    handle: async ({ viewer, request, body: { action, object, typed = '' } }) => {
+      const ofApp = await actions.toConfirm(viewer, { action, object })
       if (ofApp) {
-        mayDoLevel(core, viewer, ofApp.level)
+        if (ofApp.level > 1) mayDoLevel(core, viewer, ofApp.level === 3 ? 3 : 2)
         if (ofApp.level === 3) {
           mustBeFresh(core, viewer)
           if (typed.trim() !== ofApp.name) throw new Problem('invalid', { detail: 'typed' })

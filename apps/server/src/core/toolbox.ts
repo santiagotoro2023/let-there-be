@@ -241,8 +241,12 @@ export class Toolbox implements Tools {
   }
 
   /** Nothing happens. What the card says comes from the action, not from the model. */
-  #propose({ app, action }: { app: string; action: string }, input: unknown): Outcome {
-    const { level, object, deed, isAllowed } = this.#actions.plan(this.#viewer, app, action, input)
+  async #propose(
+    { app, action }: { app: string; action: string },
+    input: unknown,
+  ): Promise<Outcome> {
+    const plan = await this.#actions.plan(this.#viewer, app, action, input)
+    const { level, name: object, deed, isAllowed } = plan
     if (!isAllowed || level === 3) throw new Problem('forbidden')
     return {
       text: `${this.#viewer.user.displayName} now sees a card for this and decides. It has not been done.`,

@@ -49,7 +49,11 @@ export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
     access: 'admin',
     body: newApp,
     reply: z.strictObject({ id: z.string() }),
-    handle: ({ viewer, body }) => ({ id: apps.add(viewer, body) }),
+    handle: async ({ viewer, body }) => {
+      // A key that is wrong is said while somebody still has it in front of them.
+      if (body.credentials) await apps.tryOut(body)
+      return { id: apps.add(viewer, body) }
+    },
   })
   addRoute(routes, {
     method: 'GET',
@@ -120,16 +124,16 @@ export function appRoutes(routes: Routes, apps: Apps, actions: Actions): void {
   addRoute(routes, {
     method: 'POST',
     path: '/api/apps/:id/actions/:action',
-    log: ({ viewer, params: { id, action }, body }) => ({
-      kind: actions.plan(viewer, id, action, body).deed.action,
-      ...{ app: id, thing: actions.plan(viewer, id, action, body).object },
-    }),
+    log: async ({ viewer, params: { id, action }, body }) => {
+      const { deed, name: thing } = await actions.plan(viewer, id, action, body)
+      return { kind: deed.action, app: id, thing }
+    },
     access: 'person',
     params: z.strictObject({ ...params.shape, action: name }),
     body: z.record(z.string(), z.unknown()),
     reply: z.strictObject({ task: z.string().optional() }),
-    handle: ({ viewer, params: { id, action }, body, request }) => {
-      const { level, deed, isAllowed } = actions.plan(viewer, id, action, body)
+    handle: async ({ viewer, params: { id, action }, body, request }) => {
+      const { level, deed, isAllowed } = await actions.plan(viewer, id, action, body)
       if (!isAllowed) throw new Problem('forbidden')
       if (level > 1) {
         // Here and not only where it is confirmed: they may be somewhere else by now.

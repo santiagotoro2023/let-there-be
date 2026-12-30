@@ -8,6 +8,8 @@ export interface ConnectionContext<Config> {
   /** The address with its path. `http` does not leave its host. */
   address: URL
   config: Config
+  /** What was typed in or handed over, by its name in `credentials`. */
+  credentials: Readonly<Record<string, string>>
   signal: AbortSignal
 }
 
@@ -64,12 +66,34 @@ export interface Action<Config, Input = unknown> {
   input: z.ZodType<Input>
   /** The ID of what it is done to: for the rights, and for what somebody confirms. */
   object: (input: Input) => string
+  /** What people call it, if its ID says nothing to them. For the log, and to be typed at level 3. */
+  name?: (context: ConnectionContext<Config>, object: string) => Promise<string>
+  /** If it is more dangerous for this one thing than for others. */
+  levelFor?: (context: ConnectionContext<Config>, object: string) => Promise<1 | 2 | 3>
   /** Takes longer than anybody waits. It becomes a task that goes on without a browser. */
   long?: boolean
+  /**
+   * For a long one that the service does by itself once it is told to: `run` begins it and gives back
+   * under which name it is known there, and this waits until it is done. A restart of ours does not
+   * begin it a second time.
+   */
+  follow?: (context: ConnectionContext<Config>, begun: string, listener: Listener) => Promise<void>
+  /** Stops what `run` has begun. */
+  cancel?: (context: ConnectionContext<Config>, begun: string) => Promise<void>
+  /** For a long one: fills in what has to be decided once, for example the number of a new machine. */
+  prepare?: (context: ConnectionContext<Config>, input: Input) => Promise<Input>
+  /** For a long one that somebody stops: takes back what it had begun. */
+  undo?: (context: ConnectionContext<Config>, input: Input) => Promise<void>
+  /** Fields that nobody may ever read again, such as a password. */
+  hidden?: readonly string[]
   /** Asked at once, before a long one becomes a task. Throws what would stop it. */
   check?: (context: ConnectionContext<Config>, input: Input) => Promise<void>
   /** A long one can be cut off by a restart, and then begins again. */
-  run: (context: ConnectionContext<Config>, input: Input, listener: Listener) => Promise<void>
+  run: (
+    context: ConnectionContext<Config>,
+    input: Input,
+    listener: Listener,
+  ) => Promise<string | undefined> | Promise<void>
 }
 
 /** What a model wants to have done by a tool. */
@@ -155,6 +179,8 @@ export interface Connector<Config = unknown> {
   areas: readonly Area[]
   /** What it wants to know besides the address. Nothing secret. */
   config: z.ZodType<Config>
+  /** What it needs to get in. The name is the one it is stored under. */
+  credentials?: readonly { id: string; secret: boolean }[]
   /** Seconds between two questions, while somebody has a page open and otherwise. */
   every: (config: Config) => { watched: number; otherwise: number }
   /** One cheap call. Throws a `Problem` if the service is not well. Says its version if it has one. */
@@ -177,12 +203,16 @@ export const read = <Config, Query, Reply>({
 })
 export const action = <Config, Input>({
   check,
+  prepare,
+  undo,
   ...own
 }: Action<Config, Input>): Action<Config> => ({
   ...own,
   object: (input) => own.object(own.input.parse(input)),
   run: (context, input, listener) => own.run(context, own.input.parse(input), listener),
   ...(check && { check: (context, input) => check(context, own.input.parse(input)) }),
+  ...(prepare && { prepare: (context, input) => prepare(context, own.input.parse(input)) }),
+  ...(undo && { undo: (context, input) => undo(context, own.input.parse(input)) }),
 })
 
 /** For the list of all: from here on nobody has to know what each one wants to know. */
@@ -224,12 +254,34 @@ export const connector = <Config>(own: Connector<Config>): Connector => {
       ...one,
       run: (context, query) => one.run(known(context), query),
     })),
-    actions: actions.map(({ check, ...one }) => ({
+    actions: actions.map(({ check, name, levelFor, follow, cancel, prepare, undo, ...one }) => ({
       ...one,
       run: (context, input, listener) => one.run(known(context), input, listener),
       ...(check && {
         check: (context: ConnectionContext<unknown>, input: unknown) =>
           check(known(context), input),
+      }),
+      ...(prepare && {
+        prepare: (context: ConnectionContext<unknown>, input: unknown) =>
+          prepare(known(context), input),
+      }),
+      ...(undo && {
+        undo: (context: ConnectionContext<unknown>, input: unknown) => undo(known(context), input),
+      }),
+      ...(name && {
+        name: (context: ConnectionContext<unknown>, object: string) => name(known(context), object),
+      }),
+      ...(levelFor && {
+        levelFor: (context: ConnectionContext<unknown>, object: string) =>
+          levelFor(known(context), object),
+      }),
+      ...(follow && {
+        follow: (context: ConnectionContext<unknown>, begun: string, listener: Listener) =>
+          follow(known(context), begun, listener),
+      }),
+      ...(cancel && {
+        cancel: (context: ConnectionContext<unknown>, begun: string) =>
+          cancel(known(context), begun),
       }),
     })),
   }

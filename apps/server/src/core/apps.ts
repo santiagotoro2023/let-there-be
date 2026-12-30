@@ -7,6 +7,7 @@ import { Problem } from '../problem.ts'
 import { raise, resolve } from './alerts.ts'
 import type { Core } from './core.ts'
 import { isWatched, publish } from './events.ts'
+import { describeCredentials, openCredentials, saveCredentials } from './credentials.ts'
 import { Http, lookAtCertificate, type HttpAnswer } from './http.ts'
 import { may, mayGive, mayWithSome, seesApp, type Grant, type Rights } from './rights.ts'
 import { pause, type Job } from './schedule.ts'
@@ -146,7 +147,12 @@ export class Apps {
 
   settingsOf(viewer: Viewer, id: string): AppSettings {
     const { connector, fingerprint, settings } = this.#manageable(viewer, id)
-    return { connector, fingerprint, settings: withoutEmbed(settings) }
+    const kept = describeCredentials(this.#core, { connectionId: id, userId: null })
+    const credentials = (this.#connectors.get(connector)?.credentials ?? []).map((one) => ({
+      ...{ field: one.id, secret: one.secret },
+      changedAt: kept.find(({ field }) => field === one.id)?.changedAt ?? null,
+    }))
+    return { connector, fingerprint, settings: withoutEmbed(settings), credentials }
   }
 
   /** What speaks with an app, if there is one with this ID. For whoever has checked who asks. */
@@ -154,11 +160,15 @@ export class Apps {
     const row = this.#find(id)
     const connector = row && this.#connectors.get(row.connector)
     if (!connector) return undefined
-    const context = (signal: AbortSignal): ConnectionContext<unknown> => ({
-      ...{ http: this.#knownOf(row).http, address: new URL(row.address) },
-      ...{ config: withoutEmbed(row.settings), signal },
-    })
+    const context = (signal: AbortSignal) => this.#contextOf(row, this.#knownOf(row).http, signal)
     return { connector, name: row.name, context }
+  }
+
+  #contextOf(row: Row, http: Http, signal: AbortSignal): ConnectionContext<unknown> {
+    return {
+      ...{ http, address: new URL(row.address), config: withoutEmbed(row.settings), signal },
+      credentials: openCredentials(this.#core, { connectionId: row.id, userId: null }),
+    }
   }
 
   /** Whether a right is about something that exists. */
@@ -194,7 +204,11 @@ export class Apps {
   async #look(url: URL, fingerprint?: string): Promise<CheckedAddress> {
     const { allowLocal, origin } = this.#core
     const secure = url.protocol === 'https:'
-    const certificate = secure ? await lookAtCertificate(url, allowLocal) : null
+    const seen = secure ? await lookAtCertificate(url, allowLocal) : null
+    const certificate = seen && {
+      ...{ fingerprint: seen.fingerprint, subject: seen.subject },
+      ...{ validTo: seen.validTo, trusted: seen.trusted },
+    }
     const address = url.href
     const pinned = certificate && !certificate.trusted
     if (pinned && certificate.fingerprint !== fingerprint) {
@@ -227,6 +241,42 @@ export class Apps {
     return id
   }
 
+  /**
+   * Adds something that has introduced itself. If it is known at this address, it gets its new
+   * credentials and stays what it is. It has to answer with them first.
+   */
+  async adopt(viewer: Viewer, entry: NewApp): Promise<string> {
+    const { address, fingerprint, credentials: given = {} } = entry
+    const connector = this.#connectors.get(this.#connectorFor(entry))
+    await this.tryOut(entry)
+    const { db } = this.#core
+    const known = db.select().from(connections).where(eq(connections.address, address)).get()
+    if (!known) return this.add(viewer, entry)
+    if (known.connector !== connector?.id) {
+      throw new Problem('conflict', { detail: 'address_taken' })
+    }
+    this.change(viewer, known.id, { fingerprint, credentials: given })
+    return known.id
+  }
+
+  /** Asks it something with the key that was given, before anything is kept. */
+  async tryOut(entry: NewApp): Promise<void> {
+    const { address, fingerprint, credentials: given = {} } = entry
+    const connector = this.#connectors.get(this.#connectorFor(entry))
+    const http = new Http({
+      ...{ base: new URL(address), allowLocal: this.#core.allowLocal },
+      ...(fingerprint && { fingerprint }),
+    })
+    try {
+      await connector?.health({
+        ...{ http, address: new URL(address), config: {}, credentials: given },
+        signal: AbortSignal.timeout(20_000),
+      })
+    } finally {
+      await http.close()
+    }
+  }
+
   add(viewer: Viewer, entry: NewApp): string {
     const { db, now } = this.#core
     this.#mayStandAt(entry.address, entry.embed)
@@ -252,6 +302,7 @@ export class Apps {
           .run()
       }
     })
+    this.#keep(id, entry.credentials)
     this.#tell()
     return id
   }
@@ -277,10 +328,21 @@ export class Apps {
       // They were typed in for the old address. Sent to another one they would be given away.
       this.#core.db.delete(credentials).where(eq(credentials.connectionId, id)).run()
     }
-    if (address !== row.address || fingerprint !== row.fingerprint || change.settings) {
+    this.#keep(id, change.credentials)
+    const isAnother = address !== row.address || fingerprint !== row.fingerprint
+    if (isAnother || change.settings || change.credentials) {
       this.#forget(id)
     }
     this.#tell()
+  }
+
+  #keep(id: string, values: NewApp['credentials']): void {
+    if (!values) return
+    const fields = this.#connectors.get(this.#find(id)?.connector ?? '')?.credentials ?? []
+    if (Object.keys(values).some((name) => !fields.some((field) => field.id === name))) {
+      throw new Problem('invalid', { detail: 'credentials' })
+    }
+    saveCredentials(this.#core, { connectionId: id, userId: null }, values)
   }
 
   /** Nothing of it stays, except for what the activity log says. */
@@ -383,13 +445,10 @@ export class Apps {
 
   async #ask(row: Row, known: Known, signal: AbortSignal): Promise<void> {
     const connector = this.#connectors.get(row.connector)
-    const config = withoutEmbed(row.settings)
     const asking = (async () => {
       if (!connector) throw new Problem('unsupported_version')
       const limit = AbortSignal.any([signal, AbortSignal.timeout(20_000)])
-      return connector.health({
-        ...{ http: known.http, address: new URL(row.address), config, signal: limit },
-      })
+      return connector.health(this.#contextOf(row, known.http, limit))
     })()
     known.asking = asking.then(
       () => undefined,

@@ -51,6 +51,9 @@ Rules:
 - Two addresses serve every app: `GET /api/apps/:id/reads/:read` and `POST /api/apps/:id/actions/:action` (`core/actions.ts`). A connector adds no routes of its own.
 - A read says what it answers, and nothing else gets out. In an area where rights are given for single things it says which one it is about (`object`) or what is left of the answer for somebody who may see only some (`only`). Without either the server does not start.
 - An action with `long` becomes a task: it goes on without a browser, and its lines are the log of the task.
+- Some services work by themselves once told to, and give back a name for it. Such an action also has `follow`, which waits for that name, and `cancel`. After a restart of ours the task goes on waiting and does not begin again. `prepare` decides once what may not be decided twice (the number of a new machine), `undo` takes back what was begun, and `hidden` names the fields that nobody may read again, such as a password.
+- `levelFor` makes an action more dangerous for one single thing, for example a protected machine. `name` says what people call a thing, for the log and for typing it at level 3.
+- `credentials` names what has to be typed in or handed over. What is typed in is tried out before it is kept.
 - Every write goes through an `Action`. The core checks session, zone, right, level, confirmation token and protection, runs it, and writes the activity entry, also when it fails. A connector cannot skip this because it never sees the raw request.
 - A read or an action with the sentence `forModel` is also a tool of the helper (`docs/HELPER.md`). It says in English and in one sentence what it does. The words that people see for it stand in `helper.did` and `helper.deeds` of the texts.
 - `Http` is the core's client with pinned certificates, timeouts, size limits and credential removal. Connectors never create their own, and never use `fetch`.

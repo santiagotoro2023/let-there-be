@@ -50,6 +50,8 @@ export const ownActivities = [
   'update.installed',
   'updates.changed',
   'app.added',
+  'host.pairing',
+  'host.connected',
   'app.changed',
   'app.removed',
   'task.repeated',

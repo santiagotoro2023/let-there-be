@@ -1,3 +1,4 @@
+import { createHash, X509Certificate } from 'node:crypto'
 import { lookup } from 'node:dns'
 import { BlockList, isIP, type LookupFunction } from 'node:net'
 import { connect as connectTls, type TLSSocket } from 'node:tls'
@@ -287,6 +288,8 @@ export interface SeenCertificate {
   fingerprint: string
   subject: string
   validTo: string
+  /** SHA-256 of its public key, as curl's `--pinnedpubkey` wants it. */
+  key: string
   /** A known authority vouches for it, for this name, today. */
   trusted: boolean
 }
@@ -308,7 +311,8 @@ export function lookAtCertificate(base: URL, allowLocal = false): Promise<SeenCe
       ...(!allowLocal && { lookup: carefulLookup }),
     })
     socket.once('secureConnect', () => {
-      const { fingerprint256, subject, valid_to } = socket.getPeerCertificate()
+      const { fingerprint256, subject, valid_to, raw } = socket.getPeerCertificate()
+      const key = new X509Certificate(raw).publicKey.export({ type: 'spki', format: 'der' })
       const trusted = socket.authorized
       socket.destroy()
       const name = subject.CN
@@ -316,6 +320,7 @@ export function lookAtCertificate(base: URL, allowLocal = false): Promise<SeenCe
         fingerprint: fingerprint256,
         subject: Array.isArray(name) ? name.join(', ') : (name ?? ''),
         validTo: new Date(valid_to).toISOString(),
+        key: `sha256//${createHash('sha256').update(key).digest('base64')}`,
         trusted,
       })
     })

@@ -95,7 +95,11 @@ type Writes<Params extends z.ZodType | undefined, Body extends z.ZodType | undef
       log:
         | false
         | OwnActivity
-        | ((input: { params: Input<Params>; body: Input<Body>; viewer: Viewer }) => Logged)
+        | ((input: {
+            params: Input<Params>
+            body: Input<Body>
+            viewer: Viewer
+          }) => Logged | Promise<Logged>)
       confirm?: Demand<Params, Body>
     }
 
@@ -149,7 +153,7 @@ export function addRoute<
       const body = read(route.body, request.body) as Input<Body>
       const log = route.method === 'GET' ? false : route.log
       const describe = typeof log === 'string' ? () => ({ kind: log }) : log
-      const said = viewer && describe ? describe({ params, body, viewer }) : undefined
+      const said = viewer && describe ? await describe({ params, body, viewer }) : undefined
       const write = (problem?: Problem) => {
         if (!said || !viewer) return
         record(core, {
