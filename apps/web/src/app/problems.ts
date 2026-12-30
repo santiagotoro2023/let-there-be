@@ -61,6 +61,8 @@ const known = [
   'file_changed',
   'vpn_full',
   'no_network',
+  'no_site_folder',
+  'site_there',
   'no_endpoint',
   'no_agent',
   'by_hand',

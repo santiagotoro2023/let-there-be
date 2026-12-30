@@ -40,14 +40,15 @@ JSON over HTTPS, prefix `/v1`.
 | Call | Does |
 |---|---|
 | `GET /status` | Agent version, modules, state of each |
-| `GET /nginx/status` | Version, build options, running or not, folder, last change, whether the files match the running state |
-| `GET /nginx/files`, `/files/{id}` | Active files as listed by `nginx -T`, inactive ones in the folder, with SHA-256 |
-| `GET /nginx/sites` | Parsed `server` blocks: names, listen addresses, targets, certificate, file and line |
-| `POST /changes` | Module, full new file contents, each with the SHA-256 it is based on. Tests and restores. Returns change ID, diff and test output |
-| `POST /changes/{id}/apply`, `/keep`, `/rollback` | See below |
-| `GET /changes` | The last 100 with diffs |
-| `GET /logs/{access or error}` | Stream with filter, only inside the log folder |
-| `GET`, `POST`, `DELETE /certificates` | List with names, issuer, expiry, file, used by. Issue, renew, import, delete |
+| `GET /nginx` | Everything at once: version, running or not, whether the files would start again and what is wrong in them, folder, the change that waits for an answer, files with SHA-256, sites with names, addresses, targets, certificate, file and line |
+| `GET /nginx/replies` | Asks every app behind a site whether it answers |
+| `GET /nginx/log?path=` | The end of a log, only inside the log folder |
+| `GET /nginx/changes`, `/{id}` | The last 100, and the files before one of them |
+| `POST /nginx/test` | Whole new files, each with the SHA-256 it is based on. Tests them and changes nothing |
+| `PUT /nginx` | The same files. Tests, writes, reloads, then waits for an answer |
+| `POST /changes/{id}/keep`, `/rollback` | The answer, for every module |
+| `POST /nginx/start` | Starts it |
+| `GET`, `POST`, `DELETE /certificates` | Not built yet. List with names, issuer, expiry, file, used by. Issue, renew, import, delete |
 | `/wireguard...`, `/openvpn/...` | See `docs/services/vpn.md` |
 | `GET`, `PUT /ollama`, `GET /ollama/log`, `/ollama/api/...` | Settings of the server, what it wrote down, and everything that Ollama itself answers (`docs/services/ollama.md`) |
 | `/docker/...`, `/bridges/...` | See below |

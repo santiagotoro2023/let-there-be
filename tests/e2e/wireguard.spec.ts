@@ -206,7 +206,7 @@ test('a change of the server waits for an answer on every page', async ({ as, em
   expect(vpn.settings.port).toBe(51821)
   await accessible(page)
   await page.goto('/a/wireguard')
-  await expect(page.getByText(/^The server has its new settings/)).toBeVisible()
+  await expect(page.getByText(/^The new settings are in use/)).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText('Does everything still work?')).toBeHidden()
   expect(vpn.settings.port).toBe(51820)

@@ -10,6 +10,7 @@ export interface ServiceProps {
 
 /** The apps with pages of their own here, by their connector. One line for each. */
 export const services: Readonly<Partial<Record<string, ComponentType<ServiceProps>>>> = {
+  nginx: laterOn(async () => (await import('./nginx/NginxPages')).NginxPages),
   ollama: laterOn(async () => (await import('./ollama/OllamaPages')).OllamaPages),
   proxmox: laterOn(async () => (await import('./proxmox/ProxmoxPages')).ProxmoxPages),
   wireguard: laterOn(async () => (await import('./wireguard/WireguardPages')).WireguardPages),
@@ -17,6 +18,7 @@ export const services: Readonly<Partial<Record<string, ComponentType<ServiceProp
 
 /** The one thing about an app that is worth a line on Home. */
 export const headlines: Readonly<Partial<Record<string, ComponentType<{ app: App }>>>> = {
+  nginx: laterOn(async () => (await import('./nginx/Headline')).Headline),
   ollama: laterOn(async () => (await import('./ollama/Headline')).Headline),
   proxmox: laterOn(async () => (await import('./proxmox/Headline')).Headline),
   wireguard: laterOn(async () => (await import('./wireguard/Headline')).Headline),

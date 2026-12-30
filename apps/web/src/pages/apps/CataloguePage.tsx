@@ -14,7 +14,7 @@ import { Abilities } from './Abilities'
 import { ConnectSheet } from './ConnectSheet'
 
 interface Guide {
-  to: '/guide/proxmox/$step' | '/guide/wireguard/$step' | '/guide/ollama/$step'
+  to: `/guide/${'proxmox' | 'wireguard' | 'nginx' | 'ollama'}/$step`
   first: string
   begin: (t: TFunction) => string
   /** One that somebody set up themselves can be connected with its address too. */
@@ -23,6 +23,7 @@ interface Guide {
 const guides: Readonly<Record<string, Guide | undefined>> = {
   proxmox: { to: '/guide/proxmox/$step', first: 'rights', begin: (t) => t('hostGuide.begin') },
   wireguard: { to: '/guide/wireguard/$step', first: 'where', begin: (t) => t('vpnGuide.begin') },
+  nginx: { to: '/guide/nginx/$step', first: 'where', begin: (t) => t('webGuide.begin') },
   ollama: {
     ...{ to: '/guide/ollama/$step', first: 'where', alsoByHand: true },
     begin: (t) => t('ollamaGuide.begin'),

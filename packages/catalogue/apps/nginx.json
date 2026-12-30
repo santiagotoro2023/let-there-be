@@ -7,6 +7,6 @@
     "de": "Gibt jeder App eine eigene Adresse"
   },
   "website": "https://nginx.org",
-  "level": "tile",
+  "level": "full",
   "install": false
 }

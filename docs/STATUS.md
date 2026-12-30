@@ -80,7 +80,7 @@ A real Ollama for tests: `docker run -d --name let-there-be-ollama-test --memory
 | Searching for what a storage can be made of: NFS, SMB, iSCSI, NVMe over the network, LVM, LVM-Thin, ZFS | done, each against a real server in the lab (`scripts/testlab/shares.sh`): `findStorages` in `choices.ts`, `FindInput.tsx`. Not for Proxmox Backup Server: the host would write the password into its log |
 | Ordering a certificate (ACME), two nodes, coverage list | open, after WireGuard and NGINX (D75) |
 
-**Next step:** the rest of NGINX (certificates, connector, pages, guide), then OpenVPN (D76), then installing the other apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
+**Next step:** the certificates of NGINX, then OpenVPN (D76), then installing the other apps (phase 5), then what is open in that table and the rows marked `next` in `docs/coverage/ollama.md`, then the rest of `docs/PHASES.md`.
 
 New settings go into `packages/shared/src/preferences.ts` and `apps/web/src/app/preferences.ts`; the pages for defaults and import list them from `pages/settings/settingWords.ts`. Texts that the first page does not need stand in `i18n/enLater.ts` and `deLater.ts`, and a test watches over that.
 
@@ -142,7 +142,8 @@ Run single browser tests with `pnpm exec playwright test <name>`.
 | Giving Ollama a card later, with its driver, and checking that it is used (`docs/PROVISIONING.md` section 4) | open |
 | Updating Ollama from here | open |
 | NGINX: the half in the agent, tried on Debian's, stable and mainline, also killed after every step | done |
-| NGINX: certificates, DNS, connector, pages, guide | open, after Ollama |
+| NGINX here: a machine of its own on Proxmox or an existing one, sites, files, logs, history | done: `connectors/nginx/`, `services/nginx/`, `pages/hosts/NginxGuide.tsx`, `tests/e2e/nginx.spec.ts`, `docs/coverage/nginx.md` |
+| NGINX: certificates (issue, renew, import), DNS, NGINX in Docker | next |
 | OpenVPN: module, connector, pages, guide | open, after NGINX (D76) |
 
 The server needs `agent/dist`: run `scripts/build-agent.sh` after a fresh checkout. The image builds it itself.

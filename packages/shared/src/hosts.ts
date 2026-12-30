@@ -5,7 +5,7 @@ export const hostScopes = ['own', 'whole'] as const
 export type HostScope = (typeof hostScopes)[number]
 
 /** What our own program looks after on a machine (docs/AGENT.md). */
-export const agentModules = ['wireguard', 'ollama'] as const
+export const agentModules = ['wireguard', 'nginx', 'ollama'] as const
 export type AgentModule = (typeof agentModules)[number]
 
 export const newPairing = z.union([

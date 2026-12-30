@@ -31,6 +31,7 @@ const systemFor = ({ card }: NewPlace) => {
 /** Lean (D71): a VPN moves packets and keeps nothing. Models are large, and are read into memory whole. */
 const sizes = {
   wireguard: { cores: 1, memory: 512, disk: 4 },
+  nginx: { cores: 1, memory: 1024, disk: 10 },
   ollama: { cores: 4, memory: 8192, disk: 64 },
 } satisfies Record<AgentModule, object>
 /** The first start of such a system takes a minute, on an old disk longer. */

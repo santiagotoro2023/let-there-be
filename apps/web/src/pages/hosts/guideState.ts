@@ -34,3 +34,4 @@ function createGuide(name: string) {
 
 export const vpnGuide = createGuide('vpn')
 export const ollamaGuide = createGuide('ollama')
+export const nginxGuide = createGuide('nginx')

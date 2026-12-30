@@ -241,6 +241,7 @@ const agentApp = (
 })
 const about = {
   wireguard: { name: 'WireGuard', category: 'network' },
+  nginx: { name: 'NGINX', category: 'sites' },
   ollama: { name: 'Ollama', category: 'ai' },
 } as const
 

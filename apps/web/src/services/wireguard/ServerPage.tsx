@@ -19,7 +19,7 @@ import {
 import { act, actConfirmed, ask } from '../service'
 import { isAddress, isHostName, isNetwork, partsOf } from './addresses'
 import { mayChangeServer, useVpn } from './vpn'
-import { Waiting } from './Waiting'
+import { Waiting } from '../Waiting'
 import styles from './wireguard.module.css'
 
 /** Under which name devices look for it, and what they send through it. */
@@ -317,7 +317,7 @@ export function ServerPage({ app }: { app: App }) {
           const { waiting, isRunning, isForwarding, machine, digest, commands } = server
           return (
             <>
-              <Waiting app={app} waiting={waiting} />
+              <Waiting app={app} area="server" waiting={waiting} />
               <Card>
                 <Row
                   title={machine}

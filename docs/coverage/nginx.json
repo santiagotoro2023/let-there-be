@@ -1,0 +1,35 @@
+{
+  "version": "1.30.9",
+  "commands": [
+    "-v",
+    "-V",
+    "-t",
+    "-T",
+    "-q",
+    "-s stop",
+    "-s quit",
+    "-s reopen",
+    "-s reload",
+    "-p",
+    "-e",
+    "-c",
+    "-g"
+  ],
+  "refused": [
+    "load_module",
+    "perl",
+    "perl_modules",
+    "perl_require",
+    "perl_set",
+    "js_import",
+    "js_path",
+    "ssl_engine",
+    "daemon",
+    "user",
+    "pid",
+    "master_process",
+    "working_directory",
+    "env",
+    "lock_file"
+  ]
+}

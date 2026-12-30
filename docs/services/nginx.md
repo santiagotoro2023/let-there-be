@@ -11,8 +11,8 @@ An existing NGINX on a host, in a VM, in LXC or in Docker is connected instead (
 ## Files the app creates
 
 - One file per site: `conf.d/let-there-be-<site>.conf`, plus one common file `conf.d/00-let-there-be-common.conf`. Before the first use, check with `nginx -T` that `conf.d/*.conf` is included inside `http`. If the owner uses `sites-available` and `sites-enabled`, follow that instead: file in the first, relative link in the second.
-- First line: `# Managed by Let There Be. Changes made here by hand are detected and kept.`
-- The app remembers the SHA-256. If it differs, the site is marked "Changed by hand". The form is replaced by the raw editor until the owner chooses "Use my version" (stays raw) or "Restore the form's version" (with diff).
+- First lines: `# Managed by Let There Be. Changes made here by hand are detected and kept.`, the SHA-256 of what follows, and the form it was made from.
+- If the SHA-256 differs, somebody has changed the site by hand. Then there is no form until somebody chooses "Bring back the form" (with diff).
 - Handwritten files are shown, read, and can be edited in the raw editor. The app never reformats, moves or converts them by itself.
 
 Common file:
@@ -68,22 +68,19 @@ Both conditions are real: NGINX 1.24 rejects `http2 on;`, and `nginx -t` fails o
 
 ## Pages
 
-**List panel:** all sites. Row: main name, target, status of the target, warning if the certificate runs out soon. Marks for "Changed by hand" and "Handwritten".
+**List panel:** Sites, Files, History, then every site with its target, and "No answer" if the app behind it is silent.
 
-**Site (created by the app):**
-- Overview: names, target, certificate with expiry, last check of the target.
-- Edit, in a sheet: names (several), target (scheme, host, port; offers known machines and services), WebSocket on or off, largest upload, access (everyone, or only listed networks), certificate (from those found), forced HTTPS, extra directives in a small editor under "Advanced".
-- Configuration: the resulting file, read-only.
-- Logs: access and error log for this site, if it has its own.
-- Menu: Disable, Delete, Open site.
+**Sites:** table of names, targets, whether the app behind answers, encrypted or not, made here or by hand. "New site" opens the form in a sheet.
 
-**Every change** goes to one page: the diff on top, the test result under it, then "Apply". After applying, the countdown fills the top of the page and stays visible on every other page until it is answered.
+**A site** made here has the same form on its page: names (several), app or address, who may open it (everybody, or listed networks), and under "All options" the certificate, always encrypted, connections that stay open, largest upload and more lines for NGINX. Above it stands what is so now, below it the log with visits and errors. Menu: turn off, delete. A site that somebody changed by hand shows no form, and offers the file or the last form. A handwritten one leads to its file.
 
-**Files:** tree of the configuration folder with the raw editor. Saving leads to the same diff page.
+**Every change** goes through one dialog: what it does to each file, what NGINX says to it, then "Apply". Then the countdown stands on top of every page of NGINX until somebody answers.
 
-**Certificates:** table with names, issuer, expiry, used by, next renewal. "New certificate", "Renew now", "Import", "Delete". Wildcard certificates by default, so that names of internal apps do not appear in public certificate logs.
+**Files:** the whole folder, with the raw editor. Private keys and password files are listed and never opened. Saving leads to the same dialog.
 
-**History:** all changes with diff and "Go back to this version".
+**Certificates** (not built yet): table with names, issuer, expiry, used by, next renewal. "New certificate", "Renew now", "Import", "Delete". Wildcard certificates by default, so that names of internal apps do not appear in public certificate logs.
+
+**History:** the last 100 changes with their outcome. "Undo this" leads to the same dialog.
 
 ## DNS
 

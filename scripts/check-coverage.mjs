@@ -14,6 +14,8 @@ const headings = {
   environment: 'Settings of the server',
   interface: 'The server',
   peer: 'A device',
+  commands: 'The command line',
+  refused: 'What cannot be written here',
 }
 const faults = []
 

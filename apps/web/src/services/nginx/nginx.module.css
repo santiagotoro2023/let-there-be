@@ -1,0 +1,41 @@
+.fields,
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.padded {
+  padding-block: var(--row-pad);
+}
+
+.save {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.changed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.path {
+  margin: 0;
+  font-family: var(--font-code);
+  font-size: var(--text-code);
+  font-weight: 400;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.nothing {
+  padding: var(--space-2) 11px;
+  color: var(--ink-3);
+}
+
+.explain {
+  margin: 0;
+  color: var(--ink-2);
+}

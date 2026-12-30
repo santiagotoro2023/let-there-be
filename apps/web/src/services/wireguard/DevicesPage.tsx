@@ -8,7 +8,7 @@ import { sizeIn } from '../../i18n/format'
 import { Button, buttonClass, EmptyState, Notice, Status, Table } from '../../ui'
 import { NewDeviceSheet } from './NewDeviceSheet'
 import { mayChangeDevices, mayChangeServer, useVpn, useVpnWords } from './vpn'
-import { Waiting } from './Waiting'
+import { Waiting } from '../Waiting'
 
 function Devices({ app, server }: { app: App; server: VpnServer }) {
   const { t } = useTranslation()
@@ -83,7 +83,7 @@ export function DevicesPage({ app }: { app: App }) {
       <Loaded from={vpn}>
         {(server) => (
           <>
-            <Waiting app={app} waiting={server.waiting} />
+            <Waiting app={app} area="server" waiting={server.waiting} />
             {!server.waiting && !hasName && mayChangeServer(app) && (
               <Notice
                 title={t('vpn.noName')}

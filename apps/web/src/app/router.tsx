@@ -153,6 +153,12 @@ const ollamaGuide = createRoute({
   component: forAdmins(lazily(() => import('../pages/hosts/OllamaGuide'), 'OllamaGuide')),
 })
 
+const nginxGuide = createRoute({
+  getParentRoute: () => root,
+  path: '/guide/nginx/$step',
+  component: forAdmins(lazily(() => import('../pages/hosts/NginxGuide'), 'NginxGuide')),
+})
+
 // Only for building the app. A production build does not contain them.
 const gallery = createRoute({
   getParentRoute: () => root,
@@ -190,6 +196,7 @@ export const router = createRouter({
     hostGuide,
     vpnGuide,
     ollamaGuide,
+    nginxGuide,
     ...(import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? [gallery, firstTwin, twins] : []),
   ]),
   scrollRestoration: true,

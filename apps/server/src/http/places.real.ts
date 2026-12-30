@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { get } from 'node:http'
 import { join } from 'node:path'
 import type {
   App,
@@ -10,6 +11,8 @@ import type {
   OllamaServer,
   TaskDetails,
   VpnServer,
+  WebPreview,
+  WebServer,
 } from '@let-there-be/shared'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { lookAtCertificate } from '../core/http.ts'
@@ -170,5 +173,56 @@ it('makes a machine with Ollama, which only we can reach', { timeout: 1_700_000 
     expect(lines.length).toBeGreaterThan(10)
   } finally {
     await remove('ollama')
+  }
+})
+
+/** What somebody gets who opens this name in the browser: the status, or that nobody answers. */
+const visit = (address: string, name: string) =>
+  new Promise<number | string>((resolve) => {
+    get({ host: address, headers: { host: name }, timeout: 20_000 }, (answer) => {
+      answer.resume()
+      resolve(answer.statusCode ?? 0)
+    }).on('error', ({ message }) => {
+      resolve(message)
+    })
+  })
+
+it('makes a machine with NGINX, and an app gets a name', { timeout: 900_000 }, async () => {
+  expect(await machine('gateway')).toBeUndefined()
+  const now = async () => (await read('nginx', 'server')) as WebServer
+  try {
+    const address = await place('gateway', { module: 'nginx' })
+    expect(await now()).toMatchObject({ isRunning: true, isBroken: false, sites: [] })
+    // Whoever comes with a name that nobody knows gets no answer at all.
+    expect(await visit(address, 'host.example.com')).toEqual(expect.any(String))
+
+    const form = {
+      ...{ names: ['host.example.com'], websocket: true, upload: 100, allowed: [], more: '' },
+      ...{ target: { scheme: 'https', host: '172.30.77.10', port: 8006 }, certificate: null },
+      forced: true,
+    }
+    const seen = await owner.post('/api/apps/nginx/reads/preview', { form, file: null })
+    expect(seen).toMatchObject({ status: 200, body: { works: true } })
+    const files = (seen.body as WebPreview).files.map(({ path, digest, text, link }) => ({
+      ...{ path, digest, text, link },
+    }))
+    const deed = { action: 'nginx.config.change', object: `nginx/${files.at(-1)?.path ?? ''}` }
+    const url = '/api/apps/nginx/actions/config'
+    expect(await owner.confirmed(deed, 'POST', `${url}.change`, { files })).toMatchObject({
+      status: 200,
+    })
+    const { waiting } = await now()
+    expect(await owner.post(`${url}.keep`, { id: waiting?.id })).toMatchObject({ status: 200 })
+    expect(await visit(address, 'host.example.com')).toBe(200)
+    expect(await visit(address, 'other.example.com')).toEqual(expect.any(String))
+    expect(await read('nginx', 'replies')).toMatchObject({
+      targets: [{ target: 'https://172.30.77.10:8006', works: true }],
+    })
+    // It is the maker's own, and nobody else gets in the way we came.
+    const id = (await machine('gateway'))?.id ?? ''
+    expect(shell(`qm guest exec ${id} -- apt-cache policy nginx`)).toContain('nginx.org')
+    expect(shell(`qm guest exec ${id} -- ls -A /home/debian/.ssh`)).not.toContain('authorized_keys')
+  } finally {
+    await remove('gateway')
   }
 })

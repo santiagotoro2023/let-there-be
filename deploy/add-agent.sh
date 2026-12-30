@@ -5,7 +5,7 @@
 # The line for the shell comes from Let There Be, which puts these before the script:
 #   report_to   where to hand it over, with a code that works once. Or a file, if somebody fetches it
 #   pin         the public key of the certificate there, if no known authority vouches for it
-#   module      what the agent looks after here: wireguard or ollama
+#   module      what the agent looks after here: wireguard, nginx or ollama
 #   sum_amd64, sum_arm64   what the program has to be, byte for byte
 #   asked       yes: somebody has said yes already
 #   program     the agent, if it is here already
@@ -43,6 +43,18 @@ Let There Be wants to look after WireGuard on this machine ("$(hostname)").
   - It installs WireGuard and its own small program, let-there-be-agent.
   - The program may change the network of this machine, and nothing else on it.
   - Devices that are in /etc/wireguard/wg0.conf already stay as they are.
+EOF
+    ;;
+  nginx)
+    title=NGINX
+    cat <<EOF
+
+Let There Be wants to look after NGINX on this machine ("$(hostname)").
+
+  - It installs NGINX, unless it is here already, and its own small program, let-there-be-agent.
+  - Files of NGINX that are here already stay as they are.
+  - The program may change every file of NGINX. NGINX runs as root, so whoever can do that can do
+    nearly everything on this machine.
 EOF
     ;;
   ollama)
@@ -139,6 +151,64 @@ prepare_ollama() {
   # What drives a card is there only after a new start.
   if grep -qE '10de|1002' <<<"$cards"; then touch /run/let-there-be-restart; fi
 }
+
+# Those that nginx.org signs its packages with. Any other key in the file is left out.
+nginx_keys=(
+  8540A6F18833A80E9C1653A42FD21310B49F6B46
+  573BFD6B3D8FBC641079A6ABABF5BD827BD9BF62
+  9E9BE90EACBCDE69FE9B204CBCDCD8A38D88A2B3
+)
+prepare_nginx() {
+  if command -v nginx >/dev/null && systemctl cat nginx.service >/dev/null 2>&1; then
+    echo "NGINX is here already and stays as it is"
+    return
+  fi
+  local taken
+  taken=$(ss -Hltnp '( sport = :80 or sport = :443 )' | sed -nE 's/.*users:\(\("([^"]+)".*/\1/p' | sort -u | head -1)
+  [ -z "$taken" ] ||
+    fail "Another program ($taken) answers on port 80 or 443 here. NGINX needs both. Nothing was installed."
+  packages gnupg
+  local system release
+  system=$(sed -nE 's/^ID="?([a-z]+)"?$/\1/p' /etc/os-release)
+  release=$(sed -nE 's/^VERSION_CODENAME="?([a-z]+)"?$/\1/p' /etc/os-release)
+  curl -fsSL --retry 3 -o "$folder/nginx.key" https://nginx.org/keys/nginx_signing.key
+  install -d -m 700 "$folder/keys"
+  gpg --homedir "$folder/keys" --batch --quiet --import "$folder/nginx.key" 2>/dev/null || true
+  gpg --homedir "$folder/keys" --batch --quiet --export "${nginx_keys[@]}" >"$folder/nginx.gpg"
+  gpgconf --homedir "$folder/keys" --kill all 2>/dev/null || true
+  [ -s "$folder/nginx.gpg" ] || fail "The keys of nginx.org are not the ones that this script knows."
+  install -m 644 "$folder/nginx.gpg" /usr/share/keyrings/nginx-archive-keyring.gpg
+  echo "deb [signed-by=/usr/share/keyrings/nginx-archive-keyring.gpg] https://nginx.org/packages/$system $release nginx" \
+    >/etc/apt/sources.list.d/nginx.list
+  # The system has an older one of its own.
+  printf 'Package: *\nPin: origin nginx.org\nPin: release o=nginx\nPin-Priority: 900\n' \
+    >/etc/apt/preferences.d/99nginx
+  if [ "${own:-}" = yes ]; then
+    # Otherwise only the packages of the system are brought up to date by themselves.
+    # shellcheck disable=SC2016 # Its own program fills that in.
+    echo 'Unattended-Upgrade::Origins-Pattern { "origin=nginx,codename=${distro_codename}"; };' \
+      >/etc/apt/apt.conf.d/52let-there-be-nginx
+  fi
+  apt-get -o DPkg::Lock::Timeout=300 update -qq
+  packages nginx
+  # Its welcome page would answer every name. Instead, a name that nobody has set up gets no answer.
+  local six=''
+  [ ! -e /proc/net/if_inet6 ] || six=yes
+  {
+    echo "# Names that no site here has get no answer. Made by Let There Be, and yours to change."
+    echo "server {"
+    echo "    listen 80 default_server;"
+    [ -z "$six" ] || echo "    listen [::]:80 default_server;"
+    echo "    listen 443 ssl default_server;"
+    [ -z "$six" ] || echo "    listen [::]:443 ssl default_server;"
+    echo "    ssl_reject_handshake on;"
+    echo "    return 444;"
+    echo "}"
+  } >/etc/nginx/conf.d/default.conf
+  nginx -t 2>"$folder/nginx.txt" || fail "NGINX does not accept its first configuration: $(cat "$folder/nginx.txt")"
+  systemctl enable --quiet nginx
+  systemctl restart nginx
+}
 "prepare_$module"
 
 echo "Installing the agent"
@@ -152,9 +222,22 @@ fi
 echo "$sum  $folder/agent" | sha256sum --check --quiet || fail "The program did not arrive as it should."
 install -m 755 "$folder/agent" /usr/local/bin/let-there-be-agent
 
-if [ "$module" = wireguard ]; then
-  install -d -m 700 /etc/wireguard
-  cat >/etc/sysctl.d/60-let-there-be-agent.conf <<EOF
+# What it looks after here already goes on. Every module adds only what it needs.
+unit=/etc/systemd/system/let-there-be-agent.service
+modules=$module
+if [ -e "$unit" ]; then
+  already=$(sed -nE 's/^Environment="?AGENT_MODULES=([a-z ]*)"?$/\1/p' "$unit")
+  for one in $already; do
+    [ "$one" = "$module" ] || modules="$modules $one"
+  done
+fi
+capabilities=''
+writes=''
+for one in $modules; do
+  case $one in
+    wireguard)
+      install -d -m 700 /etc/wireguard
+      cat >/etc/sysctl.d/60-let-there-be-agent.conf <<EOF
 # Devices of the VPN reach other machines only through this one.
 net.ipv4.ip_forward = 1
 net.ipv6.conf.all.forwarding = 1
@@ -162,25 +245,35 @@ net.ipv6.conf.all.forwarding = 1
 net.ipv6.conf.all.accept_ra = 2
 net.ipv6.conf.default.accept_ra = 2
 EOF
-  sysctl --quiet --system >/dev/null 2>&1 || true
-  # Only what WireGuard needs: interfaces, routes and the rules of the firewall.
-  capabilities=CAP_NET_ADMIN
-  writes=/etc/wireguard
-else
-  # It speaks with systemd as root, and needs nothing beyond that.
-  capabilities=
-  writes=/etc/systemd/system/ollama.service.d
-  install -d "$writes"
-fi
+      sysctl --quiet --system >/dev/null 2>&1 || true
+      # Only what WireGuard needs: interfaces, routes and the rules of the firewall.
+      capabilities="$capabilities CAP_NET_ADMIN"
+      writes="$writes /etc/wireguard"
+      ;;
+    nginx)
+      # "nginx -t" opens the ports and logs that the files name, and gives its folders to its workers.
+      # Without one of these three it calls every configuration wrong.
+      capabilities="$capabilities CAP_CHOWN CAP_DAC_OVERRIDE CAP_NET_BIND_SERVICE"
+      writes="$writes /etc/nginx /run /var/log/nginx -/var/cache/nginx -/var/lib/nginx"
+      ;;
+    ollama)
+      # It speaks with systemd as root, and needs nothing beyond that.
+      install -d /etc/systemd/system/ollama.service.d
+      writes="$writes /etc/systemd/system/ollama.service.d"
+      ;;
+  esac
+done
+capabilities=${capabilities# }
+writes=${writes# }
 
-cat >/etc/systemd/system/let-there-be-agent.service <<EOF
+cat >"$unit" <<EOF
 [Unit]
 Description=Let There Be agent
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-Environment=AGENT_MODULES=$module
+Environment="AGENT_MODULES=$modules"
 ExecStart=/usr/local/bin/let-there-be-agent serve
 Restart=always
 RestartSec=2
@@ -213,7 +306,7 @@ EOF
 cat >/usr/local/bin/let-there-be-agent-remove <<'EOF'
 #!/bin/sh
 # Takes the agent away. What it looked after stays: the VPN starts with the machine as WireGuard does it
-# itself, and Ollama keeps its settings and models.
+# itself, NGINX goes on with its files, and Ollama keeps its settings and models.
 set -e
 systemctl disable --now let-there-be-agent
 rm -rf /etc/systemd/system/let-there-be-agent.service /var/lib/let-there-be-agent \
@@ -246,6 +339,10 @@ if [ "$module" = wireguard ] && command -v ufw >/dev/null &&
   ufw allow "${port:-51820}/udp" >/dev/null
   ufw route allow in on wg0 >/dev/null
   echo "Opened the firewall (ufw) for port ${port:-51820} and the devices"
+fi
+if [ "$module" = nginx ] && command -v ufw >/dev/null && grep -q "Status: active" <<<"$(ufw status)"; then
+  ufw allow 80,443/tcp >/dev/null
+  echo "Opened the firewall (ufw) for NGINX, ports 80 and 443"
 fi
 
 part() { sed -nE "s/.*\"$1\":\"([^\"]+)\".*/\1/p" <<<"$key"; }

@@ -109,6 +109,14 @@ export const en = {
           delete: 'Model deleted',
         },
       },
+      nginx: {
+        config: {
+          change: 'NGINX changed',
+          keep: 'Change of NGINX kept',
+          back: 'Change of NGINX undone',
+        },
+        server: { start: 'NGINX started' },
+      },
       wireguard: {
         device: {
           add: 'Device added to the VPN',
@@ -636,6 +644,9 @@ export const en = {
       file_changed: 'Somebody has changed this meanwhile. Look at it again, then change it.',
       vpn_full: 'The network of the VPN has no free address left.',
       no_network: 'The server has no address of its own in the VPN yet.',
+      no_site_folder:
+        'NGINX here reads no folder with a file for each site. Such a line has to go into its main file first: include /etc/nginx/conf.d/*.conf;',
+      site_there: 'There is a file for a site with this name already.',
       no_endpoint:
         'Devices do not know yet where to find your home. Set that on the page of the server.',
       no_agent: 'This Ollama was set up by hand. Its settings are changed on its own machine.',
