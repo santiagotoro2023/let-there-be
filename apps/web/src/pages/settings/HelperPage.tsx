@@ -17,11 +17,11 @@ import { Stage } from '../../app/shell'
 import { agoIn, minutesSince, sizeIn, useLocale } from '../../i18n/format'
 import { call } from '../../server/api'
 import { askAgain, useRoles, useServer } from '../../server/queries'
-import { useChat, useWriting } from '../../services/chat/chats'
+import { useChat, useChatActions, useWriting } from '../../services/chat/chats'
 import { Conversation } from '../../services/chat/Conversation'
 import { DownloadSheet } from '../../services/ollama/DownloadSheet'
 import { useModels, useModelWords, useThinkWords } from '../../services/ollama/models'
-import { useRead } from '../../services/service'
+import { ask, useRead } from '../../services/service'
 import {
   Button,
   Card,
@@ -43,6 +43,17 @@ import styles from './settings.module.css'
 
 /** Stands for "no helper". No model can be called that. */
 const none = ' '
+
+/** Whoever asks something in passing wants an answer now. Thinking first takes a small machine minutes. */
+async function quickest(app: App, name: string): Promise<HelperSettings['think']> {
+  try {
+    const { thinking } = await ask<LanguageModelDetails>(app, 'model', { name })
+    return ([false, 'low'] as const).find((way) => thinking?.values.includes(way)) ?? null
+  } catch {
+    // Then it does as the model does by itself.
+    return null
+  }
+}
 
 const canHelp = ({ abilities }: LanguageModel) => abilities.includes('tools')
 
@@ -115,10 +126,16 @@ function Helper({ able, settings, tried }: { able: readonly App[] } & HelperView
             chosen={settings.app === app.id ? settings.model : null}
             isOn={isOn}
             onChoose={(model) =>
-              // Another model may think in other ways.
-              void change({ app: model === null ? null : app.id, model, think: null })
+              void (async () => {
+                // Another model may think in other ways.
+                const think = model === null ? null : await quickest(app, model)
+                await change({ app: model === null ? null : app.id, model, think })
+              })()
             }
           />
+          {settings.app === app.id && settings.model !== null && (
+            <Thinking app={app} model={settings.model} think={settings.think} change={change} />
+          )}
         </Card>
       </Section>
       {settings.app !== null && settings.model !== null && (
@@ -133,7 +150,7 @@ function Helper({ able, settings, tried }: { able: readonly App[] } & HelperView
       )}
       <Audience settings={settings} change={change} />
       <Disclosure label={t('helper.advanced')}>
-        <Advanced app={app} settings={settings} change={change} />
+        <Advanced settings={settings} change={change} />
       </Disclosure>
     </>
   )
@@ -225,6 +242,33 @@ function Models({
   )
 }
 
+/** What makes the most difference for how long somebody waits, so it stands beside the model. */
+function Thinking({
+  app,
+  model,
+  think,
+  change,
+}: Pick<PartProps, 'change'> & { app: App; model: string; think: HelperSettings['think'] }) {
+  const { t } = useTranslation()
+  const wordOf = useThinkWords()
+  const details = useRead<LanguageModelDetails>(app, 'model', { name: model })
+  const ways = [null, ...(details.data?.thinking?.values ?? [])]
+  if (ways.length <= 2) return null
+  return (
+    <div className={cx(styles.fields, styles.form)}>
+      <Select
+        label={t('chat.thinkFirst')}
+        help={t('helper.thinkText')}
+        value={String(think)}
+        onChange={(next) =>
+          void change({ think: ways.find((way) => String(way) === next) ?? null })
+        }
+        options={ways.map((way) => ({ value: String(way), label: wordOf(way) }))}
+      />
+    </div>
+  )
+}
+
 /** One real question that cannot be answered without a tool. */
 function Trial({ tried, ...question }: Omit<HelperTry, 'text'> & Pick<HelperView, 'tried'>) {
   const { t } = useTranslation()
@@ -233,6 +277,8 @@ function Trial({ tried, ...question }: Omit<HelperTry, 'text'> & Pick<HelperView
   const [id, setId] = useState<string>()
   const [busy, setBusy] = useState(false)
   const chat = useChat(id ?? '', { off: !id }).data
+  const { stop } = useChatActions('/helper/chats')
+  const [stopping, setStopping] = useState(false)
   const known = tried?.app === question.app && tried.model === question.model ? tried : undefined
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const begin = async () => {
@@ -266,13 +312,24 @@ function Trial({ tried, ...question }: Omit<HelperTry, 'text'> & Pick<HelperView
                   word={t(known.worked ? 'helper.trial.works' : 'helper.trial.fails')}
                 />
               )}
-              <Button
-                size="small"
-                busy={busy || chat?.isWriting === true}
-                onClick={() => void begin()}
-              >
-                {t('helper.trial.do')}
-              </Button>
+              {chat?.isWriting ? (
+                <Button
+                  size="small"
+                  busy={stopping}
+                  onClick={() => {
+                    setStopping(true)
+                    void stop(chat.id).finally(() => {
+                      setStopping(false)
+                    })
+                  }}
+                >
+                  {t('chat.stop')}
+                </Button>
+              ) : (
+                <Button size="small" busy={busy} onClick={() => void begin()}>
+                  {t('helper.trial.do')}
+                </Button>
+              )}
             </>
           }
         />
@@ -341,19 +398,8 @@ function Audience({ settings, change }: PartProps) {
   )
 }
 
-function Advanced({ app, settings, change }: PartProps & { app: App }) {
+function Advanced({ settings, change }: PartProps) {
   const { t } = useTranslation()
-  const wordOf = useThinkWords()
-  const { model } = settings
-  const isHere = settings.app === app.id && model !== null
-  const details = useRead<LanguageModelDetails>(
-    app,
-    'model',
-    { name: model ?? '' },
-    { off: !isHere },
-  )
-  /** What this model understands. One that has gone keeps what was chosen for it. */
-  const ways = [null, ...(details.data?.thinking?.values ?? [])]
   const [instructions, setInstructions] = useState(settings.instructions)
   const [context, setContext] = useState<number | null>(settings.context)
   const isChanged = instructions !== settings.instructions || context !== settings.context
@@ -369,17 +415,6 @@ function Advanced({ app, settings, change }: PartProps & { app: App }) {
           })
         }}
       >
-        {ways.length > 2 && (
-          <Select
-            label={t('chat.thinkFirst')}
-            help={t('helper.thinkText')}
-            value={String(settings.think)}
-            onChange={(next) =>
-              void change({ think: ways.find((way) => String(way) === next) ?? null })
-            }
-            options={ways.map((way) => ({ value: String(way), label: wordOf(way) }))}
-          />
-        )}
         <TextArea
           label={t('helper.instructions')}
           help={t('helper.instructionsText')}

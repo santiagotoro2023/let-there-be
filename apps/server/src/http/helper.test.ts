@@ -35,7 +35,7 @@ import {
 } from '../testing/server.ts'
 
 /** One turn of the model: what it says to what it was asked. */
-type Turn = (question: Question) => Piece[] | Promise<Piece[]>
+type Turn = (question: Question, signal: AbortSignal) => Piece[] | Promise<Piece[]>
 
 let turns: Turn[]
 let asked: Question[]
@@ -67,10 +67,10 @@ const talking = connector({
         away: name === 'far' ? 'far.example' : null,
       })
     },
-    answer: async function* (_context, question) {
+    answer: async function* ({ signal }, question) {
       asked.push({ ...question, messages: [...question.messages] })
       const turn = turns.shift()
-      yield* turn ? await turn(question) : [{ text: 'Nothing more.' }]
+      yield* turn ? await turn(question, signal) : [{ text: 'Nothing more.' }]
     },
   },
 })
@@ -546,6 +546,52 @@ describe('SECURITY 9: the helper', () => {
     expect(await stateOf(anna)).not.toBeNull()
     owner.headers = { 'x-view-as': `person:${annaId}` }
     expect(await stateOf(owner)).toBeNull()
+  })
+
+  it('gives up a trial that nobody looks at any more', async () => {
+    const trial = { app: 'ai', model, context: 8192, think: false, text: 'Which apps are here?' }
+    turns = [
+      (_question, signal) =>
+        new Promise((_done, fail) => {
+          signal.addEventListener('abort', () => {
+            fail(new Error('aborted'))
+          })
+        }),
+    ]
+    const { id } = (await owner.post('/api/helper/trials', trial)).body as { id: string }
+    // Only over a real connection does the server notice that a page has gone.
+    const address = await server.app.listen({ port: 0, host: '127.0.0.1' })
+    const look = async () => {
+      const page = new AbortController()
+      const answer = await fetch(`${address}/api/chats/${id}/live`, {
+        signal: page.signal,
+        headers: {
+          accept: 'text/event-stream',
+          cookie: [...owner.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+        },
+      })
+      expect(answer.status).toBe(200)
+      return page
+    }
+    const wait = vi.spyOn(globalThis, 'setTimeout')
+    const countdowns = () => wait.mock.calls.filter(([, ms]) => ms === 5000)
+    const first = await look()
+    first.abort()
+    await vi.waitFor(() => {
+      expect(countdowns()).toHaveLength(1)
+    })
+    // Whoever loads the page again is back in time.
+    const second = await look()
+    countdowns()[0]?.[0]()
+    expect((await open(id)).isWriting).toBe(true)
+    second.abort()
+    await vi.waitFor(() => {
+      expect(countdowns()).toHaveLength(2)
+    })
+    countdowns()[1]?.[0]()
+    expect((await over(id)).messages[1]).toMatchObject({ state: 'stopped' })
+    // It says nothing about the model that somebody left.
+    expect(((await owner.get('/api/helper')).body as HelperView).tried).toBeNull()
   })
 
   it('is chosen by admins only', async () => {

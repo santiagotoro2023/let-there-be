@@ -41,6 +41,7 @@ interface Writing {
   steps: ChatStep[]
   controller: AbortController
   listeners: Set<Listener>
+  isTrial: boolean
   /** Kept until the database is closed. */
   done: Promise<void>
 }
@@ -54,6 +55,8 @@ const mostAtOnce = 4
 /** So often the helper may use tools for one question. Then it has to answer with what it knows. */
 const mostTurns = 8
 const webMs = 30_000
+/** Whoever loads the page again is back by then. */
+const goneMs = 5000
 const endOfThoughts = '</think>'
 const titleLength = 60
 /** Around the words that somebody looked for. */
@@ -409,6 +412,11 @@ export class Chats {
     listeners.add(listener)
     return () => {
       listeners.delete(listener)
+      // A trial stands in no list. If nobody looks any more, it would only keep the machine busy.
+      if (listeners.size > 0 || !now.isTrial) return
+      setTimeout(() => {
+        if (listeners.size === 0) now.controller.abort()
+      }, goneMs).unref()
     }
   }
 
@@ -539,6 +547,7 @@ export class Chats {
         done,
       },
       ...{ controller: new AbortController(), listeners: new Set() },
+      isTrial: chat.kind === 'trial',
     }
     this.#writing.set(chat.id, writing)
     this.#tell(chat)
@@ -645,7 +654,8 @@ export class Chats {
     } catch (error) {
       log.error({ err: error }, 'an answer could not be saved')
     }
-    if (chat.kind === 'trial') {
+    // Somebody who stopped it has not found out anything.
+    if (chat.kind === 'trial' && end.state !== 'stopped') {
       const { app, model } = chat
       const worked = end.state === 'done' && writing.steps.some(({ state }) => state === 'done')
       const ms = this.#core.now().getTime() - begunAt
